@@ -1,0 +1,48 @@
+# Capivara Maker translations. Message ids are stable keys; see docs/LOCALIZATION.md.
+msgid ""
+msgstr ""
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "HUD_STATE"
+msgstr ""
+
+msgid "HUD_SPEED_X"
+msgstr ""
+
+msgid "HUD_SPEED_Y"
+msgstr ""
+
+msgid "HUD_P_METER"
+msgstr ""
+
+msgid "HUD_LANGUAGE"
+msgstr ""
+
+msgid "HUD_CONTROLS_HINT"
+msgstr ""
+
+msgid "STATE_IDLE"
+msgstr ""
+
+msgid "STATE_WALK"
+msgstr ""
+
+msgid "STATE_RUN"
+msgstr ""
+
+msgid "STATE_SPRINT"
+msgstr ""
+
+msgid "STATE_SKID"
+msgstr ""
+
+msgid "STATE_JUMP"
+msgstr ""
+
+msgid "STATE_FALL"
+msgstr ""
+
+msgid "GAME_TITLE"
+msgstr ""

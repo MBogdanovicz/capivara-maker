@@ -1,0 +1,19 @@
+# Godot 4
+.godot/
+/android/
+*.translation
+*.tmp
+
+# Exports
+/build/
+/exports/
+*.apk
+*.aab
+*.exe
+*.pck
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

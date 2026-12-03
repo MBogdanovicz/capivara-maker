@@ -1,0 +1,49 @@
+# Capivara Maker translations. Message ids are stable keys; see docs/LOCALIZATION.md.
+msgid ""
+msgstr ""
+"Language: pt_BR\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+
+msgid "HUD_STATE"
+msgstr "Estado: %s"
+
+msgid "HUD_SPEED_X"
+msgstr "Velocidade X: %.1f subpx/quadro"
+
+msgid "HUD_SPEED_Y"
+msgstr "Velocidade Y: %.1f subpx/quadro"
+
+msgid "HUD_P_METER"
+msgstr "Medidor P: %d / %d"
+
+msgid "HUD_LANGUAGE"
+msgstr "Idioma: %s (L para mudar)"
+
+msgid "HUD_CONTROLS_HINT"
+msgstr "Mover: setas/WASD  Pular: Z/Espaço  Correr: X/Shift  Reiniciar: R  Debug: F3"
+
+msgid "STATE_IDLE"
+msgstr "parada"
+
+msgid "STATE_WALK"
+msgstr "andando"
+
+msgid "STATE_RUN"
+msgstr "correndo"
+
+msgid "STATE_SPRINT"
+msgstr "disparada"
+
+msgid "STATE_SKID"
+msgstr "derrapando"
+
+msgid "STATE_JUMP"
+msgstr "pulando"
+
+msgid "STATE_FALL"
+msgstr "caindo"
+
+msgid "GAME_TITLE"
+msgstr "Capivara Maker"

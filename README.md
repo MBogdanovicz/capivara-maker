@@ -1,1 +1,77 @@
-# capivara-maker
+# Capivara Maker
+
+An original, collaborative maker-style 2D platformer starring a capybara.
+Players build levels, share them online and play each other's creations.
+
+- **Engine:** Godot 4.6 (GDScript, GL Compatibility renderer)
+- **Targets:** PC (Steam) and Android (Google Play)
+- **Languages:** English and Brazilian Portuguese from day one (see [docs/LOCALIZATION.md](docs/LOCALIZATION.md))
+- **Status:** Phase 1, physics prototype
+
+All art, audio, names and characters are original. Only the *feel* of the
+movement is modeled on classic 16-bit platformer physics; see
+[docs/PHYSICS.md](docs/PHYSICS.md) for the numbers and their sources.
+
+## Running the prototype
+
+1. Install [Godot 4.6](https://godotengine.org/download) (standard build, not .NET).
+2. Open Godot, choose **Import**, and select this folder's `project.godot`.
+3. Press **F5** to run the physics test room.
+
+### Controls
+
+| Action | Keyboard | Gamepad |
+|---|---|---|
+| Move | Arrows / WASD | D-pad / left stick |
+| Jump (hold for higher) | Z / Space / K | A (bottom face button) |
+| Run (hold) | X / Shift / J | X (left face button) / RB |
+| Reset position | R | Back / Select |
+| Switch language | L | LB |
+| Toggle debug HUD | F3 | |
+
+Run in one direction while holding **Run** until the P-meter on the HUD is
+full to reach sprint speed.
+
+## Project layout
+
+```
+project.godot            Engine configuration
+scenes/main.tscn         Physics test room (main scene)
+scenes/player/           Capybara scene
+scripts/autoload/        GameSettings: input bindings and language
+scripts/player/          Movement code and tunable physics constants
+scripts/camera/          Dead-zone platformer camera
+scripts/level/           Text-map level builder and the test room
+scripts/ui/              Debug HUD
+locale/                  Translations (gettext .po files)
+tests/                   Headless movement tests
+docs/                    Design and technical documentation
+```
+
+## Tests
+
+The movement tests run real physics frames headlessly:
+
+```sh
+godot --headless --path . --import
+godot --headless --path . --fixed-fps 60 res://tests/physics_tests.tscn
+```
+
+CI (GitHub Actions) runs `gdlint` and these tests on every pull request.
+
+## Conventions
+
+- Code, comments, commits and documentation are written in **English**.
+- Every player-facing string goes through translation; never hard-code UI text.
+- Placeholder art is drawn with primitives until final art lands (roadmap phase 4).
+
+## Roadmap
+
+1. **Physics prototype** (this phase): walk/run/sprint with speed oscillation,
+   dual gravity variable jump, P-meter, coyote time, jump buffer, corner
+   correction, dead-zone camera.
+2. Core gameplay: power-ups, enemies, tile interactions.
+3. Level editor: grid editor, palette, local save/load, test play.
+4. Art and audio.
+5. Online sharing (Supabase): upload, browse, rate.
+6. Polish and release: touch controls, Steam integration, store submissions.

@@ -1,0 +1,34 @@
+class_name PlayerInput
+extends RefCounted
+## A snapshot of the player's input for one physics frame.
+##
+## The capybara never reads `Input` directly; it reads a PlayerInput. This keeps
+## the movement code testable (tests feed scripted input) and makes it easy to
+## add touch controls or input replays later.
+
+## Analog values below this are ignored (digital-style movement).
+const STICK_DEADZONE := 0.5
+
+## Horizontal direction: -1, 0 or 1.
+var direction: int = 0
+## True while the down direction is held.
+var down_held: bool = false
+## True only on the frame the jump button went down.
+var jump_pressed: bool = false
+## True while the jump button is held.
+var jump_held: bool = false
+## True while the run button is held.
+var run_held: bool = false
+
+
+## Reads the current state of the input actions registered by GameSettings.
+static func from_actions() -> PlayerInput:
+	var input := PlayerInput.new()
+	var axis := Input.get_axis(&"move_left", &"move_right")
+	if absf(axis) >= STICK_DEADZONE:
+		input.direction = int(signf(axis))
+	input.down_held = Input.get_action_strength(&"move_down") >= STICK_DEADZONE
+	input.jump_pressed = Input.is_action_just_pressed(&"jump")
+	input.jump_held = Input.is_action_pressed(&"jump")
+	input.run_held = Input.is_action_pressed(&"run")
+	return input

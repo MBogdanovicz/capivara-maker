@@ -1,0 +1,2 @@
+# gdtoolkit (gdlint) configuration. Only overrides of the defaults are listed.
+max-line-length: 160
