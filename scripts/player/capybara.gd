@@ -129,10 +129,10 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 
 	var speed := absf(x_speed)
 	var accel := physics.ground_accel if on_floor else physics.air_accel
-	if speed < top_speed:
-		speed = minf(speed + accel, top_speed)
-	elif speed - top_speed <= physics.oscillation_snap:
+	if absf(speed - top_speed) <= physics.oscillation_snap:
 		speed = top_speed
+	elif speed < top_speed:
+		speed = minf(speed + accel, top_speed)
 	elif on_floor:
 		# Faster than allowed (e.g. lost P-speed): bleed speed off gradually.
 		speed = maxf(speed - physics.ground_friction, top_speed)

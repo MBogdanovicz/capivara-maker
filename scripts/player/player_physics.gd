@@ -34,8 +34,8 @@ const FRAMES_PER_SECOND := 60.0
 @export var air_accel: float = 1.5
 ## Deceleration in the air with no direction held (0 = keep momentum). Placeholder.
 @export var air_friction: float = 0.0
-## When speed is above the current top speed by at most this much, it snaps to
-## the top speed. This is what makes the 5-frame oscillation pattern exact.
+## When speed is within this distance of the current top speed (above or
+## below), it snaps to the top speed. This makes the 5-frame oscillation exact.
 @export var oscillation_snap: float = 2.0
 
 @export_group("Jump and gravity")

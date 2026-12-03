@@ -3,7 +3,8 @@ extends Node2D
 ## movement mechanic (long runway for the P-meter, gaps, stairs, a low ceiling
 ## for corner correction, one-way platforms and a tall wall for jump height).
 
-const MAP := PackedStringArray([
+## Text map of the room; see AsciiLevel for the legend.
+var map_rows := PackedStringArray([
 	"#..................................................................................................................................#",
 	"#..................................................................................................................................#",
 	"#..................................................................................................................................#",
@@ -32,7 +33,7 @@ const MAP := PackedStringArray([
 
 
 func _ready() -> void:
-	_level.build(MAP)
+	_level.build(map_rows)
 	_camera.bounds = _level.bounds
 	_camera.set_target(_player)
 	_reset_player()

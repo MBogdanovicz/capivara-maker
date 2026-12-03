@@ -8,7 +8,7 @@ extends Node
 signal locale_changed(locale: String)
 
 ## Locales the game ships with. The first entry is the fallback.
-const SUPPORTED_LOCALES := PackedStringArray(["en", "pt_BR"])
+const SUPPORTED_LOCALES: Array[String] = ["en", "pt_BR"]
 const SETTINGS_PATH := "user://settings.cfg"
 
 ## action name -> list of default events (keys use physical keycodes so the
