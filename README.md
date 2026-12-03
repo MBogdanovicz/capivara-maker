@@ -3,7 +3,7 @@
 An original, collaborative maker-style 2D platformer starring a capybara.
 Players build levels, share them online and play each other's creations.
 
-- **Engine:** Godot 4.6 (GDScript, GL Compatibility renderer)
+- **Engine:** Godot 4.7 (GDScript, GL Compatibility renderer)
 - **Targets:** PC (Steam) and Android (Google Play)
 - **Languages:** English and Brazilian Portuguese from day one (see [docs/LOCALIZATION.md](docs/LOCALIZATION.md))
 - **Status:** Phase 1, physics prototype
@@ -14,7 +14,7 @@ movement is modeled on classic 16-bit platformer physics; see
 
 ## Running the prototype
 
-1. Install [Godot 4.6](https://godotengine.org/download) (standard build, not .NET).
+1. Install [Godot 4.7](https://godotengine.org/download) or newer (standard build, not .NET). On Linux the Flathub package `org.godotengine.Godot` works well.
 2. Open Godot, choose **Import**, and select this folder's `project.godot`.
 3. Press **F5** to run the physics test room.
 
@@ -75,3 +75,24 @@ CI (GitHub Actions) runs `gdlint` and these tests on every pull request.
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
 6. Polish and release: touch controls, Steam integration, store submissions.
+
+## Troubleshooting
+
+**Gamepad not detected on Linux (Flatpak Godot).** Godot reads some
+controllers (for example Nintendo Switch Online controllers) through
+`/dev/hidraw*`, which may only be readable by root. Add a udev rule that grants
+access to the logged-in user, replacing the vendor/product id with your
+controller's (see `lsusb` or `bluetoothctl info`):
+
+```sh
+echo 'KERNEL=="hidraw*", KERNELS=="*057E:2017*", MODE="0660", TAG+="uaccess"' \
+  | sudo tee /etc/udev/rules.d/70-gamepad-hidraw.rules
+sudo udevadm control --reload && sudo udevadm trigger
+```
+
+Then reconnect the controller. If Steam is running, Steam Input may also grab
+the controller; close Steam or disable Steam Input for it.
+
+**Keys stop responding when several are pressed.** Many membrane keyboards
+cannot register some combinations of three or more keys (ghosting). Try the
+alternative bindings (WASD + J/K) or a gamepad.
