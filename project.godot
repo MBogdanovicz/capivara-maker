@@ -14,7 +14,7 @@ config/name="Capivara Maker"
 config/description="An original collaborative maker-style 2D platformer starring a capybara."
 config/version="0.1.0"
 run/main_scene="res://scenes/main.tscn"
-config/features=PackedStringArray("4.6", "GL Compatibility")
+config/features=PackedStringArray("4.7", "GL Compatibility")
 config/icon="res://icon.svg"
 
 [autoload]
@@ -29,17 +29,13 @@ window/size/window_width_override=1152
 window/size/window_height_override=648
 window/stretch/mode="canvas_items"
 window/stretch/aspect="expand"
-window/handheld/orientation=0
 
 [internationalization]
 
 locale/translations=PackedStringArray("res://locale/en.po", "res://locale/pt_BR.po")
-locale/fallback="en"
 
 [physics]
 
-common/physics_ticks_per_second=60
-common/max_physics_steps_per_frame=8
 common/physics_interpolation=true
 
 [rendering]
@@ -47,5 +43,4 @@ common/physics_interpolation=true
 textures/canvas_textures/default_texture_filter=0
 renderer/rendering_method="gl_compatibility"
 renderer/rendering_method.mobile="gl_compatibility"
-2d/snap/snap_2d_transforms_to_pixel=false
 environment/defaults/default_clear_color=Color(0.56, 0.8, 0.93, 1)
