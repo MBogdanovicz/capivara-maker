@@ -2,64 +2,69 @@ class_name PlayerPhysics
 extends Resource
 ## Tunable movement constants for the capybara.
 ##
-## All speeds are expressed in the reference platformer's native units so the
-## numbers can be compared 1:1 with the research document:
+## Values reproduce the reference platformer's ROM data (see docs/PHYSICS.md for
+## the source of each one). Units match the original so numbers compare 1:1:
 ##   - 1 pixel = 16 subpixels
-##   - speeds are in subpixels per frame (the game runs physics at 60 Hz)
-##   - accelerations are in subpixels per frame per frame
-##
-## See docs/PHYSICS.md for where each value comes from and how confident we are
-## in it. Values marked "placeholder" are tuning starting points, not research
-## data.
+##   - speeds are in subpixels per frame (physics runs at 60 Hz)
+##   - horizontal speed is a 16-bit style value: SPEED_ONE (256) "raw" units are
+##     one subpixel per frame. Only the whole part moves the capybara; the
+##     fraction just accumulates, exactly like the original's speed:sub-speed pair.
+##   - horizontal accelerations are in raw units (1/256 subpixel) per frame
 
+## Raw units per subpixel/frame (the original's sub-speed byte).
+const SPEED_ONE := 256
 const SUBPIXELS_PER_PIXEL := 16.0
 const FRAMES_PER_SECOND := 60.0
 
-@export_group("Horizontal top speeds (5-frame oscillation)")
-## Top speed while walking. Source: research doc section 2.2.
-@export var walk_speeds: PackedFloat32Array = PackedFloat32Array([24, 23, 24, 23, 25])
-## Top speed while holding the run button. Source: research doc section 2.2.
-@export var run_speeds: PackedFloat32Array = PackedFloat32Array([36, 35, 36, 35, 37])
-## Top speed once the P-meter is full. Source: research doc section 2.2.
-@export var sprint_speeds: PackedFloat32Array = PackedFloat32Array([48, 47, 48, 47, 49])
+@export_group("Horizontal top speeds (subpixels/frame)")
+## Walking cap. ROM table $00D535.
+@export var walk_cap: int = 20
+## Cap while holding run. ROM table $00D535.
+@export var run_cap: int = 36
+## Cap with run held and a full P-meter. ROM table $00D535.
+@export var sprint_cap: int = 48
 
-@export_group("Horizontal acceleration")
-## Acceleration on the ground while holding a direction. Placeholder.
-@export var ground_accel: float = 1.5
-## Deceleration on the ground when holding the opposite direction (skid). Placeholder.
-@export var skid_decel: float = 5.0
-## Deceleration on the ground with no direction held. Placeholder.
-@export var ground_friction: float = 1.0
-## Acceleration in the air. 384 / 256 = 1.5. Source: research doc section 2.3.
-@export var air_accel: float = 1.5
-## Deceleration in the air with no direction held (0 = keep momentum). Placeholder.
-@export var air_friction: float = 0.0
-## When speed is within this distance of the current top speed (above or
-## below), it snaps to the top speed. This makes the 5-frame oscillation exact.
-@export var oscillation_snap: float = 2.0
+@export_group("Horizontal acceleration (raw units per frame)")
+## Ground acceleration in the held direction (0.5 subpx/frame). ROM table $00D43D.
+@export var ground_accel: int = 128
+## Ground deceleration when holding the opposite direction (skid). ROM table $00D43D.
+@export var skid_decel: int = 384
+## Ground deceleration with no direction held, and when above the current cap
+## (this is what makes the speed oscillate just under the cap). ROM table $00D2CD.
+@export var ground_friction: int = 256
+## Air acceleration in any direction, including turning around. ROM table $00D345.
+@export var air_accel: int = 384
+## Air deceleration with no direction held. The ROM study found none.
+@export var air_friction: int = 0
 
-@export_group("Jump and gravity")
-## Initial upward speed, indexed by abs(horizontal speed) / 8. Community-documented,
-## to be verified against the physics study doc.
-@export var jump_speeds: PackedFloat32Array = PackedFloat32Array([80, 82, 85, 88, 90, 92, 95, 97])
-## Gravity while the jump button is held and the capybara is rising (dual gravity).
-@export var gravity_held: float = 3.0
-## Gravity when the jump button is released or the capybara is falling.
-@export var gravity_released: float = 6.0
+@export_group("Jump and gravity (subpixels/frame)")
+## Initial upward speed for a normal jump, indexed by speed band (see
+## jump_speed_for). ROM table $00D2BD, even entries.
+@export var jump_speeds: PackedInt32Array = PackedInt32Array([80, 82, 85, 87, 90, 92, 95, 97])
+## Spin jump speeds (odd entries of $00D2BD). Not used yet; kept for later.
+@export var spin_jump_speeds: PackedInt32Array = PackedInt32Array([74, 76, 78, 80, 82, 85, 87, 90])
+## Gravity while the jump button is held (rising or falling). ROM table $00D7A5.
+@export var gravity_held: int = 3
+## Gravity while the jump button is released. ROM table $00D7A5.
+@export var gravity_released: int = 6
 ## Terminal falling speed.
-@export var max_fall_speed: float = 64.0
+@export var max_fall_speed: int = 64
+## The original picks the jump speed from the whole part of the speed only, so a
+## P-speed jump randomly gets the 47 or 48 band (the famous inconsistent 6-tile
+## jump). When true, a jump at full P-speed always uses the sprint cap's band.
+@export var consistent_p_speed_jump: bool = false
 
 @export_group("P-meter")
-## Full P-meter value. Source: research doc section 2.5 (0x70).
+## Full P-meter value. Research doc section 2.5 (0x70).
 @export var p_meter_max: int = 112
 ## Added every frame while running at top run speed on the ground.
 @export var p_meter_gain: int = 2
 ## Removed every frame on the ground when not running at top run speed.
 @export var p_meter_drain: int = 1
-## Minimum speed that counts as "running at top speed" for the P-meter.
-@export var p_meter_speed_threshold: float = 35.0
+## Minimum whole speed that counts as "running at top speed" for the P-meter.
+@export var p_meter_speed_threshold: int = 35
 
-@export_group("Forgiveness")
+@export_group("Forgiveness (not in the original; set to 0 for pure behavior)")
 ## Frames after leaving a ledge during which a jump is still accepted.
 @export var coyote_frames: int = 6
 ## Frames a jump press is remembered before landing.
@@ -73,13 +78,13 @@ static func to_pixels_per_second(subpixels_per_frame: float) -> float:
 	return subpixels_per_frame / SUBPIXELS_PER_PIXEL * FRAMES_PER_SECOND
 
 
-## Converts Godot pixels/second to subpixels/frame.
-static func to_subpixels_per_frame(pixels_per_second: float) -> float:
-	return pixels_per_second * SUBPIXELS_PER_PIXEL / FRAMES_PER_SECOND
+## Whole subpixels/frame of a raw horizontal speed (the original's high byte).
+static func whole_speed(raw_speed: int) -> int:
+	return floori(raw_speed / float(SPEED_ONE))
 
 
-## Returns the initial jump speed (positive number, subpixels/frame) for a given
-## horizontal speed.
-func jump_speed_for(horizontal_speed: float) -> float:
-	var index := clampi(int(absf(horizontal_speed) / 8.0), 0, jump_speeds.size() - 1)
+## Initial jump speed (positive, subpixels/frame) for a whole horizontal speed.
+## Same banding as the original: index = (abs(speed) >> 2) & 0xFE, i.e. bands of 8.
+func jump_speed_for(whole_horizontal_speed: int) -> int:
+	var index := clampi(absi(whole_horizontal_speed) >> 3, 0, jump_speeds.size() - 1)
 	return jump_speeds[index]

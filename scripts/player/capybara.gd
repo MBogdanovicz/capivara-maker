@@ -22,8 +22,16 @@ const BODY_SIZE := Vector2(12, 14)
 ## replays and future touch controls).
 var scripted_input: PlayerInput = null
 
-## Horizontal speed in subpixels/frame (positive = right).
-var x_speed: float = 0.0
+## Horizontal speed in raw units (PlayerPhysics.SPEED_ONE = 1 subpixel/frame),
+## positive = right. Like the original's speed:sub-speed pair, only the whole
+## part (x_speed) moves the capybara; the fraction only accumulates.
+var x_raw: int = 0
+## Whole horizontal speed in subpixels/frame (the original's $7B).
+var x_speed: float:
+	get:
+		return float(PlayerPhysics.whole_speed(x_raw))
+	set(value):
+		x_raw = roundi(value * PlayerPhysics.SPEED_ONE)
 ## Vertical speed in subpixels/frame (positive = down).
 var y_speed: float = 0.0
 var p_meter: int = 0
@@ -48,7 +56,8 @@ func _physics_process(_delta: float) -> void:
 	step(input)
 
 
-## Advances the simulation by exactly one frame.
+## Advances the simulation by exactly one frame. Order follows the original:
+## horizontal speed, jump, then move by the current speeds, then gravity.
 func step(input: PlayerInput) -> void:
 	_frame += 1
 	var on_floor := is_on_floor()
@@ -57,14 +66,18 @@ func step(input: PlayerInput) -> void:
 	_update_horizontal(input, on_floor)
 	_update_p_meter(input, on_floor)
 	_try_jump()
-	_apply_gravity(input)
 
+	var move_y := y_speed
+	if on_floor and move_y == 0.0:
+		# Push into the floor so contact is kept; the floor blocks the motion.
+		move_y = physics.gravity_released
 	velocity = Vector2(
 		PlayerPhysics.to_pixels_per_second(x_speed),
-		PlayerPhysics.to_pixels_per_second(y_speed)
+		PlayerPhysics.to_pixels_per_second(move_y)
 	)
 	_try_corner_correction()
 	move_and_slide()
+	_apply_gravity(input)
 	_resolve_collisions()
 	_update_state(input)
 	queue_redraw()
@@ -86,7 +99,7 @@ func _update_timers(input: PlayerInput, on_floor: bool) -> void:
 		_jump_buffer_timer -= 1
 
 
-func _current_top_speed(input: PlayerInput, on_floor: bool) -> float:
+func _current_cap(input: PlayerInput, on_floor: bool) -> int:
 	if input.run_held and is_p_speed():
 		speed_mode = SpeedMode.SPRINT
 	elif input.run_held:
@@ -98,55 +111,51 @@ func _current_top_speed(input: PlayerInput, on_floor: bool) -> float:
 	elif speed_mode == SpeedMode.SPRINT:
 		speed_mode = SpeedMode.RUN
 
-	var table: PackedFloat32Array
 	match speed_mode:
 		SpeedMode.SPRINT:
-			table = physics.sprint_speeds
+			return physics.sprint_cap
 		SpeedMode.RUN:
-			table = physics.run_speeds
+			return physics.run_cap
 		_:
-			table = physics.walk_speeds
-	return table[_frame % table.size()]
+			return physics.walk_cap
 
 
 func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
-	var top_speed := _current_top_speed(input, on_floor)
+	var cap := _current_cap(input, on_floor) * PlayerPhysics.SPEED_ONE
 	var dir := input.direction
 
 	if dir == 0:
 		var friction := physics.ground_friction if on_floor else physics.air_friction
-		x_speed = move_toward(x_speed, 0.0, friction)
+		x_raw -= signi(x_raw) * mini(absi(x_raw), friction)
 		return
 
 	# The capybara always turns to face the held direction, on the ground and in
 	# the air; momentum is handled separately below.
 	facing = dir
-	var moving_against := x_speed != 0.0 and signf(x_speed) != dir
-
-	if moving_against:
-		var decel := physics.skid_decel if on_floor else physics.air_accel
-		x_speed += dir * decel
+	if x_raw != 0 and signi(x_raw) != dir:
+		# Skid on the ground or turn around in the air.
+		x_raw += dir * (physics.skid_decel if on_floor else physics.air_accel)
 		return
 
-	var speed := absf(x_speed)
-	var accel := physics.ground_accel if on_floor else physics.air_accel
-	if absf(speed - top_speed) <= physics.oscillation_snap:
-		speed = top_speed
-	elif speed < top_speed:
-		speed = minf(speed + accel, top_speed)
-	elif on_floor:
-		# Faster than allowed (e.g. lost P-speed): bleed speed off gradually.
-		speed = maxf(speed - physics.ground_friction, top_speed)
-	x_speed = speed * dir
+	var speed := absi(x_raw)
+	if speed >= cap:
+		# At or above the cap the original applies friction instead of
+		# acceleration, which makes the speed hover just under the cap
+		# (e.g. 47, 47, 48 at P-speed).
+		speed = maxi(speed - physics.ground_friction, 0)
+	else:
+		speed += physics.ground_accel if on_floor else physics.air_accel
+	x_raw = speed * dir
 
 
 func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 	if not on_floor:
 		return  # The meter is frozen while airborne.
 	var was_full := is_p_speed()
+	var whole := PlayerPhysics.whole_speed(x_raw)
 	var running_flat_out := input.run_held and input.direction != 0 \
-		and signf(x_speed) == input.direction \
-		and absf(x_speed) >= physics.p_meter_speed_threshold
+		and signi(whole) == input.direction \
+		and absi(whole) >= physics.p_meter_speed_threshold
 	if running_flat_out:
 		p_meter = mini(p_meter + physics.p_meter_gain, physics.p_meter_max)
 	else:
@@ -158,7 +167,11 @@ func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 func _try_jump() -> void:
 	if _jump_buffer_timer <= 0 or _coyote_timer <= 0:
 		return
-	y_speed = -physics.jump_speed_for(x_speed)
+	var whole := PlayerPhysics.whole_speed(x_raw)
+	if physics.consistent_p_speed_jump and is_p_speed() \
+			and absi(whole) >= physics.sprint_cap - 1:
+		whole = physics.sprint_cap
+	y_speed = -physics.jump_speed_for(whole)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
 	jumped.emit()
@@ -166,9 +179,9 @@ func _try_jump() -> void:
 	# gravity then turns it into a short hop, which is the expected behavior.
 
 
+## Dual gravity: weaker while the jump button is held, rising or falling.
 func _apply_gravity(input: PlayerInput) -> void:
-	var rising_with_jump_held := input.jump_held and y_speed < 0.0
-	var gravity := physics.gravity_held if rising_with_jump_held else physics.gravity_released
+	var gravity := physics.gravity_held if input.jump_held else physics.gravity_released
 	y_speed = minf(y_speed + gravity, physics.max_fall_speed)
 
 
@@ -199,10 +212,10 @@ func _resolve_collisions() -> void:
 		y_speed = 0.0
 	if is_on_ceiling() and y_speed < 0.0:
 		y_speed = 0.0
-	if is_on_wall() and x_speed != 0.0:
+	if is_on_wall() and x_raw != 0:
 		var normal := get_wall_normal()
-		if signf(normal.x) == -signf(x_speed):
-			x_speed = 0.0
+		if signf(normal.x) == -signi(x_raw):
+			x_raw = 0
 	if on_floor and not _was_on_floor:
 		landed.emit()
 	_was_on_floor = on_floor
@@ -211,13 +224,13 @@ func _resolve_collisions() -> void:
 func _update_state(input: PlayerInput) -> void:
 	if not is_on_floor():
 		state = State.JUMP if y_speed < 0.0 else State.FALL
-	elif input.direction != 0 and x_speed != 0.0 and signf(x_speed) != input.direction:
+	elif input.direction != 0 and x_raw != 0 and signi(x_raw) != input.direction:
 		state = State.SKID
-	elif x_speed == 0.0:
+	elif x_raw == 0:
 		state = State.IDLE
 	elif is_p_speed() and input.run_held:
 		state = State.SPRINT
-	elif absf(x_speed) > physics.walk_speeds[0] + physics.oscillation_snap:
+	elif absf(x_speed) > physics.walk_cap:
 		state = State.RUN
 	else:
 		state = State.WALK
