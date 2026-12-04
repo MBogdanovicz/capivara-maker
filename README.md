@@ -25,7 +25,7 @@ movement is modeled on classic 16-bit platformer physics; see
 | Move | Arrows / WASD | D-pad / left stick |
 | Jump (hold for higher) | Z / Space / K | A (bottom face button) |
 | Spin jump | C / I | B (right face button) |
-| Run (hold) / carry | X / Shift / J | X (left face button) / RB |
+| Run (hold) / carry | X / Shift / J | X or Y (left / top face buttons) / RB |
 | Reset position | R | Back / Select |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |

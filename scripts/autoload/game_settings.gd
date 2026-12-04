@@ -20,7 +20,7 @@ var _default_bindings := {
 	&"move_down": [_key(KEY_DOWN), _key(KEY_S), _joy_button(JOY_BUTTON_DPAD_DOWN), _joy_axis(JOY_AXIS_LEFT_Y, 1.0)],
 	&"jump": [_key(KEY_Z), _key(KEY_SPACE), _key(KEY_K), _joy_button(JOY_BUTTON_A)],
 	&"spin_jump": [_key(KEY_C), _key(KEY_I), _joy_button(JOY_BUTTON_B)],
-	&"run": [_key(KEY_X), _key(KEY_SHIFT), _key(KEY_J), _joy_button(JOY_BUTTON_X), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)],
+	&"run": [_key(KEY_X), _key(KEY_SHIFT), _key(KEY_J), _joy_button(JOY_BUTTON_X), _joy_button(JOY_BUTTON_Y), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)],
 	&"reset_player": [_key(KEY_R), _joy_button(JOY_BUTTON_BACK)],
 	&"toggle_language": [_key(KEY_L), _joy_button(JOY_BUTTON_LEFT_SHOULDER)],
 	&"toggle_debug": [_key(KEY_F3)],
