@@ -10,6 +10,7 @@ extends Node
 ## steps real physics frames, so collisions and move_and_slide() are exercised.
 
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
+const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
 
 var _failures: Array[String] = []
@@ -40,6 +41,13 @@ func _run_all() -> void:
 	await test_air_turnaround_frames()
 	await test_skid_and_friction_frames()
 	test_jump_speed_table()
+	await test_spin_jump()
+	await test_stomp_bounce()
+	await test_spin_kill()
+	await test_carry_and_kick()
+	await test_throw_up_and_regrab()
+	await test_walking_into_enemy_hurts()
+	await test_kicked_ball_knocks_out_enemies()
 	test_localization()
 
 
@@ -266,6 +274,96 @@ func test_jump_speed_table() -> void:
 	_check(PlayerPhysics.whole_speed(-1) == -1, "negative raw speeds round down like the original's high byte")
 
 
+func test_spin_jump() -> void:
+	await _setup(_flat_map(20))
+	_input.spin_held = true
+	_input.spin_pressed = true
+	await get_tree().physics_frame
+	await get_tree().process_frame
+	_input.spin_pressed = false
+	_check(_player.is_spinning, "spin jump button starts a spin jump")
+	_check(_player.y_speed == -71.0, "standing spin jump starts at -74 (got %.1f after one frame of gravity)" % _player.y_speed)
+	_input.spin_held = false
+	await _frames(60)
+	_check(not _player.is_spinning and _player.is_on_floor(), "spin ends on landing")
+
+
+func test_stomp_bounce() -> void:
+	for held: bool in [false, true]:
+		await _setup(_flat_map(20))
+		var bug := _spawn_bug(_player.global_position + Vector2(0, 0), 0)
+		_player.global_position.y -= 48.0
+		_input.jump_held = held
+		var bounced := await _wait_for(func() -> bool: return bug.mode == PillBug.Mode.STUNNED, 60)
+		var expected := -88.0 if held else -48.0
+		_check(bounced, "stomping curls the pill bug up")
+		_check(_player.y_speed == expected, "stomp bounce is %d with jump %s (got %.1f)" % [expected, "held" if held else "released", _player.y_speed])
+		_input.jump_held = false
+
+
+func test_spin_kill() -> void:
+	await _setup(_flat_map(20))
+	var bug := _spawn_bug(_player.global_position, 0)
+	_player.global_position.y -= 48.0
+	_player.is_spinning = true
+	var killed := await _wait_for(func() -> bool: return bug.mode == PillBug.Mode.DEAD, 60)
+	_check(killed, "spin jumping on a pill bug destroys it")
+	_check(_player.y_speed == -8.0, "spin kill gives a small bounce (got %.1f)" % _player.y_speed)
+
+
+func test_carry_and_kick() -> void:
+	await _setup(_flat_map(30))
+	var bug := _spawn_bug(_player.global_position + Vector2(24, 0), 0)
+	bug.stomp()
+	_input.run_held = true
+	_input.direction = 1
+	var grabbed := await _wait_for(func() -> bool: return _player.carried == bug, 90)
+	_check(grabbed, "walking into a curled pill bug with run held picks it up")
+	_input.direction = 0
+	await _frames(5)
+	_check(bug.mode == PillBug.Mode.CARRIED, "it stays carried while run is held")
+	_input.run_held = false
+	await _frames(1)
+	_check(bug.mode == PillBug.Mode.KICKED and bug.x_speed == 46.0, "releasing run kicks it forward (mode %d, x %.1f)" % [bug.mode, bug.x_speed])
+
+
+func test_throw_up_and_regrab() -> void:
+	await _setup(_flat_map(30))
+	var bug := _spawn_bug(_player.global_position + Vector2(10, 0), 0)
+	bug.stomp()
+	_input.run_held = true
+	await _wait_for(func() -> bool: return _player.carried == bug, 30)
+	_check(_player.carried == bug, "picked up the pill bug for the throw test")
+	_input.up_held = true
+	_input.run_held = false
+	await _frames(1)
+	_check(bug.mode == PillBug.Mode.KICKED and bug.y_speed < 0.0, "up + release throws it upward (y %.1f)" % bug.y_speed)
+	_input.up_held = false
+	_input.run_held = true
+	var regrabbed := await _wait_for(func() -> bool: return _player.carried == bug, 150)
+	_check(regrabbed, "holding run catches it on the way down (regrab)")
+	_input.run_held = false
+
+
+func test_walking_into_enemy_hurts() -> void:
+	await _setup(_flat_map(30))
+	var was_hurt := [false]
+	_player.hurt.connect(func() -> void: was_hurt[0] = true)
+	_spawn_bug(_player.global_position + Vector2(40, 0), -1)
+	await _wait_for(func() -> bool: return was_hurt[0], 180)
+	_check(was_hurt[0], "a walking pill bug hurts the capybara from the side")
+
+
+func test_kicked_ball_knocks_out_enemies() -> void:
+	await _setup(_flat_map(40))
+	var ball := _spawn_bug(_player.global_position + Vector2(40, 0), 0)
+	var target := _spawn_bug(_player.global_position + Vector2(120, 0), 0)
+	ball.stomp()
+	ball.kick(1)
+	var hit := await _wait_for(func() -> bool: return target.mode == PillBug.Mode.DEAD, 120)
+	_check(hit, "a kicked ball knocks out the enemy it hits")
+
+
 func test_localization() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt_BR")
@@ -295,6 +393,27 @@ func _setup(rows: PackedStringArray, settle := true) -> void:
 		await _frames(5)
 
 
+## Adds a pill bug to the current level. walk_dir 0 makes it stand still.
+func _spawn_bug(feet: Vector2, walk_dir: int) -> PillBug:
+	var bug: PillBug = PillBugScene.instantiate()
+	_level.add_child(bug)
+	bug.global_position = feet
+	if walk_dir == 0:
+		bug.walk_speed = 0
+	else:
+		bug.direction = walk_dir
+	return bug
+
+
+## Steps frames until condition() is true or max_frames pass.
+func _wait_for(condition: Callable, max_frames: int) -> bool:
+	for i in max_frames:
+		await _frames(1)
+		if condition.call():
+			return true
+	return false
+
+
 func _flat_map(width: int) -> PackedStringArray:
 	var air := "#" + ".".repeat(width - 2) + "#"
 	return PackedStringArray([air, air, air, air, "#S" + ".".repeat(width - 3) + "#", "#".repeat(width)])
@@ -307,6 +426,7 @@ func _frames(n: int) -> void:
 		await get_tree().physics_frame
 		await get_tree().process_frame
 		_input.jump_pressed = false
+		_input.spin_pressed = false
 
 
 func _press_jump() -> void:

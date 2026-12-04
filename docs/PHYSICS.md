@@ -128,5 +128,36 @@ slowly (2 px/frame) only when the capybara stands on higher ground or goes far
 above the zone, and scrolls down quickly (6 px/frame) when it falls below the
 zone, so ordinary jumps do not move the camera.
 
+## Spin jump
+A separate button. It uses the spin jump table (74, 76, 78, 80, 82, 85, 87, 90,
+ROM `$00D2BD` odd entries) with the same speed bands, so it is 6-7 units weaker
+than a normal jump. Gravity is the same (3 while either jump button is held).
+Spinning ends on landing. Like the original, pressing spin while carrying
+something does a normal jump.
+
+## Enemy interaction (pill bug)
+The pill bug ("tatuzinho") is an original enemy with the behavior of the
+reference game's basic walker. Values marked "to verify" are community-documented
+and should be checked against the ROM like the movement values were.
+
+| Value | Default | Source |
+|---|---|---|
+| Walk speed | 8 subpx/frame | To verify |
+| Sprite gravity / max fall | 3 / 64 | To verify |
+| Stomp bounce | 48 (88 with a jump button held) | To verify |
+| Spin kill bounce | 8 | To verify |
+| Kick speed | 46 | To verify |
+| Throw-up speed | 112 | To verify |
+| Curled-up time | 360 frames | Placeholder |
+
+Rules: a contact is a **stomp** when the capybara is falling and its feet are at
+most 8 px below the enemy's top. A normal stomp curls the bug into a ball and
+bounces; a spin stomp destroys it with a small bounce. Touching a ball with Run
+held picks it up (also mid-air: **regrab**); without Run it is kicked. A carried
+ball is kicked when Run is released (Up: thrown upward with half the capybara's
+speed, Down: dropped). A kicked ball slides, bounces off walls and knocks out
+the enemies it touches; it cannot be touched for 12 frames after a release.
+Touching a walking bug or a moving ball from the side hurts the capybara.
+
 ## Not in this phase
-Cape flight, swimming, slopes, power-ups and enemies are planned for phase 2.
+Cape flight, swimming, slopes, power-ups and more enemies are planned for phase 2.

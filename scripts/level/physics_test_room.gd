@@ -3,6 +3,8 @@ extends Node2D
 ## movement mechanic (long runway for the P-meter, gaps, stairs, a low ceiling
 ## for corner correction, one-way platforms and a tall wall for jump height).
 
+const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
+
 ## Text map of the room; see AsciiLevel for the legend.
 var map_rows := PackedStringArray([
 	"#..................................................................................................................................#",
@@ -21,11 +23,13 @@ var map_rows := PackedStringArray([
 	"#........................................................................................................................BBBBB.....#",
 	"#.................................................................................................=====.................BBBBBB.....#",
 	"#......................................................................................................................BBBBBBB.....#",
-	"#.S.................................................................................######......######................BBBBBBBB.....#",
+	"#.S...............E...........E...........E...........................E.............######..E...######......E.........BBBBBBBB.....#",
 	"##########################################################......############....####################################################",
 	"##########################################################......############....####################################################",
 	"##########################################################......############....####################################################",
 ])
+
+var _enemies: Node2D
 
 @onready var _level: AsciiLevel = $Level
 @onready var _player: Capybara = $Capybara
@@ -34,8 +38,12 @@ var map_rows := PackedStringArray([
 
 func _ready() -> void:
 	_level.build(map_rows)
+	_enemies = Node2D.new()
+	_enemies.name = "Enemies"
+	add_child(_enemies)
 	_camera.bounds = _level.bounds
 	_camera.set_target(_player)
+	_player.hurt.connect(_reset_player)
 	_reset_player()
 
 
@@ -45,10 +53,19 @@ func _physics_process(_delta: float) -> void:
 		_reset_player()
 
 
+## Puts the capybara back at the start and respawns every enemy.
 func _reset_player() -> void:
+	_player.reset_state()
 	_player.global_position = _level.spawn_position
-	_player.x_speed = 0.0
-	_player.y_speed = 0.0
-	_player.p_meter = 0
 	_player.reset_physics_interpolation()
 	_camera.snap_to_target()
+	_spawn_enemies()
+
+
+func _spawn_enemies() -> void:
+	for child in _enemies.get_children():
+		child.queue_free()
+	for spawn in _level.enemy_spawns:
+		var bug: PillBug = PillBugScene.instantiate()
+		_enemies.add_child(bug)
+		bug.global_position = spawn

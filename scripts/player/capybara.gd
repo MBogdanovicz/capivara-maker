@@ -10,11 +10,14 @@ extends CharacterBody2D
 signal jumped
 signal landed
 signal p_speed_changed(active: bool)
+## Touched an enemy the wrong way. The level decides what happens (respawn for now).
+signal hurt
 
-enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL }
+enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN }
 enum SpeedMode { WALK, RUN, SPRINT }
 
 const BODY_SIZE := Vector2(12, 14)
+const INVULNERABLE_FRAMES := 60
 
 @export var physics: PlayerPhysics = PlayerPhysics.new()
 
@@ -38,14 +41,23 @@ var p_meter: int = 0
 var facing: int = 1
 var state: State = State.IDLE
 var speed_mode: SpeedMode = SpeedMode.WALK
+## True from a spin jump until landing.
+var is_spinning: bool = false
+## The object being carried (held with the run button), if any.
+var carried: PillBug = null
 
 var _frame: int = 0
 var _coyote_timer: int = 0
 var _jump_buffer_timer: int = 0
 var _was_on_floor: bool = false
+var _buffered_spin: bool = false
+var _last_move_y: float = 0.0
+var _invulnerable: int = 0
 
 
 func _ready() -> void:
+	collision_layer = 2
+	collision_mask = 1
 	floor_snap_length = 4.0
 	floor_max_angle = deg_to_rad(50.0)
 	queue_redraw()
@@ -75,10 +87,15 @@ func step(input: PlayerInput) -> void:
 		PlayerPhysics.to_pixels_per_second(x_speed),
 		PlayerPhysics.to_pixels_per_second(move_y)
 	)
+	_last_move_y = y_speed
 	_try_corner_correction()
 	move_and_slide()
 	_apply_gravity(input)
 	_resolve_collisions()
+	_update_carry(input)
+	_check_enemy_contacts(input)
+	if _invulnerable > 0:
+		_invulnerable -= 1
 	_update_state(input)
 	queue_redraw()
 
@@ -87,14 +104,28 @@ func is_p_speed() -> bool:
 	return p_meter >= physics.p_meter_max
 
 
+## Clears all motion state, e.g. after a respawn.
+func reset_state() -> void:
+	x_raw = 0
+	y_speed = 0.0
+	p_meter = 0
+	is_spinning = false
+	if carried != null and is_instance_valid(carried):
+		carried.release(&"drop", facing, 0.0)
+	carried = null
+	_invulnerable = INVULNERABLE_FRAMES
+	reset_physics_interpolation()
+
+
 func _update_timers(input: PlayerInput, on_floor: bool) -> void:
 	if on_floor:
 		_coyote_timer = physics.coyote_frames
 	elif _coyote_timer > 0:
 		_coyote_timer -= 1
 
-	if input.jump_pressed:
+	if input.jump_pressed or input.spin_pressed:
 		_jump_buffer_timer = physics.jump_buffer_frames
+		_buffered_spin = input.spin_pressed and not input.jump_pressed
 	elif _jump_buffer_timer > 0:
 		_jump_buffer_timer -= 1
 
@@ -171,7 +202,9 @@ func _try_jump() -> void:
 	if physics.consistent_p_speed_jump and is_p_speed() \
 			and absi(whole) >= physics.sprint_cap - 1:
 		whole = physics.sprint_cap
-	y_speed = -physics.jump_speed_for(whole)
+	# Like the original, a spin jump is not possible while carrying something.
+	is_spinning = _buffered_spin and carried == null
+	y_speed = -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
 	jumped.emit()
@@ -179,9 +212,10 @@ func _try_jump() -> void:
 	# gravity then turns it into a short hop, which is the expected behavior.
 
 
-## Dual gravity: weaker while the jump button is held, rising or falling.
+## Dual gravity: weaker while a jump button is held, rising or falling.
 func _apply_gravity(input: PlayerInput) -> void:
-	var gravity := physics.gravity_held if input.jump_held else physics.gravity_released
+	var held := input.jump_held or input.spin_held
+	var gravity := physics.gravity_held if held else physics.gravity_released
 	y_speed = minf(y_speed + gravity, physics.max_fall_speed)
 
 
@@ -216,6 +250,8 @@ func _resolve_collisions() -> void:
 		var normal := get_wall_normal()
 		if signf(normal.x) == -signi(x_raw):
 			x_raw = 0
+	if on_floor:
+		is_spinning = false
 	if on_floor and not _was_on_floor:
 		landed.emit()
 	_was_on_floor = on_floor
@@ -223,7 +259,10 @@ func _resolve_collisions() -> void:
 
 func _update_state(input: PlayerInput) -> void:
 	if not is_on_floor():
-		state = State.JUMP if y_speed < 0.0 else State.FALL
+		if is_spinning:
+			state = State.SPIN
+		else:
+			state = State.JUMP if y_speed < 0.0 else State.FALL
 	elif input.direction != 0 and x_raw != 0 and signi(x_raw) != input.direction:
 		state = State.SKID
 	elif x_raw == 0:
@@ -236,6 +275,90 @@ func _update_state(input: PlayerInput) -> void:
 		state = State.WALK
 
 
+## Holds the carried object in front, and throws it when run is released:
+## up + release throws it upward, down + release drops it, otherwise it is kicked.
+func _update_carry(input: PlayerInput) -> void:
+	if carried == null:
+		return
+	if not is_instance_valid(carried) or carried.mode != PillBug.Mode.CARRIED:
+		carried = null
+		return
+	if input.run_held:
+		carried.global_position = global_position + Vector2(facing * 9.0, -2.0)
+		carried.reset_physics_interpolation()
+		return
+	var kind := &"kick"
+	if input.up_held:
+		kind = &"up"
+	elif input.down_held:
+		kind = &"drop"
+	carried.global_position = global_position + Vector2(facing * 9.0, -2.0)
+	carried.release(kind, facing, x_speed)
+	carried = null
+
+
+func _pick_up(bug: PillBug) -> void:
+	carried = bug
+	bug.pick_up()
+	bug.global_position = global_position + Vector2(facing * 9.0, -2.0)
+
+
+func _bounce(input: PlayerInput) -> void:
+	var held := input.jump_held or input.spin_held
+	y_speed = -(physics.stomp_bounce_held if held else physics.stomp_bounce)
+
+
+## Resolves touching enemies: stomp, spin kill, pick up, regrab, kick or hurt.
+func _check_enemy_contacts(input: PlayerInput) -> void:
+	var me := Rect2(global_position - Vector2(BODY_SIZE.x / 2.0, BODY_SIZE.y), BODY_SIZE)
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var bug := node as PillBug
+		if bug == null or bug == carried or not bug.can_touch_player():
+			continue
+		var rect := bug.get_rect()
+		if not me.intersects(rect):
+			continue
+		var stomping := _last_move_y > 0.0 and me.end.y - rect.position.y <= physics.stomp_tolerance_px
+		var can_grab := input.run_held and carried == null and not is_spinning
+		if stomping and is_spinning:
+			bug.spin_kill()
+			y_speed = -physics.spin_kill_bounce
+			continue
+		match bug.mode:
+			PillBug.Mode.WALK:
+				if stomping:
+					bug.stomp()
+					_bounce(input)
+				else:
+					_get_hurt()
+					return
+			PillBug.Mode.STUNNED:
+				if stomping:
+					bug.stomp()
+					_bounce(input)
+				elif can_grab:
+					_pick_up(bug)
+				else:
+					var toward := int(signf(bug.global_position.x - global_position.x))
+					bug.kick(toward if toward != 0 else facing)
+			PillBug.Mode.KICKED:
+				if can_grab:
+					_pick_up(bug)  # Regrab.
+				elif stomping:
+					bug.stomp()
+					_bounce(input)
+				else:
+					_get_hurt()
+					return
+
+
+func _get_hurt() -> void:
+	if _invulnerable > 0:
+		return
+	_invulnerable = INVULNERABLE_FRAMES
+	hurt.emit()
+
+
 ## Placeholder art: an original, blocky capybara drawn with primitives.
 func _draw() -> void:
 	var body_color := Color("#9a6a3f")
@@ -243,6 +366,10 @@ func _draw() -> void:
 	if is_p_speed():
 		body_color = Color("#c98a4b")
 	var f := float(facing)
+	if is_spinning:
+		f = 1.0 if (_frame / 3) % 2 == 0 else -1.0
+	if _invulnerable > 0 and (_invulnerable / 3) % 2 == 0:
+		body_color.a = 0.4
 	var origin := Vector2(-BODY_SIZE.x / 2.0, -BODY_SIZE.y)
 	# Body.
 	draw_rect(Rect2(origin + Vector2(0, 3), Vector2(BODY_SIZE.x, BODY_SIZE.y - 5)), body_color)

@@ -22,7 +22,7 @@ msgid "HUD_LANGUAGE"
 msgstr "Idioma: %s (L para mudar)"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Mover: setas/WASD  Pular: Z/Espaço  Correr: X/Shift  Reiniciar: R  Debug: F3"
+msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar: X  Reiniciar: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "parada"
@@ -41,6 +41,9 @@ msgstr "derrapando"
 
 msgid "STATE_JUMP"
 msgstr "pulando"
+
+msgid "STATE_SPIN"
+msgstr "pulando girando"
 
 msgid "STATE_FALL"
 msgstr "caindo"
