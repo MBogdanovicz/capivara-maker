@@ -10,19 +10,49 @@ extends CharacterBody2D
 signal jumped
 signal landed
 signal p_speed_changed(active: bool)
-## Touched an enemy the wrong way. The level decides what happens (respawn for now).
+## Touched an enemy the wrong way (shrinks, or dies when already small).
 signal hurt
+## Hit while small. The level decides what happens (respawn for now).
+signal died
+signal power_changed(power: Power)
+signal coins_changed(coins: int, lives: int)
 
 enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN }
 enum SpeedMode { WALK, RUN, SPRINT }
+## Forms of the capybara. The original keeps the same values in $19
+## (0 small, 1 big, 3 the projectile power).
+enum Power { SMALL, BIG, PEPPER }
 
+## Collision body of the small form. Its head is 14 px above the feet (the
+## original's small head point is 16 px up, ROM $00:E89C).
 const BODY_SIZE := Vector2(12, 14)
-## Box used against enemies, sitting at the feet. Same as the original's small
-## character clipping (ROM $03:B664): 12x12.
+## Collision body of the big forms: the original's big head point is 24 px
+## above the feet (ROM $00:E8B4).
+const BIG_BODY_SIZE := Vector2(12, 24)
+## Box used against enemies and items, sitting at the feet. Same as the
+## original's character clipping (ROM $03:B664 with $03:B65C/B660): 12x12 when
+## small, 12x26 when big.
 const CONTACT_SIZE := Vector2(12, 12)
+const BIG_CONTACT_SIZE := Vector2(12, 26)
 ## Frames an enemy ignores the capybara after any contact (ROM $01:A886).
 const CONTACT_COOLDOWN_FRAMES := 8
+## Invulnerability after a respawn (prototype only).
 const INVULNERABLE_FRAMES := 60
+## Invulnerability after shrinking from a hit (ROM $00:D140, 0x7F).
+const HURT_INVULNERABLE_FRAMES := 127
+## Frames the world stays frozen while the capybara grows or shrinks (ROM
+## $01:C565 and $00:F602, 0x2F) or takes the pepper (ROM $01:C5EC, 0x20).
+const GROW_FRAMES := 47
+const SHRINK_FRAMES := 47
+const PEPPER_FRAMES := 32
+## Frames the spitting pose is shown (ROM $00:FEBA, 0x0A).
+const SHOOT_POSE_FRAMES := 10
+const START_LIVES := 5
+const COINS_PER_LIFE := 100
+## Horizontal offsets of the two feet points used against blocks below.
+const FEET_POINTS: Array[float] = [-3.0, 3.0]
+
+const EmberScript := preload("res://scripts/player/ember.gd")
 
 @export var physics: PlayerPhysics = PlayerPhysics.new()
 
@@ -50,6 +80,9 @@ var speed_mode: SpeedMode = SpeedMode.WALK
 var is_spinning: bool = false
 ## The object being carried (held with the run button), if any.
 var carried: PillBug = null
+var power: Power = Power.SMALL
+var coins: int = 0
+var lives: int = START_LIVES
 
 var _frame: int = 0
 var _coyote_timer: int = 0
@@ -58,14 +91,35 @@ var _was_on_floor: bool = false
 var _buffered_spin: bool = false
 var _frame_start_y: float = 0.0
 var _invulnerable: int = 0
+## Frames left of a form change (the world is frozen meanwhile) and its kind:
+## &"grow", &"pepper" or &"shrink".
+var _transform_timer: int = 0
+var _transform_kind: StringName = &""
+var _shoot_pose: int = 0
+## Vertical speed used for the last move, before gravity and collisions.
+var _move_y_speed: float = 0.0
+## Set after breaking the block under the feet, so the next frame does not
+## count as standing on it.
+var _ignore_floor: bool = false
+
+@onready var _shape: CollisionShape2D = $CollisionShape2D
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	collision_layer = 2
 	collision_mask = 1
 	floor_snap_length = 4.0
 	floor_max_angle = deg_to_rad(50.0)
+	# Each capybara resizes its own body.
+	_shape.shape = _shape.shape.duplicate()
+	_apply_body_size()
 	queue_redraw()
+
+
+func _exit_tree() -> void:
+	if _transform_timer > 0:
+		WorldClock.freeze_frames = 0
 
 
 func _physics_process(_delta: float) -> void:
@@ -77,8 +131,12 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, then move by the current speeds, then gravity.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	if _transform_timer > 0:
+		_update_transform()
+		return
 	_frame_start_y = global_position.y
-	var on_floor := is_on_floor()
+	var on_floor := is_on_floor() and not _ignore_floor
+	_ignore_floor = false
 
 	_update_timers(input, on_floor)
 	_update_horizontal(input, on_floor)
@@ -94,13 +152,18 @@ func step(input: PlayerInput) -> void:
 		PlayerPhysics.to_pixels_per_second(move_y)
 	)
 	_try_corner_correction()
+	_move_y_speed = y_speed
 	move_and_slide()
 	_apply_gravity(input)
 	_resolve_collisions()
+	_collect_coin_tiles()
 	_update_carry(input)
+	_try_shoot(input)
 	_check_enemy_contacts(input)
 	if _invulnerable > 0:
 		_invulnerable -= 1
+	if _shoot_pose > 0:
+		_shoot_pose -= 1
 	_update_state(input)
 	queue_redraw()
 
@@ -109,7 +172,7 @@ func is_p_speed() -> bool:
 	return p_meter >= physics.p_meter_max
 
 
-## Clears all motion state, e.g. after a respawn.
+## Clears all motion state and the power, e.g. after a respawn.
 func reset_state() -> void:
 	x_raw = 0
 	y_speed = 0.0
@@ -119,7 +182,101 @@ func reset_state() -> void:
 		carried.release(&"drop", facing, 0.0)
 	carried = null
 	_invulnerable = INVULNERABLE_FRAMES
+	_transform_timer = 0
+	WorldClock.freeze_frames = 0
+	set_power(Power.SMALL)
+	for ember in _my_embers():
+		ember.queue_free()
 	reset_physics_interpolation()
+
+
+## Changes the form right away (no animation), resizing the body.
+func set_power(value: Power) -> void:
+	if power == value:
+		return
+	power = value
+	_apply_body_size()
+	power_changed.emit(power)
+
+
+func is_big() -> bool:
+	return power != Power.SMALL
+
+
+## True while the form-change animation plays (the world is frozen).
+func is_transforming() -> bool:
+	return _transform_timer > 0
+
+
+func is_invulnerable() -> bool:
+	return _invulnerable > 0
+
+
+func body_size() -> Vector2:
+	return BIG_BODY_SIZE if is_big() else BODY_SIZE
+
+
+func contact_size() -> Vector2:
+	return BIG_CONTACT_SIZE if is_big() else CONTACT_SIZE
+
+
+## Adds a coin; every 100 coins give an extra life, like the original.
+func add_coin() -> void:
+	coins += 1
+	if coins >= COINS_PER_LIFE:
+		coins -= COINS_PER_LIFE
+		lives += 1
+	coins_changed.emit(coins, lives)
+
+
+## Items can only be collected outside of a form change.
+func can_collect() -> bool:
+	return _transform_timer == 0
+
+
+## Touching an item. The guava makes a small capybara big (and does nothing
+## for the big forms, which would store it in the original's reserve box);
+## the pepper gives the pepper form from any form.
+func collect_item(kind: PowerItem.Kind) -> void:
+	match kind:
+		PowerItem.Kind.GUAVA:
+			if power == Power.SMALL:
+				_start_transform(&"grow", GROW_FRAMES)
+		PowerItem.Kind.PEPPER:
+			if power != Power.PEPPER:
+				set_power(Power.PEPPER)
+				_start_transform(&"pepper", PEPPER_FRAMES)
+		PowerItem.Kind.COIN:
+			add_coin()
+
+
+func _start_transform(kind: StringName, frames: int) -> void:
+	_transform_kind = kind
+	_transform_timer = frames
+	WorldClock.freeze_frames = frames
+	queue_redraw()
+
+
+## One frame of the form-change animation: nothing moves until it ends.
+func _update_transform() -> void:
+	_transform_timer -= 1
+	WorldClock.freeze_frames = _transform_timer
+	if _transform_timer == 0:
+		match _transform_kind:
+			&"grow":
+				set_power(Power.BIG)
+			&"shrink":
+				_invulnerable = HURT_INVULNERABLE_FRAMES
+		_transform_kind = &""
+	queue_redraw()
+
+
+func _apply_body_size() -> void:
+	if _shape == null:
+		return
+	var size := body_size()
+	(_shape.shape as RectangleShape2D).size = size
+	_shape.position = Vector2(0, -size.y / 2.0)
 
 
 func _update_timers(input: PlayerInput, on_floor: bool) -> void:
@@ -247,8 +404,15 @@ func _try_corner_correction() -> void:
 
 func _resolve_collisions() -> void:
 	var on_floor := is_on_floor()
+	if on_floor and _move_y_speed > 0.0 and _try_spin_break():
+		# Drilled through: keep falling and keep spinning.
+		_ignore_floor = true
+		_was_on_floor = false
+		return
 	if on_floor and y_speed > 0.0:
 		y_speed = 0.0
+	if is_on_ceiling() and _move_y_speed < 0.0:
+		_bonk_blocks()
 	if is_on_ceiling() and y_speed < 0.0:
 		y_speed = 0.0
 	if is_on_wall() and x_raw != 0:
@@ -260,6 +424,89 @@ func _resolve_collisions() -> void:
 	if on_floor and not _was_on_floor:
 		landed.emit()
 	_was_on_floor = on_floor
+
+
+## The head hit a ceiling while rising: tell the level which block was hit. Like
+## the original, the block above the middle of the head counts; the edge only
+## counts when nothing is above the middle.
+func _bonk_blocks() -> void:
+	for i in get_slide_collision_count():
+		var collision := get_slide_collision(i)
+		if collision.get_normal().y < 0.5:
+			continue
+		var level := collision.get_collider() as AsciiLevel
+		if level == null:
+			continue
+		var head_y := collision.get_position().y - 1.0
+		var cell := level.cell_at(Vector2(global_position.x, head_y))
+		if level.tile_at(cell) == Vector2i(-1, -1):
+			cell = level.cell_at(Vector2(collision.get_position().x, head_y))
+		level.hit_from_below(cell, self)
+		return
+
+
+## A big capybara spin jumping onto spinner blocks breaks them (ROM $00:EE5C:
+## block 0x1E, big, spinning) and keeps falling through.
+func _try_spin_break() -> bool:
+	if not is_spinning or not is_big():
+		return false
+	var level := _floor_level()
+	if level == null:
+		return false
+	var broke := false
+	for dx in FEET_POINTS:
+		var cell := level.cell_at(global_position + Vector2(dx, 1.0))
+		if level.break_block(cell):
+			broke = true
+	return broke
+
+
+func _floor_level() -> AsciiLevel:
+	for i in get_slide_collision_count():
+		var level := get_slide_collision(i).get_collider() as AsciiLevel
+		if level != null:
+			return level
+	return null
+
+
+func _collect_coin_tiles() -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return
+	var size := body_size()
+	var rect := Rect2(global_position - Vector2(size.x / 2.0, size.y), size)
+	for i in level.collect_coins(rect):
+		add_coin()
+
+
+## The pepper form spits an ember when run is pressed, at most two at a time.
+func _try_shoot(input: PlayerInput) -> void:
+	if power != Power.PEPPER or not input.run_pressed or carried != null:
+		return
+	var embers := _my_embers()
+	if embers.size() >= Ember.MAX_ACTIVE:
+		return
+	var used_slots: Array[int] = []
+	for ember in embers:
+		used_slots.append(ember.slot)
+	var ember: Ember = EmberScript.new()
+	ember.direction = facing
+	ember.slot = 0 if not used_slots.has(0) else 1
+	ember.shooter = self
+	ember.position = global_position + Vector2(facing * 4.0, -20.0)
+	get_parent().add_child(ember)
+	_shoot_pose = SHOOT_POSE_FRAMES
+
+
+func _my_embers() -> Array[Ember]:
+	var result: Array[Ember] = []
+	if not is_inside_tree():
+		return result
+	for node in get_tree().get_nodes_in_group(&"embers"):
+		var ember := node as Ember
+		if ember != null and ember.shooter == self and not ember.is_queued_for_deletion():
+			result.append(ember)
+	return result
 
 
 func _update_state(input: PlayerInput) -> void:
@@ -289,7 +536,7 @@ func _update_carry(input: PlayerInput) -> void:
 		carried = null
 		return
 	if input.run_held:
-		carried.global_position = global_position + Vector2(facing * 9.0, -2.0)
+		carried.global_position = _carry_position()
 		carried.reset_physics_interpolation()
 		return
 	var kind := &"kick"
@@ -297,15 +544,19 @@ func _update_carry(input: PlayerInput) -> void:
 		kind = &"up"
 	elif input.down_held:
 		kind = &"drop"
-	carried.global_position = global_position + Vector2(facing * 9.0, -2.0)
+	carried.global_position = _carry_position()
 	carried.release(kind, facing, x_speed)
 	carried = null
+
+
+func _carry_position() -> Vector2:
+	return global_position + Vector2(facing * 9.0, -6.0 if is_big() else -2.0)
 
 
 func _pick_up(bug: PillBug) -> void:
 	carried = bug
 	bug.pick_up()
-	bug.global_position = global_position + Vector2(facing * 9.0, -2.0)
+	bug.global_position = _carry_position()
 
 
 func _bounce(input: PlayerInput) -> void:
@@ -315,7 +566,8 @@ func _bounce(input: PlayerInput) -> void:
 
 ## Contact box in global coordinates (origin is at the feet).
 func get_contact_rect() -> Rect2:
-	return Rect2(global_position - Vector2(CONTACT_SIZE.x / 2.0, CONTACT_SIZE.y), CONTACT_SIZE)
+	var size := contact_size()
+	return Rect2(global_position - Vector2(size.x / 2.0, size.y), size)
 
 
 ## Stomp rule of the original (ROM $01:A897-A8C9): the capybara must not be
@@ -328,7 +580,7 @@ func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
 		return false
 	if is_on_floor() and bug.is_on_floor():
 		return false
-	var start_top := _frame_start_y - CONTACT_SIZE.y
+	var start_top := _frame_start_y - contact_size().y
 	return start_top <= enemy_rect.position.y
 
 
@@ -378,14 +630,23 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 					return
 
 
+## Hit by an enemy (ROM $00:F5B7): any big form goes straight back to small
+## with a frozen shrink animation, then 127 frames of invulnerability; a small
+## capybara dies.
 func _get_hurt() -> void:
-	if _invulnerable > 0:
+	if _invulnerable > 0 or _transform_timer > 0:
 		return
-	_invulnerable = INVULNERABLE_FRAMES
 	hurt.emit()
+	if power == Power.SMALL:
+		_invulnerable = INVULNERABLE_FRAMES
+		died.emit()
+		return
+	set_power(Power.SMALL)
+	_start_transform(&"shrink", SHRINK_FRAMES)
 
 
-## Placeholder art: an original, blocky capybara drawn with primitives.
+## Placeholder art: an original, blocky capybara drawn with primitives. The big
+## forms are taller; the pepper form wears a red scarf.
 func _draw() -> void:
 	var body_color := Color("#9a6a3f")
 	var dark := Color("#6e4a2b")
@@ -396,14 +657,31 @@ func _draw() -> void:
 		f = 1.0 if (_frame / 3) % 2 == 0 else -1.0
 	if _invulnerable > 0 and (_invulnerable / 3) % 2 == 0:
 		body_color.a = 0.4
-	var origin := Vector2(-BODY_SIZE.x / 2.0, -BODY_SIZE.y)
+	var size := body_size()
+	var pepper := power == Power.PEPPER
+	if _transform_timer > 0:
+		# Flicker between the old and the new look while the world is frozen.
+		var alternate := (_transform_timer / 4) % 2 == 0
+		match _transform_kind:
+			&"grow":
+				size = BIG_BODY_SIZE if alternate else BODY_SIZE
+			&"shrink":
+				size = BIG_BODY_SIZE if alternate else BODY_SIZE
+			&"pepper":
+				pepper = alternate
+	var top := -size.y
 	# Body.
-	draw_rect(Rect2(origin + Vector2(0, 3), Vector2(BODY_SIZE.x, BODY_SIZE.y - 5)), body_color)
+	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, size.y - 5)), body_color)
+	if pepper:
+		draw_rect(Rect2(Vector2(-size.x / 2.0, top + 5), Vector2(size.x, 2)), Color("#d8382c"))
+		draw_rect(Rect2(Vector2(-f * 5.0 - 1.0, top + 6), Vector2(2, 4)), Color("#d8382c"))
 	# Head, snout, ear and eye on the facing side.
-	draw_rect(Rect2(Vector2(f * 3.0 - 3.0, -BODY_SIZE.y - 1), Vector2(6, 7)), body_color)
-	draw_rect(Rect2(Vector2(f * 6.0 - 1.5, -BODY_SIZE.y + 2), Vector2(3, 3)), dark)
-	draw_rect(Rect2(Vector2(f * 1.0 - 1.0, -BODY_SIZE.y - 2), Vector2(2, 2)), dark)
-	draw_rect(Rect2(Vector2(f * 4.0 - 0.5, -BODY_SIZE.y + 1), Vector2(1, 1)), Color.BLACK)
+	draw_rect(Rect2(Vector2(f * 3.0 - 3.0, top - 1), Vector2(6, 7)), body_color)
+	draw_rect(Rect2(Vector2(f * 6.0 - 1.5, top + 2), Vector2(3, 3)), dark)
+	if _shoot_pose > 0:
+		draw_rect(Rect2(Vector2(f * 7.5 - 1.0, top + 4), Vector2(2, 1)), Color("#ff7a1a"))
+	draw_rect(Rect2(Vector2(f * 1.0 - 1.0, top - 2), Vector2(2, 2)), dark)
+	draw_rect(Rect2(Vector2(f * 4.0 - 0.5, top + 1), Vector2(1, 1)), Color.BLACK)
 	# Legs.
 	var walking := state in [State.WALK, State.RUN, State.SPRINT]
 	var lift := 1.0 if walking and (_frame / 4) % 2 == 0 else 0.0

@@ -1,0 +1,170 @@
+class_name PowerItem
+extends CharacterBody2D
+## Items the capybara collects by touching them: the guava (grow item), the
+## pepper (power item) and loose coins.
+##
+## Behavior follows the reference game's power-up and moving-coin sprites
+## (ROM bank 01, `$01:C30F-C4AC`); names and art are original:
+##   - Out of a block the item rises 4 subpx/frame for 62 frames (`$02:8A11`,
+##     `$01:C3A4`) and can be collected after the first 8 (`$01:C48D`).
+##   - The guava walks at 16 subpx/frame (8 doubled, `$01:8DBB` and `$01:C3DF`),
+##     turns at walls and falls off ledges. The pepper does not move sideways.
+##   - A loose coin (an enemy hit by an ember) hops at -48 and drifts at 8,
+##     bouncing back up at half its fall speed (`$02:A136`, `$01:C450`).
+##   - Sprite gravity is 3 per frame up to 64 (`$01:9030`, `$01:902E`).
+
+enum Kind { GUAVA, PEPPER, COIN }
+
+const SIZE := Vector2(12, 12)
+## Box used for contact with the capybara (approximation: one tile).
+const CONTACT_RECT := Rect2(-8, -16, 16, 16)
+const EMERGE_FRAMES := 62
+const EMERGE_SPEED := 4
+## The item can be collected once its rise timer drops below 0x36.
+const COLLECTIBLE_BELOW := 54
+const GRAVITY := 3
+const MAX_FALL_SPEED := 64
+const GUAVA_SPEED := 16
+const COIN_SPEED := 8
+const COIN_HOP := 48
+## Removed once it falls this far below where it appeared (out of the level).
+const FALL_OUT_DISTANCE := 1024.0
+
+@export var kind: Kind = Kind.GUAVA
+
+var direction: int = 1
+var x_speed: float = 0.0
+var y_speed: float = 0.0
+
+var _emerge_timer: int = 0
+var _emerge_top: float = 0.0
+var _start_y: float = 0.0
+var _frame: int = 0
+
+
+func _ready() -> void:
+	add_to_group(&"items")
+	collision_layer = 0
+	collision_mask = 1 if _emerge_timer == 0 else 0
+	floor_snap_length = 2.0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = SIZE
+	shape.shape = rect
+	shape.position = Vector2(0, -SIZE.y / 2.0)
+	add_child(shape)
+	_start_y = global_position.y
+
+
+## Starts rising out of a block. `bottom_center` is the middle of the block's
+## bottom edge; the item moves away from the capybara once it is out.
+func emerge(bottom_center: Vector2, capybara_x: float) -> void:
+	global_position = bottom_center
+	_start_y = bottom_center.y
+	_emerge_top = bottom_center.y - AsciiLevel.TILE_SIZE
+	_emerge_timer = EMERGE_FRAMES
+	collision_mask = 0
+	z_index = -1  # Behind the block while it rises.
+	direction = 1 if global_position.x >= capybara_x else -1
+	reset_physics_interpolation()
+
+
+## A loose coin hopping out of a defeated enemy.
+func pop_out(dir: int) -> void:
+	direction = dir if dir != 0 else 1
+	x_speed = COIN_SPEED * direction
+	y_speed = -COIN_HOP
+
+
+func is_emerging() -> bool:
+	return _emerge_timer > 0
+
+
+func can_be_collected() -> bool:
+	return _emerge_timer < COLLECTIBLE_BELOW
+
+
+## Contact box in global coordinates (origin is at the bottom).
+func get_contact_rect() -> Rect2:
+	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
+
+
+func _physics_process(_delta: float) -> void:
+	if WorldClock.is_frozen():
+		return
+	_frame += 1
+	if _emerge_timer > 0:
+		_emerge_timer -= 1
+		global_position.y -= EMERGE_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL
+		if _emerge_timer == 0:
+			global_position.y = _emerge_top
+			z_index = 0
+			collision_mask = 1
+	else:
+		_move()
+	_check_collect()
+	queue_redraw()
+
+
+func _move() -> void:
+	match kind:
+		Kind.GUAVA:
+			x_speed = GUAVA_SPEED * direction
+		Kind.PEPPER:
+			x_speed = 0.0
+	var move_y := y_speed
+	if is_on_floor() and move_y == 0.0:
+		move_y = GRAVITY  # Keep floor contact.
+	velocity = Vector2(PlayerPhysics.to_pixels_per_second(x_speed), PlayerPhysics.to_pixels_per_second(move_y))
+	var falling := y_speed
+	move_and_slide()
+	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
+	if is_on_floor() and y_speed > 0.0:
+		y_speed = 0.0
+		if kind == Kind.COIN:
+			# Bounce back up at half the fall speed while that is more than 4.
+			var bounce := -((int(falling) + 1) >> 1)
+			if bounce < -4:
+				y_speed = bounce
+	if is_on_ceiling() and y_speed < 0.0:
+		y_speed = 0.0
+	if is_on_wall() and signf(get_wall_normal().x) == -direction:
+		direction = -direction
+		if kind == Kind.COIN:
+			x_speed = COIN_SPEED * direction
+	if global_position.y > _start_y + FALL_OUT_DISTANCE:
+		queue_free()
+
+
+func _check_collect() -> void:
+	if not can_be_collected():
+		return
+	var rect := get_contact_rect()
+	for node in get_tree().get_nodes_in_group(&"player"):
+		var capybara := node as Capybara
+		if capybara != null and capybara.can_collect() and rect.intersects(capybara.get_contact_rect(), true):
+			capybara.collect_item(kind)
+			queue_free()
+			return
+
+
+## Placeholder art drawn with primitives (original designs).
+func _draw() -> void:
+	match kind:
+		Kind.GUAVA:
+			# A round guava: green skin with a pink slice showing.
+			draw_circle(Vector2(0, -7), 6.5, Color("#7fb046"))
+			draw_circle(Vector2(1.5, -6), 3.5, Color("#f27a8a"))
+			draw_rect(Rect2(Vector2(-0.5, -15), Vector2(1, 2)), Color("#5a3d1e"))
+			draw_rect(Rect2(Vector2(0.5, -15), Vector2(3, 1.5)), Color("#4f8a2a"))
+		Kind.PEPPER:
+			# A red chili pepper with a green cap.
+			draw_rect(Rect2(Vector2(-3, -12), Vector2(6, 9)), Color("#d8382c"))
+			draw_rect(Rect2(Vector2(-2, -3), Vector2(4, 2)), Color("#d8382c"))
+			draw_rect(Rect2(Vector2(-1, -1), Vector2(2, 1)), Color("#d8382c"))
+			draw_rect(Rect2(Vector2(-3, -14), Vector2(6, 2)), Color("#3f8f3a"))
+			draw_rect(Rect2(Vector2(-0.5, -16), Vector2(1, 2)), Color("#3f8f3a"))
+			draw_rect(Rect2(Vector2(-2, -11), Vector2(1, 5)), Color(1, 1, 1, 0.5))
+		Kind.COIN:
+			var width: float = [6.0, 4.0, 2.0, 4.0][(_frame / 3) % 4]
+			draw_rect(Rect2(Vector2(-width / 2.0, -13), Vector2(width, 12)), Color("#f4c542"))

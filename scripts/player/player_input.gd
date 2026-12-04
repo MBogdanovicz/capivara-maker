@@ -25,6 +25,8 @@ var spin_pressed: bool = false
 var spin_held: bool = false
 ## True while the run button is held (also used to carry objects).
 var run_held: bool = false
+## True only on the frame the run button went down (the pepper form spits an ember).
+var run_pressed: bool = false
 
 
 ## Reads the current state of the input actions registered by GameSettings.
@@ -40,4 +42,5 @@ static func from_actions() -> PlayerInput:
 	input.spin_pressed = Input.is_action_just_pressed(&"spin_jump")
 	input.spin_held = Input.is_action_pressed(&"spin_jump")
 	input.run_held = Input.is_action_pressed(&"run")
+	input.run_pressed = Input.is_action_just_pressed(&"run")
 	return input

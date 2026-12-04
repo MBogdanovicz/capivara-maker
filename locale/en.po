@@ -26,8 +26,23 @@ msgstr "P-meter: %d / %d"
 msgid "HUD_LANGUAGE"
 msgstr "Language: %s (L to change)"
 
+msgid "HUD_POWER"
+msgstr "Form: %s"
+
+msgid "HUD_COINS"
+msgstr "Coins: %d  Lives: %d"
+
+msgid "POWER_SMALL"
+msgstr "small"
+
+msgid "POWER_BIG"
+msgstr "big"
+
+msgid "POWER_PEPPER"
+msgstr "pepper"
+
 msgid "HUD_CONTROLS_HINT"
-msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry: X  Reset: R  Debug: F3"
+msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reset: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "idle"

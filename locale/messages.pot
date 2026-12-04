@@ -20,6 +20,21 @@ msgstr ""
 msgid "HUD_LANGUAGE"
 msgstr ""
 
+msgid "HUD_POWER"
+msgstr ""
+
+msgid "HUD_COINS"
+msgstr ""
+
+msgid "POWER_SMALL"
+msgstr ""
+
+msgid "POWER_BIG"
+msgstr ""
+
+msgid "POWER_PEPPER"
+msgstr ""
+
 msgid "HUD_CONTROLS_HINT"
 msgstr ""
 

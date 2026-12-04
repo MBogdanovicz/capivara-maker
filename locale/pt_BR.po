@@ -21,8 +21,23 @@ msgstr "Medidor P: %d / %d"
 msgid "HUD_LANGUAGE"
 msgstr "Idioma: %s (L para mudar)"
 
+msgid "HUD_POWER"
+msgstr "Forma: %s"
+
+msgid "HUD_COINS"
+msgstr "Moedas: %d  Vidas: %d"
+
+msgid "POWER_SMALL"
+msgstr "pequena"
+
+msgid "POWER_BIG"
+msgstr "grande"
+
+msgid "POWER_PEPPER"
+msgstr "pimenta"
+
 msgid "HUD_CONTROLS_HINT"
-msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar: X  Reiniciar: R  Debug: F3"
+msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reiniciar: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "parada"

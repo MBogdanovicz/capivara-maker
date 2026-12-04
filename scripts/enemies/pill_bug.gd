@@ -31,6 +31,8 @@ const CONTACT_RECT := Rect2(-6, -13, 12, 10)
 ## Frames after a kick or throw during which the player cannot touch it, so it
 ## is not caught again instantly.
 @export var release_grace_frames: int = 12
+## Upward speed when the block under it is hit from below. Approximation.
+@export var bump_hop_speed: int = 48
 
 var mode: Mode = Mode.WALK
 var direction: int = -1
@@ -51,6 +53,8 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	if WorldClock.is_frozen():
+		return
 	if _grace > 0:
 		_grace -= 1
 	match mode:
@@ -133,6 +137,29 @@ func knock_out(from_direction: int) -> void:
 	x_speed = 8.0 * from_direction
 	y_speed = -32.0
 	collision_mask = 0
+
+
+## The block under it was hit from below: it curls up and hops.
+func bump_from_below(away: int) -> void:
+	if mode == Mode.CARRIED or mode == Mode.DEAD:
+		return
+	mode = Mode.STUNNED
+	stun_timer = stun_frames
+	x_speed = 4.0 * away
+	y_speed = -bump_hop_speed
+
+
+## Hit by an ember: it turns into a coin that hops away (ROM $02:A124-A140).
+func turn_into_coin(direction_hint: int) -> void:
+	if mode == Mode.DEAD:
+		return
+	mode = Mode.DEAD
+	var coin: PowerItem = PowerItem.new()
+	coin.kind = PowerItem.Kind.COIN
+	coin.position = position
+	get_parent().add_child(coin)
+	coin.pop_out(direction_hint)
+	queue_free()
 
 
 func pick_up() -> void:
