@@ -25,16 +25,20 @@ const FRAMES_PER_SECOND := 60.0
 @export var sprint_cap: int = 48
 
 @export_group("Horizontal acceleration (raw units per frame)")
-## Ground acceleration in the held direction (0.5 subpx/frame). ROM table $00D43D.
-@export var ground_accel: int = 128
-## Ground deceleration when holding the opposite direction (skid). ROM table $00D43D.
-@export var skid_decel: int = 384
+## Acceleration in the held direction (1.5 subpx/frame), on the ground and in
+## the air, walking or running. ROM table $00D345. ($00D43D, 0.5, is the ice table.)
+@export var ground_accel: int = 384
+## Deceleration while the speed points against the held direction (skid on the
+## ground, turnaround in the air) without the run button. ROM table $00D3D5.
+@export var turn_decel_walk: int = 640
+## Same, with the run button held. ROM table $00D3D5.
+@export var turn_decel_run: int = 1280
 ## Ground deceleration with no direction held, and when above the current cap
 ## (this is what makes the speed oscillate just under the cap). ROM table $00D2CD.
 @export var ground_friction: int = 256
-## Air acceleration in any direction, including turning around. ROM table $00D345.
+## Air acceleration in the held direction. Same ROM entries as the ground.
 @export var air_accel: int = 384
-## Air deceleration with no direction held. The ROM study found none.
+## Air deceleration with no direction held. None in the ROM ($00D764).
 @export var air_friction: int = 0
 
 @export_group("Jump and gravity (subpixels/frame)")
@@ -55,15 +59,12 @@ const FRAMES_PER_SECOND := 60.0
 @export var consistent_p_speed_jump: bool = false
 
 @export_group("Enemy interaction (subpixels/frame)")
-## Upward speed after stomping an enemy. Community-documented, to verify.
+## Upward speed after stomping an enemy. ROM $01:AA33 (0xD0).
 @export var stomp_bounce: int = 48
-## Same, while a jump button is held. Community-documented, to verify.
+## Same, while a jump button is held. ROM $01:AA33 (0xA8).
 @export var stomp_bounce_held: int = 88
-## Small upward speed after destroying an enemy with a spin jump. To verify.
+## Small upward speed after destroying an enemy with a spin jump. ROM $01:A928 (0xF8).
 @export var spin_kill_bounce: int = 8
-## A contact counts as a stomp when the capybara is falling and its feet are at
-## most this many pixels below the enemy's top.
-@export var stomp_tolerance_px: float = 8.0
 
 @export_group("P-meter")
 ## Full P-meter value. Research doc section 2.5 (0x70).

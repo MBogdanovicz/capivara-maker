@@ -17,6 +17,11 @@ enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN }
 enum SpeedMode { WALK, RUN, SPRINT }
 
 const BODY_SIZE := Vector2(12, 14)
+## Box used against enemies, sitting at the feet. Same as the original's small
+## character clipping (ROM $03:B664): 12x12.
+const CONTACT_SIZE := Vector2(12, 12)
+## Frames an enemy ignores the capybara after any contact (ROM $01:A886).
+const CONTACT_COOLDOWN_FRAMES := 8
 const INVULNERABLE_FRAMES := 60
 
 @export var physics: PlayerPhysics = PlayerPhysics.new()
@@ -51,7 +56,7 @@ var _coyote_timer: int = 0
 var _jump_buffer_timer: int = 0
 var _was_on_floor: bool = false
 var _buffered_spin: bool = false
-var _last_move_y: float = 0.0
+var _frame_start_y: float = 0.0
 var _invulnerable: int = 0
 
 
@@ -72,6 +77,7 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, then move by the current speeds, then gravity.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	_frame_start_y = global_position.y
 	var on_floor := is_on_floor()
 
 	_update_timers(input, on_floor)
@@ -87,7 +93,6 @@ func step(input: PlayerInput) -> void:
 		PlayerPhysics.to_pixels_per_second(x_speed),
 		PlayerPhysics.to_pixels_per_second(move_y)
 	)
-	_last_move_y = y_speed
 	_try_corner_correction()
 	move_and_slide()
 	_apply_gravity(input)
@@ -130,17 +135,16 @@ func _update_timers(input: PlayerInput, on_floor: bool) -> void:
 		_jump_buffer_timer -= 1
 
 
-func _current_cap(input: PlayerInput, on_floor: bool) -> int:
+## The cap follows the run button on the ground and in the air alike: releasing
+## run mid-jump while holding a direction brakes down to walking speed, like the
+## original.
+func _current_cap(input: PlayerInput) -> int:
 	if input.run_held and is_p_speed():
 		speed_mode = SpeedMode.SPRINT
 	elif input.run_held:
 		speed_mode = SpeedMode.RUN
-	elif on_floor:
+	else:
 		speed_mode = SpeedMode.WALK
-	# In the air without the run button the capybara keeps its previous mode
-	# downgraded to at most RUN, so releasing run mid-jump does not brake hard.
-	elif speed_mode == SpeedMode.SPRINT:
-		speed_mode = SpeedMode.RUN
 
 	match speed_mode:
 		SpeedMode.SPRINT:
@@ -152,7 +156,7 @@ func _current_cap(input: PlayerInput, on_floor: bool) -> int:
 
 
 func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
-	var cap := _current_cap(input, on_floor) * PlayerPhysics.SPEED_ONE
+	var cap := _current_cap(input) * PlayerPhysics.SPEED_ONE
 	var dir := input.direction
 
 	if dir == 0:
@@ -164,15 +168,16 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 	# the air; momentum is handled separately below.
 	facing = dir
 	if x_raw != 0 and signi(x_raw) != dir:
-		# Skid on the ground or turn around in the air.
-		x_raw += dir * (physics.skid_decel if on_floor else physics.air_accel)
+		# Skid on the ground or turn around in the air: the original uses the
+		# same turn table in both cases, stronger with the run button held.
+		x_raw += dir * (physics.turn_decel_run if input.run_held else physics.turn_decel_walk)
 		return
 
 	var speed := absi(x_raw)
 	if speed >= cap:
 		# At or above the cap the original applies friction instead of
-		# acceleration, which makes the speed hover just under the cap
-		# (e.g. 47, 47, 48 at P-speed).
+		# acceleration, which makes the speed hover around the cap
+		# (47, 48, 47, 49, 48 at P-speed).
 		speed = maxi(speed - physics.ground_friction, 0)
 	else:
 		speed += physics.ground_accel if on_floor else physics.air_accel
@@ -308,17 +313,38 @@ func _bounce(input: PlayerInput) -> void:
 	y_speed = -(physics.stomp_bounce_held if held else physics.stomp_bounce)
 
 
+## Contact box in global coordinates (origin is at the feet).
+func get_contact_rect() -> Rect2:
+	return Rect2(global_position - Vector2(CONTACT_SIZE.x / 2.0, CONTACT_SIZE.y), CONTACT_SIZE)
+
+
+## Stomp rule of the original (ROM $01:A897-A8C9): the capybara must not be
+## moving up, its contact box must have started the frame with its top at or
+## above the top of the enemy's box, and the two must not both stand on the
+## ground. The check uses the position from the start of the frame, so a fast
+## fall that sinks deep into the enemy still counts as a stomp.
+func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
+	if y_speed < 0.0:
+		return false
+	if is_on_floor() and bug.is_on_floor():
+		return false
+	var start_top := _frame_start_y - CONTACT_SIZE.y
+	return start_top <= enemy_rect.position.y
+
+
 ## Resolves touching enemies: stomp, spin kill, pick up, regrab, kick or hurt.
 func _check_enemy_contacts(input: PlayerInput) -> void:
-	var me := Rect2(global_position - Vector2(BODY_SIZE.x / 2.0, BODY_SIZE.y), BODY_SIZE)
+	var me := get_contact_rect()
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
 		if bug == null or bug == carried or not bug.can_touch_player():
 			continue
-		var rect := bug.get_rect()
-		if not me.intersects(rect):
+		var rect := bug.get_contact_rect()
+		# Touching edges already count, like the original's overlap test.
+		if not me.intersects(rect, true):
 			continue
-		var stomping := _last_move_y > 0.0 and me.end.y - rect.position.y <= physics.stomp_tolerance_px
+		var stomping := _is_stomping(bug, rect)
+		bug.block_player_contact(CONTACT_COOLDOWN_FRAMES)
 		var can_grab := input.run_held and carried == null and not is_spinning
 		if stomping and is_spinning:
 			bug.spin_kill()

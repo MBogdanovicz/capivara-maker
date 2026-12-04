@@ -9,7 +9,13 @@ project is original.
 1. **ROM study** (`SMW-Fisica-Detalhada-ROM.md`, Dec 2026): a disassembly of the
    reference ROM focused on speed caps, acceleration tables, jump and gravity.
    This is the primary source; values marked "ROM" below come from it.
-2. **Research doc** (project knowledge base, section 2): the earlier overview.
+2. **ROM verification** (Dec 2026): a second pass over the same ROM that read
+   the indexing code around each table (`$00:D5F2-D7A4` for horizontal speed,
+   `$01:A7DC-AA33` for character/enemy contact, `$03:B5xx-B72B` for clipping
+   boxes). It found that the first study had taken the **ice** acceleration
+   table (`$00D43D`) for the normal one, which made the character feel
+   slippery. Values marked "ROM v2" come from this pass.
+3. **Research doc** (project knowledge base, section 2): the earlier overview.
    Where it disagrees with the ROM study (walk speed 24 and the "5-frame
    oscillation" tables), the ROM study wins: the oscillation is an effect of
    16-bit arithmetic around the cap, not a table.
@@ -43,18 +49,19 @@ inspector.
 | Value | Default | Source |
 |---|---|---|
 | Walk / run / sprint caps | 20 / 36 / 48 subpx/frame | ROM `$00D535` |
-| Ground acceleration | 128 raw (0.5) | ROM `$00D43D` |
-| Ground skid (opposite direction) | 384 raw (1.5) | ROM `$00D43D` |
+| Acceleration, ground and air, walk or run | 384 raw (1.5) | ROM v2 `$00D345` |
+| Skid / air turnaround, run released | 640 raw (2.5) | ROM v2 `$00D3D5` |
+| Skid / air turnaround, run held | 1280 raw (5.0) | ROM v2 `$00D3D5` |
 | Ground friction (no input, or above the cap) | 256 raw (1.0) | ROM `$00D2CD` |
-| Air acceleration, any direction (incl. turning) | 384 raw (1.5) | ROM `$00D345` |
-| Air friction (no input) | 0 | ROM study found none |
+| Air friction (no input) | 0 | ROM v2 (`$00D764` returns early) |
+| Ice (not modeled yet): accel 0.5 / 1.5, turn 0.25 / 2.5, friction 0.125 | | ROM v2 `$00D43D`, `$00D4CD`, `$00D309` |
 | Normal jump speeds by speed band | 80, 82, 85, 87, 90, 92, 95, 97 | ROM `$00D2BD` |
-| Spin jump speeds (not used yet) | 74, 76, 78, 80, 82, 85, 87, 90 | ROM `$00D2BD` |
+| Spin jump speeds | 74, 76, 78, 80, 82, 85, 87, 90 | ROM `$00D2BD` |
 | Gravity, jump button held | 3 | ROM `$00D7A5` |
 | Gravity, jump button released | 6 | ROM `$00D7A5` |
 | Terminal fall speed | 64 | ROM study |
 | P-meter max | 112 | Research doc 2.5 |
-| P-meter gain / drain per frame | +2 / -1 | Not in the ROM study yet, **to verify** |
+| P-meter gain / drain per frame | +2 / -1 | ROM v2 `$00D5EB` |
 | Coyote time / jump buffer | 6 / 6 frames | Not in the original (set to 0 for pure behavior) |
 | Corner correction | 4 px | Not in the original (set to 0 for pure behavior) |
 
@@ -65,27 +72,34 @@ sub-speed when standing still; it has no visible effect and is not modeled.
 
 ### Speed caps and the hover under the cap
 Each frame with a direction held: if the speed is at or above the current cap,
-ground friction (256) is applied; otherwise the acceleration is added. Starting
-from multiples of 128, this produces the ROM's cycle just under the cap:
+friction (256) is applied; otherwise the acceleration (384) is added. This makes
+the whole speed cycle around the cap with a period of 5 frames:
 
 | Mode | Whole speed per frame |
 |---|---|
-| Walk | 19, 19, 20 ... |
-| Run | 35, 35, 36 ... |
-| Sprint (P-speed) | 47, 47, 48 ... |
+| Walk | 19, 20, 19, 21, 20 ... |
+| Run | 35, 36, 35, 37, 36 ... |
+| Sprint (P-speed) | 47, 48, 47, 49, 48 ... |
+
+From a standstill the capybara reaches walking speed in 14 frames and running
+speed in 24.
 
 ### Speed modes
 - **Walk:** no run button.
 - **Run:** run button held.
 - **Sprint:** run button held *and* the P-meter is full.
 
+The mode follows the run button in the air too: releasing run mid-jump while
+holding the direction brakes the capybara down to walking speed (1 per frame).
+
 ### Skid, friction and the air turnaround
-Holding the opposite direction removes 1.5 subpx/frame both on the ground (skid)
-and in the air, so the whole speed drops alternately by 2 and 1. From P-speed it
-takes **32 frames** to stop, from run **24**, from walk **13**. Letting go of the
-d-pad on the ground removes exactly 1 per frame (48 / 36 / 20 frames). In the air
-with no input the capybara keeps its momentum. The capybara turns to face the
-held direction immediately; only the momentum is slow to reverse.
+While the speed points against the held direction the turn table is used, both
+on the ground (skid) and in the air: 2.5 subpx/frame per frame, or 5.0 with run
+held. With run held it takes **~10 frames** to stop from P-speed and **~8** from
+run speed; without run, **~8** from walking speed. Letting go of the d-pad on the
+ground removes exactly 1 per frame (48 / 36 / 20 frames). In the air with no
+input the capybara keeps its momentum. The capybara turns to face the held
+direction immediately.
 
 ### P-meter
 While on the ground, holding run and moving at a whole speed of at least 35 in
@@ -107,8 +121,8 @@ gravity is added: **3 while the jump button is held** (rising *or* falling),
 | Sprint (whole speed 47), held | 31 | 91.0 px (5.69 tiles) |
 
 ### The inconsistent 6-tile jump
-At P-speed the whole speed reads 47 on two frames out of three, so a 6-tile jump
-works only when the jump lands on a "48" frame. This is faithful to the original
+At P-speed the whole speed reads 47 on two frames out of five, so a 6-tile jump
+works only when the jump lands on a "48" or "49" frame. This is faithful to the original
 and on by default. Set `consistent_p_speed_jump = true` to always use the 48
 band while the P-meter is full.
 
@@ -140,18 +154,31 @@ The pill bug ("tatuzinho") is an original enemy with the behavior of the
 reference game's basic walker. Values marked "to verify" are community-documented
 and should be checked against the ROM like the movement values were.
 
+Contact boxes (ROM v2, `$03:B664` and sprite clipping 0 at `$03:B56C-B620`):
+
+| Box | Size | Position |
+|---|---|---|
+| Capybara (like the small character) | 12 x 12 | sitting on the feet |
+| Pill bug (like the basic walker) | 12 x 10 | bottom 3 px above its feet |
+
+Touching edges already count as contact. After any contact the enemy ignores
+the capybara for 8 frames (`$01:A886`).
+
 | Value | Default | Source |
 |---|---|---|
 | Walk speed | 8 subpx/frame | To verify |
 | Sprite gravity / max fall | 3 / 64 | To verify |
-| Stomp bounce | 48 (88 with a jump button held) | To verify |
-| Spin kill bounce | 8 | To verify |
+| Stomp bounce | 48 (88 with a jump button held) | ROM v2 `$01:AA33` |
+| Spin kill bounce | 8 | ROM v2 `$01:A928` |
 | Kick speed | 46 | To verify |
 | Throw-up speed | 112 | To verify |
 | Curled-up time | 360 frames | Placeholder |
 
-Rules: a contact is a **stomp** when the capybara is falling and its feet are at
-most 8 px below the enemy's top. A normal stomp curls the bug into a ball and
+Rules: a contact is a **stomp** (ROM v2 `$01:A897-A8C9`) when the capybara is
+not moving up, the top of its contact box was at or above the top of the enemy's
+box **at the start of the frame**, and they are not both standing on the ground.
+Since the box is 12 px tall, the feet may sink up to ~12 px into the enemy and it
+still counts, and a fast fall that ends deep inside the enemy is still a stomp. A normal stomp curls the bug into a ball and
 bounces; a spin stomp destroys it with a small bounce. Touching a ball with Run
 held picks it up (also mid-air: **regrab**); without Run it is kicked. A carried
 ball is kicked when Run is released (Up: thrown upward with half the capybara's
