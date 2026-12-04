@@ -66,7 +66,8 @@ func test_run_fills_p_meter_and_sprints() -> void:
 	await _setup(_flat_map(200))
 	_input.direction = 1
 	_input.run_held = true
-	var speeds := await _record_x_speeds(100)
+	# Sample before the P-meter fills (about 80 frames from a standstill).
+	var speeds := await _record_x_speeds(60)
 	_check(_unique(speeds.slice(-10)) == [35.0, 36.0, 37.0], "run speed hovers at 35-37, got %s" % [speeds.slice(-10)])
 	speeds = await _record_x_speeds(140)
 	_check(_player.is_p_speed(), "P-meter is full after running (got %d)" % _player.p_meter)
@@ -245,7 +246,7 @@ func test_skid_and_friction_frames() -> void:
 	await _setup(_flat_map(200))
 	_input.direction = 1
 	_input.run_held = true
-	await _frames(100)
+	await _frames(60)  # At run speed, before the P-meter fills.
 	_input.direction = -1
 	var skid := 0
 	while _player.x_speed > 0.0 and skid < 60:
@@ -266,7 +267,7 @@ func test_skid_and_friction_frames() -> void:
 	await _setup(_flat_map(200))
 	_input.direction = 1
 	_input.run_held = true
-	await _frames(100)
+	await _frames(60)  # At run speed, before the P-meter fills.
 	_input.direction = 0
 	var slide := 0
 	while _player.x_speed > 0.0 and slide < 80:
