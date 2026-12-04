@@ -36,6 +36,10 @@ func _run_all() -> void:
 	await test_corner_correction()
 	await test_turns_around_in_air()
 	await test_one_way_platform()
+	await test_jump_apex_frames()
+	await test_air_turnaround_frames()
+	await test_skid_and_friction_frames()
+	test_jump_speed_table()
 	test_localization()
 
 
@@ -46,7 +50,7 @@ func test_walk_speed_oscillates() -> void:
 	_input.direction = 1
 	var speeds := await _record_x_speeds(120)
 	var tail := speeds.slice(-10)
-	_check(_unique(tail) == [23.0, 24.0, 25.0], "walk speed oscillates over 23/24/25, got %s" % [tail])
+	_check(_unique(tail) == [19.0, 20.0], "walk speed hovers at 19/20 under the cap, got %s" % [tail])
 	_check(_player.p_meter == 0, "walking does not fill the P-meter (got %d)" % _player.p_meter)
 
 
@@ -54,11 +58,13 @@ func test_run_fills_p_meter_and_sprints() -> void:
 	await _setup(_flat_map(200))
 	_input.direction = 1
 	_input.run_held = true
-	var speeds := await _record_x_speeds(60)
-	_check(_unique(speeds.slice(-10)) == [35.0, 36.0, 37.0], "run speed oscillates over 35/36/37, got %s" % [speeds.slice(-10)])
+	var speeds := await _record_x_speeds(100)
+	_check(_unique(speeds.slice(-10)) == [35.0, 36.0], "run speed hovers at 35/36, got %s" % [speeds.slice(-10)])
 	speeds = await _record_x_speeds(140)
 	_check(_player.is_p_speed(), "P-meter is full after running (got %d)" % _player.p_meter)
-	_check(_unique(speeds.slice(-10)) == [47.0, 48.0, 49.0], "sprint speed oscillates over 47/48/49, got %s" % [speeds.slice(-10)])
+	var tail := speeds.slice(-9)
+	_check(_unique(tail) == [47.0, 48.0], "sprint speed hovers at 47/48, got %s" % [tail])
+	_check(tail.count(47.0) == 6 and tail.count(48.0) == 3, "P-speed reads 47 two frames out of three (ROM 16-bit cycle), got %s" % [tail])
 	_input.run_held = false
 	await _frames(120)
 	_check(_player.p_meter < _player.physics.p_meter_max, "P-meter drains when not running")
@@ -69,7 +75,7 @@ func test_variable_jump_height() -> void:
 	var full := await _jump_height(40)
 	await _setup(_flat_map(20))
 	var tap := await _jump_height(1)
-	_check(full > 48.0 and full < 96.0, "full jump is 3-6 tiles high (got %.1f px)" % full)
+	_check(absf(full - 69.2) < 0.6, "standing full jump peaks at 1107 subpx = 69.2 px (got %.1f px)" % full)
 	_check(full > tap * 1.5, "holding jump goes much higher than tapping (full %.1f, tap %.1f)" % [full, tap])
 
 
@@ -197,6 +203,69 @@ func test_one_way_platform() -> void:
 		"jumps up through a one-way platform and lands on it (y %.1f)" % _player.global_position.y)
 
 
+func test_jump_apex_frames() -> void:
+	await _setup(_flat_map(20))
+	var held := await _frames_to_apex(999)
+	_check(held == 27, "holding jump: apex after 27 frames like the ROM (got %d)" % held)
+	await _setup(_flat_map(20))
+	var released := await _frames_to_apex(5)
+	_check(released == 16, "releasing on frame 5: apex after 16 frames like the ROM (got %d)" % released)
+
+
+func test_air_turnaround_frames() -> void:
+	await _setup(_flat_map(240))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(200)
+	_check(_player.is_p_speed(), "reached P-speed before the air turnaround test")
+	_input.jump_held = true
+	await _press_jump()
+	_input.direction = -1
+	var frames := 0
+	while _player.x_speed > 0.0 and frames < 60:
+		await _frames(1)
+		frames += 1
+	_check(frames >= 31 and frames <= 33, "air turnaround from P-speed takes ~32 frames like the ROM (got %d)" % frames)
+	_input.jump_held = false
+	_input.run_held = false
+	_input.direction = 0
+	await _frames(90)
+
+
+func test_skid_and_friction_frames() -> void:
+	await _setup(_flat_map(200))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(100)
+	_input.direction = -1
+	var skid := 0
+	while _player.x_speed > 0.0 and skid < 60:
+		await _frames(1)
+		skid += 1
+	_check(skid >= 23 and skid <= 25, "ground skid from run speed takes ~24 frames (got %d)" % skid)
+
+	await _setup(_flat_map(200))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(100)
+	_input.direction = 0
+	var slide := 0
+	while _player.x_speed > 0.0 and slide < 80:
+		await _frames(1)
+		slide += 1
+	_check(slide >= 35 and slide <= 37, "releasing the d-pad at run speed slides ~36 frames (got %d)" % slide)
+	_input.run_held = false
+
+
+func test_jump_speed_table() -> void:
+	var physics := PlayerPhysics.new()
+	var cases := {0: 80, 7: 80, 8: 82, 20: 85, 24: 87, 36: 90, 47: 92, 48: 95, -48: 95, 60: 97}
+	for speed: int in cases:
+		_check(physics.jump_speed_for(speed) == cases[speed],
+			"jump speed for |x| = %d is %d (got %d)" % [speed, cases[speed], physics.jump_speed_for(speed)])
+	_check(PlayerPhysics.whole_speed(-1) == -1, "negative raw speeds round down like the original's high byte")
+
+
 func test_localization() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt_BR")
@@ -271,6 +340,21 @@ func _jump_height(hold_frames: int, ground_y := NAN) -> float:
 			break
 	_input.jump_held = false
 	return ground_y - peak
+
+
+## Jumps holding the button for hold_frames (the press frame counts) and
+## returns how many frames it takes until the capybara stops rising.
+func _frames_to_apex(hold_frames: int) -> int:
+	_input.jump_held = true
+	await _press_jump()
+	var frames := 1
+	while _player.y_speed < 0.0 and frames < 120:
+		if frames >= hold_frames:
+			_input.jump_held = false
+		await _frames(1)
+		frames += 1
+	_input.jump_held = false
+	return frames
 
 
 func _unique(values: Array) -> Array:
