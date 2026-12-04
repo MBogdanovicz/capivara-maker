@@ -13,6 +13,9 @@ extends CharacterBody2D
 enum Mode { WALK, STUNNED, CARRIED, KICKED, DEAD }
 
 const SIZE := Vector2(12, 12)
+## Box used for contact with the capybara: 12x10, bottom 3 px above the feet.
+## Same as the original walker's sprite clipping 0 (ROM $03:B56C-B620).
+const CONTACT_RECT := Rect2(-6, -13, 12, 10)
 
 ## Walking speed. Community-documented reference value, to verify.
 @export var walk_speed: int = 8
@@ -91,6 +94,16 @@ func _physics_process(_delta: float) -> void:
 ## Collision box in global coordinates (origin is at the feet).
 func get_rect() -> Rect2:
 	return Rect2(global_position - Vector2(SIZE.x / 2.0, SIZE.y), SIZE)
+
+
+## Contact box against the capybara, in global coordinates.
+func get_contact_rect() -> Rect2:
+	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
+
+
+## Ignores the capybara for the given number of frames.
+func block_player_contact(frames: int) -> void:
+	_grace = maxi(_grace, frames)
 
 
 func can_touch_player() -> bool:

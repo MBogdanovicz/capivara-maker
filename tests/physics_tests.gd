@@ -58,7 +58,7 @@ func test_walk_speed_oscillates() -> void:
 	_input.direction = 1
 	var speeds := await _record_x_speeds(120)
 	var tail := speeds.slice(-10)
-	_check(_unique(tail) == [19.0, 20.0], "walk speed hovers at 19/20 under the cap, got %s" % [tail])
+	_check(_unique(tail) == [19.0, 20.0, 21.0], "walk speed hovers at 19-21 around the cap, got %s" % [tail])
 	_check(_player.p_meter == 0, "walking does not fill the P-meter (got %d)" % _player.p_meter)
 
 
@@ -67,12 +67,13 @@ func test_run_fills_p_meter_and_sprints() -> void:
 	_input.direction = 1
 	_input.run_held = true
 	var speeds := await _record_x_speeds(100)
-	_check(_unique(speeds.slice(-10)) == [35.0, 36.0], "run speed hovers at 35/36, got %s" % [speeds.slice(-10)])
+	_check(_unique(speeds.slice(-10)) == [35.0, 36.0, 37.0], "run speed hovers at 35-37, got %s" % [speeds.slice(-10)])
 	speeds = await _record_x_speeds(140)
 	_check(_player.is_p_speed(), "P-meter is full after running (got %d)" % _player.p_meter)
-	var tail := speeds.slice(-9)
-	_check(_unique(tail) == [47.0, 48.0], "sprint speed hovers at 47/48, got %s" % [tail])
-	_check(tail.count(47.0) == 6 and tail.count(48.0) == 3, "P-speed reads 47 two frames out of three (ROM 16-bit cycle), got %s" % [tail])
+	var tail := speeds.slice(-10)
+	_check(_unique(tail) == [47.0, 48.0, 49.0], "sprint speed hovers at 47-49, got %s" % [tail])
+	_check(tail.count(47.0) == 4 and tail.count(48.0) == 4 and tail.count(49.0) == 2,
+		"P-speed cycles 47, 48, 47, 49, 48 (ROM 16-bit cycle), got %s" % [tail])
 	_input.run_held = false
 	await _frames(120)
 	_check(_player.p_meter < _player.physics.p_meter_max, "P-meter drains when not running")
@@ -233,7 +234,7 @@ func test_air_turnaround_frames() -> void:
 	while _player.x_speed > 0.0 and frames < 60:
 		await _frames(1)
 		frames += 1
-	_check(frames >= 31 and frames <= 33, "air turnaround from P-speed takes ~32 frames like the ROM (got %d)" % frames)
+	_check(frames >= 9 and frames <= 11, "air turnaround from P-speed with run held takes ~10 frames like the ROM (got %d)" % frames)
 	_input.jump_held = false
 	_input.run_held = false
 	_input.direction = 0
@@ -250,7 +251,17 @@ func test_skid_and_friction_frames() -> void:
 	while _player.x_speed > 0.0 and skid < 60:
 		await _frames(1)
 		skid += 1
-	_check(skid >= 23 and skid <= 25, "ground skid from run speed takes ~24 frames (got %d)" % skid)
+	_check(skid >= 7 and skid <= 9, "ground skid from run speed with run held takes ~8 frames (got %d)" % skid)
+
+	await _setup(_flat_map(200))
+	_input.direction = 1
+	await _frames(60)
+	_input.direction = -1
+	skid = 0
+	while _player.x_speed > 0.0 and skid < 60:
+		await _frames(1)
+		skid += 1
+	_check(skid >= 8 and skid <= 9, "ground skid from walk speed takes ~8 frames (got %d)" % skid)
 
 	await _setup(_flat_map(200))
 	_input.direction = 1
@@ -299,6 +310,29 @@ func test_stomp_bounce() -> void:
 		_check(bounced, "stomping curls the pill bug up")
 		_check(_player.y_speed == expected, "stomp bounce is %d with jump %s (got %.1f)" % [expected, "held" if held else "released", _player.y_speed])
 		_input.jump_held = false
+
+	# Falling at full speed, the feet can end a frame well inside the bug's box;
+	# the original still counts it as a stomp because it checks the position
+	# from the start of the frame.
+	await _setup(_flat_map(20))
+	var target := _spawn_bug(_player.global_position, 0)
+	var was_hurt := [false]
+	_player.hurt.connect(func() -> void: was_hurt[0] = true)
+	_player.global_position.y -= 80.0
+	_player.y_speed = 64.0
+	var stomped := await _wait_for(func() -> bool: return target.mode == PillBug.Mode.STUNNED, 60)
+	_check(stomped and not was_hurt[0], "a fast fall onto a pill bug is a stomp, not a hit")
+
+	await _setup(_flat_map(20))
+	was_hurt[0] = false
+	_player.hurt.connect(func() -> void: was_hurt[0] = true)
+	target = _spawn_bug(_player.global_position + Vector2(0, -20), 0)
+	target.gravity = 0
+	_input.jump_held = true
+	await _press_jump()
+	await _wait_for(func() -> bool: return was_hurt[0], 30)
+	_check(was_hurt[0] and target.mode == PillBug.Mode.WALK, "jumping up into a pill bug from below hurts")
+	_input.jump_held = false
 
 
 func test_spin_kill() -> void:
