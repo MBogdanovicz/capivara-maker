@@ -1,0 +1,64 @@
+---
+name: rom-lookup
+description: Check a gameplay value (speed, timer, table, rule) in the reference SNES ROM and document it. Use before implementing or changing any mechanic that should match the original.
+---
+
+# ROM lookup
+
+The ROM is the source of truth for game feel. It never goes into the repo
+(`*.smc` is git-ignored). Values already verified are in `docs/PHYSICS.md`:
+**read the matching section there first** and only open the ROM for what is
+missing or marked "to verify".
+
+## Get the ROM (cloud session)
+Stage it from Marcelo's device folder `/home/marcelo/Documents/SMW` with
+`device_stage_files` (file `Super Mario World (U) [!].smc`). It lands in
+`/mnt/user-data/uploads/SMW/`, which the tool finds by default (or set `SMW_ROM`).
+The same folder has the first study, `SMW-Fisica-Detalhada-ROM.md`; it took
+the ice table for the normal one, so trust `docs/PHYSICS.md` over it.
+
+## Tool
+`python3 .claude/skills/rom-lookup/smwdis.py` (hex numbers, LoROM + 512-byte header):
+- `dis BANK ADDR [N]` disassemble, `data BANK ADDR [N]` hex dump
+- `find HEX [BANK]` byte pattern, e.g. `find A97F8D9714` = `LDA #$7F; STA $1497`
+- `ptrs BANK ADDR N` read a pointer table
+
+Cheapest path: `find` the store to the RAM address you care about
+(`85xx` STA dp, `8Dxxxx` STA abs, `9Dxxxx` STA abs,x, `A9vv` LDA #imm before it),
+then `dis` 20-40 instructions around the hit. Verify the code that indexes a
+table, not just the table bytes.
+
+## RAM map (player)
+`$7B:$7A` X speed (whole:sub, 16-bit), `$7D` Y speed, `$94/$96` X/Y position,
+`$76` facing, `$19` power (0 small, 1 big, 2 cape, 3 fire), `$71` animation
+state, `$1496` animation timer, `$1497` invulnerability, `$9D` world freeze,
+`$13E4` P-meter, `$140D` spin jump, `$72` air state, `$77` blocked sides.
+
+## RAM map (objects)
+Sprites (X = slot): `$9E` number, `$14C8` status, `$AA`/`$B6` Y/X speed,
+`$D8`/`$E4` Y/X low, `$1540` timer, `$157C` direction, `$1588` blocked.
+Extended sprites (fireballs): `$170B` number, `$1747`/`$173D` X/Y speed.
+Bounce blocks: `$1699` type, `$16B1` Y speed, `$16C5` bounce timer, `$18CE` spin timer.
+Coin pops: `$17D0`, Y speed `$17D8`.
+
+## Entry points found so far
+| What | Where |
+|---|---|
+| Pointer dispatcher (`JSL $0086DF`, word table follows) | everywhere |
+| Sprite init / main pointer tables | `$01:817D` / `$01:85CC` (index = sprite number) |
+| Extended sprite main table | `$02:9B2B`; fireball = type 5 at `$02:9FAF` |
+| Bounce block table | `$02:9062`; spawn `$02:8840` |
+| Hurt / kill player | `$00:F5B7` / `$00:F606` |
+| Power-up collected | `$01:C540` (jump table at `$01:C554`) |
+| Grow/shrink animation end | `$00:D129-D15A` |
+| Player block interaction | `$00:ED30-EF80` (head bonk `$00:ED3B`, spin break `$00:EE5C`) |
+| Player clipping vs sprites | `$03:B664` (tables `$03:B65C`, `$03:B660`) |
+| Player block points X / Y | `$00:E830` / `$00:E89C` (6 points per size) |
+| Horizontal speed / jump / gravity | `$00:D5F2-D7A4`, tables in docs/PHYSICS.md |
+| Sprite gravity / max fall | `$01:9030` / `$01:902E` |
+| Player-enemy contact, stomp | `$01:A7DC-AA33` |
+
+## After a lookup
+Put the value in code with a comment citing the address, add a row to the
+right table in `docs/PHYSICS.md` (source column `ROM $BB:AAAA`), and add any
+new routine to the table above.

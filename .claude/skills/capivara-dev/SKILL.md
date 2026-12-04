@@ -1,0 +1,69 @@
+---
+name: capivara-dev
+description: Workflow and code map for Capivara Maker (Godot 4.7 platformer). Use at the start of any coding task in this repo to find the right files fast, test cheaply and open a PR.
+---
+
+# Capivara Maker: working efficiently
+
+Goal: small reads, short outputs, one test run per fix. Talk to Marcelo in
+Portuguese; code, comments, commits and docs in English (CLAUDE.md).
+
+## Read less
+- Do not read whole files. `grep -n "^func \|^const \|^var " FILE` first, then
+  read only the function you change (Read with offset/limit).
+- `docs/PHYSICS.md` has every gameplay value and its ROM source; grep it for
+  the mechanic instead of reading it all. Values missing there: use the
+  `rom-lookup` skill.
+- Project memory (`/channel_private/`) has the history; the repo has the facts.
+
+## Code map
+| File | Owns |
+|---|---|
+| `scripts/player/capybara.gd` (~690 lines) | `step()` runs one frame in the original's order: timers, horizontal speed, P-meter, jump, move, gravity, `_resolve_collisions` (head bonk `_bonk_blocks`, spin break `_try_spin_break`), coin tiles, carry, shooting, enemy contacts. Forms: `Power`, `set_power`, `collect_item`, `_get_hurt`, `_start_transform`. |
+| `scripts/player/player_physics.gd` | Exported movement constants (Resource), unit helpers |
+| `scripts/player/player_input.gd` | One frame of input; tests fill it by hand |
+| `scripts/player/ember.gd` | Pepper-form projectile |
+| `scripts/enemies/pill_bug.gd` | Walker enemy: modes WALK/STUNNED/CARRIED/KICKED/DEAD |
+| `scripts/items/power_item.gd` | Guava, pepper, loose coin (`Kind`) |
+| `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
+| `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |
+| `scripts/level/world_clock.gd` | `WorldClock.freeze_frames`: every moving object returns early while frozen |
+| `scripts/level/physics_test_room.gd` | Main scene map, respawn, lives |
+| `scripts/ui/debug_hud.gd` | HUD (all text through `tr()`) |
+| `tests/physics_tests.gd` | All headless tests |
+
+Units: speeds in subpixels/frame (16 per px), 60 Hz, horizontal speed stored as
+`x_raw` (256 = 1 subpx/frame). Groups: `player`, `enemies`, `items`, `embers`, `level`.
+
+## Adding things
+- Player text: add the key to `locale/messages.pot`, `en.po`, `pt_BR.po`.
+- New enemy/item/projectile: freeze check first in `_physics_process`
+  (`if WorldClock.is_frozen(): return`), add to its group, cite ROM addresses.
+- Art: primitives in `_draw()`, original designs only, no names from the
+  reference game.
+- New `.gd` files need their `.gd.uid`: the import step in the checks creates it; commit it.
+
+## Tests
+Write a test per behavior in `tests/physics_tests.gd` and register it in
+`_run_all()`. Helpers: `_setup(rows)`, `_flat_map(w)`, `_block_room("?")`,
+`_spawn_bug(feet, dir)`, `_frames(n)`, `_press_jump()`, `_wait_for(fn, max)`,
+`_first_item()`, `_check(cond, msg)`. Drive input through `_input`. In
+lambdas capture instance ids, not nodes that may be freed.
+
+Run checks (installs Godot 4.7.2 in the cloud if missing, prints only failures):
+```sh
+tools/dev/run_checks.sh            # lint + tests
+tools/dev/run_checks.sh --tests    # tests only
+```
+Fix, then rerun once. Use `--verbose` only when a failure needs context.
+
+Screenshot (only when the change is visual): write a throwaway scene in
+`tests/zz_*.gd` that instantiates `scenes/main.tscn`, scripts `PlayerInput`
+and saves `get_viewport().get_texture().get_image()`; run it with
+`xvfb-run -a ~/godot/godot --path . --rendering-driver opengl3 --fixed-fps 60 res://tests/zz_x.tscn`,
+look at one crop, delete the files.
+
+## Ship
+Branch per the session rules, one commit with a summary of behavior and
+sources, PR body: summary + testing (check counts). CI runs the same checks.
+Update `docs/PHYSICS.md` (values) and `README.md` (controls/legend) when they change.
