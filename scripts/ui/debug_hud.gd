@@ -69,6 +69,8 @@ static func _state_key(state: Capybara.State) -> StringName:
 			return &"STATE_SKID"
 		Capybara.State.JUMP:
 			return &"STATE_JUMP"
+		Capybara.State.SPIN:
+			return &"STATE_SPIN"
 		_:
 			return &"STATE_FALL"
 

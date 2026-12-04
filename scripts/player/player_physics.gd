@@ -41,7 +41,7 @@ const FRAMES_PER_SECOND := 60.0
 ## Initial upward speed for a normal jump, indexed by speed band (see
 ## jump_speed_for). ROM table $00D2BD, even entries.
 @export var jump_speeds: PackedInt32Array = PackedInt32Array([80, 82, 85, 87, 90, 92, 95, 97])
-## Spin jump speeds (odd entries of $00D2BD). Not used yet; kept for later.
+## Spin jump speeds (odd entries of $00D2BD), same speed bands.
 @export var spin_jump_speeds: PackedInt32Array = PackedInt32Array([74, 76, 78, 80, 82, 85, 87, 90])
 ## Gravity while the jump button is held (rising or falling). ROM table $00D7A5.
 @export var gravity_held: int = 3
@@ -53,6 +53,17 @@ const FRAMES_PER_SECOND := 60.0
 ## P-speed jump randomly gets the 47 or 48 band (the famous inconsistent 6-tile
 ## jump). When true, a jump at full P-speed always uses the sprint cap's band.
 @export var consistent_p_speed_jump: bool = false
+
+@export_group("Enemy interaction (subpixels/frame)")
+## Upward speed after stomping an enemy. Community-documented, to verify.
+@export var stomp_bounce: int = 48
+## Same, while a jump button is held. Community-documented, to verify.
+@export var stomp_bounce_held: int = 88
+## Small upward speed after destroying an enemy with a spin jump. To verify.
+@export var spin_kill_bounce: int = 8
+## A contact counts as a stomp when the capybara is falling and its feet are at
+## most this many pixels below the enemy's top.
+@export var stomp_tolerance_px: float = 8.0
 
 @export_group("P-meter")
 ## Full P-meter value. Research doc section 2.5 (0x70).
@@ -85,6 +96,7 @@ static func whole_speed(raw_speed: int) -> int:
 
 ## Initial jump speed (positive, subpixels/frame) for a whole horizontal speed.
 ## Same banding as the original: index = (abs(speed) >> 2) & 0xFE, i.e. bands of 8.
-func jump_speed_for(whole_horizontal_speed: int) -> int:
-	var index := clampi(absi(whole_horizontal_speed) >> 3, 0, jump_speeds.size() - 1)
-	return jump_speeds[index]
+func jump_speed_for(whole_horizontal_speed: int, spin := false) -> int:
+	var table := spin_jump_speeds if spin else jump_speeds
+	var index := clampi(absi(whole_horizontal_speed) >> 3, 0, table.size() - 1)
+	return table[index]

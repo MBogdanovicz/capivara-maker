@@ -27,7 +27,7 @@ msgid "HUD_LANGUAGE"
 msgstr "Language: %s (L to change)"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Move: arrows/WASD  Jump: Z/Space  Run: X/Shift  Reset: R  Debug: F3"
+msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry: X  Reset: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "idle"
@@ -46,6 +46,9 @@ msgstr "skidding"
 
 msgid "STATE_JUMP"
 msgstr "jumping"
+
+msgid "STATE_SPIN"
+msgstr "spin jumping"
 
 msgid "STATE_FALL"
 msgstr "falling"

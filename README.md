@@ -24,13 +24,21 @@ movement is modeled on classic 16-bit platformer physics; see
 |---|---|---|
 | Move | Arrows / WASD | D-pad / left stick |
 | Jump (hold for higher) | Z / Space / K | A (bottom face button) |
-| Run (hold) | X / Shift / J | X (left face button) / RB |
+| Spin jump | C / I | B (right face button) |
+| Run (hold) / carry | X / Shift / J | X or Y (left / top face buttons) / RB |
 | Reset position | R | Back / Select |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
 
 Run in one direction while holding **Run** until the P-meter on the HUD is
 full to reach sprint speed.
+
+**Enemies (pill bugs):** stomp one to curl it into a ball (hold jump for a
+higher bounce), or spin jump on it to destroy it. Walk into a ball while holding
+**Run** to pick it up; release Run to kick it, hold **Up** while releasing to
+throw it upward (catch it again by holding Run: regrab), or hold **Down** to
+drop it. Kicked balls knock out other enemies. Touching a walking pill bug from
+the side sends the capybara back to the start.
 
 ## Project layout
 

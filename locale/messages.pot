@@ -41,6 +41,9 @@ msgstr ""
 msgid "STATE_JUMP"
 msgstr ""
 
+msgid "STATE_SPIN"
+msgstr ""
+
 msgid "STATE_FALL"
 msgstr ""
 

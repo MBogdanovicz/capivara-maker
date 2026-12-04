@@ -8,6 +8,7 @@ extends TileMapLayer
 ##   `B`  solid block (same collision, different color)
 ##   `=`  one-way platform (can be jumped through from below)
 ##   `S`  capybara spawn point
+##   `E`  pill bug enemy spawn point
 ##   anything else is empty space
 
 const TILE_SIZE := 16
@@ -20,6 +21,8 @@ const SOURCE_ID := 0
 @export var rows: PackedStringArray = []
 
 var spawn_position := Vector2.ZERO
+## Feet positions of enemies marked with `E`.
+var enemy_spawns: Array[Vector2] = []
 ## Level bounds in pixels, used to clamp the camera.
 var bounds := Rect2()
 
@@ -33,6 +36,7 @@ func _ready() -> void:
 
 func build(map_rows: PackedStringArray) -> void:
 	clear()
+	enemy_spawns.clear()
 	var width := 0
 	for y in map_rows.size():
 		var row := map_rows[y]
@@ -45,6 +49,8 @@ func build(map_rows: PackedStringArray) -> void:
 					set_cell(Vector2i(x, y), SOURCE_ID, BLOCK)
 				"=":
 					set_cell(Vector2i(x, y), SOURCE_ID, ONE_WAY)
+				"E":
+					enemy_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
 				"S":
 					# Feet at the bottom of the spawn cell.
 					spawn_position = Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE)
