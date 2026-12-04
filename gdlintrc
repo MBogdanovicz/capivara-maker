@@ -1,2 +1,4 @@
 # gdtoolkit (gdlint) configuration. Only overrides of the defaults are listed.
 max-line-length: 160
+# The headless test scene keeps one public method per test.
+max-public-methods: 40

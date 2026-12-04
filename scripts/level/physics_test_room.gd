@@ -1,7 +1,8 @@
 extends Node2D
-## Main scene for the phase 1 prototype: a room built to exercise every
-## movement mechanic (long runway for the P-meter, gaps, stairs, a low ceiling
-## for corner correction, one-way platforms and a tall wall for jump height).
+## Main scene for the prototype: a room built to exercise every movement
+## mechanic (long runway for the P-meter, gaps, stairs, a low ceiling for corner
+## correction, one-way platforms and a tall wall for jump height), plus surprise
+## blocks, spinner blocks and coins near the start.
 
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 
@@ -15,14 +16,14 @@ var map_rows := PackedStringArray([
 	"#..................................................................................................................................#",
 	"#....................................................................................................======........................#",
 	"#.......................................................BBBBBBBBBB.................................................................#",
-	"#............................................................................................======................................#",
+	"#......oooo..................................................................................======................................#",
 	"#............................................................................................................................B.....#",
-	"#...........................................................................................................................BB.....#",
+	"#.................................ooo.......................................................................................BB.....#",
 	"#....................................................BBB....BBB....BBB.....................................................BBB.....#",
-	"#.........................................................................................................................BBBB.....#",
-	"#........................................................................................................................BBBBB.....#",
-	"#.................................................................................................=====.................BBBBBB.....#",
-	"#......................................................................................................................BBBBBBB.....#",
+	"#.....?P?TTG..........o.o.o...............................................................................................BBBB.....#",
+	"#.................................TTT....................................................................................BBBBB.....#",
+	"#.................................TTT.............................................................=====.................BBBBBB.....#",
+	"#.................................TTT..................................................................................BBBBBBB.....#",
 	"#.S...............E...........E...........E...........................E.............######..E...######......E.........BBBBBBBB.....#",
 	"##########################################################......############....####################################################",
 	"##########################################################......############....####################################################",
@@ -43,18 +44,29 @@ func _ready() -> void:
 	add_child(_enemies)
 	_camera.bounds = _level.bounds
 	_camera.set_target(_player)
-	_player.hurt.connect(_reset_player)
+	_player.died.connect(_on_player_died)
 	_reset_player()
 
 
 func _physics_process(_delta: float) -> void:
-	var fell_out := _player.global_position.y > _level.bounds.end.y + 64.0
-	if fell_out or Input.is_action_just_pressed(&"reset_player"):
+	if _player.global_position.y > _level.bounds.end.y + 64.0:
+		_on_player_died()
+	elif Input.is_action_just_pressed(&"reset_player"):
 		_reset_player()
 
 
-## Puts the capybara back at the start and respawns every enemy.
+func _on_player_died() -> void:
+	_player.lives -= 1
+	if _player.lives <= 0:
+		# No game over screen yet: start over.
+		_player.lives = Capybara.START_LIVES
+		_player.coins = 0
+	_reset_player()
+
+
+## Puts the capybara back at the start and restores the blocks, coins and enemies.
 func _reset_player() -> void:
+	_level.build(map_rows)
 	_player.reset_state()
 	_player.global_position = _level.spawn_position
 	_player.reset_physics_interpolation()

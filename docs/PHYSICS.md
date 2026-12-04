@@ -15,7 +15,11 @@ project is original.
    boxes). It found that the first study had taken the **ice** acceleration
    table (`$00D43D`) for the normal one, which made the character feel
    slippery. Values marked "ROM v2" come from this pass.
-3. **Research doc** (project knowledge base, section 2): the earlier overview.
+3. **ROM pass for blocks and power-ups** (Dec 2026): a third pass over the
+   power-up sprites (bank 01), bounce blocks and extended sprites (bank 02),
+   player damage and block interaction (bank 00). Values below cite the
+   routines they come from.
+4. **Research doc** (project knowledge base, section 2): the earlier overview.
    Where it disagrees with the ROM study (walk speed 24 and the "5-frame
    oscillation" tables), the ROM study wins: the oscillation is an effect of
    16-bit arithmetic around the cap, not a table.
@@ -153,6 +157,8 @@ something does a normal jump.
 The pill bug ("tatuzinho") is an original enemy with the behavior of the
 reference game's basic walker. Values marked "to verify" are community-documented
 and should be checked against the ROM like the movement values were.
+Sprite gravity and max fall (3 / 64) were confirmed in the blocks pass
+(`$01:9030`, `$01:902E`).
 
 Contact boxes (ROM v2, `$03:B664` and sprite clipping 0 at `$03:B56C-B620`):
 
@@ -186,5 +192,74 @@ speed, Down: dropped). A kicked ball slides, bounces off walls and knocks out
 the enemies it touches; it cannot be touched for 12 frames after a release.
 Touching a walking bug or a moving ball from the side hurts the capybara.
 
+## Forms (power-ups)
+The capybara has three forms, matching the original's three relevant power
+states (`$19`). Names and art are original.
+
+| Form | Body (blocks) | Contact box (enemies, items) | Extra |
+|---|---|---|---|
+| Small | 12 x 14 | 12 x 12 at the feet | |
+| Big (guava) | 12 x 24 | 12 x 26 at the feet | breaks spinner blocks with a spin jump |
+| Pepper | same as big | same as big | spits embers with Run |
+
+Sources: contact boxes ROM `$03:B664` (offsets `$03:B65C`, heights `$03:B660`);
+head points 16 px (small) and 24 px (big) above the feet, ROM `$00:E89C`/`$00:E8B4`.
+The small body stays 14 px tall as in phase 1. The jump table is the same for
+every form; a big capybara reaches one tile higher only because it is taller.
+
+| Event | Behavior | Source |
+|---|---|---|
+| Guava while small | world frozen 47 frames, then big | ROM `$01:C561`, `$00:D156` |
+| Guava while big or pepper | nothing (the original stores it in a reserve box, not modeled) | ROM `$01:C56F` |
+| Pepper (any form) | pepper form at once, world frozen 32 frames | ROM `$01:C5EC` |
+| Hit while big or pepper | straight back to small, world frozen 47 frames, then 127 invulnerable frames | ROM `$00:F5B7-F628`, `$00:D140` |
+| Hit while small | dies (the test room respawns it and takes a life) | ROM `$00:F606` |
+| 100 coins | +1 life, counter back to 0 | |
+
+While the world is frozen (`WorldClock`), enemies, items, blocks and embers
+stand still, and the capybara keeps its speed for when the animation ends.
+
+### Embers (pepper form)
+ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
+
+| Value | Default |
+|---|---|
+| Horizontal speed | 3 px/frame (48 subpx/frame) |
+| Initial vertical speed | +48 (down) |
+| Gravity / max fall | +4 / 48 |
+| Bounce off flat ground | -48 |
+| Touching a wall | put out |
+| Max on screen | 2 |
+| Enemy contact | checked every 4th frame; the enemy turns into a coin that hops at -48 and drifts at 8 |
+
+## Blocks and items
+| Value | Default | Source |
+|---|---|---|
+| Block bump animation | 8 frames, -64 subpx/frame slowing by 19 per frame | ROM `$02:8869`, `$02:873A`, `$02:9072` |
+| Coin from a block | hops at -48, +3 per frame, vanishes at +32 | ROM `$02:8AA5`, `$02:99F8` |
+| Item rising out of a block | 4 subpx/frame for 62 frames, collectible after 8 | ROM `$02:8A11`, `$01:C3A4`, `$01:C48D` |
+| Guava walking speed | 16 subpx/frame (8, doubled) | ROM `$01:8DBB`, `$01:C3DF` |
+| Pepper | does not move sideways | ROM `$01:C3D0` |
+| Item / sprite gravity, max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
+| Spinner block spin time | 255 frames | ROM `$02:8875` |
+| Spinner block break | big + spin jump landing on it; the capybara keeps falling | ROM `$00:EE5C-EE76` |
+| Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
+| Item direction | away from the capybara | To verify |
+| Item contact box | 16 x 16 | Approximation |
+| Enemy on a bumped block | curls up and hops at -48 | Approximation |
+
+Rules:
+- Only the block above the middle of the head is hit, like the original's single
+  head point; the edge of the head counts only when nothing is above the middle.
+- A **surprise block** holds a coin, a guava (`G`), or a power item (`P`): a guava
+  when the capybara is small, a pepper otherwise. Once emptied it becomes a used block.
+- A **spinner block** hit from below spins for 255 frames and lets everything
+  through, then becomes solid again. Only a big capybara landing on it with a
+  spin jump breaks it; it does not stop and drills through stacks of them.
+- A bumped block also curls up enemies standing on it and collects a coin tile
+  right above it.
+- Coin tiles are collected by touching them with the body.
+
 ## Not in this phase
-Cape flight, swimming, slopes, power-ups and more enemies are planned for phase 2.
+Cape flight, swimming, slopes, ducking, the reserve item box and more enemies
+are still to come.

@@ -48,6 +48,15 @@ func _run_all() -> void:
 	await test_throw_up_and_regrab()
 	await test_walking_into_enemy_hurts()
 	await test_kicked_ball_knocks_out_enemies()
+	await test_coin_block()
+	await test_coin_tiles_and_extra_life()
+	await test_guava_grows_and_freezes_world()
+	await test_power_block_gives_pepper_when_big()
+	await test_hit_shrinks_big_capybara()
+	await test_spinner_block_spins()
+	await test_spin_jump_breaks_spinners_when_big()
+	await test_bumped_block_knocks_enemy()
+	await test_pepper_embers()
 	test_localization()
 
 
@@ -399,12 +408,194 @@ func test_kicked_ball_knocks_out_enemies() -> void:
 	_check(hit, "a kicked ball knocks out the enemy it hits")
 
 
+func test_coin_block() -> void:
+	await _setup(_block_room("?"))
+	var level := _level
+	var block := Vector2i(4, 2)
+	_input.jump_held = true
+	await _press_jump()
+	await _frames(40)
+	_input.jump_held = false
+	_check(_player.coins == 1, "hitting a surprise block from below gives one coin (got %d)" % _player.coins)
+	await _frames(10)
+	_check(level.tile_at(block) == AsciiLevel.USED, "the surprise block is used after the bump")
+	_input.jump_held = true
+	await _press_jump()
+	await _frames(40)
+	_input.jump_held = false
+	_check(_player.coins == 1, "a used block gives nothing (got %d)" % _player.coins)
+
+
+func test_coin_tiles_and_extra_life() -> void:
+	await _setup(PackedStringArray(["#.....#", "#.....#", "#.S.oo#", "#######"]))
+	_input.direction = 1
+	await _frames(60)
+	_input.direction = 0
+	_check(_player.coins == 2, "walking through coin tiles collects them (got %d)" % _player.coins)
+	_check(_level.tile_at(Vector2i(4, 2)) == Vector2i(-1, -1), "a collected coin tile disappears")
+	var lives := _player.lives
+	for i in 98:
+		_player.add_coin()
+	_check(_player.coins == 0 and _player.lives == lives + 1, "100 coins give an extra life (coins %d, lives %d)" % [_player.coins, _player.lives])
+
+
+func test_guava_grows_and_freezes_world() -> void:
+	await _setup(_block_room("P"))
+	_input.jump_held = true
+	await _press_jump()
+	await _wait_for(func() -> bool: return _first_item() != null, 30)
+	_input.jump_held = false
+	var item := _first_item()
+	_check(item != null and item.kind == PowerItem.Kind.GUAVA, "a power block gives a guava to a small capybara")
+	if item == null:
+		return
+	var start_y := item.global_position.y
+	await _frames(30)
+	_check(item.is_emerging() and item.global_position.y < start_y, "the guava rises slowly out of the block")
+	await _wait_for(func() -> bool: return not item.is_emerging(), 40)
+	await _frames(10)
+	_check(absf(item.x_speed) == 16.0, "the guava walks at 16 subpx/frame (got %.1f)" % item.x_speed)
+	var bug := _spawn_bug(_player.global_position + Vector2(-40, 0), 1)
+	_player.global_position = item.global_position
+	await _wait_for(func() -> bool: return _player.is_transforming(), 5)
+	_check(_player.is_transforming() and WorldClock.is_frozen(), "touching the guava starts the frozen grow animation")
+	var bug_x := bug.global_position.x
+	await _frames(20)
+	_check(bug.global_position.x == bug_x, "enemies do not move while the capybara grows")
+	_check(_player.power == Capybara.Power.SMALL, "still small during the grow animation")
+	await _wait_for(func() -> bool: return not _player.is_transforming(), 40)
+	_check(_player.power == Capybara.Power.BIG and _player.body_size() == Capybara.BIG_BODY_SIZE,
+		"big after 47 frames, with a 24 px tall body")
+	_check(not WorldClock.is_frozen(), "the world runs again after growing")
+
+
+func test_power_block_gives_pepper_when_big() -> void:
+	await _setup(_block_room("P"))
+	_player.set_power(Capybara.Power.BIG)
+	_player.global_position.y = _level.spawn_position.y
+	await _frames(2)
+	_input.jump_held = true
+	await _press_jump()
+	await _wait_for(func() -> bool: return _first_item() != null, 30)
+	_input.jump_held = false
+	var item := _first_item()
+	_check(item != null and item.kind == PowerItem.Kind.PEPPER, "a power block gives a pepper to a big capybara")
+	if item == null:
+		return
+	await _wait_for(func() -> bool: return not item.is_emerging(), 70)
+	await _frames(5)
+	_player.global_position = item.global_position
+	await _wait_for(func() -> bool: return _player.is_transforming(), 5)
+	_check(_player.power == Capybara.Power.PEPPER, "the pepper gives the pepper form right away")
+	var frames := 0
+	while _player.is_transforming() and frames < 60:
+		await _frames(1)
+		frames += 1
+	_check(frames >= 30 and frames <= 32, "the pepper animation freezes the world for 32 frames (got %d)" % frames)
+
+
+func test_hit_shrinks_big_capybara() -> void:
+	await _setup(_flat_map(30))
+	_player.set_power(Capybara.Power.PEPPER)
+	var died := [false]
+	var was_hurt := [false]
+	_player.died.connect(func() -> void: died[0] = true)
+	_player.hurt.connect(func() -> void: was_hurt[0] = true)
+	_spawn_bug(_player.global_position + Vector2(40, 0), -1)
+	await _wait_for(func() -> bool: return was_hurt[0], 180)
+	_check(was_hurt[0] and not died[0], "a hit does not kill a capybara with a power")
+	_check(_player.power == Capybara.Power.SMALL, "the pepper form goes straight back to small when hit")
+	_check(_player.is_transforming(), "shrinking plays a frozen animation")
+	await _wait_for(func() -> bool: return not _player.is_transforming(), 60)
+	_check(_player.is_invulnerable(), "invulnerable after shrinking")
+	await _frames(120)
+	_check(not died[0], "no damage during the 127 invulnerable frames")
+
+
+func test_spinner_block_spins() -> void:
+	await _setup(_block_room("T"))
+	var block := Vector2i(4, 2)
+	_input.jump_held = true
+	await _press_jump()
+	await _frames(20)
+	_input.jump_held = false
+	_check(_level.tile_at(block) != AsciiLevel.SPINNER, "a spinner block hit from below starts spinning")
+	await _frames(200)
+	_check(_level.tile_at(block) == AsciiLevel.SPINNING, "it lets things through while it spins")
+	await _frames(60)
+	_check(_level.tile_at(block) == AsciiLevel.SPINNER, "it is solid again after 255 frames")
+
+
+func test_spin_jump_breaks_spinners_when_big() -> void:
+	var room := PackedStringArray([
+		"#......#",
+		"#...S..#",
+		"#......#",
+		"#...T..#",
+		"#...T..#",
+		"#......#",
+		"#......#",
+		"########",
+	])
+	await _setup(room, false)
+	_player.is_spinning = true
+	await _wait_for(func() -> bool: return _player.is_on_floor(), 60)
+	_check(_level.tile_at(Vector2i(4, 3)) == AsciiLevel.SPINNER and absf(_player.global_position.y - 3 * TILE) < 1.0,
+		"a small capybara's spin jump lands on spinner blocks")
+
+	await _setup(room, false)
+	_player.set_power(Capybara.Power.BIG)
+	_player.is_spinning = true
+	await _wait_for(func() -> bool: return _player.is_on_floor() and _player.y_speed == 0.0, 90)
+	_check(_level.tile_at(Vector2i(4, 3)) == Vector2i(-1, -1) and _level.tile_at(Vector2i(4, 4)) == Vector2i(-1, -1),
+		"a big capybara's spin jump breaks the spinner blocks")
+	_check(absf(_player.global_position.y - 7 * TILE) < 1.0, "and drills down to the ground (y %.1f)" % _player.global_position.y)
+
+
+func test_bumped_block_knocks_enemy() -> void:
+	await _setup(_block_room("U"))
+	var bug := _spawn_bug(Vector2(4.5 * TILE, 2 * TILE), 0)
+	await _frames(5)
+	_level.set_cell(Vector2i(4, 2), AsciiLevel.SOURCE_ID, AsciiLevel.SPINNER)
+	_input.jump_held = true
+	await _press_jump()
+	await _wait_for(func() -> bool: return bug.mode != PillBug.Mode.WALK, 40)
+	_input.jump_held = false
+	_check(bug.mode == PillBug.Mode.STUNNED, "hitting the block under a pill bug curls it up")
+
+
+func test_pepper_embers() -> void:
+	await _setup(_flat_map(40))
+	_player.set_power(Capybara.Power.PEPPER)
+	var bug := _spawn_bug(_player.global_position + Vector2(80, 0), 0)
+	for i in 3:
+		_input.run_pressed = true
+		await _frames(1)
+		_input.run_pressed = false
+		await _frames(1)
+	var embers := get_tree().get_nodes_in_group(&"embers")
+	_check(embers.size() == 2, "at most two embers at a time (got %d)" % embers.size())
+	if embers.is_empty():
+		return
+	var ember := embers[0] as Ember
+	var x0 := ember.global_position.x
+	await _frames(1)
+	_check(is_equal_approx(ember.global_position.x - x0, 3.0), "an ember moves 3 px per frame (got %.2f)" % (ember.global_position.x - x0))
+	var bug_id := bug.get_instance_id()
+	var hit := await _wait_for(func() -> bool: return not is_instance_id_valid(bug_id), 60)
+	_check(hit, "an ember defeats the pill bug")
+	var coin := _first_item()
+	_check(coin != null and coin.kind == PowerItem.Kind.COIN, "the defeated pill bug turns into a coin")
+
+
 func test_localization() -> void:
 	var previous := TranslationServer.get_locale()
 	TranslationServer.set_locale("pt_BR")
 	_check(tr(&"STATE_RUN") == "correndo", "Portuguese translation loads (got '%s')" % tr(&"STATE_RUN"))
+	_check(tr(&"POWER_PEPPER") == "pimenta", "Portuguese power names load (got '%s')" % tr(&"POWER_PEPPER"))
 	TranslationServer.set_locale("en")
 	_check(tr(&"STATE_RUN") == "running", "English translation loads (got '%s')" % tr(&"STATE_RUN"))
+	_check(tr(&"POWER_BIG") == "big", "English power names load (got '%s')" % tr(&"POWER_BIG"))
 	TranslationServer.set_locale(previous)
 
 
@@ -449,6 +640,27 @@ func _wait_for(condition: Callable, max_frames: int) -> bool:
 	return false
 
 
+## Small room with one block four tiles above the capybara's head row.
+func _block_room(block: String) -> PackedStringArray:
+	return PackedStringArray([
+		"#........#",
+		"#........#",
+		"#..." + block + "....#",
+		"#........#",
+		"#........#",
+		"#........#",
+		"#...S....#",
+		"##########",
+	])
+
+
+func _first_item() -> PowerItem:
+	for node in get_tree().get_nodes_in_group(&"items"):
+		if not node.is_queued_for_deletion():
+			return node as PowerItem
+	return null
+
+
 func _flat_map(width: int) -> PackedStringArray:
 	var air := "#" + ".".repeat(width - 2) + "#"
 	return PackedStringArray([air, air, air, air, "#S" + ".".repeat(width - 3) + "#", "#".repeat(width)])
@@ -462,6 +674,7 @@ func _frames(n: int) -> void:
 		await get_tree().process_frame
 		_input.jump_pressed = false
 		_input.spin_pressed = false
+		_input.run_pressed = false
 
 
 func _press_jump() -> void:

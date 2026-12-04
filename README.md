@@ -6,7 +6,7 @@ Players build levels, share them online and play each other's creations.
 - **Engine:** Godot 4.7 (GDScript, GL Compatibility renderer)
 - **Targets:** PC (Steam) and Android (Google Play)
 - **Languages:** English and Brazilian Portuguese from day one (see [docs/LOCALIZATION.md](docs/LOCALIZATION.md))
-- **Status:** Phase 1, physics prototype
+- **Status:** Phase 2, core gameplay (blocks, power-ups, enemies)
 
 All art, audio, names and characters are original. Only the *feel* of the
 movement is modeled on classic 16-bit platformer physics; see
@@ -25,7 +25,7 @@ movement is modeled on classic 16-bit platformer physics; see
 | Move | Arrows / WASD | D-pad / left stick |
 | Jump (hold for higher) | Z / Space / K | A (bottom face button) |
 | Spin jump | C / I | B (right face button) |
-| Run (hold) / carry | X / Shift / J | X or Y (left / top face buttons) / RB |
+| Run (hold) / carry / spit an ember (pepper form) | X / Shift / J | X or Y (left / top face buttons) / RB |
 | Reset position | R | Back / Select |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
@@ -38,7 +38,14 @@ higher bounce), or spin jump on it to destroy it. Walk into a ball while holding
 **Run** to pick it up; release Run to kick it, hold **Up** while releasing to
 throw it upward (catch it again by holding Run: regrab), or hold **Down** to
 drop it. Kicked balls knock out other enemies. Touching a walking pill bug from
-the side sends the capybara back to the start.
+the side hurts the capybara.
+
+**Blocks and power-ups:** hit the teal surprise blocks from below for coins or
+items. The guava makes the capybara big; the pepper gives the pepper form, which
+spits bouncing embers with **Run** (embers turn enemies into coins). A hit makes
+a big or pepper capybara small again; a hit while small costs a life. Golden
+spinner blocks spin when hit from below and break under a spin jump from a big
+capybara. 100 coins give an extra life.
 
 ## Project layout
 
@@ -47,9 +54,11 @@ project.godot            Engine configuration
 scenes/main.tscn         Physics test room (main scene)
 scenes/player/           Capybara scene
 scripts/autoload/        GameSettings: input bindings and language
-scripts/player/          Movement code and tunable physics constants
+scripts/player/          Movement code, tunable physics constants and embers
+scripts/items/           Power-up items, coin pops and block debris
+scripts/enemies/         Enemies
 scripts/camera/          Dead-zone platformer camera
-scripts/level/           Text-map level builder and the test room
+scripts/level/           Text-map level builder (blocks), world freeze and the test room
 scripts/ui/              Debug HUD
 locale/                  Translations (gettext .po files)
 tests/                   Headless movement tests
@@ -75,10 +84,12 @@ CI (GitHub Actions) runs `gdlint` and these tests on every pull request.
 
 ## Roadmap
 
-1. **Physics prototype** (this phase): walk/run/sprint with speed oscillation,
+1. **Physics prototype** (done): walk/run/sprint with speed oscillation,
    dual gravity variable jump, P-meter, coyote time, jump buffer, corner
    correction, dead-zone camera.
-2. Core gameplay: power-ups, enemies, tile interactions.
+2. **Core gameplay** (in progress): surprise and spinner blocks, coins,
+   guava and pepper forms, the pill bug. Next: more enemies, cape-style flight,
+   ducking.
 3. Level editor: grid editor, palette, local save/load, test play.
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
