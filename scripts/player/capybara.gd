@@ -118,9 +118,10 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 		x_speed = move_toward(x_speed, 0.0, friction)
 		return
 
+	# The capybara always turns to face the held direction, on the ground and in
+	# the air; momentum is handled separately below.
+	facing = dir
 	var moving_against := x_speed != 0.0 and signf(x_speed) != dir
-	if on_floor or not moving_against:
-		facing = dir
 
 	if moving_against:
 		var decel := physics.skid_decel if on_floor else physics.air_accel

@@ -34,6 +34,7 @@ func _run_all() -> void:
 	await test_coyote_time()
 	await test_jump_buffer()
 	await test_corner_correction()
+	await test_turns_around_in_air()
 	await test_one_way_platform()
 	test_localization()
 
@@ -155,6 +156,24 @@ func test_corner_correction() -> void:
 	var block_top := ground_y - 3 * TILE  # Block occupies row 3, ground top is row 6.
 	var head_peak := ground_y - height - Capybara.BODY_SIZE.y
 	_check(head_peak < block_top, "corner correction lets the jump slip past the block edge (head peak %.1f, block top %.1f)" % [head_peak, block_top])
+
+
+func test_turns_around_in_air() -> void:
+	await _setup(_flat_map(120))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(40)
+	_input.jump_held = true
+	await _press_jump()
+	await _frames(3)
+	_input.direction = -1
+	await _frames(1)
+	_check(not _player.is_on_floor(), "still airborne when reversing")
+	_check(_player.facing == -1, "facing flips immediately when reversing in the air")
+	_check(_player.x_speed > 0.0, "momentum is kept for a while after reversing in the air (x %.1f)" % _player.x_speed)
+	_input.jump_held = false
+	_input.run_held = false
+	_input.direction = 0
 
 
 func test_one_way_platform() -> void:
