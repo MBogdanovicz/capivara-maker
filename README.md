@@ -75,6 +75,8 @@ godot --headless --path . --fixed-fps 60 res://tests/physics_tests.tscn
 ```
 
 CI (GitHub Actions) runs `gdlint` and these tests on every pull request.
+`tools/dev/run_checks.sh` runs both with short output (set `GODOT_BIN` to your
+Godot binary, e.g. `flatpak run org.godotengine.Godot`).
 
 ## Conventions
 
