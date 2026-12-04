@@ -5,8 +5,11 @@ description: Workflow and code map for Capivara Maker (Godot 4.7 platformer). Us
 
 # Capivara Maker: working efficiently
 
-Goal: small reads, short outputs, one test run per fix. Talk to Marcelo in
-Portuguese; code, comments, commits and docs in English (CLAUDE.md).
+Priorities: 1) game quality, above all gameplay feel faithful to the original
+(verify values in the ROM, test the behavior); 2) spend fewer tokens: small
+reads, short outputs, one test run per fix. Never save tokens by skipping a
+ROM check or a test. Talk to Marcelo in Portuguese; code, comments, commits
+and docs in English (CLAUDE.md).
 
 ## Read less
 - Do not read whole files. `grep -n "^func \|^const \|^var " FILE` first, then
