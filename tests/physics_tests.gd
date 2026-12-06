@@ -62,6 +62,8 @@ func _run_all() -> void:
 	await test_item_always_moves_right()
 	await test_ember_spawns_ahead_at_p_speed()
 	await test_spin_jump_embers_alternate()
+	await test_ember_clears_enemy_ahead_at_p_speed()
+	await test_second_run_button_shoots_while_running()
 	test_localization()
 
 
@@ -659,6 +661,8 @@ func test_ember_spawns_ahead_at_p_speed() -> void:
 		var ember := embers[0]
 		var gap := ember.global_position.x - _player.global_position.x
 		_check(is_equal_approx(gap, 7.0), "the ember starts 4 px ahead and moves 3 px in its first frame (gap %.2f)" % gap)
+		var lead := ember.get_contact_rect().end.x - _player.get_contact_rect().end.x
+		_check(is_equal_approx(lead, 7.0), "the ember's enemy box reaches 7 px past the capybara's, like the ROM (got %.2f)" % lead)
 	_input.direction = 0
 	_input.run_held = false
 
@@ -682,6 +686,39 @@ func test_spin_jump_embers_alternate() -> void:
 	_check(shots.size() == 2 and shots[0] == Vector2i(4, 1) and shots[1] == Vector2i(20, -1),
 		"a spin jump spits embers on its own: forward on frame 4, backward on frame 20 (got %s)" % [shots])
 	await _frames(60)
+
+
+func test_ember_clears_enemy_ahead_at_p_speed() -> void:
+	var hurt_runs: Array[int] = []
+	for distance in range(40, 80, 1):
+		await _setup(_flat_map(240))
+		_player.set_power(Capybara.Power.PEPPER)
+		_input.direction = 1
+		_input.run_held = true
+		await _frames(150)
+		var bug := _spawn_bug(_player.global_position + Vector2(distance, 0), -1)
+		var bug_id := bug.get_instance_id()
+		_input.run_pressed = true
+		await _frames(1)
+		await _wait_for(func() -> bool: return not is_instance_id_valid(bug_id), 30)
+		if _player.power != Capybara.Power.PEPPER:
+			hurt_runs.append(distance)
+	_input.direction = 0
+	_input.run_held = false
+	# Like the original, embers check enemies only every 4th frame and the
+	# capybara contact runs every other frame, so the result depends on the
+	# frame phase; with the ROM boxes most runs clear the enemy.
+	_check(hurt_runs.size() <= 10, "an ember spat at P-speed usually clears a pill bug running at it (hurt in %d of 40 runs: %s)" % [hurt_runs.size(), hurt_runs])
+
+
+func test_second_run_button_shoots_while_running() -> void:
+	Input.action_press(&"run")
+	await get_tree().physics_frame
+	Input.action_press(&"run_alt")
+	var input := PlayerInput.from_actions()
+	Input.action_release(&"run")
+	Input.action_release(&"run_alt")
+	_check(input.run_held and input.run_pressed, "pressing the second run button while holding the first counts as a new press")
 
 
 func test_localization() -> void:

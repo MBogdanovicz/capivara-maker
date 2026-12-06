@@ -617,7 +617,8 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 	var me := get_contact_rect()
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
-		if bug == null or bug == carried or not bug.can_touch_player():
+		if bug == null or bug == carried or not bug.can_touch_player() \
+				or not bug.player_contact_due():
 			continue
 		var rect := bug.get_contact_rect()
 		# Touching edges already count, like the original's overlap test.

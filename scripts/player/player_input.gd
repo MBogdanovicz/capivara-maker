@@ -41,6 +41,10 @@ static func from_actions() -> PlayerInput:
 	input.jump_held = Input.is_action_pressed(&"jump")
 	input.spin_pressed = Input.is_action_just_pressed(&"spin_jump")
 	input.spin_held = Input.is_action_pressed(&"spin_jump")
-	input.run_held = Input.is_action_pressed(&"run")
-	input.run_pressed = Input.is_action_just_pressed(&"run")
+	# Two run buttons, like the original's Y and X: each one's press counts on
+	# its own, so holding one to run and tapping the other spits an ember
+	# (ROM `$00:86A8-86BF` merges the two new-press bits after computing them
+	# per button).
+	input.run_held = Input.is_action_pressed(&"run") or Input.is_action_pressed(&"run_alt")
+	input.run_pressed = Input.is_action_just_pressed(&"run") or Input.is_action_just_pressed(&"run_alt")
 	return input

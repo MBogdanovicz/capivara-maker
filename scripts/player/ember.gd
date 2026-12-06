@@ -16,6 +16,9 @@ extends CharacterBody2D
 ##     Its speed is fixed: at P-speed the capybara moves about as fast.
 
 const SIZE := Vector2(8, 8)
+## Box used against enemies, bigger than the 8x8 sprite: from 2 px left and
+## 4 px above the sprite's top-left corner, 12 x 19 (ROM `$02:A547`).
+const CONTACT_RECT := Rect2(-6, -8, 12, 19)
 const SPEED_X := 48
 const START_Y_SPEED := 48
 const GRAVITY := 4
@@ -48,9 +51,10 @@ func _ready() -> void:
 	add_child(shape)
 
 
-## Contact box in global coordinates (the origin is the ember's center).
+## Contact box against enemies in global coordinates (the origin is the
+## ember's center).
 func get_contact_rect() -> Rect2:
-	return Rect2(global_position - SIZE / 2.0, SIZE)
+	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
 
 
 func _physics_process(_delta: float) -> void:

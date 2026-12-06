@@ -240,9 +240,17 @@ ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
 | Touching a wall | put out |
 | Max on screen | 2 |
 | Enemy contact | checked every 4th frame; the enemy turns into a coin that hops at -48 and drifts at 8 |
+| Enemy contact box | 12 x 19, from 2 px left / 4 px above the 8x8 sprite (`$02:A547`) |
 | Spawn point | 4 px ahead of the capybara's center, 20 px above its feet (`$00:FE96`, `$00:FEA2`) |
 | First frame | moves 3 px in the frame it is spawned (player runs at `$00:A2DF`, extended sprites at `$02:8AB1`) |
 | Spin jump | spits one on its own every 16 frames, alternating sides; the first goes forward 4 frames into the spin (`$00:D090-D0AA`, start `$00:D5F0`) |
+
+The capybara's contact with a walking enemy is checked every other frame,
+alternating by the enemy's slot (`$01:A7EB`). With the bigger ember box the
+ember's reach leads the capybara's by 7 px at P-speed, but since the ember only
+checks every 4th frame, running flat out into an approaching enemy right after
+spitting can still hurt sometimes, as in the original (about 1 in 4 in the
+test sweep).
 
 The horizontal speed is fixed (not added to the capybara's): at P-speed (about
 48) the capybara keeps pace with its own embers, which stay ~7 px ahead of its

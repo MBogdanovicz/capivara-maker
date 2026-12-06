@@ -25,7 +25,7 @@ movement is modeled on classic 16-bit platformer physics; see
 | Move | Arrows / WASD | D-pad / left stick |
 | Jump (hold for higher) | Z / Space / K | A (bottom face button) |
 | Spin jump | C / I | B (right face button) |
-| Run (hold) / carry / spit an ember (pepper form) | X / Shift / J | X or Y (left / top face buttons) / RB |
+| Run (hold) / carry / spit an ember (pepper form) | X / J, or Shift / U | Left face button, or top face button / RB |
 | Reset position | R | Back / Select |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
@@ -42,7 +42,8 @@ the side hurts the capybara.
 
 **Blocks and power-ups:** hit the teal surprise blocks from below for coins or
 items. The guava makes the capybara big; the pepper gives the pepper form, which
-spits bouncing embers with **Run** (embers turn enemies into coins). A hit makes
+spits bouncing embers with **Run** (embers turn enemies into coins). There are
+two Run buttons, like the original: hold one to run and tap the other to spit. A hit makes
 a big or pepper capybara small again; a hit while small costs a life. Golden
 spinner blocks spin when hit from below and break under a spin jump from a big
 capybara. 100 coins give an extra life.
