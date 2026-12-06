@@ -33,12 +33,14 @@ movement is modeled on classic 16-bit platformer physics; see
 Run in one direction while holding **Run** until the P-meter on the HUD is
 full to reach sprint speed.
 
-**Enemies (pill bugs):** stomp one to curl it into a ball (hold jump for a
-higher bounce), or spin jump on it to destroy it. Walk into a ball while holding
-**Run** to pick it up; release Run to kick it, hold **Up** while releasing to
-throw it upward (catch it again by holding Run: regrab), or hold **Down** to
-drop it. Kicked balls knock out other enemies. Touching a walking pill bug from
-the side hurts the capybara.
+**Enemies (pill bugs):** stomp one to flip it onto its back (hold jump for a
+higher bounce), or spin jump on it to destroy it. A flipped pill bug is kicked
+by any touch, also by landing on it; walk into it while holding **Run** to pick
+it up. Release Run to kick it, hold **Up** while releasing to throw it upward
+(catch it again by holding Run: regrab), or hold **Down** to drop it. Thrown
+pill bugs knock out the enemies they hit in the air. After about 8 seconds it
+gets up and walks again. Touching a walking pill bug hurts the capybara, and it
+turns to face you.
 
 **Blocks and power-ups:** hit the teal surprise blocks from below for coins or
 items. The guava makes the capybara big; the pepper gives the pepper form, which
