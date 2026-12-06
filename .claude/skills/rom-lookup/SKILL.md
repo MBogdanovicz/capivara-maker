@@ -57,6 +57,10 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Horizontal speed / jump / gravity | `$00:D5F2-D7A4`, tables in docs/PHYSICS.md |
 | Sprite gravity / max fall | `$01:9030` / `$01:902E` |
 | Player-enemy contact, stomp | `$01:A7DC-AA33` |
+| Frame order: player / sprites / extended sprites | `$00:A2DF` / `$01:808C` / `$02:8AB1` |
+| Player routine order: move, blocks, ..., speed, power actions | `$00:CD30` `DC2D`, `E92B`, ..., `D5F2`, `D062` |
+| Fireball spawn / spin-jump auto fire | `$00:FEA8` / `$00:D081` |
+| Skid index, P-meter update | `$00:D6F4-D73F`, `$00:D968` |
 
 ## After a lookup
 Put the value in code with a comment citing the address, add a row to the

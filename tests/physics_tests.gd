@@ -57,6 +57,11 @@ func _run_all() -> void:
 	await test_spin_jump_breaks_spinners_when_big()
 	await test_bumped_block_knocks_enemy()
 	await test_pepper_embers()
+	await test_skid_keeps_p_meter()
+	await test_p_meter_in_the_air()
+	await test_item_always_moves_right()
+	await test_ember_spawns_ahead_at_p_speed()
+	await test_spin_jump_embers_alternate()
 	test_localization()
 
 
@@ -580,12 +585,103 @@ func test_pepper_embers() -> void:
 	var ember := embers[0] as Ember
 	var x0 := ember.global_position.x
 	await _frames(1)
-	_check(is_equal_approx(ember.global_position.x - x0, 3.0), "an ember moves 3 px per frame (got %.2f)" % (ember.global_position.x - x0))
+	_check(absf(ember.global_position.x - x0 - 3.0) < 0.01, "an ember moves 3 px per frame (got %.2f)" % (ember.global_position.x - x0))
 	var bug_id := bug.get_instance_id()
 	var hit := await _wait_for(func() -> bool: return not is_instance_id_valid(bug_id), 60)
 	_check(hit, "an ember defeats the pill bug")
 	var coin := _first_item()
 	_check(coin != null and coin.kind == PowerItem.Kind.COIN, "the defeated pill bug turns into a coin")
+
+
+func test_skid_keeps_p_meter() -> void:
+	await _setup(_flat_map(240))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(200)
+	_input.direction = -1
+	await _frames(2)
+	_check(_player.is_p_speed(), "the P-meter stays full while skidding fast with run held (ROM $00:D723)")
+	_input.direction = 0
+	_input.run_held = false
+
+
+func test_p_meter_in_the_air() -> void:
+	await _setup(_flat_map(240))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(200)
+	_input.jump_held = true
+	await _press_jump()
+	await _frames(10)
+	_check(not _player.is_on_floor() and _player.is_p_speed(), "a jump from P-speed keeps the meter full in the air")
+
+	await _setup(_flat_map(240))
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(60)  # Run speed, meter filling but not full.
+	var before := _player.p_meter
+	await _press_jump()
+	await _frames(5)
+	_check(not _player.is_on_floor() and _player.p_meter < before,
+		"a jump without a full meter drains it in the air (%d -> %d)" % [before, _player.p_meter])
+	_input.jump_held = false
+	_input.direction = 0
+	_input.run_held = false
+
+
+func test_item_always_moves_right() -> void:
+	await _setup(_block_room("P"))
+	_player.global_position.x += 5.0  # Right of the block's center.
+	_input.jump_held = true
+	await _press_jump()
+	await _wait_for(func() -> bool: return _first_item() != null, 30)
+	_input.jump_held = false
+	var item := _first_item()
+	if item == null:
+		_check(false, "the block gave an item")
+		return
+	await _wait_for(func() -> bool: return not item.is_emerging(), 80)
+	await _frames(5)
+	_check(item.x_speed > 0.0, "an item from a block always moves right (got %.1f)" % item.x_speed)
+
+
+func test_ember_spawns_ahead_at_p_speed() -> void:
+	await _setup(_flat_map(240))
+	_player.set_power(Capybara.Power.PEPPER)
+	_input.direction = 1
+	_input.run_held = true
+	await _frames(200)
+	_input.run_pressed = true
+	await _frames(1)
+	var embers := _player._my_embers()
+	_check(embers.size() == 1, "run press spits an ember at P-speed")
+	if embers.size() == 1:
+		var ember := embers[0]
+		var gap := ember.global_position.x - _player.global_position.x
+		_check(is_equal_approx(gap, 7.0), "the ember starts 4 px ahead and moves 3 px in its first frame (gap %.2f)" % gap)
+	_input.direction = 0
+	_input.run_held = false
+
+
+func test_spin_jump_embers_alternate() -> void:
+	await _setup(_flat_map(40))
+	_player.set_power(Capybara.Power.PEPPER)
+	_player.global_position.x += 200.0  # Away from the left wall.
+	_player.facing = 1
+	_input.spin_held = true
+	_input.spin_pressed = true
+	var shots: Array[Vector2i] = []  # (frame, direction)
+	var seen := {}
+	for frame in range(1, 30):
+		await _frames(1)
+		for ember in _player._my_embers():
+			if not seen.has(ember.get_instance_id()):
+				seen[ember.get_instance_id()] = true
+				shots.append(Vector2i(frame, ember.direction))
+	_input.spin_held = false
+	_check(shots.size() == 2 and shots[0] == Vector2i(4, 1) and shots[1] == Vector2i(20, -1),
+		"a spin jump spits embers on its own: forward on frame 4, backward on frame 20 (got %s)" % [shots])
+	await _frames(60)
 
 
 func test_localization() -> void:

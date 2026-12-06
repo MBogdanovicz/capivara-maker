@@ -105,10 +105,19 @@ ground removes exactly 1 per frame (48 / 36 / 20 frames). In the air with no
 input the capybara keeps its momentum. The capybara turns to face the held
 direction immediately.
 
+Re-checked in the ROM (Dec 6): the skid index is `facing * 4 + 0x90` into the
+acceleration table (`$00:D70E`), plus 2 with run held (`$00:D719`), with no
+slope offset on flat ground (`$13E1` cleared at `$00:EAAB`). So `$00:D3D5`
+gives 2.5 / 5.0 and a P-speed skid with run held lasts ~10 frames (about one
+tile), as implemented.
+
 ### P-meter
-While on the ground, holding run and moving at a whole speed of at least 35 in
-the held direction, the meter gains 2 per frame (full at 112). Otherwise it
-drains by 1 per frame. The meter is frozen in the air, so a jump keeps P-speed.
+While holding run and a direction with a whole speed of at least 35 (either
+way, so the meter stays full through a skid), the meter gains 2 per frame
+(full at 112). In the air it only gains during a jump that started with a full
+meter (ROM `$72` = 0x0C, set at `$00:D66A`), so a P-speed jump keeps P-speed but
+running off a ledge or a jump started before the meter filled drains it.
+Otherwise it drains by 1 per frame. ROM `$00:D713-D737`, `$00:D968`.
 
 ### Jump
 The initial jump speed comes from the whole horizontal speed in bands of 8
@@ -231,6 +240,13 @@ ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
 | Touching a wall | put out |
 | Max on screen | 2 |
 | Enemy contact | checked every 4th frame; the enemy turns into a coin that hops at -48 and drifts at 8 |
+| Spawn point | 4 px ahead of the capybara's center, 20 px above its feet (`$00:FE96`, `$00:FEA2`) |
+| First frame | moves 3 px in the frame it is spawned (player runs at `$00:A2DF`, extended sprites at `$02:8AB1`) |
+| Spin jump | spits one on its own every 16 frames, alternating sides; the first goes forward 4 frames into the spin (`$00:D090-D0AA`, start `$00:D5F0`) |
+
+The horizontal speed is fixed (not added to the capybara's): at P-speed (about
+48) the capybara keeps pace with its own embers, which stay ~7 px ahead of its
+center, just like the original.
 
 ## Blocks and items
 | Value | Default | Source |
@@ -244,7 +260,7 @@ ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
 | Spinner block spin time | 255 frames | ROM `$02:8875` |
 | Spinner block break | big + spin jump landing on it; the capybara keeps falling | ROM `$00:EE5C-EE76` |
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
-| Item direction | away from the capybara | To verify |
+| Item direction | always right | ROM `$07:F733` (clears direction), `$01:858B`, `$01:8DBB` |
 | Item contact box | 16 x 16 | Approximation |
 | Enemy on a bumped block | curls up and hops at -48 | Approximation |
 
