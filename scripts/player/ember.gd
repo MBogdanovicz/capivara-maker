@@ -8,9 +8,17 @@ extends CharacterBody2D
 ##   - starts moving down at 48, gains 4 per frame up to 48;
 ##   - bounces off flat ground at -48; touching a wall puts it out;
 ##   - at most 2 on screen;
-##   - checks enemy contact every 4th frame and turns the enemy into a coin.
+##   - checks enemy contact every 4th frame and turns the enemy into a coin;
+##   - spawns at the capybara's front half (X +0/+8 from the left edge of the
+##     16 px sprite, Y +8 from its top, table `$00:FE96`/`$00:FEA2`) and,
+##     since extended sprites run after the player (`$00:A2DF` player,
+##     `$02:8AB1` extended sprites), moves 3 px in the frame it is spawned.
+##     Its speed is fixed: at P-speed the capybara moves about as fast.
 
 const SIZE := Vector2(8, 8)
+## Box used against enemies, bigger than the 8x8 sprite: from 2 px left and
+## 4 px above the sprite's top-left corner, 12 x 19 (ROM `$02:A547`).
+const CONTACT_RECT := Rect2(-6, -8, 12, 19)
 const SPEED_X := 48
 const START_Y_SPEED := 48
 const GRAVITY := 4
@@ -28,6 +36,8 @@ var shooter: Node2D = null
 
 var _ground_frames: int = 0
 var _frame: int = 0
+## Physics frame of the last `advance()`, so the spawn-frame move is not repeated.
+var _last_advanced_frame: int = -1
 
 
 func _ready() -> void:
@@ -41,14 +51,21 @@ func _ready() -> void:
 	add_child(shape)
 
 
-## Contact box in global coordinates (the origin is the ember's center).
+## Contact box against enemies in global coordinates (the origin is the
+## ember's center).
 func get_contact_rect() -> Rect2:
-	return Rect2(global_position - SIZE / 2.0, SIZE)
+	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
 
 
 func _physics_process(_delta: float) -> void:
-	if WorldClock.is_frozen():
+	advance()
+
+
+## Runs one frame of motion; called by the shooter in the spawn frame too.
+func advance() -> void:
+	if WorldClock.is_frozen() or _last_advanced_frame == Engine.get_physics_frames():
 		return
+	_last_advanced_frame = Engine.get_physics_frames()
 	_frame += 1
 	if y_speed < MAX_FALL_SPEED:
 		y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)

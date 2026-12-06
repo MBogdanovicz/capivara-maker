@@ -241,7 +241,7 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 			var item: PowerItem = PowerItemScript.new()
 			item.kind = kind
 			_effects.add_child(item)
-			item.emerge(_cell_center(cell) + Vector2(0, TILE_SIZE / 2.0), hitter.global_position.x)
+			item.emerge(_cell_center(cell) + Vector2(0, TILE_SIZE / 2.0))
 
 
 func _give_coin(hitter: Capybara, cell: Vector2i) -> void:

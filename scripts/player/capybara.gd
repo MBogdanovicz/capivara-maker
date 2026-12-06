@@ -49,6 +49,9 @@ const PEPPER_FRAMES := 32
 const SHOOT_POSE_FRAMES := 10
 const START_LIVES := 5
 const COINS_PER_LIFE := 100
+## Spin-jump ember counter start values by facing (ROM `$00:D5F0`).
+const SPIN_SHOT_START_LEFT := 0x1C
+const SPIN_SHOT_START_RIGHT := 0x0C
 ## Horizontal offsets of the two feet points used against blocks below.
 const FEET_POINTS: Array[float] = [-3.0, 3.0]
 
@@ -89,6 +92,10 @@ var _coyote_timer: int = 0
 var _jump_buffer_timer: int = 0
 var _was_on_floor: bool = false
 var _buffered_spin: bool = false
+## The current jump started with a full P-meter (ROM `$72` = 0x0C).
+var _p_jump: bool = false
+## Spin-jump ember counter (ROM `$13E2`).
+var _spin_shot_counter: int = 0
 var _frame_start_y: float = 0.0
 var _invulnerable: int = 0
 ## Frames left of a form change (the world is frozen meanwhile) and its kind:
@@ -177,6 +184,7 @@ func reset_state() -> void:
 	x_raw = 0
 	y_speed = 0.0
 	p_meter = 0
+	_p_jump = false
 	is_spinning = false
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0)
@@ -342,13 +350,18 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 
 
 func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
-	if not on_floor:
-		return  # The meter is frozen while airborne.
+	# ROM `$00:D713-D737` and `$00:D968`: the meter gains 2 while run and a
+	# direction are held and the whole speed is at least 35, whichever way the
+	# capybara is moving (so it stays full through a skid). In the air it only
+	# gains during a jump that started with a full meter (`$72` = 0x0C, set at
+	# `$00:D66A`); otherwise it drains 1 per frame, also in the air.
+	if on_floor:
+		_p_jump = false
 	var was_full := is_p_speed()
 	var whole := PlayerPhysics.whole_speed(x_raw)
 	var running_flat_out := input.run_held and input.direction != 0 \
-		and signi(whole) == input.direction \
-		and absi(whole) >= physics.p_meter_speed_threshold
+		and absi(whole) >= physics.p_meter_speed_threshold \
+		and (on_floor or _p_jump)
 	if running_flat_out:
 		p_meter = mini(p_meter + physics.p_meter_gain, physics.p_meter_max)
 	else:
@@ -366,6 +379,9 @@ func _try_jump() -> void:
 		whole = physics.sprint_cap
 	# Like the original, a spin jump is not possible while carrying something.
 	is_spinning = _buffered_spin and carried == null
+	_p_jump = is_p_speed()
+	if is_spinning:
+		_spin_shot_counter = SPIN_SHOT_START_RIGHT if facing > 0 else SPIN_SHOT_START_LEFT
 	y_speed = -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
@@ -480,9 +496,20 @@ func _collect_coin_tiles() -> void:
 
 
 ## The pepper form spits an ember when run is pressed, at most two at a time.
+## While spin jumping it also spits one on its own every 16 frames, alternating
+## sides (ROM `$00:D081-D0AA`): the counter starts at 0x0C facing right or 0x1C
+## facing left (`$00:D5F0`), so the first ember goes forward 4 frames into the
+## spin; whenever its low nibble wraps, bit 4 picks the side (set = right).
 func _try_shoot(input: PlayerInput) -> void:
-	if power != Power.PEPPER or not input.run_pressed or carried != null:
+	if power != Power.PEPPER or carried != null:
 		return
+	if not input.run_pressed:
+		if not is_spinning:
+			return
+		_spin_shot_counter += 1
+		if _spin_shot_counter & 0x0F != 0:
+			return
+		facing = 1 if _spin_shot_counter & 0x10 else -1
 	var embers := _my_embers()
 	if embers.size() >= Ember.MAX_ACTIVE:
 		return
@@ -495,6 +522,7 @@ func _try_shoot(input: PlayerInput) -> void:
 	ember.shooter = self
 	ember.position = global_position + Vector2(facing * 4.0, -20.0)
 	get_parent().add_child(ember)
+	ember.advance()  # Extended sprites run after the player in the same frame.
 	_shoot_pose = SHOOT_POSE_FRAMES
 
 
@@ -589,7 +617,8 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 	var me := get_contact_rect()
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
-		if bug == null or bug == carried or not bug.can_touch_player():
+		if bug == null or bug == carried or not bug.can_touch_player() \
+				or not bug.player_contact_due():
 			continue
 		var rect := bug.get_contact_rect()
 		# Touching edges already count, like the original's overlap test.

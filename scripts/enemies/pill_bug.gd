@@ -17,6 +17,9 @@ const SIZE := Vector2(12, 12)
 ## Same as the original walker's sprite clipping 0 (ROM $03:B56C-B620).
 const CONTACT_RECT := Rect2(-6, -13, 12, 10)
 
+## Sprite slots handed out in turn, like the original's 12 sprite slots.
+static var _next_slot: int = 0
+
 ## Walking speed. Community-documented reference value, to verify.
 @export var walk_speed: int = 8
 ## Gravity and terminal speed for sprites. Community-documented, to verify.
@@ -35,6 +38,8 @@ const CONTACT_RECT := Rect2(-6, -13, 12, 10)
 @export var bump_hop_speed: int = 48
 
 var mode: Mode = Mode.WALK
+## Sprite slot; its parity picks the frames the capybara contact is checked.
+var slot: int = 0
 var direction: int = -1
 var x_speed: float = 0.0
 var y_speed: float = 0.0
@@ -47,6 +52,8 @@ var _puffed: bool = false
 
 func _ready() -> void:
 	add_to_group(&"enemies")
+	slot = _next_slot
+	_next_slot = (_next_slot + 1) % 12
 	collision_layer = 4
 	collision_mask = 1
 	floor_snap_length = 2.0
@@ -112,6 +119,13 @@ func block_player_contact(frames: int) -> void:
 
 func can_touch_player() -> bool:
 	return mode != Mode.DEAD and _grace == 0
+
+
+## Like the original, the player contact of a sprite is only checked every
+## other frame, alternating by slot (ROM `$01:A7EB`: (slot xor frame) & 1; the
+## every-frame tweaker bit, `$167A` bit 5, is clear for the walkers).
+func player_contact_due() -> bool:
+	return (slot ^ Engine.get_physics_frames()) & 1 == 0
 
 
 ## Stomped by a normal jump: curl up (or stay curled up).

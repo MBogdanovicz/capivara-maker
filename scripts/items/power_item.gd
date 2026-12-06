@@ -57,15 +57,17 @@ func _ready() -> void:
 
 
 ## Starts rising out of a block. `bottom_center` is the middle of the block's
-## bottom edge; the item moves away from the capybara once it is out.
-func emerge(bottom_center: Vector2, capybara_x: float) -> void:
+## bottom edge. Like the original, the item always starts moving right: the
+## sprite init clears the direction (ROM `$07:F733`), the power-up init at
+## `$01:858B` never sets it, and `$01:8DBB` turns direction 0 into +8.
+func emerge(bottom_center: Vector2) -> void:
 	global_position = bottom_center
 	_start_y = bottom_center.y
 	_emerge_top = bottom_center.y - AsciiLevel.TILE_SIZE
 	_emerge_timer = EMERGE_FRAMES
 	collision_mask = 0
 	z_index = -1  # Behind the block while it rises.
-	direction = 1 if global_position.x >= capybara_x else -1
+	direction = 1
 	reset_physics_interpolation()
 
 
