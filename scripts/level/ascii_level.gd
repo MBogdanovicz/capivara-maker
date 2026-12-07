@@ -24,6 +24,10 @@ extends TileMapLayer
 ##   `v`  end of a vertical pipe that can be entered (down from above or up
 ##        from below, see PipeTravel)
 ##   `h`  mouth of a sideways pipe that can be entered
+##   `V`  block that looks like a spinner and sprouts a vine when hit
+##   `w`  vine: climbable, no collision
+##   `I`  message block: solid, shows a message when hit from below
+##   `1`-`4`  hidden points: touching all four in order pops out a 1-up
 ##   `t`  block that looks like a spinner but holds a coin: bumps once and is
 ##        used up (the original's turn blocks with an item, tiles $117-$11D)
 ##   `D`  big coin (top half; the bottom half is the cell below)
@@ -39,8 +43,10 @@ extends TileMapLayer
 
 ## The capybara touched the midway tape.
 signal midway_reached
+## A message block was hit (after its bump): show message `index` (1 or 2).
+signal message_requested(index: int)
 
-enum Content { NONE, COIN, GROW, POWER, KITE }
+enum Content { NONE, COIN, GROW, POWER, KITE, VINE }
 
 const TILE_SIZE := 16
 const GROUND := Vector2i(0, 0)
@@ -71,12 +77,14 @@ const DIRT_FRONT := Vector2i(20, 0)
 ## Pipe ends that can be entered: vertical and sideways.
 const PIPE_DOOR_V := Vector2i(21, 0)
 const PIPE_DOOR_H := Vector2i(22, 0)
-const ATLAS_SIZE := 23
+const VINE := Vector2i(23, 0)
+const MESSAGE := Vector2i(24, 0)
+const ATLAS_SIZE := 25
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
 ## only drawn. Decoration goes on the Decor layer, the rest on this one.
-const PASSABLE: Array[Vector2i] = [SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT]
+const PASSABLE: Array[Vector2i] = [VINE, SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT]
 const SOURCE_ID := 0
 
 ## Frames a spinner block keeps spinning after a hit (ROM $02:8875, 0xFF).
@@ -115,6 +123,13 @@ var midway_position := Vector2.ZERO
 ## Level bounds in pixels, used to clamp the camera.
 var bounds := Rect2()
 
+## cell -> 1-4 for the hidden points, and the next one to touch (ROM $1421:
+## 0-3; 4 when the 1-up was given).
+var _hidden_points: Dictionary = {}
+var _next_point := 0
+## cell -> message index of the message blocks.
+var _messages: Dictionary = {}
+
 ## cell -> Content of the surprise blocks that still hold something.
 var _contents: Dictionary = {}
 ## cell -> frames left before a spinning spinner becomes solid again.
@@ -146,6 +161,9 @@ func build(map_rows: PackedStringArray) -> void:
 	goal_spawns.clear()
 	midway_position = Vector2.ZERO
 	_contents.clear()
+	_hidden_points.clear()
+	_next_point = 0
+	_messages.clear()
 	_spin_timers.clear()
 	_bumps.clear()
 	_ensure_effects()
@@ -191,6 +209,15 @@ func build(map_rows: PackedStringArray) -> void:
 				"t":
 					set_cell(cell, SOURCE_ID, DISGUISED)
 					_contents[cell] = Content.COIN
+				"V":
+					set_cell(cell, SOURCE_ID, DISGUISED)
+					_contents[cell] = Content.VINE
+				"w":
+					set_cell(cell, SOURCE_ID, VINE)
+				"I":
+					place_message_block(cell, 1)
+				"1", "2", "3", "4":
+					_hidden_points[cell] = row[x].to_int()
 				"D":
 					set_cell(cell, SOURCE_ID, BIG_COIN_TOP)
 					set_cell(cell + Vector2i.DOWN, SOURCE_ID, BIG_COIN_BOTTOM)
@@ -231,6 +258,8 @@ func _physics_process(_delta: float) -> void:
 		if bump.frame >= BUMP_FRAMES:
 			_bumps.erase(cell)
 			set_cell(cell, SOURCE_ID, bump.after)
+			if bump.after == MESSAGE:
+				message_requested.emit(_messages.get(cell, 1))
 	for cell: Vector2i in _quakes.keys():
 		_quakes[cell] -= 1
 		if _quakes[cell] <= 0:
@@ -267,7 +296,7 @@ func is_pipe_door(cell: Vector2i, vertical: bool) -> bool:
 
 ## True for tiles whose hit from below does something.
 func is_hittable(cell: Vector2i) -> bool:
-	return tile_at(cell) in [SURPRISE, SPINNER, DISGUISED] and not _bumps.has(cell)
+	return tile_at(cell) in [SURPRISE, SPINNER, DISGUISED, MESSAGE] and not _bumps.has(cell)
 
 
 ## True for tiles that block movement (fully or from above only).
@@ -287,6 +316,8 @@ func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
 		SPINNER:
 			_start_bump(cell, SPINNING)
 			_spin_timers[cell] = SPIN_FRAMES
+		MESSAGE:
+			_start_bump(cell, MESSAGE)
 	_bump_things_on_top(cell, hitter)
 	_quakes[cell] = QUAKE_FRAMES
 	return true
@@ -368,6 +399,14 @@ func collect_specials(rect: Rect2) -> int:
 	return big_coins
 
 
+## The capybara's center point touched `point` (ROM NormalCollision,
+## only interaction point 0 runs the page 0 blocks, $00:F28C).
+func touch_center_point(point: Vector2) -> void:
+	var cell := cell_at(point)
+	if _hidden_points.has(cell):
+		_touch_hidden_point(_hidden_points[cell])
+
+
 ## Vertical offset of a block's bump animation in pixels (0 when not bumping).
 func bump_offset(cell: Vector2i) -> float:
 	if not _bumps.has(cell):
@@ -402,6 +441,10 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 	match content:
 		Content.COIN:
 			_give_coin(hitter, cell)
+		Content.VINE:
+			var vine := VineSprout.new()
+			_effects.add_child(vine)
+			vine.start(cell)
 		Content.GROW, Content.POWER, Content.KITE:
 			var kind: int = PowerItemScript.Kind.GUAVA
 			if content != Content.GROW and hitter.power != Capybara.Power.SMALL:
@@ -414,6 +457,53 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 				item.launch_kite(bottom)
 			else:
 				item.emerge(bottom)
+
+
+## A message block (the original's info box sprite $B9, which acts as a solid
+## block): `index` picks the level's message.
+func place_message_block(cell: Vector2i, index: int) -> void:
+	set_cell(cell, SOURCE_ID, MESSAGE)
+	_messages[cell] = index
+
+
+## A growing vine left a vine tile here (ROM Map16TileGenerate 3).
+func grow_vine(cell: Vector2i) -> void:
+	if tile_at(cell) == Vector2i(-1, -1):
+		set_cell(cell, SOURCE_ID, VINE)
+
+
+func is_vine(point: Vector2) -> bool:
+	return tile_at(cell_at(point)) == VINE
+
+
+func is_solid(point: Vector2) -> bool:
+	var tile := tile_at(cell_at(point))
+	return has_collision(tile) and tile not in ONE_WAY_TILES
+
+
+## Hidden 1-up points (ROM $00:F28C-F2BF): touching point n when n is the next
+## one moves on; touching any other but the last one touched starts over. The
+## fourth pops out a 1-up from the capybara (ROM $03:C2D9).
+func _touch_hidden_point(n: int) -> void:
+	var index := n - 1
+	if index == _next_point:
+		_next_point += 1
+		if _next_point == 4:
+			_pop_one_up()
+	elif index + 1 != _next_point and _next_point < 4:
+		_next_point = 0
+
+
+func _pop_one_up() -> void:
+	var player := get_tree().get_first_node_in_group(&"player") as Capybara
+	if player == null:
+		return
+	var item: PowerItem = PowerItemScript.new()
+	item.kind = PowerItemScript.Kind.ONE_UP
+	_effects.add_child(item)
+	# The 1-up takes the capybara's position ($94/$96: its 16 x 16 tile has its
+	# bottom 16 px above the feet) and walks the way it moves.
+	item.pop_up(player.global_position + Vector2(0, -16), -1 if player.x_speed < 0.0 else 1, PowerItem.ONE_UP_DELAY)
 
 
 func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
@@ -512,6 +602,10 @@ static func create_tile_set() -> TileSet:
 	_paint_coin(image)
 	_paint_tile(image, PIPE, Color("#3c9b4a"), Color("#6fd17a"))
 	_paint_tile(image, DIRT, Color("#4a3826"), Color("#4a3826"))
+	_paint_vine(image)
+	_paint_tile(image, MESSAGE, Color("#3d6fb8"), Color("#6f9be0"))
+	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(4, 6), Vector2i(8, 6)), Color("#f2efe4"))
+	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(5, 12), Vector2i(2, 2)), Color("#f2efe4"))
 	# Enterable pipe ends: a darker rim on the open side.
 	_paint_tile(image, PIPE_DOOR_V, Color("#3c9b4a"), Color("#2d6e36"))
 	_paint_tile(image, PIPE_DOOR_H, Color("#3c9b4a"), Color("#6fd17a"))
@@ -566,6 +660,16 @@ static func _paint_tile(image: Image, coords: Vector2i, fill: Color, top: Color)
 	var edge := Color(0, 0, 0, 0.25) if fill.a > 0.0 else Color(0, 0, 0, 0)
 	image.fill_rect(Rect2i(origin + Vector2i(TILE_SIZE - 1, 0), Vector2i(1, TILE_SIZE)), edge)
 	image.fill_rect(Rect2i(origin + Vector2i(0, TILE_SIZE - 1), Vector2i(TILE_SIZE, 1)), edge)
+
+
+## A leafy vine: a wavy stem with leaves on alternate sides.
+static func _paint_vine(image: Image) -> void:
+	var origin := VINE * TILE_SIZE
+	for y in TILE_SIZE:
+		var x := 7 + (1 if (y / 4) % 2 == 0 else 0)
+		image.fill_rect(Rect2i(origin + Vector2i(x, y), Vector2i(2, 1)), Color("#3f8f3a"))
+	image.fill_rect(Rect2i(origin + Vector2i(3, 3), Vector2i(4, 3)), Color("#6fbf4a"))
+	image.fill_rect(Rect2i(origin + Vector2i(10, 10), Vector2i(4, 3)), Color("#6fbf4a"))
 
 
 ## Original look: a teal crate with a leaf mark (not a question mark).

@@ -84,6 +84,8 @@ func try_enter(capybara: Capybara, input: PlayerInput, level: AsciiLevel) -> boo
 
 ## Leaves the pipe at once (restart, death).
 func cancel(capybara: Capybara) -> void:
+	if is_entering():
+		WorldClock.freeze_frames = 0
 	action = -1
 	capybara.z_index = 0
 	capybara.visible = true

@@ -87,6 +87,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Block contents by tile ($111-$12D), item ids -> sprites | `$00:F160` IntBlk_* tables / `$02:88A3` SpriteInBlock |
 | Midway tape, big coins (page 0 touch tiles) | `$00:F2D8`, `$00:F332` |
 | Goal tape sprite $7B | `$01:C089` init, `$01:C09E` main |
+| Climb start / climbing / growing vine | `$00:CD39` / `$00:DB17` / `$01:C183` |
+| Page 0 blocks (hidden 1-up points; only the center point runs them) | `$00:F28C` |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup

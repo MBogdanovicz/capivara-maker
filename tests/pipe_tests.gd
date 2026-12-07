@@ -66,6 +66,7 @@ func test_off_center_does_not_enter() -> void:
 	await t._frames(2)
 	t._input.down_held = false
 	t._check(p.pipe.is_active(), "5 px left of the middle it does")
+	p.pipe.cancel(p)
 
 
 ## Up held with the head against a hanging pipe's end.
@@ -80,6 +81,7 @@ func test_up_into_hanging_pipe() -> void:
 	t._input.up_held = false
 	t._input.jump_held = false
 	t._check(p.pipe.action == PipeTravel.UP, "jumping into it holding up takes the capybara in")
+	p.pipe.cancel(p)
 
 
 ## Toward a sideways mouth while standing: 0.5 px per frame.
@@ -95,6 +97,7 @@ func test_sideways_into_pipe() -> void:
 	var x := p.global_position.x
 	await t._frames(10)
 	t._check(is_equal_approx(p.global_position.x - x, 5.0), "it moves 0.5 px per frame (%.1f)" % (p.global_position.x - x))
+	p.pipe.cancel(p)
 
 
 ## Coming out up: 30 frames, then it stands on the pipe; down: 15 frames

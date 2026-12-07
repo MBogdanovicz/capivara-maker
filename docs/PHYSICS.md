@@ -423,6 +423,17 @@ Every other frame, the column at camera -$30 (scrolling left) or camera +256
 $40 left or $30 right of the screen is erased and can load again, unless it
 was killed (SubOffscreen0).
 
+## Vines, hidden points and message blocks
+
+| What | Value | Source |
+|---|---|---|
+| Vine block | bumped, it lets out a vine that rises 1 px/frame with no gravity; after 30 frames it stops at a solid block or the top of the level; every 16 px it leaves a vine tile | ROM `$01:C183` (sprite $79, timer $3E, checks below $20) |
+| Climbing, start | not carrying; body and head on a vine; up or down held (in the air either; on the ground up) | ROM `$00:CD39` |
+| Climbing | 16 (1 px/frame) up/down/sideways, no gravity; up needs the head on the vine, sideways and down need the body on it, else it lets go; up wins over down; a new jump press leaves at -80; landing ends it | ROM `$00:DB17`, `$00:EF60` |
+| Hidden 1-up points | tiles $6F-$72, seen only by the center point (8 px above the feet small or ducking, 14 big); point n is next: count up; the last one touched: nothing; any other: start over; all four: a 1-up from the capybara, popping at -64, collectable after 16 frames | ROM `$00:F28C`, `$00:E830`/`$00:E89C`, `$03:C2D9` |
+| Hidden guava | touching an invisible spot (12 x 10, 3 px above its feet) pops a guava 15 px higher at -64, walking the way the capybara moves; collectable after 32 frames | ROM `$03:C30F` (sprite $C7) |
+| Message block | solid; after its bump it shows one of the level's two messages (picked by x & 16); jump, spin or run closes it after 16 frames | ROM `$03:8D6F` (sprite $B9) |
+
 ## Reserve item box
 The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only
 by a new game, so it survives a lost life.

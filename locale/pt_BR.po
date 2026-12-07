@@ -104,3 +104,12 @@ msgstr "pimenta"
 
 msgid "ITEM_KITE"
 msgstr "pipa"
+
+msgid "MESSAGE_HINT_SECRET"
+msgstr "Alguns caminhos são escondidos. Leve uma chave até uma fechadura para abrir uma saída secreta!"
+
+msgid "MESSAGE_HINT_KITE"
+msgstr "Com a pipa, corra até a velocidade máxima, pule e segure o botão para voar. Aperte para trás para subir e para frente para mergulhar."
+
+msgid "MESSAGE_CLOSE"
+msgstr "Aperte pulo para continuar"

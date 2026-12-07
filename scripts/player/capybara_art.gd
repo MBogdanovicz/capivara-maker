@@ -10,8 +10,8 @@ static func draw(c: Capybara) -> void:
 	if c.is_p_speed():
 		body_color = Color("#c98a4b")
 	var f := float(c.facing)
-	if c._face_screen_timer > 0 and c.carried != null:
-		f = 0.0  # Front pose: head centered.
+	if c._face_screen_timer > 0 and c.carried != null or c.climb.active:
+		f = 0.0  # Front (or back, climbing) pose: head centered.
 	if c._invulnerable > 0 and (c._invulnerable / 3) % 2 == 0:
 		body_color.a = 0.4
 	var size := Capybara.BIG_BODY_SIZE if c.is_big() else Capybara.BODY_SIZE

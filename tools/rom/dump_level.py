@@ -226,14 +226,19 @@ def tile_char(tile):
     if tile < 0x100:
         # $40/$41: left/right side of a hill in front of the fill behind it.
         decor = {0x3F: ",", 0x40: "(", 0x41: ")"}
-        return {0x2B: "o", 0x2D: "D", 0x38: "M", 0x2F: "|", 0x31: "|"}.get(tile, decor.get(tile, "."))
+        # $6F-$72: the hidden 1-up points ($00:F28C), invisible.
+        special = {0x2B: "o", 0x2D: "D", 0x38: "M", 0x2F: "|", 0x31: "|",
+                   0x6F: "1", 0x70: "2", 0x71: "3", 0x72: "4"}
+        return special.get(tile, decor.get(tile, "."))
     if tile <= 0x104:
         return "_"  # ledge tops: stand on top only, drawn as ground
     if tile <= 0x110:
         return "="  # clouds, rope: stand on top only
     if tile == 0x11E:
         return "T"
-    if tile in (0x11A, 0x11B, 0x11C, 0x11D):
+    if tile == 0x11A:
+        return "V"  # turn-block look, sprouts a vine (item 8, sprite $79)
+    if tile in (0x11B, 0x11C, 0x11D):
         return "t"  # turn-block look, holds an item (coin for now)
     if 0x11F <= tile <= 0x128:
         return "?"  # TODO(reference level): item blocks other than coins

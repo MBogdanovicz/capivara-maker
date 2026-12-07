@@ -136,6 +136,7 @@ var kite := KiteCape.new()
 var reserve := ReserveBox.new()
 ## Going into or out of a pipe.
 var pipe := PipeTravel.new()
+var climb := Climbing.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -237,18 +238,18 @@ func step(input: PlayerInput) -> void:
 	var on_floor := is_on_floor() and not _ignore_floor
 	_ignore_floor = false
 
-	_update_timers(input, on_floor)
-	_update_ducking(input, on_floor)
-	# ROM `$00:D5F2` order: the jump (from the speed before this frame's
-	# acceleration), then the P-meter, then the acceleration, whose cap already
-	# sees this frame's meter. From the jump frame on, the air rules apply.
-	var grounded := on_floor and not _try_jump(on_floor)
-	_update_p_meter(input, grounded)
-	_update_horizontal(input, grounded)
-	# Gravity is added before the move, also on the ground, where it pushes the
-	# feet into the floor (ROM: $00:D7E4 runs after the jump code, and the move
-	# at $00:DC2D uses the result on the next frame).
-	_apply_gravity(input, on_floor)
+	if not climb.update(self, input, on_floor, get_tree().get_first_node_in_group(&"level") as AsciiLevel):
+		_update_timers(input, on_floor)
+		_update_ducking(input, on_floor)
+		# ROM `$00:D5F2` order: the jump (from the speed before this frame's
+		# acceleration), then the P-meter, then the acceleration, whose cap
+		# sees this frame's meter. From the jump frame on, air rules apply.
+		var grounded := on_floor and not _try_jump(on_floor)
+		_update_p_meter(input, grounded)
+		_update_horizontal(input, grounded)
+		# Gravity is added before the move, also on the ground (ROM: $00:D7E4
+		# runs after the jump code; the move at $00:DC2D uses it next frame).
+		_apply_gravity(input, on_floor)
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
 	_check_enemy_contacts(input)
@@ -308,6 +309,7 @@ func reset_state() -> void:
 	_landing_slide = false
 	kite.reset()
 	pipe.cancel(self)
+	climb.active = false
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
@@ -407,6 +409,8 @@ func collect_item(kind: PowerItem.Kind) -> void:
 				_start_transform(&"kite", KITE_FRAMES)
 		PowerItem.Kind.COIN:
 			add_coin()
+		PowerItem.Kind.ONE_UP:
+			lives += 1
 
 
 func _start_transform(kind: StringName, frames: int) -> void:
@@ -891,6 +895,10 @@ func _collect_coin_tiles() -> void:
 		add_coin()
 	for i in level.collect_specials(rect):
 		add_big_coin()
+	# Interaction point 0 ($00:E830/E89C): body center, 8 px above the feet
+	# when small or ducking, 14 px when big.
+	var big := power != Power.SMALL and not is_ducking
+	level.touch_center_point(global_position + Vector2(0, -14.0 if big else -8.0))
 
 
 ## The pepper form spits an ember when run is pressed, at most two at a time.

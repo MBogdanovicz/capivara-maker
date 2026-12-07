@@ -18,6 +18,8 @@ const FRAMES_PER_SECOND := 0x28 + 1
 ## original walks the player to the right, counts the bonus and fades out
 ## (EndLevelTimer $1493 = $FF at $01:C0F1).
 const GOAL_FRAMES := 0x100
+## The reference level's two messages (original text).
+const MESSAGES: Array[StringName] = [&"MESSAGE_HINT_SECRET", &"MESSAGE_HINT_KITE"]
 
 ## Text map of the room; see AsciiLevel for the legend.
 var map_rows := PackedStringArray([
@@ -71,6 +73,7 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
+var _message_box: MessageBox
 
 @onready var _level: AsciiLevel = $Level
 @onready var _player: Capybara = $Capybara
@@ -93,6 +96,9 @@ func _ready() -> void:
 	_player.pipe.entered.connect(_on_pipe_entered)
 	_player.ground_pounded.connect(_camera.shake)
 	_level.midway_reached.connect(_on_midway_reached)
+	_level.message_requested.connect(_on_message_requested)
+	_message_box = MessageBox.new()
+	add_child(_message_box)
 	_restart_level()
 
 
@@ -197,6 +203,7 @@ func _on_player_died() -> void:
 func _reset_player() -> void:
 	_reference = _main_reference
 	_level.build(_current_rows())
+	_place_message_blocks()
 	_camera.bounds = _level.bounds
 	if _midway_reached:
 		_level.erase_midway_tape()
@@ -236,6 +243,7 @@ func _on_pipe_entered(_action: int) -> void:
 		entrance_type = room.entrance_type
 	_reference = room
 	_level.build(room.rows)
+	_place_message_blocks()
 	_camera.bounds = _level.bounds
 	if room == _main_reference and _midway_reached:
 		_level.erase_midway_tape()
@@ -294,8 +302,19 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			monkey.global_position = feet
 			monkey.face_toward(_player.global_position.x)
 			node = monkey
-		0x7B:
-			pass  # The goal tape is placed with the level.
+		0x77:
+			var kite := PowerItem.new()
+			kite.kind = PowerItem.Kind.KITE
+			_enemies.add_child(kite)
+			kite.pop_kite(feet, 0.0, 0)
+			node = kite
+		0xC7:
+			var hidden := HiddenGuava.new()
+			_enemies.add_child(hidden)
+			hidden.global_position = feet
+			node = hidden
+		0x7B, 0xB9:
+			pass  # Placed with the level (goal tape, message blocks).
 		_:
 			if not _missing_sprites.has(number):
 				_missing_sprites[number] = true
@@ -309,6 +328,22 @@ func _start_position() -> Vector2:
 	if _midway_reached and _level.midway_position != Vector2.ZERO:
 		return _level.midway_position
 	return _level.spawn_position
+
+
+## Message blocks are sprites in the original ($B9) but act as solid blocks,
+## so they are placed with the level. The x position picks the message
+## (ROM `$03:8D80`: x & $10).
+func _place_message_blocks() -> void:
+	if _reference == null:
+		return
+	for sprite in _reference.sprites:
+		if sprite.number == 0xB9:
+			var cell := _level.cell_at(sprite.position - Vector2(0, 1))
+			_level.place_message_block(cell, (cell.x & 1) + 1)
+
+
+func _on_message_requested(index: int) -> void:
+	_message_box.open(MESSAGES[clampi(index, 1, MESSAGES.size()) - 1])
 
 
 func _spawn_goals() -> void:
