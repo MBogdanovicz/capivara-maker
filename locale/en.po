@@ -109,3 +109,12 @@ msgstr "pepper"
 
 msgid "ITEM_KITE"
 msgstr "kite"
+
+msgid "MESSAGE_HINT_SECRET"
+msgstr "Some paths are hidden. Carry a key to a keyhole to open a secret way out!"
+
+msgid "MESSAGE_HINT_KITE"
+msgstr "With the kite, run until you reach full speed, then jump and hold the button to fly. Press back to climb and forward to dive."
+
+msgid "MESSAGE_CLOSE"
+msgstr "Press jump to continue"

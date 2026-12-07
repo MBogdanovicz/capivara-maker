@@ -11,12 +11,15 @@ extends CharacterBody2D
 ##     turns at walls and falls off ledges. The pepper does not move sideways.
 ##   - A loose coin (an enemy hit by an ember) hops at -48 and drifts at 8,
 ##     bouncing back up at half its fall speed (`$02:A136`, `$01:C450`).
+##   - The 1-up (the golden guava) walks like the guava and gives a life.
+##   - Hidden items pop up at -64 (ROM `$03:C33A`), walking the way the
+##     capybara moves.
 ##   - Sprite gravity is 3 per frame up to 64 (`$01:9030`, `$01:902E`).
 ##   - The kite (the flying power, ROM sprite routine `$01:C6ED`) shoots out of
 ##     its block at -48, slowing by 1 per frame for 44 frames (`$02:8A11`),
 ##     then swings left and right as it drifts down, through walls.
 
-enum Kind { GUAVA, PEPPER, COIN, KITE }
+enum Kind { GUAVA, PEPPER, COIN, KITE, ONE_UP }
 
 const SIZE := Vector2(12, 12)
 ## Box used for contact with the capybara (approximation: one tile).
@@ -42,6 +45,11 @@ const KITE_LAUNCH_SPEED := -48.0
 const KITE_LAUNCH_FRAMES := 0x2C
 const KITE_COLLECT_DELAY := 8
 const RESERVE_FALL_SPEED := 16.0
+## Pop-up hop of a hidden item, and the frames it cannot be collected: 32 for
+## the invisible guava, 16 for the hidden 1-up ($154C, ROM $03:C320, $03:C301).
+const POP_UP_SPEED := -64.0
+const HIDDEN_GUAVA_DELAY := 0x20
+const ONE_UP_DELAY := 0x10
 ## Kite swing (ROM `$01:C6E6-C6EA`): the X speed changes by 2 per frame
 ## toward +-32, then swings back; the Y speed depends on the swing half.
 const KITE_SWING_ACCEL: Array[float] = [2.0, -2.0]
@@ -61,6 +69,8 @@ var _frame: int = 0
 var _bump_cooldown: int = 0
 ## Kite: frames left of a straight rise (ROM `$154C`), swing half (`$1528`).
 var _rise_timer: int = 0
+## A kite placed in the level rests while it touches a block ($C2 set).
+var _resting := false
 var _swing: int = 0
 var _collect_delay: int = 0
 ## Dropped from the reserve box (ROM `$1534`).
@@ -123,6 +133,14 @@ func pop_kite(at: Vector2, speed: float, rise_frames: int) -> void:
 	reset_physics_interpolation()
 
 
+## A kite placed in the level (ROM InitPowerUp sets $C2; Feather `$01:C6ED`
+## then only checks blocks and stays put while one touches it; with nothing
+## around it, it clears $C2 and swings from there). Collectable at once.
+func rest_kite(at: Vector2) -> void:
+	pop_kite(at, 0.0, 0)
+	_resting = true
+
+
 ## Falls out of the reserve box. Guava and pepper fall straight down at 1 px
 ## per frame through everything, flickering (ROM `$01:C383`: Y speed $10, no
 ## gravity or block contact, not drawn when frame & $0C is 0); the kite swings
@@ -135,6 +153,17 @@ func drop_from_reserve(at: Vector2) -> void:
 	x_speed = 0.0
 	y_speed = RESERVE_FALL_SPEED
 	collision_mask = 0
+	reset_physics_interpolation()
+
+
+## Pops up out of nowhere (ROM PopupMushroom `$03:C32A`): a hop at -64,
+## walking toward `dir`; not collectable for `delay` frames.
+func pop_up(at: Vector2, dir: int, delay: int) -> void:
+	global_position = at
+	_start_y = at.y
+	direction = dir
+	y_speed = POP_UP_SPEED
+	_collect_delay = delay
 	reset_physics_interpolation()
 
 
@@ -214,7 +243,7 @@ func _physics_process(_delta: float) -> void:
 
 func _move() -> void:
 	match kind:
-		Kind.GUAVA:
+		Kind.GUAVA, Kind.ONE_UP:
 			x_speed = GUAVA_SPEED * direction
 		Kind.PEPPER:
 			x_speed = 0.0
@@ -247,6 +276,11 @@ func _move() -> void:
 ## then it swings, falling 16 or 14 per frame on the way back to the middle
 ## and rising 4 per frame on the way out.
 func _move_kite() -> void:
+	if _resting:
+		var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+		if level != null and level.is_block(global_position + Vector2(0, 1)):
+			return
+		_resting = false
 	if _rise_timer > 0:
 		_rise_timer -= 1
 		global_position.y += y_speed / PlayerPhysics.SUBPIXELS_PER_PIXEL
@@ -281,6 +315,11 @@ func _draw() -> void:
 	if _from_reserve and kind != Kind.KITE and (_frame & 0x0C) == 0:
 		return  # Flickers while falling from the reserve box.
 	match kind:
+		Kind.ONE_UP:
+			# A golden guava with a white slice.
+			draw_circle(Vector2(0, -7), 6.5, Color("#e3b83a"))
+			draw_circle(Vector2(1.5, -6), 3.5, Color("#fff4d6"))
+			draw_rect(Rect2(Vector2(-0.5, -15), Vector2(1, 2)), Color("#5a3d1e"))
 		Kind.GUAVA:
 			# A round guava: green skin with a pink slice showing.
 			draw_circle(Vector2(0, -7), 6.5, Color("#7fb046"))

@@ -77,6 +77,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Stomp outcome by tweakers (squash, shell, stop kicked) | `$01:A947-AA2F` |
 | Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
 | Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
+| Pipe entry (side / vertical) / pipe animations / pipe exit setup | `$00:F3C4` / `$00:F3E9` / `$00:D17B-D278` / `$00:A740` |
+| Level entrance, secondary exits (tables `$05:F800-FE00`) | `$05:D7F0-D8F5` |
 | Chuck main / own player contact / baseball | ChucksMain `$02:C1F5` (state table right after `$02:C32B`) / `$02:C79D` / Baseball `$02:A254` |
 | Fireball vs sprites (5-hit counter $1528) / cape vs extended sprites | FireRtLoopStart (bank 02) / `$02:9631` |
 | Sprite clipping tables / player clipping / overlap test | `$03:B56C..B620` / `$03:B664` / `$03:B72B` |
@@ -85,6 +87,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Block contents by tile ($111-$12D), item ids -> sprites | `$00:F160` IntBlk_* tables / `$02:88A3` SpriteInBlock |
 | Midway tape, big coins (page 0 touch tiles) | `$00:F2D8`, `$00:F332` |
 | Goal tape sprite $7B | `$01:C089` init, `$01:C09E` main |
+| Climb start / climbing / growing vine | `$00:CD39` / `$00:DB17` / `$01:C183` |
+| Page 0 blocks (hidden 1-up points; only the center point runs them) | `$00:F28C` |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup
