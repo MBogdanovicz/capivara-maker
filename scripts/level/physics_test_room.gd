@@ -227,6 +227,23 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			bird.global_position = feet
 			bird.start(_player.global_position.x)
 			return bird
+		0x09:
+			var jabuti: Jabuti = JabutiScene.instantiate()
+			jabuti.make_winged(int(feet.y / AsciiLevel.TILE_SIZE) - 1)
+			_enemies.add_child(jabuti)
+			jabuti.global_position = feet
+			jabuti.face_toward(_player.global_position.x)
+			return jabuti
+		0x4F:
+			var plant := JumpingBromeliad.new()
+			_enemies.add_child(plant)
+			plant.place(feet)
+			return plant
+		0x99:
+			var lily := FireLily.new()
+			_enemies.add_child(lily)
+			lily.global_position = feet
+			return lily
 		0x7B:
 			return null  # The goal tape is placed with the level.
 	if not _missing_sprites.has(number):

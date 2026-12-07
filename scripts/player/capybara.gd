@@ -1069,16 +1069,20 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 			PillBug.Mode.WALK, PillBug.Mode.KICKED:
 				# A walker, or a sliding shell: a stomp stops the shell
 				# (ROM $01:AA01-AA0B).
-				if _is_stomping(bug, rect):
-					if is_spinning:
+				if _is_stomping(bug, rect) and (is_spinning or bug.can_be_stomped()):
+					if not bug.can_be_stomped():
+						_bounce(input)  # Spin jump off a spiky top (ROM $01:A8D8).
+					elif is_spinning:
 						_spin_kill(bug)
 					else:
 						bug.stomp()
 						_bounce(input)
 						_bounce_chain += 1
 				elif _invulnerable == 0 and _transform_timer == 0:
-					# It turns to face the capybara as it hits (ROM $01:A903).
-					bug.face_toward(global_position.x)
+					# It turns to face the capybara as it hits, unless its
+					# tweaker $1686 bit 4 is set (ROM $01:A903).
+					if bug.faces_on_touch():
+						bug.face_toward(global_position.x)
 					_get_hurt()
 					return
 			PillBug.Mode.STUNNED:
@@ -1091,6 +1095,11 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 					_pick_up(bug)
 				else:
 					bug.kick(-1 if global_position.x >= bug.global_position.x else 1)
+
+
+## Touched by a hazard such as a projectile (ROM $02:A469).
+func touch_hazard() -> void:
+	_get_hurt()
 
 
 ## Spin jump on an enemy (ROM $01:A91C-A93C): it vanishes, small bounce.

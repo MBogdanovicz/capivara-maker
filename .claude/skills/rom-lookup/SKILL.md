@@ -51,6 +51,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Hurt / kill player | `$00:F5B7` / `$00:F606` |
 | Power-up collected | `$01:C540` (jump table at `$01:C554`) |
 | Reserve box: store table / drop / falling item | `$01:C540` ItemBoxSprite / `$02:8008` (select `$00:C569`, hurt `$00:F5F3`) / `$01:C383` |
+| Green bouncing flier / jumping plant / volcano plant + fire | GreenParaKoopa (`$01:8C8C-8CB7`) / `$02:E0CD` / `$02:DF93`, VolcanoLotusFire (bank $02 ext. sprite $0C) |
+| Stomp on unstompable sprite / sprite becomes another on stomp | `$01:A8C9` / `$01:A998` (SpriteToSpawn) |
 | Super Koopa main / feather spawn / sprite load | `$02:EB31` / `$02:EADA` / `$02:A7FC` |
 | Grow/shrink animation end | `$00:D129-D15A` |
 | Player block interaction | `$00:ED30-EF80` (head bonk `$00:ED3B`, spin break `$00:EE5C`) |

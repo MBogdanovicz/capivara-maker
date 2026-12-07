@@ -14,6 +14,7 @@ const JabutiTests := preload("res://tests/jabuti_tests.gd")
 const LevelTests := preload("res://tests/level_tests.gd")
 const FlierTests := preload("res://tests/flier_tests.gd")
 const ReserveTests := preload("res://tests/reserve_tests.gd")
+const GardenTests := preload("res://tests/garden_tests.gd")
 const ControlTests := preload("res://tests/control_tests.gd")
 const DuckTests := preload("res://tests/duck_tests.gd")
 const KiteTests := preload("res://tests/kite_tests.gd")
@@ -84,6 +85,7 @@ func _run_all() -> void:
 	await LevelTests.new(self).run_all()
 	await FlierTests.new(self).run_all()
 	await ReserveTests.new(self).run_all()
+	await GardenTests.new(self).run_all()
 	test_localization()
 
 

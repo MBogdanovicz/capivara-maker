@@ -298,8 +298,12 @@ func hit_things(capybara: Capybara, frame: int) -> void:
 		for node in capybara.get_tree().get_nodes_in_group(&"enemies"):
 			var bug := node as PillBug
 			if bug != null and bug.mode not in [PillBug.Mode.CARRIED, PillBug.Mode.DEAD] \
-					and box.intersects(bug.get_contact_rect(), true):
+					and box.intersects(bug.get_contact_rect(), true) and not _spin_lands_on(capybara, bug):
 				bug.bump_from_below(feet.x, HIT_HOP_SPEED)
+		for node in capybara.get_tree().get_nodes_in_group(&"sparks"):
+			var spark := node as LilySpark
+			if spark != null and box.intersects(spark.get_hit_rect(), true):
+				spark.put_out()
 	var level := capybara.get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null:
 		return
@@ -315,6 +319,17 @@ func land() -> bool:
 	var quake := phase >= QUAKE_PHASE
 	phase = 0
 	return quake
+
+
+## Gameplay override (checked by Marcelo in the original): a spin jump that
+## comes down on an enemy that cannot be stomped bounces off it and the kite
+## does not hurt it. Read literally, the ROM's cape box is also active in spin
+## jumps (lbl14A2Not0, bank $00) and checks enemies on odd frames, while the
+## contact that would protect the enemy ($154C = 8 at $01:A886) runs only
+## every other frame, so the kite could win half the time; it never does.
+static func _spin_lands_on(capybara: Capybara, bug: PillBug) -> bool:
+	return capybara.is_spinning and not bug.can_be_stomped() \
+			and capybara.global_position.y - Capybara.STOMP_FEET_DEPTH <= bug.get_contact_rect().position.y
 
 
 ## The dive quake (ROM `$02:9475`): enemies standing on the ground inside

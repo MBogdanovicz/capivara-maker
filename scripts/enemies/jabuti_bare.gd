@@ -45,6 +45,12 @@ const SQUASH_FRAMES := 32
 ## turning (ROM Spr0to13Prop $01:88F0: sprite $02 = fast + stays on ledges;
 ## Spr0to13SpeedX $01:88EC = 12; FlipSpriteDir turning timer $15AC = 8).
 const BLUE_WALK_SPEED := 12
+## Blue kind: waits this long in front of a shell before the kick (ROM $01:A70F).
+const BLUE_KICK_WAIT := 0x20
+## Blue kind: the shell must be less than 18 px away to be kicked (ROM $01:8977).
+const BLUE_KICK_REACH := 18.0
+## Blue kind: a caught shell sits 16 px in front (ROM $01:A778).
+const CATCH_OFFSET := 16.0
 const LEDGE_TURN_FRAMES := 8
 
 ## Blue kind (the reference game's sprite $02): walks faster, turns back at
@@ -70,6 +76,11 @@ var _target_shell: Jabuti = null
 var _squashed: bool = false
 ## Frames left of FRESH_NO_TOUCH.
 var _fresh: int = 0
+## Blue kind: frames until it kicks the shell in front (ROM $163E), that
+## shell ($160E), and whether it holds a sliding shell it caught ($1534).
+var _kick_timer: int = 0
+var _shell: Jabuti = null
+var _holding: bool = false
 
 
 ## Turns it into the blue kind, already moving (keeps its speed and direction,
@@ -101,6 +112,8 @@ func _process_mode() -> void:
 		daze_timer -= 1
 	if _enter_jump > 0:
 		_enter_jump -= 1
+	if _blue_busy():
+		return
 	if daze_timer > 0:
 		if daze_timer == DAZE_END:
 			daze_timer = 0
@@ -122,6 +135,86 @@ func _process_mode() -> void:
 	_process_walk()
 	if blue:
 		_stay_on_ledge()
+
+
+## Blue kind: runs a frame of waiting to kick or of holding a caught shell.
+## Returns true when that was the whole frame.
+func _blue_busy() -> bool:
+	if _kick_timer > 0:
+		_kick_timer -= 1
+		_process_kick_wait()
+		return true
+	return _holding and _process_holding()
+
+
+## Blue kind waiting to kick (ROM $01:8952-89B2, $01:8908): it stands still;
+## at the end the shell is kicked if it still lies within reach.
+func _process_kick_wait() -> void:
+	if _kick_timer == 1 and _shell_is_valid() and _shell.mode == Mode.STUNNED \
+			and absf(global_position.x - _shell.global_position.x) < BLUE_KICK_REACH:
+		_shell.kick_by_walker(direction)
+	if _kick_timer <= 1:
+		_shell = null
+	_process_dazed()
+
+
+## Blue kind holding a caught sliding shell (ROM $01:8A15-8A87): on the ground
+## both slow down by 2 a frame and stop below 2, the shell lying still (its
+## jabuti, if any, stays in for a full timer); a wall stops both. Returns true
+## when the frame is done (false: it walks this frame as usual).
+func _process_holding() -> bool:
+	if not _shell_is_valid() or _shell.mode != Mode.KICKED:
+		_holding = false
+		_shell = null
+		_move()
+		return true
+	_shell.caught = true
+	if is_on_wall():
+		x_speed = 0.0
+		_shell.x_speed = 0.0
+	if is_on_floor():
+		var speed := _shell.x_speed
+		if speed >= 0.0 and speed < SLIDE_FRICTION:
+			x_speed = 0.0
+			_shell.x_speed = 0.0
+			# Lies still, like $01:AA0B. Its ground push-down speed is dropped
+			# too: otherwise the landing bounce makes it hop, and a shell in
+			# the air knocks out the jabuti that just stopped it, which never
+			# happens in the original (checked by Marcelo).
+			_shell.y_speed = 0.0
+			_shell.stomp()
+			if _shell.stun_timer > 0:
+				_shell.stun_timer = STUN_TIME
+			_holding = false
+			_shell = null
+			return false
+		speed -= SLIDE_FRICTION * signf(speed)
+		x_speed = speed
+		_shell.x_speed = speed
+	_move()
+	return true
+
+
+## Blue kind: a sliding shell coming at it from the front is caught and put
+## 16 px ahead (ROM $01:A77C-A7C1); nobody dies.
+func catches_shell(thrown: PillBug) -> bool:
+	var shell := thrown as Jabuti
+	if not blue or mode != Mode.WALK or shell == null or shell.mode != Mode.KICKED:
+		return false
+	# The shell's direction ($157C), not its speed sign: a held shell slowed
+	# to 0 still faces the way it slid.
+	if shell.direction == direction:
+		return false
+	if not _holding:
+		_kick_timer = 0
+		shell.global_position.x = global_position.x + CATCH_OFFSET * direction
+		_shell = shell
+		_holding = true
+	return true
+
+
+func _shell_is_valid() -> bool:
+	return _shell != null and is_instance_valid(_shell) and not _shell.is_queued_for_deletion()
 
 
 ## The blue kind turns back once when it walks off a ledge: direction and speed
@@ -179,9 +272,10 @@ func _land_in_shell() -> void:
 ## Starts the jump into an empty shell it walks toward (ROM $01:A6D9-A777):
 ## both on the ground, at least 8 px apart and facing it.
 func _try_enter_shell(other: PillBug) -> void:
-	if blue:
-		return
 	var shell := other as Jabuti
+	if blue:
+		_try_kick_shell(shell)
+		return
 	if shell == null or mode != Mode.WALK or not shell.is_enterable_shell():
 		return
 	if not is_on_floor() or is_entering() or shell.is_entering():
@@ -201,6 +295,22 @@ func _try_enter_shell(other: PillBug) -> void:
 	y_speed = -HOP_SPEED
 	_enter_jump = ENTER_JUMP_TIME
 	_target_shell = shell
+
+
+## Blue kind (ROM $01:A6D9-A71D): both on the ground, at least 8 px apart
+## and facing a shell lying still, it stops and kicks it 32 frames later.
+func _try_kick_shell(shell: Jabuti) -> void:
+	if shell == null or mode != Mode.WALK or shell.mode != Mode.STUNNED or _holding:
+		return
+	if not is_on_floor() or not shell.is_on_floor() or is_entering() or shell.is_entering():
+		return
+	var dx := global_position.x - shell.global_position.x
+	if (dx > -ENTER_MIN_DISTANCE and dx < ENTER_MIN_DISTANCE) or direction != (-1 if dx >= 0.0 else 1):
+		return
+	_kick_timer = BLUE_KICK_WAIT
+	_enter_jump = BLUE_KICK_WAIT
+	_shell = shell
+	block_sprite_contact(0x23)
 
 
 func is_entering() -> bool:

@@ -428,6 +428,8 @@ func _sprite_contact(other: PillBug) -> void:
 	elif mine or theirs:
 		var thrown := self if mine else other
 		var hit := other if mine else self
+		if hit.catches_shell(thrown):
+			return
 		if thrown._dies_with_what_it_hits():
 			_knock_out_both(other)
 		else:
@@ -455,6 +457,23 @@ func turns_on_contact() -> bool:
 	return true
 
 
+## Turns to face the capybara when it hurts it, unless tweaker $1686 bit 4
+## ("don't change direction if touched") is set (ROM $01:A903).
+func faces_on_touch() -> bool:
+	return true
+
+
+## False for enemies a plain stomp cannot hurt (tweaker $1656 bit 4 clear):
+## landing on them hurts, a spin jump bounces off (ROM $01:A8C9-A8E3).
+func can_be_stomped() -> bool:
+	return true
+
+
+## True for enemies embers pass through (tweaker $166E bit 4, checked in the fireball loop FireRtLoopStart, bank $02).
+func ember_proof() -> bool:
+	return false
+
+
 ## Thrown or sliding: a kicked shell, or a stunned enemy in the air.
 func is_projectile() -> bool:
 	return mode == Mode.KICKED or _kick_hold or (mode == Mode.STUNNED and not is_on_floor())
@@ -463,6 +482,12 @@ func is_projectile() -> bool:
 ## The round walker, stunned in the air, dies with whatever it hits.
 func _dies_with_what_it_hits() -> bool:
 	return mode == Mode.STUNNED and not is_on_floor()
+
+
+## The blue shell-less jabuti catches a sliding shell instead of dying
+## (ROM $01:A77C). Returns true when it did.
+func catches_shell(_thrown: PillBug) -> bool:
+	return false
 
 
 ## Shell-less jabutis override this to jump into an empty shell.

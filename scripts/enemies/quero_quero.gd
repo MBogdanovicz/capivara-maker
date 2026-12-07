@@ -90,6 +90,11 @@ func _process_mode() -> void:
 				y_speed -= 1.0
 
 
+## Keeps its direction when it hurts the capybara ($1686 = 10).
+func faces_on_touch() -> bool:
+	return false
+
+
 ## Never turns away from other enemies; only thrown things hit it.
 func turns_on_contact() -> bool:
 	return false
