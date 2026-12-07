@@ -19,7 +19,7 @@ func run_all() -> void:
 	await test_dive_and_climb()
 	await test_kite_spin_hits_enemy_behind()
 	await test_flight_turn_around_option()
-	await test_double_twirl_turns_once()
+	await test_double_twirl_keeps_way()
 	await test_spin_keeps_camera_facing()
 	await test_dive_landing_quake()
 	await test_hit_in_flight_keeps_kite()
@@ -251,8 +251,8 @@ func test_hit_in_flight_keeps_kite() -> void:
 	await t._wait_for(func() -> bool: return p.is_on_floor(), 300)
 
 
-## Pressing again during a twirl extends it; it still ends turned around once.
-func test_double_twirl_turns_once() -> void:
+## Each press is one twirl: two quick twirls in flight keep the way.
+func test_double_twirl_keeps_way() -> void:
 	var p := await _kite_capybara(200, 40)
 	await _take_off(p)
 	await t._wait_for(func() -> bool: return p.kite.is_flying(), 200)
@@ -264,8 +264,8 @@ func test_double_twirl_turns_once() -> void:
 		await t._frames(gap)
 		t._input.run_pressed = true
 		await t._frames(KiteCape.SPIN_FRAMES + 1)
-		results.append(p.facing == -before)
-	t._check(not results.has(false), "a twirl pressed again mid-spin still ends turned around (%s)" % [results])
+		results.append(p.facing == before)
+	t._check(not results.has(false), "two quick twirls in flight end facing the same way (%s)" % [results])
 	t._input.run_held = false
 	t._input.jump_held = false
 	await t._wait_for(func() -> bool: return p.is_on_floor(), 300)

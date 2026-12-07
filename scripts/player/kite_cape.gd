@@ -80,12 +80,12 @@ var phase: int = 0
 var phase_input: int = 0
 ## Climb limit earned by the last dive (ROM `$1409`).
 var dive_stage: int = 0
-## Facing when the current kite spin started (for the turn-around option).
-var spin_start_facing: int = 1
+## Facing the current twirl ends with under the turn-around option.
+var spin_end_facing: int = 1
 ## The kite spin ended this frame.
 var spin_just_ended: bool = false
-## The current kite spin happened at least partly in the air.
-var spin_in_air: bool = false
+## The current kite spin happened at least partly in flight.
+var spin_in_flight: bool = false
 
 
 func reset() -> void:
@@ -135,11 +135,14 @@ func on_p_speed_jump() -> void:
 func try_spin(input: PlayerInput, capybara: Capybara) -> void:
 	if not input.run_pressed or capybara.is_ducking or capybara.is_spinning:
 		return
+	# Each press is one twirl, which turns around once: a second press during
+	# a twirl turns back (the kaizo double twirl keeps the flight's way).
 	if spin_timer == 0:
-		# A press during a spin extends it; the turn is still one turn.
-		spin_start_facing = capybara.view_facing
-		spin_in_air = false
-	spin_in_air = spin_in_air or not capybara.is_on_floor()
+		spin_end_facing = -capybara.view_facing
+		spin_in_flight = false
+	else:
+		spin_end_facing = -spin_end_facing
+	spin_in_flight = spin_in_flight or is_flying()
 	spin_timer = SPIN_FRAMES
 
 

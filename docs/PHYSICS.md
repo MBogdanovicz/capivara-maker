@@ -394,9 +394,9 @@ name). Code: `scripts/player/kite_cape.gd`. ROM `$00:D7E4-D94E` (vertical),
 
 Gameplay options (on by default, `PlayerPhysics`, meant to become level
 settings):
-- `kite_turn_always_reverses`: a kite spin in the air (in flight above all)
-  always ends facing the other way; pressing again mid-spin extends it and it
-  still turns once. In the original the facing after the spin depends on the frame
+- `kite_turn_always_reverses`: each twirl in flight turns around once; a
+  second press during a twirl turns back, so the kaizo double twirl keeps
+  the flight's way. In the original the facing after the spin depends on the frame
   counter, so the turn-around is a coin toss.
 - `kite_consistent_float`: the "8 frame float" patch (xHF01x): while jump is
   held the float timer is refilled to 8 every frame, so the fast fall always

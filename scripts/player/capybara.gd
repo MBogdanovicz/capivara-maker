@@ -882,11 +882,11 @@ func _update_spin_facing() -> void:
 	if is_spinning or kite.is_spinning():
 		facing = 1 if _frame & 4 else -1
 	elif kite.spin_just_ended and physics.kite_turn_always_reverses \
-			and (kite.spin_in_air or kite.is_flying() or not is_on_floor()):
-		# Turn-around option: a kite spin in the air (in flight above all)
-		# always ends facing the other way; the original leaves it to the
-		# frame counter.
-		facing = -kite.spin_start_facing
+			and (kite.spin_in_flight or kite.is_flying()):
+		# Turn-around option: each twirl in flight turns around once (two
+		# quick twirls keep the way); the original leaves the final facing to
+		# the frame counter.
+		facing = kite.spin_end_facing
 
 
 func _my_embers() -> Array[Ember]:
