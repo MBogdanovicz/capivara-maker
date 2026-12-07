@@ -48,6 +48,12 @@ func _run_all() -> void:
 	await test_throw_up_and_regrab()
 	await test_walking_into_enemy_hurts()
 	await test_kicked_ball_knocks_out_enemies()
+	await test_walker_speed_and_turn_on_hit()
+	await test_stunned_bug_is_kicked_not_stomped()
+	await test_stun_wake_timing()
+	await test_release_keeps_or_restarts_timer()
+	await test_walker_jump()
+	await test_bug_waking_in_hands()
 	await test_coin_block()
 	await test_coin_tiles_and_extra_life()
 	await test_guava_grows_and_freezes_world()
@@ -375,7 +381,9 @@ func test_carry_and_kick() -> void:
 	_check(bug.mode == PillBug.Mode.CARRIED, "it stays carried while run is held")
 	_input.run_held = false
 	await _frames(1)
-	_check(bug.mode == PillBug.Mode.KICKED and bug.x_speed == 46.0, "releasing run kicks it forward (mode %d, x %.1f)" % [bug.mode, bug.x_speed])
+	var expected_x := 46.0 + floorf(_player.x_speed / 2.0)
+	_check(bug.mode == PillBug.Mode.STUNNED and bug.x_speed == expected_x and bug.y_speed == -20.0,
+			"releasing run kicks it forward with a hop (mode %d, x %.1f, y %.1f)" % [bug.mode, bug.x_speed, bug.y_speed])
 
 
 func test_throw_up_and_regrab() -> void:
@@ -388,7 +396,7 @@ func test_throw_up_and_regrab() -> void:
 	_input.up_held = true
 	_input.run_held = false
 	await _frames(1)
-	_check(bug.mode == PillBug.Mode.KICKED and bug.y_speed < 0.0, "up + release throws it upward (y %.1f)" % bug.y_speed)
+	_check(bug.mode == PillBug.Mode.STUNNED and bug.y_speed < -100.0, "up + release throws it upward (y %.1f)" % bug.y_speed)
 	_input.up_held = false
 	_input.run_held = true
 	var regrabbed := await _wait_for(func() -> bool: return _player.carried == bug, 150)
@@ -408,11 +416,152 @@ func test_walking_into_enemy_hurts() -> void:
 func test_kicked_ball_knocks_out_enemies() -> void:
 	await _setup(_flat_map(40))
 	var ball := _spawn_bug(_player.global_position + Vector2(40, 0), 0)
-	var target := _spawn_bug(_player.global_position + Vector2(120, 0), 0)
+	var target := _spawn_bug(_player.global_position + Vector2(64, 0), 0)
 	ball.stomp()
 	ball.kick(1)
-	var hit := await _wait_for(func() -> bool: return target.mode == PillBug.Mode.DEAD, 120)
-	_check(hit, "a kicked ball knocks out the enemy it hits")
+	var hit := await _wait_for(func() -> bool: return target.mode == PillBug.Mode.DEAD, 60)
+	_check(hit and ball.mode == PillBug.Mode.DEAD, "a kicked bug in the air knocks out the enemy it hits and dies too")
+	_check(target.y_speed < 0.0 and target.x_speed > 0.0, "the hit enemy flies off in the kick direction")
+
+	# On the ground it stops within a few frames and harms nobody.
+	await _setup(_flat_map(40))
+	ball = _spawn_bug(_player.global_position + Vector2(40, 0), 0)
+	ball.stomp()
+	ball.kick(1)
+	var start_x := ball.global_position.x
+	await _frames(40)
+	_check(ball.mode == PillBug.Mode.STUNNED and ball.x_speed == 0.0, "a kicked bug stops after landing (x %.1f)" % ball.x_speed)
+	var slid := ball.global_position.x - start_x
+	_check(slid > 20.0 and slid < 48.0, "a kick sends it only a short way (%.1f px)" % slid)
+
+
+## Walks at 8 subpixels/frame and turns to face the capybara when it hurts it
+## from behind (ROM $01:88EC, $01:A903).
+func test_walker_speed_and_turn_on_hit() -> void:
+	await _setup(_flat_map(40))
+	var bug := _spawn_bug(_player.global_position + Vector2(80, 0), 1)
+	await _frames(2)
+	var x0 := bug.global_position.x
+	await _frames(32)
+	_check(is_equal_approx(bug.global_position.x - x0, 16.0), "walks 0.5 px per frame (%.2f px in 32)" % (bug.global_position.x - x0))
+
+	await _setup(_flat_map(40))
+	var was_hurt := [false]
+	_player.hurt.connect(func() -> void: was_hurt[0] = true)
+	bug = _spawn_bug(_player.global_position + Vector2(14, 0), 1)
+	_input.direction = 1
+	await _wait_for(func() -> bool: return was_hurt[0], 60)
+	_input.direction = 0
+	_check(was_hurt[0] and bug.direction == -1, "touched from behind, it hurts and turns around (dir %d)" % bug.direction)
+
+
+## Landing on a stunned bug kicks it away; the capybara does not bounce.
+func test_stunned_bug_is_kicked_not_stomped() -> void:
+	await _setup(_flat_map(30))
+	var bug := _spawn_bug(_player.global_position + Vector2(40, 0), 0)
+	bug.stomp()
+	await _frames(20)
+	_player.global_position = bug.global_position + Vector2(-4, -48)
+	var kicked := await _wait_for(func() -> bool: return bug.x_speed != 0.0, 60)
+	_check(kicked and bug.x_speed == 46.0, "landing on a stunned bug kicks it away (x %.1f)" % bug.x_speed)
+	_check(_player.y_speed >= 0.0, "the capybara gets no bounce from it (y %.1f)" % _player.y_speed)
+	await _frames(2)
+	_check(bug.stun_timer >= 253, "a kick restarts the stun timer (%d)" % bug.stun_timer)
+
+
+## The stun timer starts at 255 and runs at half speed; it wakes at 3, so a
+## stomped bug walks again after 502-503 frames, by frame parity (ROM $01:965C-96D7).
+func test_stun_wake_timing() -> void:
+	await _setup(_flat_map(30))
+	var bug := _spawn_bug(_player.global_position + Vector2(80, 0), -1)
+	await _frames(2)
+	bug.stomp()
+	var frames := 0
+	while bug.mode == PillBug.Mode.STUNNED and frames < 700:
+		await _frames(1)
+		frames += 1
+	_check(bug.mode == PillBug.Mode.WALK and frames >= 502 and frames <= 503, "a stunned bug wakes after 502-503 frames (got %d)" % frames)
+
+
+## A bug that wakes up in the hands keeps the speed it was caught with: held
+## on the ground it hurts the capybara (small or big); caught while falling
+## fast, it drops away and the capybara bounces off it (ROM $01:AA66, $01:A897).
+func test_bug_waking_in_hands() -> void:
+	for big: bool in [false, true]:
+		await _setup(_flat_map(30))
+		if big:
+			_player.set_power(Capybara.Power.BIG)
+			await _frames(2)
+		var was_hurt := [false]
+		_player.hurt.connect(func() -> void: was_hurt[0] = true)
+		var bug := _spawn_bug(_player.global_position + Vector2(10, 0), 0)
+		bug.stomp()
+		_input.run_held = true
+		await _wait_for(func() -> bool: return _player.carried == bug, 30)
+		bug.stun_timer = 6
+		await _wait_for(func() -> bool: return was_hurt[0] or bug.mode == PillBug.Mode.STUNNED, 30)
+		_input.run_held = false
+		_check(was_hurt[0], "a bug waking up in the hands on the ground hurts the %s capybara" % ("big" if big else "small"))
+
+	await _setup(_flat_map(30))
+	var falling := _spawn_bug(_player.global_position + Vector2(0, -60), 0)
+	falling.stomp()
+	_player.global_position.y -= 60.0
+	_input.run_held = true
+	_player._pick_up(falling)
+	falling.y_speed = 48.0
+	falling.stun_timer = 4
+	var bounced := await _wait_for(func() -> bool: return _player.y_speed < -40.0, 12)
+	_input.run_held = false
+	_check(bounced and falling.mode == PillBug.Mode.STUNNED, "a bug caught while falling fast wakes up, drops and is stomped from the hands")
+
+
+## Up-throw and drop keep the stun timer; a kick restarts it.
+func test_release_keeps_or_restarts_timer() -> void:
+	for kind: StringName in [&"up", &"kick"]:
+		await _setup(_flat_map(30))
+		var bug := _spawn_bug(_player.global_position + Vector2(10, 0), 0)
+		bug.stomp()
+		_input.run_held = true
+		await _wait_for(func() -> bool: return _player.carried == bug, 30)
+		await _frames(100)
+		_input.up_held = kind == &"up"
+		_input.run_held = false
+		await _frames(3)
+		_input.up_held = false
+		if kind == &"up":
+			_check(bug.stun_timer < 220, "thrown up, it keeps counting down (%d)" % bug.stun_timer)
+		else:
+			_check(bug.stun_timer >= 253, "kicked from the hands, the timer restarts (%d)" % bug.stun_timer)
+
+
+## A bug that wakes up while the capybara is above it at the top of a jump
+## counts as a stomp and gives a new bounce. Once bounced, even a rising
+## capybara stomps (ROM $01:A8B0, $1697).
+func test_walker_jump() -> void:
+	await _setup(_flat_map(30))
+	var bug := _spawn_bug(_player.global_position + Vector2(0, -40), 0)
+	bug.gravity = 0
+	bug.stomp()
+	bug.stun_timer = 4
+	bug.block_player_contact(2)
+	_player.global_position.y = bug.global_position.y - 9.0
+	_player.y_speed = 0.0
+	var bounced := await _wait_for(func() -> bool: return _player.y_speed < -40.0, 12)
+	_check(bounced and bug.mode == PillBug.Mode.STUNNED, "a bug waking under the capybara at the jump peak is stomped again")
+
+	for chain: int in [0, 1]:
+		await _setup(_flat_map(30))
+		var was_hurt := [false]
+		_player.hurt.connect(func() -> void: was_hurt[0] = true)
+		bug = _spawn_bug(_player.global_position + Vector2(0, -60), 0)
+		bug.gravity = 0
+		_player.global_position.y = bug.global_position.y - 9.0
+		_player.y_speed = -30.0
+		_player._bounce_chain = chain
+		await _wait_for(func() -> bool: return bug.mode != PillBug.Mode.WALK or was_hurt[0], 6)
+		var stomped := bug.mode == PillBug.Mode.STUNNED
+		_check(stomped == (chain == 1), "moving up onto a bug is a stomp only after a bounce (chain %d, stomped %s)" % [chain, stomped])
 
 
 func test_coin_block() -> void:
@@ -697,6 +846,7 @@ func test_ember_clears_enemy_ahead_at_p_speed() -> void:
 		_input.run_held = true
 		await _frames(150)
 		var bug := _spawn_bug(_player.global_position + Vector2(distance, 0), -1)
+		bug.slot = distance % 4  # Mix the contact frame phases like real play.
 		var bug_id := bug.get_instance_id()
 		_input.run_pressed = true
 		await _frames(1)
@@ -735,6 +885,7 @@ func test_localization() -> void:
 # --- Helpers ----------------------------------------------------------------
 
 func _setup(rows: PackedStringArray, settle := true) -> void:
+	PillBug._next_slot = 0  # Same contact frame phase whatever ran before.
 	if _level != null:
 		_level.queue_free()
 	if _player != null:
@@ -761,6 +912,7 @@ func _spawn_bug(feet: Vector2, walk_dir: int) -> PillBug:
 		bug.walk_speed = 0
 	else:
 		bug.direction = walk_dir
+		bug.x_speed = bug.walk_speed * walk_dir  # As if it was already walking.
 	return bug
 
 

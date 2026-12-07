@@ -61,6 +61,12 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Player routine order: move, blocks, ..., speed, power actions | `$00:CD30` `DC2D`, `E92B`, ..., `D5F2`, `D062` |
 | Fireball spawn / spin-jump auto fire | `$00:FEA8` / `$00:D081` |
 | Skid index, P-meter update | `$00:D6F4-D73F`, `$00:D968` |
+| Sprite status dispatch (09 stunned, 0A kicked, 0B carried) | `$01:8133` -> `$01:953C`, `$01:9913`, `$01:9F71` |
+| Carried release (kick / up / drop) | `$01:A015-A0B0` |
+| Stun timer and wake-up | `$01:965C-96D7` |
+| Sprite vs sprite contact | `$01:A40D`, status matrix `$01:A4F2`, kill both `$01:A685` |
+| Sprite tweaker tables ($1656, $1662, $166E, $167A, $1686, $190F) | `$07:F26C`, `F335`, `F3FE`, `F4C7`, `F590`, `F659` (+ sprite number) |
+| Walker speed table / per-sprite flags | `$01:88EC` / `$01:88F0` |
 
 ## After a lookup
 Put the value in code with a comment citing the address, add a row to the

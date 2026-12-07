@@ -36,6 +36,9 @@ const CONTACT_SIZE := Vector2(12, 12)
 const BIG_CONTACT_SIZE := Vector2(12, 26)
 ## Frames an enemy ignores the capybara after any contact (ROM $01:A886).
 const CONTACT_COOLDOWN_FRAMES := 8
+## How far below an enemy box's top the feet may start a frame and still stomp
+## it (ROM $01:A897: player Y <= box top - 20, feet = player Y + 32).
+const STOMP_FEET_DEPTH := 12.0
 ## Invulnerability after a respawn (prototype only).
 const INVULNERABLE_FRAMES := 60
 ## Invulnerability after shrinking from a hit (ROM $00:D140, 0x7F).
@@ -88,6 +91,9 @@ var coins: int = 0
 var lives: int = START_LIVES
 
 var _frame: int = 0
+## Enemies bounced off since the last landing (ROM $1697). While it is above
+## zero a stomp also counts when moving up.
+var _bounce_chain: int = 0
 var _coyote_timer: int = 0
 var _jump_buffer_timer: int = 0
 var _was_on_floor: bool = false
@@ -164,6 +170,8 @@ func step(input: PlayerInput) -> void:
 	_apply_gravity(input)
 	_resolve_collisions()
 	_collect_coin_tiles()
+	if is_on_floor():
+		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
 	_update_carry(input)
 	_try_shoot(input)
 	_check_enemy_contacts(input)
@@ -187,7 +195,7 @@ func reset_state() -> void:
 	_p_jump = false
 	is_spinning = false
 	if carried != null and is_instance_valid(carried):
-		carried.release(&"drop", facing, 0.0)
+		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
 	_invulnerable = INVULNERABLE_FRAMES
 	_transform_timer = 0
@@ -573,12 +581,14 @@ func _update_carry(input: PlayerInput) -> void:
 	elif input.down_held:
 		kind = &"drop"
 	carried.global_position = _carry_position()
-	carried.release(kind, facing, x_speed)
+	carried.release(kind, facing, x_speed, is_on_floor(), global_position.x)
 	carried = null
 
 
+## Feet of a carried object: 1 px above the capybara's feet when small, 3 px
+## when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D).
 func _carry_position() -> Vector2:
-	return global_position + Vector2(facing * 9.0, -6.0 if is_big() else -2.0)
+	return global_position + Vector2(facing * 9.0, -3.0 if is_big() else -1.0)
 
 
 func _pick_up(bug: PillBug) -> void:
@@ -599,20 +609,24 @@ func get_contact_rect() -> Rect2:
 
 
 ## Stomp rule of the original (ROM $01:A897-A8C9): the capybara must not be
-## moving up, its contact box must have started the frame with its top at or
-## above the top of the enemy's box, and the two must not both stand on the
-## ground. The check uses the position from the start of the frame, so a fast
-## fall that sinks deep into the enemy still counts as a stomp.
+## moving up, unless it already bounced off an enemy since it last landed;
+## its feet must have started the frame at most 12 px below the top of the
+## enemy's box, and the two must not both stand on the ground. The
+## check uses the position from the start of the frame, so a fast fall that
+## sinks deep into the enemy still counts as a stomp.
 func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
-	if y_speed < 0.0:
+	if y_speed < 0.0 and _bounce_chain == 0:
 		return false
 	if is_on_floor() and bug.is_on_floor():
 		return false
-	var start_top := _frame_start_y - contact_size().y
-	return start_top <= enemy_rect.position.y
+	# The original compares its position ($D3, 32 px above the feet in every
+	# form) with the enemy box top - 20, so the feet may be at most 12 px below
+	# the enemy's top, small or big ($01:A897, $00:A2FB).
+	return _frame_start_y - STOMP_FEET_DEPTH <= enemy_rect.position.y
 
 
-## Resolves touching enemies: stomp, spin kill, pick up, regrab, kick or hurt.
+## Resolves touching enemies like the original's default contact routine
+## (ROM $01:A7E4-AAB1).
 func _check_enemy_contacts(input: PlayerInput) -> void:
 	var me := get_contact_rect()
 	for node in get_tree().get_nodes_in_group(&"enemies"):
@@ -624,39 +638,37 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 		# Touching edges already count, like the original's overlap test.
 		if not me.intersects(rect, true):
 			continue
-		var stomping := _is_stomping(bug, rect)
 		bug.block_player_contact(CONTACT_COOLDOWN_FRAMES)
-		var can_grab := input.run_held and carried == null and not is_spinning
-		if stomping and is_spinning:
-			bug.spin_kill()
-			y_speed = -physics.spin_kill_bounce
-			continue
 		match bug.mode:
 			PillBug.Mode.WALK:
-				if stomping:
-					bug.stomp()
-					_bounce(input)
-				else:
+				if _is_stomping(bug, rect):
+					if is_spinning:
+						_spin_kill(bug)
+					else:
+						bug.stomp()
+						_bounce(input)
+						_bounce_chain += 1
+				elif _invulnerable == 0 and _transform_timer == 0:
+					# It turns to face the capybara as it hits (ROM $01:A903).
+					bug.face_toward(global_position.x)
 					_get_hurt()
 					return
 			PillBug.Mode.STUNNED:
-				if stomping:
-					bug.stomp()
-					_bounce(input)
-				elif can_grab:
+				# A stunned bug is never stomped: landing on it kicks it, and
+				# only a falling spin jump destroys it (ROM $01:AA42).
+				if is_spinning and y_speed >= 0.0:
+					_spin_kill(bug)
+				elif input.run_held and carried == null and not is_spinning:
 					_pick_up(bug)
 				else:
-					var toward := int(signf(bug.global_position.x - global_position.x))
-					bug.kick(toward if toward != 0 else facing)
-			PillBug.Mode.KICKED:
-				if can_grab:
-					_pick_up(bug)  # Regrab.
-				elif stomping:
-					bug.stomp()
-					_bounce(input)
-				else:
-					_get_hurt()
-					return
+					bug.kick(-1 if global_position.x >= bug.global_position.x else 1)
+
+
+## Spin jump on an enemy (ROM $01:A91C-A93C): it vanishes, small bounce.
+func _spin_kill(bug: PillBug) -> void:
+	bug.spin_kill()
+	y_speed = -physics.spin_kill_bounce
+	_bounce_chain += 1
 
 
 ## Hit by an enemy (ROM $00:F5B7): any big form goes straight back to small

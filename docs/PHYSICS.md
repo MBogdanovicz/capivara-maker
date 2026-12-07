@@ -164,10 +164,10 @@ something does a normal jump.
 
 ## Enemy interaction (pill bug)
 The pill bug ("tatuzinho") is an original enemy with the behavior of the
-reference game's basic walker. Values marked "to verify" are community-documented
-and should be checked against the ROM like the movement values were.
-Sprite gravity and max fall (3 / 64) were confirmed in the blocks pass
-(`$01:9030`, `$01:902E`).
+reference game's round walker (sprite `$0F`), checked in the ROM code
+(Dec 6). Its main routine is shared with the shelled walkers (`$01:8AFC`);
+its tweaker bytes are `$1656`=10, `$1662`=00, `$167A`=18, `$1686`=00,
+`$190F`=80 (`$07:F26C` + sprite tables).
 
 Contact boxes (ROM v2, `$03:B664` and sprite clipping 0 at `$03:B56C-B620`):
 
@@ -177,29 +177,47 @@ Contact boxes (ROM v2, `$03:B664` and sprite clipping 0 at `$03:B56C-B620`):
 | Pill bug (like the basic walker) | 12 x 10 | bottom 3 px above its feet |
 
 Touching edges already count as contact. After any contact the enemy ignores
-the capybara for 8 frames (`$01:A886`).
+the capybara for 8 frames (`$01:A886`); after a kick or release, 16.
 
 | Value | Default | Source |
 |---|---|---|
-| Walk speed | 8 subpx/frame | To verify |
-| Sprite gravity / max fall | 3 / 64 | To verify |
+| Walk speed | 8 subpx/frame, set only while on the ground | ROM `$01:88EC`, `$01:8B0A` |
+| Spawn direction | faces the player | ROM `$01:8575` |
+| Sprite gravity / max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
 | Stomp bounce | 48 (88 with a jump button held) | ROM v2 `$01:AA33` |
 | Spin kill bounce | 8 | ROM v2 `$01:A928` |
-| Kick speed | 46 | To verify |
-| Throw-up speed | 112 | To verify |
-| Curled-up time | 360 frames | Placeholder |
+| Stun timer | 255, runs at half speed (+1 on even frames), wakes at 3: 502-503 frames | ROM `$01:AA28`, `$01:965C-96D7` |
+| Kick by touch | x 46 away from the capybara, y -16, restarts the timer | ROM `$01:AA8A-AAB1`, `$01:9F6B`, `$01:AA0B` |
+| Kick from the hands | x 46 (+ half the capybara's speed if moving the same way), y -20 if on the ground, restarts the timer | ROM `$01:A079-A0A4` |
+| Throw up | y -112, x half the capybara's speed, keeps the timer | ROM `$01:A068-A075` |
+| Drop (Down) | placed 13 px ahead, x 4 forward, keeps the timer | ROM `$01:A047-A064` |
+| Stunned on the ground | X speed halves every frame; bounces by its landing speed (64 -> -48, ..., <16 -> 0) | ROM `$01:97D5`, table `$01:97AF`+$13 |
+| Stunned hits a wall / ceiling | X reversed and divided by 4 / Y = +16 | ROM `$01:95DB-95F0`, `$01:959D` |
+| Thrown or carried bug hits an enemy | both die: y -48, x 16 (the thrower bounces back) | ROM `$01:A555`, `$01:A685` |
 
-Rules: a contact is a **stomp** (ROM v2 `$01:A897-A8C9`) when the capybara is
-not moving up, the top of its contact box was at or above the top of the enemy's
-box **at the start of the frame**, and they are not both standing on the ground.
-Since the box is 12 px tall, the feet may sink up to ~12 px into the enemy and it
-still counts, and a fast fall that ends deep inside the enemy is still a stomp. A normal stomp curls the bug into a ball and
-bounces; a spin stomp destroys it with a small bounce. Touching a ball with Run
-held picks it up (also mid-air: **regrab**); without Run it is kicked. A carried
-ball is kicked when Run is released (Up: thrown upward with half the capybara's
-speed, Down: dropped). A kicked ball slides, bounces off walls and knocks out
-the enemies it touches; it cannot be touched for 12 frames after a release.
-Touching a walking bug or a moving ball from the side hurts the capybara.
+Rules (ROM `$01:A7E4-AAB1`):
+- **Stomp** (`$01:A897-A8C9`): the capybara is not moving up, its feet were at
+  most 12 px below the top of the enemy's box **at the start of the frame**
+  (player Y `$D3` <= box top - 20, feet = player Y + 32, same for every form), and they are not both on the ground. Moving up still counts once it
+  has bounced off an enemy since it last landed (`$1697`, cleared on landing at
+  `$00:EF95`). A stomp flips the bug onto its back (stunned) and bounces; a spin
+  stomp destroys it with a small bounce.
+- **Hit**: touching a walking bug otherwise hurts the capybara, and the bug turns
+  to face it (`$01:A903`), so touching it from behind turns it around. While the
+  capybara is invulnerable nothing happens.
+- **Stunned bug**: it is never stomped. A falling spin jump destroys it, Run
+  held picks it up (also mid-air: regrab), and any other touch kicks it, also
+  landing on it from above (no bounce). A kicked bug hops, stops a few frames
+  after landing and only kills enemies while in the air.
+- **Carrying**: picking it up keeps its X/Y speed (`$01:AA66`); only a release
+  sets new ones. A carried object's feet are 1 px (small) or 3 px (big) above
+  the capybara's (`$01:A107-A11D`).
+- **Waking up**: when the timer runs out it simply walks again, also in the air
+  or in the hands. Woken in the hands on the ground it hurts the capybara; if
+  it was caught while falling at 32 or more, it drops at least 2 px in its first
+  frame and the next contact is a stomp, a bounce straight from the hands. Waking up
+  right under the capybara at the top of a jump turns the next contact into a
+  stomp and a new bounce (the classic "walker jump" trick).
 
 ## Forms (power-ups)
 The capybara has three forms, matching the original's three relevant power
@@ -270,7 +288,7 @@ center, just like the original.
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
 | Item direction | always right | ROM `$07:F733` (clears direction), `$01:858B`, `$01:8DBB` |
 | Item contact box | 16 x 16 | Approximation |
-| Enemy on a bumped block | curls up and hops at -48 | Approximation |
+| Enemy on a bumped block | stunned, hops at -48 | Approximation |
 
 Rules:
 - Only the block above the middle of the head is hit, like the original's single
