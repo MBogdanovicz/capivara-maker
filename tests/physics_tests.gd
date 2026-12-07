@@ -11,6 +11,7 @@ extends Node
 ## steps real physics frames, so collisions and move_and_slide() are exercised.
 
 const JabutiTests := preload("res://tests/jabuti_tests.gd")
+const LevelTests := preload("res://tests/level_tests.gd")
 const ControlTests := preload("res://tests/control_tests.gd")
 const DuckTests := preload("res://tests/duck_tests.gd")
 const KiteTests := preload("res://tests/kite_tests.gd")
@@ -78,6 +79,7 @@ func _run_all() -> void:
 	await ControlTests.new(self).run_all()
 	await DuckTests.new(self).run_all()
 	await KiteTests.new(self).run_all()
+	await LevelTests.new(self).run_all()
 	test_localization()
 
 

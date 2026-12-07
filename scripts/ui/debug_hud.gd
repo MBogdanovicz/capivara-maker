@@ -14,10 +14,12 @@ var _p_bar: ProgressBar
 var _input_log: Label
 var _log_lines: PackedStringArray = []
 var _last_press_ms: Dictionary = {}
+var _has_reference_level := false
 
 
 func _ready() -> void:
 	_player = get_node_or_null(player_path) as Capybara
+	_has_reference_level = ReferenceLevel.exists()
 
 	var panel := VBoxContainer.new()
 	panel.position = Vector2(4, 2)
@@ -74,15 +76,26 @@ func _process(_delta: float) -> void:
 	var physics := _player.physics
 	_p_bar.max_value = physics.p_meter_max
 	_p_bar.value = _player.p_meter
-	_stats.text = "\n".join([
+	var lines: PackedStringArray = []
+	var room := get_parent()
+	if room != null and room.get("level_cleared") == true:
+		lines.append(tr(&"HUD_LEVEL_CLEAR"))
+	var time_left: Variant = room.get("time_left") if room != null else null
+	if time_left is int and time_left > 0:
+		lines.append(tr(&"HUD_TIME") % time_left)
+	if _has_reference_level:
+		_hint.text += "   " + tr(&"HUD_REFERENCE_HINT")
+	lines.append_array([
 		tr(&"HUD_STATE") % tr(_state_key(_player.state)),
 		tr(&"HUD_POWER") % tr(_power_key(_player.power)),
 		tr(&"HUD_COINS") % [_player.coins, _player.lives],
+		tr(&"HUD_BIG_COINS") % _player.big_coins,
 		tr(&"HUD_SPEED_X") % _player.x_speed,
 		tr(&"HUD_SPEED_Y") % _player.y_speed,
 		tr(&"HUD_P_METER") % [_player.p_meter, physics.p_meter_max],
 		tr(&"HUD_LANGUAGE") % TranslationServer.get_locale(),
 	])
+	_stats.text = "\n".join(lines)
 
 
 static func _state_key(state: Capybara.State) -> StringName:

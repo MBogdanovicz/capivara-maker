@@ -176,6 +176,10 @@ box, plus two rules:
 - Leaving a ledge: when the feet are over air after the sideways move, the fall
   starts in that same frame (`_leave_ledge`). No floor snapping: gravity pushes
   into the floor every frame instead.
+- Landing inside a ledge: a foot that is less than 8 px inside a stand-on-top
+  tile while not moving up lands on its top (`AsciiLevel.ledge_landing_y`,
+  ROM $00:EE11). Without it a low jump that peaks with the feet just below a
+  ledge top let the feet sink and the body box rest 6 px inside.
 - Ledge corners: when only the body box rests on a ledge corner and the feet
   are over air, it is pushed off the ledge and keeps falling, like the side
   points push the player out (`_rests_on_body_edge`).
@@ -465,6 +469,19 @@ Rules:
 - A bumped block also curls up enemies standing on it and collects a coin tile
   right above it.
 - Coin tiles are collected by touching them with the body.
+
+## Level pieces
+| Value | Default | Source |
+|---|---|---|
+| Tile classes | page 0 tiles never block (coins, decoration); $100-$110 stand on top only (ledge tops, clouds); $111-$16D solid | ROM `$00:EC8F-ECB9`, `$00:ED4C-ED62` |
+| Raised ground | one-way top (`_`), the fill below has no collision; edge columns of some ledges are solid | ROM `$0D` OBJLedge (top $100, fill $3F), OBJLedgeEdges |
+| Big coin | two tiles; counts one coin; the 5th and later in a level give a life | ROM `$00:F332-F35F`, `$00:F377` |
+| Midway tape | touching it removes it, sets the checkpoint and makes a small capybara big at once (no animation) | ROM `$00:F2D8-F2EA` |
+| Midway restart point | same entrance height, on the screen given by the level's entrance table | ROM `$05:D9F0` (`$05:F400` high nibble) |
+| Level time | one second = 41 frames ($28, then below 0); stops while the world is frozen; at 0 the capybara dies | ROM `$00:8E1A-8E6A` |
+| Goal tape | moves 1 px/frame, turns every 124 frames, starts going up; the goal counts when the player is in the tape's 16 px column and not below the tape's start height; touching box 48 x 32 from (-32, -8) breaks the tape | ROM `$01:C09E-C12C`, clipping $1E at `$03:B58A` |
+| After the goal | the capybara walks right for 256 frames, then the level restarts (simplified: no bonus count or fade) | ROM `$01:C0F1` (EndLevelTimer) |
+| Level sides | the capybara cannot leave the level to the left or right | Approximation of the screen edges |
 
 ## Not in this phase
 Swimming, slopes, the reserve item box and more enemies

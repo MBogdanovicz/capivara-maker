@@ -77,3 +77,15 @@ msgstr "aperta"
 
 msgid "HUD_INPUT_UP"
 msgstr "solta"
+
+msgid "HUD_TIME"
+msgstr "Tempo: %d"
+
+msgid "HUD_BIG_COINS"
+msgstr "Moedas grandes: %d"
+
+msgid "HUD_LEVEL_CLEAR"
+msgstr "Fase concluída!"
+
+msgid "HUD_REFERENCE_HINT"
+msgstr "F4: fase de referência"

@@ -29,6 +29,7 @@ movement is modeled on classic 16-bit platformer physics; see
 | Reset position | R | Back / Select |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
+| Test-only reference level (see `dev/README.md`) | F4 | |
 
 Run in one direction while holding **Run** until the P-meter on the HUD is
 full to reach sprint speed.

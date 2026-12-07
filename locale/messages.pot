@@ -76,3 +76,15 @@ msgstr ""
 
 msgid "HUD_INPUT_UP"
 msgstr ""
+
+msgid "HUD_TIME"
+msgstr ""
+
+msgid "HUD_BIG_COINS"
+msgstr ""
+
+msgid "HUD_LEVEL_CLEAR"
+msgstr ""
+
+msgid "HUD_REFERENCE_HINT"
+msgstr ""

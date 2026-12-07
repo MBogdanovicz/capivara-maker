@@ -21,3 +21,6 @@ Thumbs.db
 # Reference ROM (never commit)
 *.smc
 *.sfc
+
+# Test-only levels derived from the reference ROM (never commit)
+/dev/levels/

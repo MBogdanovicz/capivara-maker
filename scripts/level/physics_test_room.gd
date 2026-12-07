@@ -3,9 +3,21 @@ extends Node2D
 ## mechanic (long runway for the P-meter, gaps, stairs, a low ceiling for corner
 ## correction, one-way platforms and a tall wall for jump height), plus surprise
 ## blocks, spinner blocks and coins near the start.
+##
+## It also runs the level rules: time limit, midway checkpoint and goal. F4
+## switches to the test-only reference level when its file exists (see
+## dev/README.md).
 
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const JabutiScene := preload("res://scenes/enemies/jabuti.tscn")
+
+## Frames in one second of level time: the counter restarts at $28 and the
+## time drops when it goes below 0 (ROM $00:8E2D, $00:8D8A, $00:8E3D).
+const FRAMES_PER_SECOND := 0x28 + 1
+## Frames from crossing the goal until the level restarts. Simplified: the
+## original walks the player to the right, counts the bonus and fades out
+## (EndLevelTimer $1493 = $FF at $01:C0F1).
+const GOAL_FRAMES := 0x100
 
 ## Text map of the room; see AsciiLevel for the legend.
 var map_rows := PackedStringArray([
@@ -43,7 +55,19 @@ var map_rows := PackedStringArray([
 	"##########################################################......############....####################################################",
 ])
 
+## Level time left in seconds; 0 = no limit. Read by the HUD.
+var time_left := 0
+## True after crossing the goal, until the restart.
+var level_cleared := false
+
 var _enemies: Node2D
+var _goals: Node2D
+var _reference: ReferenceLevel = null
+var _time_frames := 0
+var _midway_reached := false
+var _midway_position := Vector2.ZERO
+var _goal_timer := 0
+var _skipped_sprites_reported := false
 
 @onready var _level: AsciiLevel = $Level
 @onready var _player: Capybara = $Capybara
@@ -51,22 +75,100 @@ var _enemies: Node2D
 
 
 func _ready() -> void:
-	_level.build(map_rows)
 	_enemies = Node2D.new()
 	_enemies.name = "Enemies"
 	add_child(_enemies)
-	_camera.bounds = _level.bounds
+	_goals = Node2D.new()
+	_goals.name = "Goals"
+	add_child(_goals)
 	_camera.set_target(_player)
 	_player.died.connect(_on_player_died)
 	_player.ground_pounded.connect(_camera.shake)
-	_reset_player()
+	_level.midway_reached.connect(_on_midway_reached)
+	_restart_level()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var key := event as InputEventKey
+	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
+		_toggle_reference_level()
 
 
 func _physics_process(_delta: float) -> void:
+	if level_cleared:
+		_goal_timer -= 1
+		if _goal_timer <= 0:
+			_restart_level()
+		return
+	_keep_player_inside()
 	if _player.global_position.y > _level.bounds.end.y + 64.0:
 		_on_player_died()
 	elif Input.is_action_just_pressed(&"reset_player"):
 		_reset_player()
+	else:
+		_tick_time()
+
+
+func _toggle_reference_level() -> void:
+	if _reference != null:
+		_reference = null
+	elif ReferenceLevel.exists():
+		_reference = ReferenceLevel.load_file()
+	else:
+		push_warning("No reference level file: see dev/README.md")
+		return
+	_restart_level()
+
+
+## Starts the level from its beginning: no checkpoint, full time.
+func _restart_level() -> void:
+	_midway_reached = false
+	level_cleared = false
+	_player.scripted_input = null
+	_player.big_coins = 0
+	_reset_player()
+
+
+func _current_rows() -> PackedStringArray:
+	return _reference.rows if _reference != null else map_rows
+
+
+## The level's sides are walls, like the screen edges of the original.
+func _keep_player_inside() -> void:
+	var half := _player.body_size().x / 2.0
+	var x := clampf(_player.global_position.x, half, _level.bounds.end.x - half)
+	if x != _player.global_position.x:
+		_player.global_position.x = x
+		_player.x_raw = 0
+
+
+## Level time runs while the world is not frozen; at 0 the capybara dies
+## (ROM $00:8E1A-8E6A).
+func _tick_time() -> void:
+	if time_left <= 0 or WorldClock.is_frozen():
+		return
+	_time_frames -= 1
+	if _time_frames >= 0:
+		return
+	_time_frames = FRAMES_PER_SECOND - 1
+	time_left -= 1
+	if time_left <= 0:
+		_on_player_died()
+
+
+func _on_midway_reached() -> void:
+	_midway_reached = true
+	_player.reach_midway()
+
+
+func _on_goal_reached(_broke_tape: bool) -> void:
+	if level_cleared:
+		return
+	level_cleared = true
+	_goal_timer = GOAL_FRAMES
+	var walk := PlayerInput.new()
+	walk.direction = 1
+	_player.scripted_input = walk
 
 
 func _on_player_died() -> void:
@@ -75,17 +177,55 @@ func _on_player_died() -> void:
 		# No game over screen yet: start over.
 		_player.lives = Capybara.START_LIVES
 		_player.coins = 0
+		_midway_reached = false
+	_player.big_coins = 0
 	_reset_player()
 
 
-## Puts the capybara back at the start and restores the blocks, coins and enemies.
+## Puts the capybara back at the start (or the midway point) and restores the
+## blocks, coins, enemies and time.
 func _reset_player() -> void:
-	_level.build(map_rows)
+	_level.build(_current_rows())
+	_camera.bounds = _level.bounds
+	if _midway_reached:
+		_level.erase_midway_tape()
+	time_left = _reference.time if _reference != null else 0
+	_time_frames = FRAMES_PER_SECOND - 1
 	_player.reset_state()
-	_player.global_position = _level.spawn_position
+	_player.global_position = _start_position()
 	_player.reset_physics_interpolation()
 	_camera.snap_to_target()
 	_spawn_enemies()
+	_spawn_goals()
+
+
+func _start_position() -> Vector2:
+	if _reference != null:
+		return _reference.midway if _midway_reached else _reference.entrance
+	if _midway_reached and _level.midway_position != Vector2.ZERO:
+		return _level.midway_position
+	return _level.spawn_position
+
+
+func _spawn_goals() -> void:
+	for child in _goals.get_children():
+		child.queue_free()
+	var spots: Array[Vector2] = _level.goal_spawns.duplicate()
+	var skipped: PackedStringArray = []
+	if _reference != null:
+		for sprite in _reference.sprites:
+			if sprite.number == 0x7B:
+				spots.append(sprite.position)
+			else:
+				skipped.append("%02X" % sprite.number)
+	for spot in spots:
+		var tape := GoalTape.new()
+		_goals.add_child(tape)
+		tape.setup(spot)
+		tape.reached.connect(_on_goal_reached)
+	if not skipped.is_empty() and not _skipped_sprites_reported:
+		_skipped_sprites_reported = true
+		print("Reference level: sprites not in the game yet: ", " ".join(skipped))
 
 
 func _spawn_enemies() -> void:

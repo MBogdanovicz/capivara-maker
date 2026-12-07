@@ -82,3 +82,15 @@ msgstr "down"
 
 msgid "HUD_INPUT_UP"
 msgstr "up"
+
+msgid "HUD_TIME"
+msgstr "Time: %d"
+
+msgid "HUD_BIG_COINS"
+msgstr "Big coins: %d"
+
+msgid "HUD_LEVEL_CLEAR"
+msgstr "Level clear!"
+
+msgid "HUD_REFERENCE_HINT"
+msgstr "F4: reference level"

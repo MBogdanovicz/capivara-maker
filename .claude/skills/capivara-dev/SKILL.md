@@ -30,10 +30,12 @@ and docs in English (CLAUDE.md).
 | `scripts/items/power_item.gd` | Guava, pepper, loose coin (`Kind`) |
 | `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
 | `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |
+| `scripts/level/goal_tape.gd` | Goal tape (reached signal) |
+| `dev/`, `tools/rom/dump_level.py` | Test-only reference level from the ROM (git-ignored `dev/levels/`, F4 in game); delete after the comparison |
 | `scripts/level/world_clock.gd` | `WorldClock.freeze_frames`: every moving object returns early while frozen |
 | `scripts/level/physics_test_room.gd` | Main scene map, respawn, lives |
 | `scripts/ui/debug_hud.gd` | HUD (all text through `tr()`) |
-| `tests/physics_tests.gd` | All headless tests |
+| `tests/physics_tests.gd` | Headless test runner and helpers; more tests in `tests/*_tests.gd` (level pieces: `level_tests.gd`) |
 
 Units: speeds in subpixels/frame (16 per px), 60 Hz, horizontal speed stored as
 `x_raw` (256 = 1 subpx/frame). Groups: `player`, `enemies`, `items`, `embers`, `level`.
