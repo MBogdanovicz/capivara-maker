@@ -42,6 +42,14 @@ pill bugs knock out the enemies they hit in the air. After about 8 seconds it
 gets up and walks again. Touching a walking pill bug hurts the capybara, and it
 turns to face you.
 
+**Enemies (jabutis, map letter `J`):** a tortoise. Stomp it and it slides out of
+its shell, sits dazed, then walks again; touch it while it slides or sits to
+kick it away, or stomp it to squash it. The empty shell stays put: kick it, carry
+it (like a pill bug) or let a shell-less jabuti jump back into it. A kicked shell
+slides until something stops it, bounces off walls, hits blocks from the side
+and knocks out enemies. Hit a block under a jabuti to flip it into its shell;
+it climbs out after about 8 seconds.
+
 **Blocks and power-ups:** hit the teal surprise blocks from below for coins or
 items. The guava makes the capybara big; the pepper gives the pepper form, which
 spits bouncing embers with **Run** (embers turn enemies into coins). There are

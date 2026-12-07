@@ -122,20 +122,25 @@ Otherwise it drains by 1 per frame. ROM `$00:D713-D737`, `$00:D968`.
 ### Jump
 The initial jump speed comes from the whole horizontal speed in bands of 8
 (`index = (abs(speed) >> 2) & 0xFE` in the ROM): 0-7 gives 80, 8-15 gives 82, ...,
-48-55 gives 95. Each frame the capybara first moves by its vertical speed, then
-gravity is added: **3 while the jump button is held** (rising *or* falling),
-**6 when released**, up to 64.
+48-55 gives 95. Gravity is added every frame, on the ground too, right after
+the jump code and before the move: **3 while the jump button is held** (rising
+*or* falling), **6 when released**, up to 64. Frame order in the ROM: move and
+collide (`$00:DC2D`, `$00:E92B`), then horizontal speed and jump (`$00:D5F2`),
+then gravity (`$00:D7E4`, value at `$00:D948`); the next frame moves by the
+result. So the first rising move of a jump is already the jump speed + 3.
 
 | Jump | Apex frame | Height |
 |---|---|---|
-| Standing, button held | 27 | 1107 subpx = 69.2 px (4.3 tiles) |
+| Standing, button held | 27 | 1027 subpx = 64.2 px (4.0 tiles) |
 | Standing, released on frame 5 | 16 | lower |
-| P-speed (whole speed 48), held | 32 | 96.9 px (6.06 tiles) |
-| Sprint (whole speed 47), held | 31 | 91.0 px (5.69 tiles) |
+| P-speed (whole speed 48), held | 32 | 1457 subpx = 91.1 px (5.69 tiles) |
+| Sprint (whole speed 47), held | 31 | 1365 subpx = 85.3 px (5.33 tiles) |
 
 ### The inconsistent 6-tile jump
 At P-speed the whole speed reads 47 on two frames out of five, so a 6-tile jump
-works only when the jump lands on a "48" or "49" frame. This is faithful to the original
+works only when the jump lands on a "48" or "49" frame: the feet peak 4.9 px
+below the top of a 6-tile wall and step onto it (see "Feet, step-up"), while
+the 47 band falls 10.7 px short. This is faithful to the original
 and on by default. Set `consistent_p_speed_jump = true` to always use the 48
 band while the P-meter is full.
 
@@ -146,6 +151,33 @@ to 6 frames before landing fires on the landing frame.
 ### Corner correction
 When rising and only the edge of the head would hit a ceiling, the capybara is
 nudged up to 4 px sideways so the jump continues instead of stopping.
+
+### Feet, step-up and one-tile holes
+
+The original tests blocks at a few points, not with a box (ROM $00:E830 X
+offsets, $00:E89C Y offsets). The feet are two points 3 px either side of the
+center; the side points are 6 px either side and sit 6 px above the feet. A
+foot that is inside a block by less than that, while not moving up, lands on
+its top ($00:EDF7-EE3A, Y speed set to 0).
+
+The capybara copies this with a narrow 6x6 feet box under a full-width body
+box, plus two rules:
+- Step-up: moving sideways into a block whose top is less than 6 px above the
+  feet *after this frame's move*, while not moving up, puts the feet on top of
+  it and zeroes the Y speed (`_try_step_up`).
+- Leaving a ledge: when the feet are over air after the sideways move, the fall
+  starts in that same frame (`_leave_ledge`). No floor snapping: gravity pushes
+  into the floor every frame instead.
+- Ledge corners: when only the body box rests on a ledge corner and the feet
+  are over air, it is pushed off the ledge and keeps falling, like the side
+  points push the player out (`_rests_on_body_edge`).
+
+Result over a one-tile hole (10 px with no support under the feet):
+- P-speed (3 px/frame): always crosses, jump held or not.
+- Run (2.25 px/frame) with jump held (gravity 3): always crosses, sinking under 4 px.
+- Run alone (gravity 6): sinks 3.75 px and crosses, or reaches 7.9 px and falls
+  in, depending on where the steps land (about 4 in 10 fall in the ROM math).
+- Walk (1.25 px/frame): always falls in, even with jump held.
 
 ### Camera
 `DeadzoneCamera` keeps the capybara inside a dead zone that sits behind the
@@ -190,9 +222,9 @@ the capybara for 8 frames (`$01:A886`); after a kick or release, 16.
 | Kick by touch | x 46 away from the capybara, y -16, restarts the timer | ROM `$01:AA8A-AAB1`, `$01:9F6B`, `$01:AA0B` |
 | Kick from the hands | x 46 (+ half the capybara's speed if moving the same way), y -20 if on the ground, restarts the timer | ROM `$01:A079-A0A4` |
 | Throw up | y -112, x half the capybara's speed, keeps the timer | ROM `$01:A068-A075` |
-| Drop (Down) | placed 13 px ahead, x 4 forward, keeps the timer | ROM `$01:A047-A064` |
+| Drop (Down) | placed 13 px ahead, x 4 forward plus the capybara's whole speed, keeps the timer | ROM `$01:A047-A064` |
 | Stunned on the ground | X speed halves every frame; bounces by its landing speed (64 -> -48, ..., <16 -> 0) | ROM `$01:97D5`, table `$01:97AF`+$13 |
-| Stunned hits a wall / ceiling | X reversed and divided by 4 / Y = +16 | ROM `$01:95DB-95F0`, `$01:959D` |
+| Stunned hits a wall / ceiling | X reversed and divided by 4, and the block there is hit / Y = +16, and the block above is hit | ROM `$01:95DB-95F0`, `$01:999E`, `$01:959D-95D6` |
 | Thrown or carried bug hits an enemy | both die: y -48, x 16 (the thrower bounces back) | ROM `$01:A555`, `$01:A685` |
 
 Rules (ROM `$01:A7E4-AAB1`):
@@ -218,6 +250,58 @@ Rules (ROM `$01:A7E4-AAB1`):
   frame and the next contact is a stomp, a bounce straight from the hands. Waking up
   right under the capybara at the top of a jump turns the next contact into a
   stomp and a new bounce (the classic "walker jump" trick).
+
+## Enemy-to-enemy contact
+Checked by each enemy against the lower sprite slots, every other frame by
+slot parity (ROM `$01:A40D`): centers less than 16 px apart sideways and
+12 px vertically. Slots are handed out in spawn order. Outcomes (status matrix
+`$01:A4BA`):
+
+| Pair | Result | Source |
+|---|---|---|
+| Two walkers, or a walker and a stunned enemy on the ground | turn away from each other | `$01:A56D` |
+| Anything and a carried enemy; two thrown/sliding ones | both die, bouncing apart at 16 | `$01:A685` |
+| A thrown/sliding one (kicked shell, or a stunned enemy in the air) and a walker or a stunned enemy on the ground | the one hit dies (y -48, x 16 in the thrown one's direction); the thrown one goes on. Reading `$01:A5C4` literally the lower slot would die, but the original never does that (checked in play), so that reading is wrong | `$01:A5C4`, `$01:A625`, `$01:A642` |
+| A stunned pill bug in the air and anything | both die | `$01:A4E9`, `$01:A561` |
+| A shell-less jabuti walking toward an empty shell | jumps in (see Jabuti) | `$01:A6D9` |
+
+A new enemy spawned by another one (a jabuti leaving its shell) does nothing,
+and touches nothing, in its first frame: the original gives it the highest
+free slot and runs slots from the highest down.
+
+## Jabuti (shelled walker)
+The jabuti (a Brazilian tortoise, original art) has the behavior of the
+reference game's green shelled walker (sprite `$04`, walks off ledges) and its
+shell-less form (sprite `$00`), checked in the ROM code (Dec 7). Map letter `J`.
+Tweakers: shelled `$1656`=10, `$1662`=40, `$167A`=00, `$1686`=02, `$190F`=A0;
+shell-less `$1656`=70 (enters shells, squashed by a stomp).
+
+| Value | Default | Source |
+|---|---|---|
+| Walk speed | 8, set only on the ground (both forms) | ROM `$01:88EC`, flags `$01:88F0` = 40 / 00 |
+| Stomp on a walker | becomes a shell with timer 2: next frame the jabuti slides out | ROM `$01:AA14-AA2F`, `$01:96A5`, `$01:9747-9762` |
+| Slide out | x 64 away from the capybara, no contact with enemies for 16 frames | ROM `$01:97AD`, `$01:975D`, `$01:9718` |
+| Just slid out | cannot be touched by the capybara for 16 frames. Deviation: the ROM sets this timer ($154C = 16) but the sliding touch check ignores it; in the original's gameplay a deep running stomp never kicks the new jabuti, so the timer is honored | ROM `$01:975D`, `$01:8931` |
+| Slide friction | -2 per frame on the ground; below 2 it stops | ROM `$01:89C5-8A0F` |
+| Dazed | 127 frames (timer 255 down to 128), then faces the capybara, hops at -32 and walks | ROM `$01:8A02`, `$01:8957-8968` |
+| Touched while sliding or dazed | kicked away: x 16 away from the capybara, y -32, falls off the screen; never hurts | ROM `$01:8931`, `$01:B12A` |
+| Stomp on the shell-less jabuti | squashed, gone after 32 frames | ROM `$01:A9D3-A9E1` |
+| Empty shell | stunned with no timer: lies there for good | ROM `$01:969C` |
+| Kick (touch) | x 46 away from the capybara, no hop | ROM `$01:AA94-AAB1`, `$01:9F6B` |
+| Kick from the hands | x 46 (+ half the capybara's speed if moving the same way), y 0 | ROM `$01:A079-A0A4`, `$01:A018` |
+| Sliding shell | constant speed; on the ground y = 16; a wall reverses it at full speed and hits the block there; slower than 32 it stops | ROM `$01:9913-998F`, `$01:999E` |
+| Stomp on a sliding shell | stops it (stunned, keeps its speed, which halves on the ground); a jabuti inside slides out | ROM `$01:AA01-AA0B` |
+| Stunned shell landing | bounce by falling speed / 4: 0,0,0,-8 x6,-9..-14,-24 | ROM `$01:97AF` (no offset) |
+| Stunned shell at a wall | X divided by 4, no turn, no block hit (sprites below `$0D`) | ROM `$01:95E0-95F0` |
+| Bumped walking jabuti | hides in its shell upside down, timer 255 (about 502 frames) | ROM `$02:9443`, `$02:9480` |
+| Timer runs out (3) | a shell-less jabuti hops out at -48 and walks away from the capybara; the shell stays empty (also in the hands) | ROM `$01:96E1-9745` |
+| Entering a shell | both on the ground, at least 8 px apart, facing the shell, shell empty: hop -32, 24 frames; if it then overlaps the shell (not moving up) it disappears into it and 16 frames later the shell walks again, facing the capybara | ROM `$01:A6D9-A777`, `$01:8A9B-8AD9`, `$01:9664-969B` |
+| Shell upside down | the shell-less jabuti flips it first: shell hops at -32 (no enemy contact for 32 frames), the jabuti stands still for 32 frames | ROM `$01:A741-A759`, `$01:8A88` |
+
+Approximations: the original keeps the sub-pixel part of the position when a
+sprite lands, which ends a stunned shell's chain of small -8 hops after one or
+two; here a landing slower than 16 right after a bounce stops it. The shaking
+and peeking feet before a jabuti climbs out are placeholder art.
 
 ## Forms (power-ups)
 The capybara has three forms, matching the original's three relevant power
@@ -288,7 +372,7 @@ center, just like the original.
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
 | Item direction | always right | ROM `$07:F733` (clears direction), `$01:858B`, `$01:8DBB` |
 | Item contact box | 16 x 16 | Approximation |
-| Enemy on a bumped block | stunned, hops at -48 | Approximation |
+| Enemy on a bumped block | stunned upside down (full stun timer if it was walking or had something inside), hops at -64 and 8 away from the capybara; a shell-less jabuti dies | ROM `$02:9404-94BD` |
 
 Rules:
 - Only the block above the middle of the head is hit, like the original's single

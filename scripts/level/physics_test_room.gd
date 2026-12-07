@@ -5,6 +5,7 @@ extends Node2D
 ## blocks, spinner blocks and coins near the start.
 
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
+const JabutiScene := preload("res://scenes/enemies/jabuti.tscn")
 
 ## Text map of the room; see AsciiLevel for the legend.
 var map_rows := PackedStringArray([
@@ -24,7 +25,7 @@ var map_rows := PackedStringArray([
 	"#.................................TTT....................................................................................BBBBB.....#",
 	"#.................................TTT.............................................................=====.................BBBBBB.....#",
 	"#.................................TTT..................................................................................BBBBBBB.....#",
-	"#.S...............E...........E...........E...........................E.............######..E...######......E.........BBBBBBBB.....#",
+	"#.S.....E...E.....E...........J...........J.......?.T.................J.............######..E...######......E.........BBBBBBBB.....#",
 	"##########################################################......############....####################################################",
 	"##########################################################......############....####################################################",
 	"##########################################################......############....####################################################",
@@ -77,8 +78,10 @@ func _reset_player() -> void:
 func _spawn_enemies() -> void:
 	for child in _enemies.get_children():
 		child.queue_free()
-	for spawn in _level.enemy_spawns:
-		var bug: PillBug = PillBugScene.instantiate()
+	for i in _level.enemy_spawns.size():
+		var spawn := _level.enemy_spawns[i]
+		var scene := JabutiScene if _level.enemy_kinds[i] == &"jabuti" else PillBugScene
+		var bug: PillBug = scene.instantiate()
 		_enemies.add_child(bug)
 		bug.global_position = spawn
 		bug.face_toward(_player.global_position.x)  # Spawns facing the player (ROM $01:8575).

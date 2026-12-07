@@ -17,6 +17,7 @@ extends TileMapLayer
 ##   `o`  coin
 ##   `S`  capybara spawn point
 ##   `E`  pill bug enemy spawn point
+##   `J`  jabuti (shelled walker) enemy spawn point
 ##   anything else is empty space
 ##
 ## Block behavior follows the reference game's ROM (see docs/PHYSICS.md,
@@ -55,6 +56,8 @@ const PowerItemScript := preload("res://scripts/items/power_item.gd")
 var spawn_position := Vector2.ZERO
 ## Feet positions of enemies marked with `E`.
 var enemy_spawns: Array[Vector2] = []
+## Kind of each enemy in enemy_spawns: &"pill_bug" or &"jabuti".
+var enemy_kinds: Array[StringName] = []
 ## Level bounds in pixels, used to clamp the camera.
 var bounds := Rect2()
 
@@ -80,6 +83,7 @@ func _ready() -> void:
 func build(map_rows: PackedStringArray) -> void:
 	clear()
 	enemy_spawns.clear()
+	enemy_kinds.clear()
 	_contents.clear()
 	_spin_timers.clear()
 	_bumps.clear()
@@ -111,8 +115,9 @@ func build(map_rows: PackedStringArray) -> void:
 					set_cell(cell, SOURCE_ID, USED)
 				"o":
 					set_cell(cell, SOURCE_ID, COIN)
-				"E":
+				"E", "J":
 					enemy_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
+					enemy_kinds.append(&"jabuti" if row[x] == "J" else &"pill_bug")
 				"S":
 					# Feet at the bottom of the spawn cell.
 					spawn_position = Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE)
@@ -267,7 +272,7 @@ func _bump_things_on_top(cell: Vector2i, hitter: Capybara) -> void:
 		var feet := bug.global_position
 		var reach := (TILE_SIZE + PillBug.SIZE.x) / 2.0
 		if absf(feet.y - top) <= 2.0 and absf(feet.x - center.x) < reach:
-			bug.bump_from_below(int(signf(feet.x - center.x)))
+			bug.bump_from_below(hitter.global_position.x)
 
 
 func _cell_center(cell: Vector2i) -> Vector2:

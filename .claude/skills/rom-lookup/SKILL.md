@@ -67,6 +67,14 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Sprite vs sprite contact | `$01:A40D`, status matrix `$01:A4F2`, kill both `$01:A685` |
 | Sprite tweaker tables ($1656, $1662, $166E, $167A, $1686, $190F) | `$07:F26C`, `F335`, `F3FE`, `F4C7`, `F590`, `F659` (+ sprite number) |
 | Walker speed table / per-sprite flags | `$01:88EC` / `$01:88F0` |
+| Shell-less walker main (slide, daze, enter shell) / shelled walker main | `$01:8904-8AD9` / `$01:8AFC` |
+| Stunned occupant pushed out (stomp: timer 1, slide; wake: timer 3, hop) | `$01:96E1-9762` |
+| Sliding shell (status 0A) / wall hit + block | `$01:9913` / `$01:999E` |
+| Stomp outcome by tweakers (squash, shell, stop kicked) | `$01:A947-AA2F` |
+| Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
+| Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
+| Sprite clipping tables / player clipping / overlap test | `$03:B56C..B620` / `$03:B664` / `$03:B72B` |
+| Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup
 Put the value in code with a comment citing the address, add a row to the
