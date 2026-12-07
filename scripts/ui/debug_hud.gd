@@ -83,6 +83,8 @@ static func _power_key(power: Capybara.Power) -> StringName:
 			return &"POWER_BIG"
 		Capybara.Power.PEPPER:
 			return &"POWER_PEPPER"
+		Capybara.Power.KITE:
+			return &"POWER_KITE"
 		_:
 			return &"POWER_SMALL"
 

@@ -41,6 +41,9 @@ msgstr "big"
 msgid "POWER_PEPPER"
 msgstr "pepper"
 
+msgid "POWER_KITE"
+msgstr "kite"
+
 msgid "HUD_CONTROLS_HINT"
 msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reset: R  Debug: F3"
 

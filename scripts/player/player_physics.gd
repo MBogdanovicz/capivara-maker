@@ -58,6 +58,18 @@ const FRAMES_PER_SECOND := 60.0
 ## jump). When true, a jump at full P-speed always uses the sprint cap's band.
 @export var consistent_p_speed_jump: bool = false
 
+@export_group("Kite form")
+## Quality-of-life change from the original: a kite spin during flight always
+## ends facing the other way. In the original the facing after the spin
+## depends on the frame counter, so the turn-around is a coin toss.
+@export var kite_turn_always_reverses: bool = true
+## Quality-of-life change from the original ("8 frame float" patch by xHF01x):
+## while a jump button is held the slow-fall timer is refilled to 8 every
+## frame, so after releasing it the fast fall always starts the same number of
+## frames later. In the original the timer only refills when it runs out, so
+## the delay is anywhere from 0 to 16 frames.
+@export var kite_consistent_float: bool = true
+
 @export_group("Enemy interaction (subpixels/frame)")
 ## Upward speed after stomping an enemy. ROM $01:AA33 (0xD0).
 @export var stomp_bounce: int = 48

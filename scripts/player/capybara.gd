@@ -16,12 +16,14 @@ signal hurt
 signal died
 signal power_changed(power: Power)
 signal coins_changed(coins: int, lives: int)
+## Landed from a kite dive: the ground shakes (ROM $02:9475, 0x30 frames).
+signal ground_pounded(frames: int)
 
-enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN, DUCK }
+enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN, DUCK, FLY }
 enum SpeedMode { WALK, RUN, SPRINT }
-## Forms of the capybara. The original keeps the same values in $19
-## (0 small, 1 big, 3 the projectile power).
-enum Power { SMALL, BIG, PEPPER }
+## Forms of the capybara. The original keeps them in $19 (0 small, 1 big,
+## 2 the flying power, 3 the projectile power).
+enum Power { SMALL, BIG, PEPPER, KITE }
 
 ## Collision body of the small form. Its head is 14 px above the feet (the
 ## original's small head point is 16 px up, ROM $00:E89C).
@@ -57,6 +59,9 @@ const HURT_INVULNERABLE_FRAMES := 127
 const GROW_FRAMES := 47
 const SHRINK_FRAMES := 47
 const PEPPER_FRAMES := 32
+## Taking the kite: smoke puff and a 24-frame pose while the world waits (ROM
+## `$01:C5B5`, `$1496` = 0x18).
+const KITE_FRAMES := 24
 ## Frames the spitting pose is shown (ROM $00:FEBA, 0x0A).
 const SHOOT_POSE_FRAMES := 10
 const START_LIVES := 5
@@ -119,6 +124,8 @@ var carried: PillBug = null
 var power: Power = Power.SMALL
 var coins: int = 0
 var lives: int = START_LIVES
+## Flight, slow fall and spin of the kite form.
+var kite := KiteCape.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -145,7 +152,7 @@ var _face_screen_timer: int = 0
 var _turning_pose: bool = false
 var _invulnerable: int = 0
 ## Frames left of a form change (the world is frozen meanwhile) and its kind:
-## &"grow", &"pepper" or &"shrink".
+## &"grow", &"pepper", &"kite" or &"shrink".
 var _transform_timer: int = 0
 var _transform_kind: StringName = &""
 var _shoot_pose: int = 0
@@ -156,6 +163,9 @@ var _move_y_speed: float = 0.0
 var _ignore_floor: bool = false
 
 var _feet: CollisionShape2D
+## Sliding pose after landing from a flight (ROM `$13ED` bit 7): no ducking
+## until a direction is held or a jump starts.
+var _landing_slide: bool = false
 ## The collision body is the big one. It lags behind the form while the
 ## capybara cannot stand up under a ceiling.
 var _body_big: bool = false
@@ -208,6 +218,7 @@ func step(input: PlayerInput) -> void:
 	if _face_screen_timer > 0:
 		_face_screen_timer -= 1
 	_turning_pose = false
+	kite.tick_timers(physics.kite_consistent_float and (input.jump_held or input.spin_held))
 	var on_floor := is_on_floor() and not _ignore_floor
 	_ignore_floor = false
 
@@ -219,7 +230,7 @@ func step(input: PlayerInput) -> void:
 	# Gravity is added before the move, also on the ground, where it pushes the
 	# feet into the floor (ROM: $00:D7E4 runs after the jump code, and the move
 	# at $00:DC2D uses the result on the next frame).
-	_apply_gravity(input)
+	_apply_gravity(input, on_floor)
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
 	_check_enemy_contacts(input)
@@ -237,7 +248,11 @@ func step(input: PlayerInput) -> void:
 	_collect_coin_tiles()
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
+	if power == Power.KITE:
+		kite.try_spin(input, self)
 	_update_spin_facing()
+	if power == Power.KITE and (is_spinning or kite.is_spinning()):
+		kite.hit_things(self, _frame)
 	_update_carry(input)
 	_try_shoot(input)
 	if _invulnerable > 0:
@@ -261,6 +276,8 @@ func reset_state() -> void:
 	is_spinning = false
 	is_ducking = false
 	_stuck_in_ceiling = false
+	_landing_slide = false
+	kite.reset()
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
@@ -336,6 +353,11 @@ func collect_item(kind: PowerItem.Kind) -> void:
 			if power != Power.PEPPER:
 				set_power(Power.PEPPER)
 				_start_transform(&"pepper", PEPPER_FRAMES)
+		PowerItem.Kind.KITE:
+			# From any other form, straight to the kite (ROM $01:C598).
+			if power != Power.KITE:
+				set_power(Power.KITE)
+				_start_transform(&"kite", KITE_FRAMES)
 		PowerItem.Kind.COIN:
 			add_coin()
 
@@ -384,10 +406,29 @@ func _resize_shape() -> void:
 ## The original sets the duck flag on the ground only (ROM `$00:D5FA`: cleared,
 ## then set while down is held), so it lasts through a jump until landing.
 func _update_ducking(input: PlayerInput, on_floor: bool) -> void:
-	if not on_floor or input.down_held == is_ducking:
+	if not on_floor:
 		return
-	is_ducking = input.down_held
+	var duck := input.down_held and not _landing_slide
+	if duck == is_ducking:
+		return
+	is_ducking = duck
 	_apply_body_size()
+
+
+## Ends a duck, e.g. when a flight starts (ROM $00:D813).
+func end_duck() -> void:
+	if is_ducking:
+		is_ducking = false
+		_apply_body_size()
+
+
+## The jump started with a full P-meter (ROM `$72` = 0x0C).
+func is_p_jump() -> bool:
+	return _p_jump
+
+
+func end_p_jump() -> void:
+	_p_jump = false
 
 
 func _update_timers(input: PlayerInput, on_floor: bool) -> void:
@@ -425,6 +466,11 @@ func _current_cap(input: PlayerInput) -> int:
 
 
 func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
+	if input.direction != 0:
+		_landing_slide = false  # ROM $00:D6B1.
+	if kite.is_flying():
+		kite.flight_horizontal(input, self)
+		return
 	var cap := _current_cap(input) * PlayerPhysics.SPEED_ONE
 	var dir := _effective_direction(input, on_floor)
 
@@ -506,6 +552,9 @@ func _try_jump(on_floor: bool) -> void:
 	# Like the original, a spin jump is not possible while carrying something.
 	is_spinning = _buffered_spin and carried == null
 	_p_jump = is_p_speed()
+	if _p_jump:
+		kite.on_p_speed_jump()
+	_landing_slide = false
 	if is_spinning:
 		_spin_shot_counter = SPIN_SHOT_START_RIGHT if facing > 0 else SPIN_SHOT_START_LEFT
 		# Spinning ends the duck (ROM $00:CF1E).
@@ -520,11 +569,17 @@ func _try_jump(on_floor: bool) -> void:
 	# gravity then turns it into a short hop, which is the expected behavior.
 
 
-## Dual gravity: weaker while a jump button is held, rising or falling.
-func _apply_gravity(input: PlayerInput) -> void:
+## Dual gravity: weaker while a jump button is held, rising or falling. Like
+## the original (ROM `$00:D930-D94C`), a fall speed is capped at 64 before the
+## gravity is added, so the fastest fall is 70 (67 holding jump).
+func _apply_gravity(input: PlayerInput, on_floor: bool) -> void:
+	if power == Power.KITE and kite.apply_gravity(input, self, not on_floor or y_speed < 0.0):
+		return
 	var held := input.jump_held or input.spin_held
 	var gravity := physics.gravity_held if held else physics.gravity_released
-	y_speed = minf(y_speed + gravity, physics.max_fall_speed)
+	if y_speed >= 0.0:
+		y_speed = minf(y_speed, physics.max_fall_speed)
+	y_speed += gravity
 
 
 ## Nudges the capybara sideways when only the edge of its head would hit a
@@ -650,10 +705,32 @@ func _resolve_collisions() -> void:
 			x_raw = 0
 	if on_floor:
 		is_spinning = false
+		if kite.is_flying():
+			_land_from_flight()
 	_push_out_of_ceiling(on_floor)
 	if on_floor and not _was_on_floor:
 		landed.emit()
 	_was_on_floor = on_floor
+
+
+## Landing while flying (ROM `$00:EF99`): from a dive (phase 5 or 6) the ground
+## shakes and knocks over the enemies standing on screen; otherwise the
+## capybara lands in its sliding pose.
+func _land_from_flight() -> void:
+	if kite.land():
+		KiteCape.quake(self, _screen_rect())
+		ground_pounded.emit(KiteCape.QUAKE_FRAMES)
+	elif power == Power.KITE:
+		_landing_slide = true
+
+
+## The visible part of the level, or an empty rect when there is no camera.
+func _screen_rect() -> Rect2:
+	var camera := get_viewport().get_camera_2d()
+	if camera == null:
+		return Rect2()
+	var size := get_viewport_rect().size / camera.zoom
+	return Rect2(camera.get_screen_center_position() - size / 2.0, size)
 
 
 ## A big capybara that is not ducking but still has the small body (it stood
@@ -795,8 +872,12 @@ func _try_shoot(input: PlayerInput) -> void:
 ## `$00:CEA1` indexed by the frame counter AND 6). So a carried object swings
 ## around, and the capybara lands facing whichever side the spin was on.
 func _update_spin_facing() -> void:
-	if is_spinning:
+	if is_spinning or kite.is_spinning():
 		facing = 1 if _frame & 4 else -1
+	elif kite.spin_just_ended and kite.is_flying() and physics.kite_turn_always_reverses:
+		# Turn-around option: a kite spin in flight always ends facing the
+		# other way (the original leaves it to the frame counter).
+		facing = -kite.spin_start_facing
 
 
 func _my_embers() -> Array[Ember]:
@@ -813,6 +894,8 @@ func _my_embers() -> Array[Ember]:
 func _update_state(input: PlayerInput) -> void:
 	if is_ducking and not is_spinning:
 		state = State.DUCK
+	elif kite.is_flying():
+		state = State.FLY
 	elif not is_on_floor():
 		if is_spinning:
 			state = State.SPIN
@@ -969,6 +1052,13 @@ func _spin_kill(bug: PillBug) -> void:
 func _get_hurt() -> void:
 	if _invulnerable > 0 or _transform_timer > 0:
 		return
+	if power == Power.KITE and kite.is_flying():
+		# Hit while flying: the flight breaks into a spin, the kite stays
+		# (ROM $00:F5C9-F5D7).
+		kite.phase = 0
+		is_spinning = true
+		_invulnerable = KiteCape.FLIGHT_HIT_FRAMES
+		return
 	hurt.emit()
 	if power == Power.SMALL:
 		_invulnerable = INVULNERABLE_FRAMES
@@ -997,6 +1087,7 @@ func _draw() -> void:
 		# look; its body stays the same (like the original).
 		size = Vector2(14, 13 if is_big() else 10)
 	var pepper := power == Power.PEPPER
+	var has_kite := power == Power.KITE
 	if _transform_timer > 0:
 		# Flicker between the old and the new look while the world is frozen.
 		var alternate := (_transform_timer / 4) % 2 == 0
@@ -1007,7 +1098,11 @@ func _draw() -> void:
 				size = BIG_BODY_SIZE if alternate else BODY_SIZE
 			&"pepper":
 				pepper = alternate
+			&"kite":
+				has_kite = alternate
 	var top := -size.y
+	if has_kite:
+		_draw_kite(f if f != 0.0 else 1.0, top)
 	# Body.
 	var body_bottom := 0.0 if ducking else -2.0
 	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, body_bottom - top - 3)), body_color)
@@ -1023,8 +1118,36 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(f * 4.0 - 0.5, top + 1), Vector2(1, 1)), Color.BLACK)
 	if ducking:
 		return  # Legs tucked under the body.
+	if kite.is_flying():
+		return  # Legs stretched back under the kite.
 	# Legs.
 	var walking := state in [State.WALK, State.RUN, State.SPRINT]
 	var lift := 1.0 if walking and (_frame / 4) % 2 == 0 else 0.0
 	draw_rect(Rect2(Vector2(-5, -2 - lift), Vector2(3, 2)), dark)
 	draw_rect(Rect2(Vector2(2, -2 - (1.0 - lift if walking else 0.0)), Vector2(3, 2)), dark)
+
+
+## The kite form wears a paper kite (pipa) on its back. Flying, the kite opens
+## up over the capybara; gliding down it tilts with the dive.
+func _draw_kite(f: float, top: float) -> void:
+	var paper := Color("#f2b632")
+	var stripe := Color("#2f9e5b")
+	var stick := Color("#6e4a2b")
+	var center := Vector2(-f * 6.0, top + 6.0)
+	var half := Vector2(5.0, 6.0)
+	if kite.is_flying():
+		center = Vector2(-f * 2.0, top - 3.0)
+		half = Vector2(9.0, 4.0 + kite.phase * 0.5)
+	elif not is_on_floor() and y_speed > 0.0:
+		center.y -= 2.0  # Caught by the air while falling.
+	var tip := center + Vector2(0, -half.y)
+	var tail := center + Vector2(0, half.y)
+	var back := center + Vector2(-f * half.x, 0)
+	var front := center + Vector2(f * half.x, 0)
+	draw_colored_polygon(PackedVector2Array([tip, front, tail, back]), paper)
+	draw_colored_polygon(PackedVector2Array([tip, front, center]), stripe)
+	draw_colored_polygon(PackedVector2Array([tail, back, center]), stripe)
+	draw_line(tip, tail, stick, 1.0)
+	draw_line(back, front, stick, 1.0)
+	var wave := 1.5 if (_frame / 6) % 2 == 0 else -1.5
+	draw_line(tail, tail + Vector2(-f * 3.0, 3.0 + wave), Color("#d8382c"), 1.0)

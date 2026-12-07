@@ -93,7 +93,7 @@ func test_deep_running_stomp_does_not_kick_new_bare() -> void:
 	t._input.run_held = true
 	var shell: Jabuti = JabutiScene.instantiate()
 	t.add_child(shell)
-	shell.global_position = p.global_position + Vector2(62.0, 60.0)
+	shell.global_position = p.global_position + Vector2(58.0, 60.0)
 	shell.direction = -1
 	shell.x_speed = -shell.walk_speed
 	var shell_id := shell.get_instance_id()

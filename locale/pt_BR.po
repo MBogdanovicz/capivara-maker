@@ -36,6 +36,9 @@ msgstr "grande"
 msgid "POWER_PEPPER"
 msgstr "pimenta"
 
+msgid "POWER_KITE"
+msgstr "pipa"
+
 msgid "HUD_CONTROLS_HINT"
 msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reiniciar: R  Debug: F3"
 

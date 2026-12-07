@@ -13,6 +13,7 @@ extends Node
 const JabutiTests := preload("res://tests/jabuti_tests.gd")
 const ControlTests := preload("res://tests/control_tests.gd")
 const DuckTests := preload("res://tests/duck_tests.gd")
+const KiteTests := preload("res://tests/kite_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -76,6 +77,7 @@ func _run_all() -> void:
 	await JabutiTests.new(self).run_all()
 	await ControlTests.new(self).run_all()
 	await DuckTests.new(self).run_all()
+	await KiteTests.new(self).run_all()
 	test_localization()
 
 

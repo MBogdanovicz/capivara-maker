@@ -12,8 +12,11 @@ extends CharacterBody2D
 ##   - A loose coin (an enemy hit by an ember) hops at -48 and drifts at 8,
 ##     bouncing back up at half its fall speed (`$02:A136`, `$01:C450`).
 ##   - Sprite gravity is 3 per frame up to 64 (`$01:9030`, `$01:902E`).
+##   - The kite (the flying power, ROM sprite routine `$01:C6ED`) shoots out of
+##     its block at -48, slowing by 1 per frame for 44 frames (`$02:8A11`),
+##     then swings left and right as it drifts down, through walls.
 
-enum Kind { GUAVA, PEPPER, COIN }
+enum Kind { GUAVA, PEPPER, COIN, KITE }
 
 const SIZE := Vector2(12, 12)
 ## Box used for contact with the capybara (approximation: one tile).
@@ -33,6 +36,16 @@ const BLOCK_HOP := 64
 const BLOCK_HOP_COOLDOWN := 8
 ## Removed once it falls this far below where it appeared (out of the level).
 const FALL_OUT_DISTANCE := 1024.0
+## Kite launch out of a block (ROM `$02:8A15-8A1D`: Y speed 0xD0, `$154C` =
+## 0x2C) and its collect delay (`$1540` = 0x3E, collectible below 0x36).
+const KITE_LAUNCH_SPEED := -48.0
+const KITE_LAUNCH_FRAMES := 0x2C
+const KITE_COLLECT_DELAY := 8
+## Kite swing (ROM `$01:C6E6-C6EA`): the X speed changes by 2 per frame
+## toward +-32, then swings back; the Y speed depends on the swing half.
+const KITE_SWING_ACCEL: Array[float] = [2.0, -2.0]
+const KITE_SWING_END: Array[float] = [32.0, -32.0]
+const KITE_SWING_FALL: Array[float] = [16.0, -4.0, 14.0]
 
 @export var kind: Kind = Kind.GUAVA
 
@@ -45,12 +58,16 @@ var _emerge_top: float = 0.0
 var _start_y: float = 0.0
 var _frame: int = 0
 var _bump_cooldown: int = 0
+## Kite: frames left of a straight rise (ROM `$154C`), swing half (`$1528`).
+var _rise_timer: int = 0
+var _swing: int = 0
+var _collect_delay: int = 0
 
 
 func _ready() -> void:
 	add_to_group(&"items")
 	collision_layer = 0
-	collision_mask = 1 if _emerge_timer == 0 else 0
+	collision_mask = 1 if _emerge_timer == 0 and kind != Kind.KITE else 0
 	floor_snap_length = 2.0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -76,6 +93,19 @@ func emerge(bottom_center: Vector2) -> void:
 	reset_physics_interpolation()
 
 
+## Shoots a kite out of a block. `bottom_center` is the middle of the block's
+## bottom edge: the kite starts over the block.
+func launch_kite(bottom_center: Vector2) -> void:
+	global_position = bottom_center
+	_start_y = bottom_center.y
+	_rise_timer = KITE_LAUNCH_FRAMES
+	_collect_delay = KITE_COLLECT_DELAY
+	y_speed = KITE_LAUNCH_SPEED
+	x_speed = 0.0
+	collision_mask = 0
+	reset_physics_interpolation()
+
+
 ## A loose coin hopping out of a defeated enemy.
 func pop_out(dir: int) -> void:
 	direction = dir if dir != 0 else 1
@@ -88,7 +118,7 @@ func is_emerging() -> bool:
 
 
 func can_be_collected() -> bool:
-	return _emerge_timer < COLLECTIBLE_BELOW
+	return _emerge_timer < COLLECTIBLE_BELOW and _collect_delay == 0
 
 
 ## A block hit or broken under the item throws it up and away from the
@@ -99,9 +129,16 @@ func can_be_collected() -> bool:
 func bump_from_block(hitter_x: float) -> void:
 	if _bump_cooldown > 0 or is_emerging():
 		return
+	# A kite still shooting up ignores it (ROM $02:93C5 checks `$154C`).
+	if kind == Kind.KITE and _rise_timer > 0:
+		return
 	_bump_cooldown = BLOCK_HOP_COOLDOWN
 	direction = -1 if hitter_x >= global_position.x else 1
 	y_speed = -BLOCK_HOP
+	if kind == Kind.KITE:
+		# Rises again for 8 frames, drifting away (ROM $02:9404-94BD).
+		_rise_timer = BLOCK_HOP_COOLDOWN
+		x_speed = COIN_SPEED * direction
 	if kind == Kind.COIN:
 		x_speed = COIN_SPEED * direction
 
@@ -122,7 +159,11 @@ func _physics_process(_delta: float) -> void:
 	_frame += 1
 	if _bump_cooldown > 0:
 		_bump_cooldown -= 1
-	if _emerge_timer > 0:
+	if _collect_delay > 0:
+		_collect_delay -= 1
+	if kind == Kind.KITE:
+		_move_kite()
+	elif _emerge_timer > 0:
 		_emerge_timer -= 1
 		global_position.y -= EMERGE_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL
 		if _emerge_timer == 0:
@@ -165,6 +206,28 @@ func _move() -> void:
 		queue_free()
 
 
+## Kite movement (ROM `$01:C6ED-C73E`): no gravity and no collision with
+## blocks. While the rise timer runs it moves up, slowing by 1 per frame;
+## then it swings, falling 16 or 14 per frame on the way back to the middle
+## and rising 4 per frame on the way out.
+func _move_kite() -> void:
+	if _rise_timer > 0:
+		_rise_timer -= 1
+		global_position.y += y_speed / PlayerPhysics.SUBPIXELS_PER_PIXEL
+		y_speed += 1.0
+	else:
+		var half := _swing & 1
+		x_speed += KITE_SWING_ACCEL[half]
+		if x_speed == KITE_SWING_END[half]:
+			_swing += 1
+		y_speed = KITE_SWING_FALL[half + (1 if x_speed < 0.0 else 0)]
+		global_position += Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+	if x_speed != 0.0:
+		direction = 1 if x_speed > 0.0 else -1
+	if global_position.y > _start_y + FALL_OUT_DISTANCE:
+		queue_free()
+
+
 func _check_collect() -> void:
 	if not can_be_collected():
 		return
@@ -194,6 +257,18 @@ func _draw() -> void:
 			draw_rect(Rect2(Vector2(-3, -14), Vector2(6, 2)), Color("#3f8f3a"))
 			draw_rect(Rect2(Vector2(-0.5, -16), Vector2(1, 2)), Color("#3f8f3a"))
 			draw_rect(Rect2(Vector2(-2, -11), Vector2(1, 5)), Color(1, 1, 1, 0.5))
+		Kind.KITE:
+			# A paper kite (pipa): a diamond with crossed sticks and a tail.
+			var tip := Vector2(0, -15)
+			var points := PackedVector2Array([tip, Vector2(6, -9), Vector2(0, -2), Vector2(-6, -9)])
+			draw_colored_polygon(points, Color("#f2b632"))
+			draw_colored_polygon(PackedVector2Array([tip, Vector2(6, -9), Vector2(0, -9)]), Color("#2f9e5b"))
+			draw_colored_polygon(PackedVector2Array([Vector2(0, -2), Vector2(-6, -9), Vector2(0, -9)]), Color("#2f9e5b"))
+			draw_line(tip, Vector2(0, -2), Color("#6e4a2b"), 1.0)
+			draw_line(Vector2(-6, -9), Vector2(6, -9), Color("#6e4a2b"), 1.0)
+			var sway := -float(direction) * 2.0
+			draw_line(Vector2(0, -2), Vector2(sway, 1), Color("#d8382c"), 1.0)
+			draw_line(Vector2(sway, 1), Vector2(0, 4), Color("#d8382c"), 1.0)
 		Kind.COIN:
 			var width: float = [6.0, 4.0, 2.0, 4.0][(_frame / 3) % 4]
 			draw_rect(Rect2(Vector2(-width / 2.0, -13), Vector2(width, 12)), Color("#f4c542"))

@@ -191,14 +191,16 @@ func stomp() -> void:
 
 ## Hit from below it is knocked out, like by a shell (ROM $02:9472-947E: no
 ## stunned state for this sprite).
-func bump_from_below(player_x: float) -> void:
+## hop is the upward speed: 64 for a block hit, 80 for the kite spin and the
+## dive quake (ROM $02:94A2).
+func bump_from_below(player_x: float, hop: float = BUMP_HOP_SPEED) -> void:
 	if mode == Mode.DEAD or _grace > 0:
 		return
 	_grace = 8
 	mode = Mode.DEAD
 	_dead_frames = 0
 	collision_mask = 0
-	_bump_hop(player_x)
+	_bump_hop(player_x, hop)
 
 
 func _process_dead() -> void:

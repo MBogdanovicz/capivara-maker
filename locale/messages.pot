@@ -35,6 +35,9 @@ msgstr ""
 msgid "POWER_PEPPER"
 msgstr ""
 
+msgid "POWER_KITE"
+msgstr ""
+
 msgid "HUD_CONTROLS_HINT"
 msgstr ""
 
