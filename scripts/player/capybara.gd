@@ -64,6 +64,18 @@ const COINS_PER_LIFE := 100
 ## Spin-jump ember counter start values by facing (ROM `$00:D5F0`).
 const SPIN_SHOT_START_LEFT := 0x1C
 const SPIN_SHOT_START_RIGHT := 0x0C
+## Upward speed after breaking a spinner block with a spin jump (ROM $02:876F).
+const SPIN_BREAK_BOUNCE := 48.0
+## Turning around while carrying shows a front-facing pose for 8 frames, and no
+## new turn is possible meanwhile (ROM `$00:D6DB-D6E7`, timer `$1499`).
+const FACE_SCREEN_FRAMES := 8
+## Carried object X offsets from the capybara's center (ROM `$01:9F5B`, picked
+## at `$01:A0B1`): normally 11 in front; during the front pose 4 on the old
+## side for frames 8-5 of the timer, then 4 on the new side for frames 4-1;
+## centered while the turning (skid) pose is set.
+const CARRY_OFFSET_X := 11.0
+const CARRY_FACE_SCREEN_OFFSET_X := 4.0
+const CARRY_FACE_SCREEN_SWITCH := 5
 ## Horizontal offsets of the two feet points used against blocks below.
 const FEET_POINTS: Array[float] = [-3.0, 3.0]
 
@@ -111,7 +123,17 @@ var _buffered_spin: bool = false
 var _p_jump: bool = false
 ## Spin-jump ember counter (ROM `$13E2`).
 var _spin_shot_counter: int = 0
-var _frame_start_y: float = 0.0
+## Position at the start of the frame, before the move (ROM `$D1`/`$D3`):
+## a carried object follows this one, so it trails the move by a frame.
+var _frame_start_pos: Vector2 = Vector2.ZERO
+var _frame_start_y: float:
+	get:
+		return _frame_start_pos.y
+## Front-facing turn pose timer (ROM `$1499`).
+var _face_screen_timer: int = 0
+## Turning pose: a direction is held against the speed (ROM `$13DD`, set at
+## `$00:D6FF` on the ground and in the air, cleared every frame at `$00:CD39`).
+var _turning_pose: bool = false
 var _invulnerable: int = 0
 ## Frames left of a form change (the world is frozen meanwhile) and its kind:
 ## &"grow", &"pepper" or &"shrink".
@@ -166,14 +188,18 @@ func step(input: PlayerInput) -> void:
 	if _transform_timer > 0:
 		_update_transform()
 		return
-	_frame_start_y = global_position.y
+	_frame_start_pos = global_position
+	# Timers tick before the player routine (ROM $00:C508).
+	if _face_screen_timer > 0:
+		_face_screen_timer -= 1
+	_turning_pose = false
 	var on_floor := is_on_floor() and not _ignore_floor
 	_ignore_floor = false
 
 	_update_timers(input, on_floor)
 	_update_horizontal(input, on_floor)
 	_update_p_meter(input, on_floor)
-	_try_jump()
+	_try_jump(on_floor)
 	# Gravity is added before the move, also on the ground, where it pushes the
 	# feet into the floor (ROM: $00:D7E4 runs after the jump code, and the move
 	# at $00:DC2D uses the result on the next frame).
@@ -325,8 +351,9 @@ func _update_timers(input: PlayerInput, on_floor: bool) -> void:
 	elif _coyote_timer > 0:
 		_coyote_timer -= 1
 
+	# A press always counts on its own frame; jump_buffer_frames extends it.
 	if input.jump_pressed or input.spin_pressed:
-		_jump_buffer_timer = physics.jump_buffer_frames
+		_jump_buffer_timer = maxi(physics.jump_buffer_frames, 1)
 		_buffered_spin = input.spin_pressed and not input.jump_pressed
 	elif _jump_buffer_timer > 0:
 		_jump_buffer_timer -= 1
@@ -361,10 +388,18 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 		x_raw -= signi(x_raw) * mini(absi(x_raw), friction)
 		return
 
-	# The capybara always turns to face the held direction, on the ground and in
-	# the air; momentum is handled separately below.
-	facing = dir
+	# The capybara turns to face the held direction, on the ground and in the
+	# air; momentum is handled separately below. Carrying something, a turn
+	# starts the front pose, and no turn is possible until it ends.
+	if dir != facing:
+		if carried == null:
+			facing = dir
+		elif _face_screen_timer == 0:
+			_face_screen_timer = FACE_SCREEN_FRAMES
+			facing = dir
 	if x_raw != 0 and signi(x_raw) != dir:
+		# The turning pose needs a nonzero whole speed byte (ROM $00:D6F4).
+		_turning_pose = (x_raw >> 8) != 0
 		# Skid on the ground or turn around in the air: the original uses the
 		# same turn table in both cases, stronger with the run button held.
 		x_raw += dir * (physics.turn_decel_run if input.run_held else physics.turn_decel_walk)
@@ -402,8 +437,10 @@ func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 		p_speed_changed.emit(is_p_speed())
 
 
-func _try_jump() -> void:
-	if _jump_buffer_timer <= 0 or _coyote_timer <= 0:
+func _try_jump(on_floor: bool) -> void:
+	# The original jumps only on a new press while standing (ROM $00:D5F2:
+	# $72 = 0 and bit 7 of $16/$18, the buttons pressed this frame).
+	if _jump_buffer_timer <= 0 or not (on_floor or _coyote_timer > 0):
 		return
 	var whole := PlayerPhysics.whole_speed(x_raw)
 	if physics.consistent_p_speed_jump and is_p_speed() \
@@ -534,7 +571,9 @@ func _resolve_collisions() -> void:
 		on_floor = false
 		_ignore_floor = true
 	if on_floor and _move_y_speed > 0.0 and _try_spin_break():
-		# Drilled through: keep falling and keep spinning.
+		# Broke through: a small hop up, still spinning, and no landing this
+		# frame (ROM $02:876F sets Y speed 0xD0, $00:EE74 skips the landing).
+		y_speed = -SPIN_BREAK_BOUNCE
 		_ignore_floor = true
 		_was_on_floor = false
 		return
@@ -679,21 +718,36 @@ func _update_carry(input: PlayerInput) -> void:
 	if input.run_held:
 		carried.global_position = _carry_position()
 		carried.reset_physics_interpolation()
+		# Drawn in front of the capybara while centered (ROM $01:9F83).
+		carried.z_index = 1 if _turning_pose or _face_screen_timer > 0 else 0
 		return
 	var kind := &"kick"
 	if input.up_held:
 		kind = &"up"
 	elif input.down_held:
 		kind = &"drop"
-	carried.global_position = _carry_position()
-	carried.release(kind, facing, x_speed, is_on_floor(), global_position.x)
+	# A kick or an upward throw leaves the object where it was last held
+	# (ROM $01:A00D skips the carry position on the release frame); a drop
+	# places it from the frame-start position (ROM $01:A047).
+	carried.z_index = 0
+	carried.release(kind, facing, x_speed, is_on_floor(), _frame_start_pos.x)
 	carried = null
 
 
 ## Feet of a carried object: 1 px above the capybara's feet when small, 3 px
-## when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D).
+## when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D). It follows
+## the frame-start position (ROM $01:A0DA reads $D1/$D3).
 func _carry_position() -> Vector2:
-	return global_position + Vector2(facing * 9.0, -3.0 if is_big() else -1.0)
+	return _frame_start_pos + Vector2(_carry_offset_x(), -3.0 if is_big() else -1.0)
+
+
+func _carry_offset_x() -> float:
+	if _turning_pose:
+		return 0.0
+	if _face_screen_timer > 0:
+		var old_side := _face_screen_timer >= CARRY_FACE_SCREEN_SWITCH
+		return CARRY_FACE_SCREEN_OFFSET_X * facing * (-1.0 if old_side else 1.0)
+	return CARRY_OFFSET_X * facing
 
 
 func _pick_up(bug: PillBug) -> void:
@@ -806,6 +860,8 @@ func _draw() -> void:
 	if is_p_speed():
 		body_color = Color("#c98a4b")
 	var f := float(facing)
+	if _face_screen_timer > 0 and carried != null:
+		f = 0.0  # Front pose: head centered.
 	if is_spinning:
 		f = 1.0 if (_frame / 3) % 2 == 0 else -1.0
 	if _invulnerable > 0 and (_invulnerable / 3) % 2 == 0:

@@ -25,8 +25,9 @@ const GRAVITY := 4
 const MAX_FALL_SPEED := 48
 const BOUNCE_SPEED := 48
 const MAX_ACTIVE := 2
-## Put out once this far (px) from the capybara horizontally, like leaving the screen.
-const MAX_DISTANCE := 256.0
+## Erased below the screen once its top is this far past the bottom edge
+## (ROM: Y on screen >= 0xF0 on a 224-line screen).
+const BELOW_SCREEN_MARGIN := 16.0
 
 var direction: int = 1
 var y_speed: float = START_Y_SPEED
@@ -86,10 +87,24 @@ func advance() -> void:
 		y_speed = 0.0
 	if (Engine.get_physics_frames() + slot) % 4 == 0:
 		_hit_enemies()
-	if shooter != null and is_instance_valid(shooter) \
-			and absf(global_position.x - shooter.global_position.x) > MAX_DISTANCE:
+	if _is_off_screen():
 		queue_free()
+		return
 	queue_redraw()
+
+
+## The original erases a fireball as soon as its tile leaves the screen
+## (ROM $02:A1A7): left edge left of the screen or past its right edge, top
+## above the screen or 16 px below the bottom.
+func _is_off_screen() -> bool:
+	var viewport := get_viewport()
+	if viewport.get_camera_2d() == null:
+		return false  # Headless tests without a camera.
+	var top_left := global_position - SIZE / 2.0
+	var on_screen := viewport.get_canvas_transform() * top_left
+	var screen := viewport.get_visible_rect().size
+	return on_screen.x < 0.0 or on_screen.x >= screen.x \
+			or on_screen.y < 0.0 or on_screen.y >= screen.y + BELOW_SCREEN_MARGIN
 
 
 func put_out() -> void:
