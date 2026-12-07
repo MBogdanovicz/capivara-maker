@@ -26,8 +26,9 @@ extends TileMapLayer
 ##   `D`  big coin (top half; the bottom half is the cell below)
 ##   `M`  midway tape: checkpoint, and makes a small capybara big
 ##   `F`  goal tape spawn point (feet at the bottom of the cell)
-##   `,`  `|`  `:`  decoration with no collision (ground fill, posts, the
-##        dotted outline of a switch block that is not on)
+##   `,`  `;`  `|`  `:`  `(`  `)`  decoration with no collision (ground fill in two shades, posts,
+##        the dotted outline of a switch block that is not on, left and right
+##        sides of a hill standing in front of another one)
 ##   anything else is empty space
 ##
 ## Block behavior follows the reference game's ROM (see docs/PHYSICS.md,
@@ -61,12 +62,15 @@ const MIDWAY := Vector2i(15, 0)
 const DISGUISED := Vector2i(16, 0)
 ## Top of raised ground: stands on top only, like the original's ledges.
 const LEDGE := Vector2i(17, 0)
-const ATLAS_SIZE := 18
+const HILL_LEFT := Vector2i(18, 0)
+const HILL_RIGHT := Vector2i(19, 0)
+const DIRT_FRONT := Vector2i(20, 0)
+const ATLAS_SIZE := 21
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
 ## only drawn. Decoration goes on the Decor layer, the rest on this one.
-const PASSABLE: Array[Vector2i] = [SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED]
+const PASSABLE: Array[Vector2i] = [SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT]
 const SOURCE_ID := 0
 
 ## Frames a spinner block keeps spinning after a hit (ROM $02:8875, 0xFF).
@@ -185,6 +189,12 @@ func build(map_rows: PackedStringArray) -> void:
 					_decor.set_cell(cell, SOURCE_ID, POST)
 				":":
 					_decor.set_cell(cell, SOURCE_ID, DOTTED)
+				";":
+					_decor.set_cell(cell, SOURCE_ID, DIRT_FRONT)
+				"(":
+					_decor.set_cell(cell, SOURCE_ID, HILL_LEFT)
+				")":
+					_decor.set_cell(cell, SOURCE_ID, HILL_RIGHT)
 				"F":
 					goal_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
 				"E", "J":
@@ -478,6 +488,13 @@ static func create_tile_set() -> TileSet:
 	image.fill_rect(Rect2i(MIDWAY * TILE_SIZE + Vector2i(0, 6), Vector2i(TILE_SIZE, 3)), Color("#e8e2d0"))
 	_paint_spinner(image, DISGUISED, false)
 	_paint_tile(image, LEDGE, Color("#4a3826"), Color("#5fae4e"))
+	_paint_tile(image, DIRT_FRONT, Color("#5a4530"), Color("#5a4530"))
+	# A hill in front of another: a lighter fill with an outlined side.
+	for side: Vector2i in [HILL_LEFT, HILL_RIGHT]:
+		var origin := side * TILE_SIZE
+		image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, TILE_SIZE)), Color("#4a3826"))
+		var edge_x := 0 if side == HILL_LEFT else TILE_SIZE - 3
+		image.fill_rect(Rect2i(origin + Vector2i(edge_x, 0), Vector2i(3, TILE_SIZE)), Color("#2e2218"))
 
 	var source := TileSetAtlasSource.new()
 	source.texture = ImageTexture.create_from_image(image)

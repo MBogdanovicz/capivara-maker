@@ -79,6 +79,8 @@ class Level:
         self.width = width
         self.grid = [[AIR] * width for _ in range(ROWS)]
         self.marks = {}  # (x, y) -> map char that overrides the tile class
+        self.ledges = 0  # ledge objects drawn so far
+        self.layer = {}  # (x, y) -> which ledge drew its fill (for shading)
         self.unknown = []
 
     def put(self, x, y, tile):
@@ -130,9 +132,11 @@ def standard_object(lv, num, x, y, size):
             width, rows = (size & 0x0F) + 1, (size >> 4) + 1
         else:
             width, rows = size + 1, 3
+        lv.ledges += 1
         for dy in range(rows):
             for dx in range(width):
                 lv.put(x + dx, y + dy, 0x100 if dy == 0 else 0x3F)
+                lv.layer[(x + dx, y + dy)] = lv.ledges
     elif num == 0x15:  # OBJMidwayGoalPosts: two posts (page 0 decor)
         for dy in range((size >> 4) + 1):
             lv.put(x, y + dy, 0x2F)
@@ -175,7 +179,9 @@ def tile_char(tile):
     if tile == AIR:
         return "."
     if tile < 0x100:
-        return {0x2B: "o", 0x2D: "D", 0x38: "M", 0x2F: "|", 0x31: "|"}.get(tile, "," if tile in (0x3F, 0x40, 0x41) else ".")
+        # $40/$41: left/right side of a hill in front of the fill behind it.
+        decor = {0x3F: ",", 0x40: "(", 0x41: ")"}
+        return {0x2B: "o", 0x2D: "D", 0x38: "M", 0x2F: "|", 0x31: "|"}.get(tile, decor.get(tile, "."))
     if tile <= 0x104:
         return "_"  # ledge tops: stand on top only, drawn as ground
     if tile <= 0x110:
@@ -256,7 +262,14 @@ def main():
     lv, time, entrance, midway, sprites = decode(rom, level)
     rows = []
     for y in range(ROWS):
-        row = [lv.marks.get((x, y)) or tile_char(lv.grid[y][x]) for x in range(lv.width)]
+        row = []
+        for x in range(lv.width):
+            char = lv.marks.get((x, y)) or tile_char(lv.grid[y][x])
+            # Hills drawn over others get the other fill shade, so a hill in
+            # front of another one reads as such.
+            if char == "," and lv.layer.get((x, y), 0) % 2 == 0:
+                char = ";"
+            row.append(char)
         rows.append("".join(row))
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w") as f:
