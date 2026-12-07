@@ -15,6 +15,7 @@ func _init(runner: PhysicsTests) -> void:
 func run_all() -> void:
 	await test_walkers_turn_away_from_each_other()
 	await test_jabuti_stomp_pushes_it_out_of_its_shell()
+	await test_stomp_with_enemy_after_capybara()
 	await test_bare_jabuti_slides_dazes_and_walks()
 	await test_bare_jabuti_kicked_away_or_squashed()
 	await test_shell_kick_slides_and_bounces()
@@ -56,6 +57,27 @@ func test_jabuti_stomp_pushes_it_out_of_its_shell() -> void:
 		node.queue_free()
 	await t._frames(600)
 	t._check(lone.mode == PillBug.Mode.STUNNED and lone.stun_timer == 0, "an empty shell never wakes up")
+
+
+## In the main room the enemies run after the capybara in each frame. The
+## jabuti must still leave its shell one frame after the stomp, not in the
+## same frame, or the capybara is still touching it and kicks it away.
+func test_stomp_with_enemy_after_capybara() -> void:
+	for dx in [-8, 0, 8]:
+		await t._setup(t._flat_map(30))
+		var shell: Jabuti = JabutiScene.instantiate()
+		t.add_child(shell)  # After the capybara in the tree.
+		t._player.global_position.x += 100.0
+		shell.global_position = t._player.global_position + Vector2(dx, 0)
+		shell.walk_speed = 0
+		t._player.global_position.y -= 70.0
+		await t._wait_for(func() -> bool: return shell.mode == PillBug.Mode.STUNNED, 60)
+		await t._frames(6)
+		await t._frames(14)
+		var alive := _bare_jabutis().size()
+		t._check(alive == 1, "stomped from %d px, the jabuti slides out alive (got %d)" % [dx, alive])
+		for node in t.get_tree().get_nodes_in_group(&"enemies"):
+			node.queue_free()
 
 
 func test_bare_jabuti_slides_dazes_and_walks() -> void:

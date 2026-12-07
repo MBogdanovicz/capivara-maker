@@ -38,6 +38,10 @@ var _inside: int = 0
 var _enter_timer: int = 0
 ## Set while it bounces after a landing (see _landing_bounce).
 var _bounced: bool = false
+## Frame of the last stomp: the original counts timers down at the start of
+## a sprite's turn, before the capybara can touch it, so a timer set by a
+## stomp first drops the next frame, whatever order things run in here.
+var _stomp_frame: int = -1
 
 
 ## Stomped (ROM $01:AA01-AA2F). A walking jabuti becomes a shell with timer 2,
@@ -48,11 +52,14 @@ func stomp() -> void:
 	mode = Mode.STUNNED
 	stun_timer = 2 if occupied else 0
 	_inside = 0
+	_stomp_frame = Engine.get_physics_frames()
 
 
 ## Stun timer of a shell (ROM $01:965C-972B). Returns true when the shell
 ## walks again (a shell-less jabuti got in).
 func _tick_stun() -> bool:
+	if _stomp_frame == Engine.get_physics_frames():
+		return false
 	if stun_timer > 0:
 		stun_timer -= 1
 	if _enter_timer > 0:
