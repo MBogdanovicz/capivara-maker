@@ -432,7 +432,7 @@ func _sprite_contact(other: PillBug) -> void:
 			_knock_out_both(other)
 		else:
 			hit.knock_out(1 if thrown.x_speed >= 0.0 else -1)
-	else:
+	elif turns_on_contact() and other.turns_on_contact():
 		_try_enter_shell(other)
 		other._try_enter_shell(self)
 		if is_entering() or other.is_entering():
@@ -448,6 +448,11 @@ func _knock_out_both(other: PillBug) -> void:
 	var back := 1 if other.x_speed < 0.0 else -1
 	other.knock_out(back)
 	knock_out(-back)
+
+
+## Walkers that meet turn away from each other; fliers ignore them.
+func turns_on_contact() -> bool:
+	return true
 
 
 ## Thrown or sliding: a kicked shell, or a stunned enemy in the air.

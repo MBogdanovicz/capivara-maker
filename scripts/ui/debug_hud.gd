@@ -90,6 +90,7 @@ func _process(_delta: float) -> void:
 		tr(&"HUD_POWER") % tr(_power_key(_player.power)),
 		tr(&"HUD_COINS") % [_player.coins, _player.lives],
 		tr(&"HUD_BIG_COINS") % _player.big_coins,
+		tr(&"HUD_RESERVE") % tr(_item_key(_player.reserve.item)),
 		tr(&"HUD_SPEED_X") % _player.x_speed,
 		tr(&"HUD_SPEED_Y") % _player.y_speed,
 		tr(&"HUD_P_METER") % [_player.p_meter, physics.p_meter_max],
@@ -116,6 +117,18 @@ static func _state_key(state: Capybara.State) -> StringName:
 			return &"STATE_SPIN"
 		_:
 			return &"STATE_FALL"
+
+
+static func _item_key(item: int) -> StringName:
+	match item:
+		PowerItem.Kind.GUAVA:
+			return &"ITEM_GUAVA"
+		PowerItem.Kind.PEPPER:
+			return &"ITEM_PEPPER"
+		PowerItem.Kind.KITE:
+			return &"ITEM_KITE"
+		_:
+			return &"ITEM_NONE"
 
 
 static func _power_key(power: Capybara.Power) -> StringName:

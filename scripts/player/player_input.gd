@@ -27,6 +27,8 @@ var spin_held: bool = false
 var run_held: bool = false
 ## True only on the frame the run button went down (the pepper form spits an ember).
 var run_pressed: bool = false
+## True only on the frame the select button went down (drops the reserve item).
+var reserve_pressed: bool = false
 
 
 ## Reads the current state of the input actions registered by GameSettings.
@@ -47,4 +49,5 @@ static func from_actions() -> PlayerInput:
 	# per button).
 	input.run_held = Input.is_action_pressed(&"run") or Input.is_action_pressed(&"run_alt")
 	input.run_pressed = Input.is_action_just_pressed(&"run") or Input.is_action_just_pressed(&"run_alt")
+	input.reserve_pressed = Input.is_action_just_pressed(&"reserve_item")
 	return input

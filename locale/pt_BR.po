@@ -40,7 +40,7 @@ msgid "POWER_KITE"
 msgstr "pipa"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reiniciar: R  Debug: F3"
+msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reserva: Q  Reiniciar: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "parada"
@@ -89,3 +89,18 @@ msgstr "Fase concluída!"
 
 msgid "HUD_REFERENCE_HINT"
 msgstr "F4: fase de referência"
+
+msgid "HUD_RESERVE"
+msgstr "Reserva: %s"
+
+msgid "ITEM_NONE"
+msgstr "-"
+
+msgid "ITEM_GUAVA"
+msgstr "goiaba"
+
+msgid "ITEM_PEPPER"
+msgstr "pimenta"
+
+msgid "ITEM_KITE"
+msgstr "pipa"

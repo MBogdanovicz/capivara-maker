@@ -62,12 +62,13 @@ var level_cleared := false
 
 var _enemies: Node2D
 var _goals: Node2D
+var _spawner: SpriteSpawner
+var _missing_sprites: Dictionary = {}
 var _reference: ReferenceLevel = null
 var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
-var _skipped_sprites_reported := false
 
 @onready var _level: AsciiLevel = $Level
 @onready var _player: Capybara = $Capybara
@@ -81,6 +82,10 @@ func _ready() -> void:
 	_goals = Node2D.new()
 	_goals.name = "Goals"
 	add_child(_goals)
+	_spawner = SpriteSpawner.new()
+	_spawner.name = "Spawner"
+	_spawner.factory = _make_sprite
+	add_child(_spawner)
 	_camera.set_target(_player)
 	_player.died.connect(_on_player_died)
 	_player.ground_pounded.connect(_camera.shake)
@@ -101,6 +106,7 @@ func _physics_process(_delta: float) -> void:
 			_restart_level()
 		return
 	_keep_player_inside()
+	_spawner.tick(_view_rect())
 	if _player.global_position.y > _level.bounds.end.y + 64.0:
 		_on_player_died()
 	elif Input.is_action_just_pressed(&"reset_player"):
@@ -197,6 +203,36 @@ func _reset_player() -> void:
 	_camera.snap_to_target()
 	_spawn_enemies()
 	_spawn_goals()
+	var sprites: Array[Dictionary] = []
+	if _reference != null:
+		sprites = _reference.sprites
+	_spawner.setup(sprites)
+	_spawner.load_screen(_view_rect())
+
+
+## The part of the level on screen.
+func _view_rect() -> Rect2:
+	var size := get_viewport_rect().size
+	return Rect2(_camera.get_screen_center_position() - size / 2.0, size)
+
+
+## Makes the node for one of the reference level's sprites, or null when the
+## game does not have it yet (listed once in the console).
+func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
+	match number:
+		0x71, 0x72, 0x73:
+			var bird := QueroQuero.new()
+			bird.setup_from_sprite(number, tile_x)
+			_enemies.add_child(bird)
+			bird.global_position = feet
+			bird.start(_player.global_position.x)
+			return bird
+		0x7B:
+			return null  # The goal tape is placed with the level.
+	if not _missing_sprites.has(number):
+		_missing_sprites[number] = true
+		print("Reference level: sprite %02X is not in the game yet" % number)
+	return null
 
 
 func _start_position() -> Vector2:
@@ -211,21 +247,15 @@ func _spawn_goals() -> void:
 	for child in _goals.get_children():
 		child.queue_free()
 	var spots: Array[Vector2] = _level.goal_spawns.duplicate()
-	var skipped: PackedStringArray = []
 	if _reference != null:
 		for sprite in _reference.sprites:
 			if sprite.number == 0x7B:
 				spots.append(sprite.position)
-			else:
-				skipped.append("%02X" % sprite.number)
 	for spot in spots:
 		var tape := GoalTape.new()
 		_goals.add_child(tape)
 		tape.setup(spot)
 		tape.reached.connect(_on_goal_reached)
-	if not skipped.is_empty() and not _skipped_sprites_reported:
-		_skipped_sprites_reported = true
-		print("Reference level: sprites not in the game yet: ", " ".join(skipped))
 
 
 func _spawn_enemies() -> void:

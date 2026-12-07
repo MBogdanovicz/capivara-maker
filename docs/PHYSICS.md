@@ -349,6 +349,39 @@ sprite lands, which ends a stunned shell's chain of small -8 hops after one or
 two; here a landing slower than 16 right after a bounce stops it. The shaking
 and peeking feet before a jabuti climbs out are placeholder art.
 
+## Lapwing (flier) and the blue shell-less jabuti
+The lapwing (quero-quero, original art) has the behavior of the reference
+game's caped fliers (sprites `$71`-`$73`, main `$02:EB31`). Tweakers:
+71: 10/80/0B/01/10/10, 72: 10/80/09/01/10/10, 73: 30/00/07/01/50/10.
+
+| Value | Default | Source |
+|---|---|---|
+| Diver ($71/$72) | starts facing the capybara at x 24, y 40; y -1 every other frame while >= -16 (settles at -17) | ROM `$02:EB49-EB7D` |
+| Take-off ($73) | runs 48 frames, x +1 per frame up to 24, hops at -48, then y +2 per frame until >= 20, then y decays 1 per frame to 0 | ROM `$02:EB8D-EBF8` |
+| Kite carrier | a $73 on an even tile column (tweaker $1686 bit $40); a carrier shows a striped tail | ROM sprite init, tweaker `$07:F590` |
+| Stomp on a carrier | the kite pops out (y -48, rises 48 frames and cannot be caught until it swings, $154C checked at `$01:C4BA`); the flier becomes the blue shell-less jabuti (sprite $02), y 0, x kept. Checked by Marcelo in the original: it keeps walking the way it flew | ROM `$02:EAF2`, feather spawn `$02:EADA` |
+| Stomp on another flier | falls straight off the screen (status 2) | ROM stomp tweakers, `$01:A947-AA2F` |
+| Blue shell-less jabuti | walks at 12 and stays on ledges: once in the air at an edge it turns back (8-frame turn pose), touched like any walker (not kicked away). Not yet: kicking and stopping shells (`$01:8952-89B2`, `$01:8A15`) | ROM `$01:88EC`, `$01:88F0` = 03 |
+
+### Sprite loading (reference level)
+Every other frame, the column at camera -$30 (scrolling left) or camera +256
++$20 (scrolling right) loads its sprites (ROM `$02:A7FC`). A sprite more than
+$40 left or $30 right of the screen is erased and can load again, unless it
+was killed (SubOffscreen0).
+
+## Reserve item box
+The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only
+by a new game, so it survives a lost life.
+
+| Event | Behavior | Source |
+|---|---|---|
+| Touching an item | the box gets, by item and form before the touch (small/big/kite/pepper): guava -/guava/guava/guava; pepper -/guava/kite/pepper; kite -/guava/kite/pepper. A new item replaces the old one | ROM `$01:C540` (ItemBoxSprite) |
+| Select (Q / O / Back) | drops the item; checked every frame, also while the world is frozen | ROM `$00:C569-C58C` |
+| Hurt while big, pepper or kite (not while flying) | drops the item | ROM `$00:F5F3` (PowerDown) |
+| The dropped item | appears at the screen's middle column, 48 px below the top (sprite top-left at screen + $78, $20) | ROM `$02:8008` |
+| Guava or pepper falling | 1 px per frame straight down through everything, hidden when frame & $0C is 0 (flicker), can be caught at once | ROM `$01:C383-C38D` |
+| Kite falling | swings down like any kite (its routine ignores the drop flag) | ROM `$01:C6ED` |
+
 ## Forms (power-ups)
 The capybara has three forms, matching the original's three relevant power
 states (`$19`). Names and art are original.
@@ -368,7 +401,7 @@ every form; a big capybara reaches one tile higher only because it is taller.
 | Event | Behavior | Source |
 |---|---|---|
 | Guava while small | world frozen 47 frames, then big | ROM `$01:C561`, `$00:D156` |
-| Guava while big or pepper | nothing (the original stores it in a reserve box, not modeled) | ROM `$01:C56F` |
+| Guava while big, pepper or kite | no form change; a guava goes to the reserve box | ROM `$01:C56F` |
 | Pepper (any form) | pepper form at once, world frozen 32 frames | ROM `$01:C5EC` |
 | Kite (any form) | kite form at once (also from small), world frozen 24 frames | ROM `$01:C598-C5B5` |
 | Hit while big or pepper | straight back to small, world frozen 47 frames, then 127 invulnerable frames | ROM `$00:F5B7-F628`, `$00:D140` |
@@ -484,5 +517,4 @@ Rules:
 | Level sides | the capybara cannot leave the level to the left or right | Approximation of the screen edges |
 
 ## Not in this phase
-Swimming, slopes, the reserve item box and more enemies
-are still to come.
+Swimming, slopes and more enemies are still to come.

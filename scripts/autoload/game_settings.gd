@@ -22,7 +22,8 @@ var _default_bindings := {
 	&"spin_jump": [_key(KEY_C), _key(KEY_I), _joy_button(JOY_BUTTON_B)],
 	&"run": [_key(KEY_X), _key(KEY_J), _joy_button(JOY_BUTTON_X)],
 	&"run_alt": [_key(KEY_SHIFT), _key(KEY_U), _joy_button(JOY_BUTTON_Y), _joy_button(JOY_BUTTON_RIGHT_SHOULDER)],
-	&"reset_player": [_key(KEY_R), _joy_button(JOY_BUTTON_BACK)],
+	&"reserve_item": [_key(KEY_Q), _key(KEY_O), _joy_button(JOY_BUTTON_BACK)],
+	&"reset_player": [_key(KEY_R), _joy_button(JOY_BUTTON_START)],
 	&"toggle_language": [_key(KEY_L), _joy_button(JOY_BUTTON_LEFT_SHOULDER)],
 	&"toggle_debug": [_key(KEY_F3)],
 }
