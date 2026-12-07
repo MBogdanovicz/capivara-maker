@@ -361,7 +361,25 @@ game's caped fliers (sprites `$71`-`$73`, main `$02:EB31`). Tweakers:
 | Kite carrier | a $73 on an even tile column (tweaker $1686 bit $40); a carrier shows a striped tail | ROM sprite init, tweaker `$07:F590` |
 | Stomp on a carrier | the kite pops out (y -48, rises 48 frames and cannot be caught until it swings, $154C checked at `$01:C4BA`); the flier becomes the blue shell-less jabuti (sprite $02), y 0, x kept. Checked by Marcelo in the original: it keeps walking the way it flew | ROM `$02:EAF2`, feather spawn `$02:EADA` |
 | Stomp on another flier | falls straight off the screen (status 2) | ROM stomp tweakers, `$01:A947-AA2F` |
-| Blue shell-less jabuti | walks at 12 and stays on ledges: once in the air at an edge it turns back (8-frame turn pose), touched like any walker (not kicked away). Not yet: kicking and stopping shells (`$01:8952-89B2`, `$01:8A15`) | ROM `$01:88EC`, `$01:88F0` = 03 |
+| Blue shell-less jabuti | walks at 12 and stays on ledges: once in the air at an edge it turns back (8-frame turn pose), touched like any walker (not kicked away) | ROM `$01:88EC`, `$01:88F0` = 03 |
+| Blue kicks a shell lying still | both on the ground, at least 8 px apart, facing it: it stands 32 frames, then kicks the shell at 48 if it is less than 18 px away (no enemy contact for 8 frames) | ROM `$01:A6D9-A71D`, `$01:8952-89B2`, `$01:A6D7` |
+| Blue catches a sliding shell | a shell coming at its front is put 16 px ahead and nobody dies; on the ground both slow by 2 per frame (the shell's "slower than 32 stops" rule is skipped while held), a wall stops both; below 2 the shell lies still (a jabuti inside stays a full timer), then the kick rule above sends it back | ROM `$01:A77C-A7C1`, `$01:8A15-8A87`, HandleSprKicked |
+
+## Winged jabuti, jumping bromeliad and fire lily
+Original art and names for the reference game's green bouncing flier
+(sprite `$09`), jumping plant (`$4F`) and volcano plant (`$99`).
+
+| Value | Default | Source |
+|---|---|---|
+| Winged jabuti | x 8 its way (0 against a wall), gravity 3 then -1 per frame; on landing it hops at -48 if placed on an odd tile row, else -80; a wall turns it; faces the capybara when placed | ROM GreenParaKoopa (to `$01:8CB7`), InitGrnBounceKoopa |
+| Stomp on a winged jabuti | loses the wings (becomes the walking jabuti, y 0) | ROM `$01:A998` (SpriteToSpawn) |
+| Bromeliad placement | centered on the 2-tile pipe, 1 px up, drawn behind the pipe | ROM InitPiranha (bank $01) |
+| Bromeliad jump | waits until the capybara is not within 27 px (low byte of the X distance), then y -64, +2 per frame until -16 | ROM `$02:E13C-E176` |
+| Bromeliad float | +1 every 4th frame up to 8; lands when its top point is in the top 5 px of a solid tile, then waits 64 frames | ROM `$02:E17F-E1A3`, `$01:93B0` |
+| Not stompable (bromeliad, fire lily) | landing on them hurts; a spin jump bounces off without hurting them | ROM `$01:A8C9-A8E3` (tweaker $1656 bit 4) |
+| Fire lily cycle | glow 64 frames (flashing), spit 64, rest 128; at spit timer $38 four sparks leave (none off screen) | ROM `$02:DFC9-DFFF` |
+| Fire lily sparks | x 16, -16, 6, -6 and y -20, -20, -24, -24 from its top, 4 px in; through blocks; y +1 every 4th frame up to 24; while falling x ±8, switching every 8 frames; 1 x 1 box at (3, 3) hurts; gone off screen | ROM `$02:E071-E0C4`, VolcanoLotusFire, `$02:A519` |
+| Embers | pass through the fire lily (tweaker $166E bit 4) | ROM fireball loop (FireRtLoopStart) |
 
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256

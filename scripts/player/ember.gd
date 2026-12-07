@@ -115,7 +115,7 @@ func _hit_enemies() -> void:
 	var rect := get_contact_rect()
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
-		if bug == null or bug.mode in [PillBug.Mode.DEAD, PillBug.Mode.CARRIED]:
+		if bug == null or bug.mode in [PillBug.Mode.DEAD, PillBug.Mode.CARRIED] or bug.ember_proof():
 			continue
 		if rect.intersects(bug.get_contact_rect(), true):
 			bug.turn_into_coin(direction)

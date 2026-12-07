@@ -29,6 +29,21 @@ const SLIDE_OUT_SPEED := 64.0
 const CLIMB_OUT_HOP := 48.0
 ## Frames a new shell-less jabuti ignores other enemies (ROM $01:9718).
 const NEW_BARE_NO_CONTACT := 16
+## Hops of the winged kind (ROM GreenParaKoopa, after IsOnGround): $D0 when it was placed on an
+## odd tile row ($160E = Y & $10 in InitGrnBounceKoopa), else $B0.
+const WING_HOP_LOW := 48.0
+const WING_HOP_HIGH := 80.0
+## Kick speed of a blue shell-less jabuti (ROM $01:A6D7).
+const BLUE_KICK_SPEED := 48.0
+
+## Winged kind (the reference game's green bouncing flier, sprite $09): it
+## hops along; a stomp takes its wings and it walks on ($01:A998, number $04).
+var winged: bool = false
+## Hops low (-48) instead of high (-80).
+var low_hop: bool = false
+## Held by a blue shell-less jabuti this frame: a slow sliding shell does not
+## stop (ROM $1528, checked in HandleSprKicked).
+var caught: bool = false
 
 ## The original's $C2 while sliding: the stun timer of whatever is inside,
 ## saved by the kick (ROM $01:AA9A, $01:A07D).
@@ -48,6 +63,10 @@ var _stomp_frame: int = -1
 ## so next frame the jabuti slides out of it. A kicked shell stops, and pushes
 ## out whatever is inside. Its X speed is kept, so it skids to a stop.
 func stomp() -> void:
+	if winged and mode == Mode.WALK:
+		winged = false
+		y_speed = 0.0
+		return
 	var occupied := mode == Mode.WALK or (mode == Mode.KICKED and _inside != 0)
 	mode = Mode.STUNNED
 	stun_timer = 2 if occupied else 0
@@ -132,7 +151,9 @@ func _process_stunned() -> void:
 
 
 func _process_kicked() -> void:
-	if x_speed > -KICKED_MIN_SPEED and x_speed < KICKED_MIN_SPEED:
+	var held := caught
+	caught = false
+	if not held and x_speed > -KICKED_MIN_SPEED and x_speed < KICKED_MIN_SPEED:
 		stomp()  # Same as $01:AA0B: stunned, occupant pushed out.
 		_process_stunned()
 		return
@@ -143,6 +164,38 @@ func _process_kicked() -> void:
 	if is_on_wall():
 		_hit_block_at(global_position + Vector2(direction * (SIZE.x / 2.0 + 2.0), -SIZE.y / 2.0))
 		x_speed = -x_speed
+		direction = -direction
+
+
+## Sets up the winged kind from a level sprite placed on `tile_y`.
+func make_winged(tile_y: int) -> void:
+	winged = true
+	low_hop = tile_y & 1 == 1
+
+
+## Kicked by a blue shell-less jabuti (ROM $01:8977-89B2): slides at 48 its
+## way, keeping whatever is inside; no enemy contact for 8 frames.
+func kick_by_walker(toward: int) -> void:
+	x_speed = BLUE_KICK_SPEED * toward
+	_start_kick()
+	block_sprite_contact(8)
+
+
+## Walking, or hopping for the winged kind (ROM GreenParaKoopa, up to $01:8CB7): X speed 8 its
+## way (0 against a wall), gravity 3 then -1 each frame, so 2; on landing it
+## hops again; a wall turns it.
+func _process_walk() -> void:
+	if not winged:
+		super._process_walk()
+		return
+	x_speed = walk_speed * direction
+	if is_on_wall() and signf(get_wall_normal().x) == -direction:
+		x_speed = 0.0
+	_move()
+	y_speed -= 1.0
+	if is_on_floor():
+		y_speed = -(WING_HOP_LOW if low_hop else WING_HOP_HIGH)
+	if is_on_wall() and signf(get_wall_normal().x) == -direction:
 		direction = -direction
 
 
@@ -229,6 +282,11 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(3 - step, -1), Vector2(1, 1)), scales)
 	draw_rect(Rect2(Vector2(-f * 8.0 - 0.5, -4), Vector2(1, 1)), skin)
 	_draw_shell(Vector2(0, -2), false, false)
+	if winged:
+		# Two small leaf-green wings on the shell, flapping.
+		var flap := -3.0 if (Engine.get_physics_frames() / 4) % 2 == 0 else 0.0
+		var wing := Color("#e8f4d4")
+		draw_colored_polygon(PackedVector2Array([Vector2(-f * 2.0, -9), Vector2(-f * 9.0, -14 + flap), Vector2(-f * 7.0, -7)]), wing)
 	var head_x := f * 8.0 - 2.5
 	draw_rect(Rect2(Vector2(head_x, -10), Vector2(5, 5)), skin)
 	draw_rect(Rect2(Vector2(head_x + (3.0 if f > 0.0 else 1.0), -9), Vector2(1, 1)), Color.WHITE)
