@@ -219,6 +219,7 @@ func _view_rect() -> Rect2:
 ## Makes the node for one of the reference level's sprites, or null when the
 ## game does not have it yet (listed once in the console).
 func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
+	var node: Node2D = null
 	match number:
 		0x71, 0x72, 0x73:
 			var bird := QueroQuero.new()
@@ -226,30 +227,38 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			_enemies.add_child(bird)
 			bird.global_position = feet
 			bird.start(_player.global_position.x)
-			return bird
+			node = bird
 		0x09:
 			var jabuti: Jabuti = JabutiScene.instantiate()
 			jabuti.make_winged(int(feet.y / AsciiLevel.TILE_SIZE) - 1)
 			_enemies.add_child(jabuti)
 			jabuti.global_position = feet
 			jabuti.face_toward(_player.global_position.x)
-			return jabuti
+			node = jabuti
 		0x4F:
 			var plant := JumpingBromeliad.new()
 			_enemies.add_child(plant)
 			plant.place(feet)
-			return plant
+			node = plant
 		0x99:
 			var lily := FireLily.new()
 			_enemies.add_child(lily)
 			lily.global_position = feet
-			return lily
+			node = lily
+		0x98:
+			var monkey := Macaco.new()
+			monkey.setup_pitcher(tile_x)
+			_enemies.add_child(monkey)
+			monkey.global_position = feet
+			monkey.face_toward(_player.global_position.x)
+			node = monkey
 		0x7B:
-			return null  # The goal tape is placed with the level.
-	if not _missing_sprites.has(number):
-		_missing_sprites[number] = true
-		print("Reference level: sprite %02X is not in the game yet" % number)
-	return null
+			pass  # The goal tape is placed with the level.
+		_:
+			if not _missing_sprites.has(number):
+				_missing_sprites[number] = true
+				print("Reference level: sprite %02X is not in the game yet" % number)
+	return node
 
 
 func _start_position() -> Vector2:

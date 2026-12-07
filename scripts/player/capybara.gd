@@ -1023,26 +1023,31 @@ func _bounce(input: PlayerInput) -> void:
 	y_speed = -(physics.stomp_bounce_held if held else physics.stomp_bounce)
 
 
+## For enemies with their own contact routine: bounce, and the feet height at
+## the start of the frame (the original's $D3 + 32).
+func bounce_off_enemy(input: PlayerInput) -> void:
+	_bounce(input)
+
+
+func frame_start_feet_y() -> float:
+	return _frame_start_y
+
+
 ## Contact box in global coordinates (origin is at the feet).
 func get_contact_rect() -> Rect2:
 	var size := contact_size()
 	return Rect2(global_position - Vector2(size.x / 2.0, size.y), size)
 
 
-## Stomp rule of the original (ROM $01:A897-A8C9): the capybara must not be
-## moving up, unless it already bounced off an enemy since it last landed;
-## its feet must have started the frame at most 12 px below the top of the
-## enemy's box, and the two must not both stand on the ground. The
-## check uses the position from the start of the frame, so a fast fall that
-## sinks deep into the enemy still counts as a stomp.
+## Stomp rule of the original (ROM $01:A897-A8C9): not moving up (unless it
+## bounced off an enemy since it last landed), feet at the start of the frame
+## at most 12 px below the enemy's box top, and not both on the ground.
 func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
 	if y_speed < 0.0 and _bounce_chain == 0:
 		return false
 	if is_on_floor() and bug.is_on_floor():
 		return false
-	# The original compares its position ($D3, 32 px above the feet in every
-	# form) with the enemy box top - 20, so the feet may be at most 12 px below
-	# the enemy's top, small or big ($01:A897, $00:A2FB).
+	# $D3 (feet - 32 in every form) vs the box top - 20 ($01:A897, $00:A2FB).
 	return _frame_start_y - STOMP_FEET_DEPTH <= enemy_rect.position.y
 
 
@@ -1058,6 +1063,9 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 		var rect := bug.get_contact_rect()
 		# Touching edges already count, like the original's overlap test.
 		if not me.intersects(rect, true):
+			continue
+		if bug.has_own_player_contact():
+			bug.touch_capybara(self, input)
 			continue
 		if bug.kicks_away_on_touch():
 			# A shell-less jabuti sliding or dazed is kicked away by any touch
