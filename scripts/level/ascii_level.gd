@@ -7,6 +7,7 @@ extends TileMapLayer
 ##   `#`  solid ground
 ##   `B`  solid block (same collision, different color)
 ##   `=`  one-way platform (can be jumped through from below)
+##   `_`  top of raised ground: one-way like `=`, drawn as ground
 ##   `?`  surprise block with a coin
 ##   `G`  surprise block with a guava (grow item)
 ##   `P`  surprise block with a power item: a guava when the capybara is small,
@@ -19,10 +20,21 @@ extends TileMapLayer
 ##   `S`  capybara spawn point
 ##   `E`  pill bug enemy spawn point
 ##   `J`  jabuti (shelled walker) enemy spawn point
+##   `p`  pipe (solid)
+##   `t`  block that looks like a spinner but holds a coin: bumps once and is
+##        used up (the original's turn blocks with an item, tiles $117-$11D)
+##   `D`  big coin (top half; the bottom half is the cell below)
+##   `M`  midway tape: checkpoint, and makes a small capybara big
+##   `F`  goal tape spawn point (feet at the bottom of the cell)
+##   `,`  `|`  `:`  decoration with no collision (ground fill, posts, the
+##        dotted outline of a switch block that is not on)
 ##   anything else is empty space
 ##
 ## Block behavior follows the reference game's ROM (see docs/PHYSICS.md,
 ## "Blocks and items").
+
+## The capybara touched the midway tape.
+signal midway_reached
 
 enum Content { NONE, COIN, GROW, POWER, KITE }
 
@@ -38,7 +50,23 @@ const SPINNING := Vector2i(6, 0)
 ## Invisible but solid: stands in for a block while its bump animation plays.
 const HIDDEN_SOLID := Vector2i(7, 0)
 const COIN := Vector2i(8, 0)
-const ATLAS_SIZE := 9
+const PIPE := Vector2i(9, 0)
+const DIRT := Vector2i(10, 0)
+const POST := Vector2i(11, 0)
+const DOTTED := Vector2i(12, 0)
+const BIG_COIN_TOP := Vector2i(13, 0)
+const BIG_COIN_BOTTOM := Vector2i(14, 0)
+const MIDWAY := Vector2i(15, 0)
+## Looks like a spinner, holds an item, bumps like a surprise block.
+const DISGUISED := Vector2i(16, 0)
+## Top of raised ground: stands on top only, like the original's ledges.
+const LEDGE := Vector2i(17, 0)
+const ATLAS_SIZE := 18
+## Tiles that are solid from above only.
+const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
+## Tiles with no collision: touched (coins, big coins, the midway tape) or
+## only drawn. Decoration goes on the Decor layer, the rest on this one.
+const PASSABLE: Array[Vector2i] = [SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED]
 const SOURCE_ID := 0
 
 ## Frames a spinner block keeps spinning after a hit (ROM $02:8875, 0xFF).
@@ -65,6 +93,11 @@ var spawn_position := Vector2.ZERO
 var enemy_spawns: Array[Vector2] = []
 ## Kind of each enemy in enemy_spawns: &"pill_bug" or &"jabuti".
 var enemy_kinds: Array[StringName] = []
+## Feet positions of goal tapes marked with `F`.
+var goal_spawns: Array[Vector2] = []
+## Where the capybara restarts after touching the midway tape (feet under the
+## tape cell), or Vector2.ZERO when the map has no tape.
+var midway_position := Vector2.ZERO
 ## Level bounds in pixels, used to clamp the camera.
 var bounds := Rect2()
 
@@ -79,6 +112,8 @@ var _quakes: Dictionary = {}
 var _bumps: Dictionary = {}
 ## Parent of the items, coin pops and debris the blocks spawn; cleared by build().
 var _effects: Node2D
+## Decoration tiles (no collision), drawn behind this layer.
+var _decor: TileMapLayer
 
 
 func _ready() -> void:
@@ -94,12 +129,16 @@ func build(map_rows: PackedStringArray) -> void:
 	clear()
 	enemy_spawns.clear()
 	enemy_kinds.clear()
+	goal_spawns.clear()
+	midway_position = Vector2.ZERO
 	_contents.clear()
 	_spin_timers.clear()
 	_bumps.clear()
 	_ensure_effects()
 	for child in _effects.get_children():
 		child.queue_free()
+	_decor.tile_set = tile_set
+	_decor.clear()
 	var width := 0
 	for y in map_rows.size():
 		var row := map_rows[y]
@@ -113,6 +152,8 @@ func build(map_rows: PackedStringArray) -> void:
 					set_cell(cell, SOURCE_ID, BLOCK)
 				"=":
 					set_cell(cell, SOURCE_ID, ONE_WAY)
+				"_":
+					set_cell(cell, SOURCE_ID, LEDGE)
 				"?":
 					_add_surprise(cell, Content.COIN)
 				"G":
@@ -127,6 +168,25 @@ func build(map_rows: PackedStringArray) -> void:
 					set_cell(cell, SOURCE_ID, USED)
 				"o":
 					set_cell(cell, SOURCE_ID, COIN)
+				"p":
+					set_cell(cell, SOURCE_ID, PIPE)
+				"t":
+					set_cell(cell, SOURCE_ID, DISGUISED)
+					_contents[cell] = Content.COIN
+				"D":
+					set_cell(cell, SOURCE_ID, BIG_COIN_TOP)
+					set_cell(cell + Vector2i.DOWN, SOURCE_ID, BIG_COIN_BOTTOM)
+				"M":
+					set_cell(cell, SOURCE_ID, MIDWAY)
+					midway_position = Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE)
+				",":
+					_decor.set_cell(cell, SOURCE_ID, DIRT)
+				"|":
+					_decor.set_cell(cell, SOURCE_ID, POST)
+				":":
+					_decor.set_cell(cell, SOURCE_ID, DOTTED)
+				"F":
+					goal_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
 				"E", "J":
 					enemy_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
 					enemy_kinds.append(&"jabuti" if row[x] == "J" else &"pill_bug")
@@ -178,7 +238,12 @@ func content_at(cell: Vector2i) -> Content:
 
 ## True for tiles whose hit from below does something.
 func is_hittable(cell: Vector2i) -> bool:
-	return tile_at(cell) in [SURPRISE, SPINNER] and not _bumps.has(cell)
+	return tile_at(cell) in [SURPRISE, SPINNER, DISGUISED] and not _bumps.has(cell)
+
+
+## True for tiles that block movement (fully or from above only).
+static func has_collision(tile: Vector2i) -> bool:
+	return tile != Vector2i(-1, -1) and tile not in PASSABLE
 
 
 ## The capybara's head hit the block at `cell` while rising. Returns true when
@@ -187,7 +252,7 @@ func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
 	if not is_hittable(cell):
 		return false
 	match tile_at(cell):
-		SURPRISE:
+		SURPRISE, DISGUISED:
 			_start_bump(cell, USED)
 			_release_content(cell, hitter)
 		SPINNER:
@@ -225,6 +290,39 @@ func collect_coins(rect: Rect2) -> int:
 				erase_cell(cell)
 				count += 1
 	return count
+
+
+## After the checkpoint the tape is gone for good (ROM $0D:ExtOBJMidwayTape
+## skips it when the midway flag is set).
+func erase_midway_tape() -> void:
+	for cell in get_used_cells_by_id(SOURCE_ID, MIDWAY):
+		erase_cell(cell)
+
+
+## Removes the big coins touching `rect` (global coordinates) and returns how
+## many; touching the midway tape removes it and emits midway_reached. Both
+## are tiles in the original too (ROM $00:F2D8 tape $38, $00:F332 big coin
+## $2D/$2E: both halves become air).
+func collect_specials(rect: Rect2) -> int:
+	var first := cell_at(rect.position)
+	var last := cell_at(rect.end - Vector2(0.01, 0.01))
+	var big_coins := 0
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var cell := Vector2i(x, y)
+			match tile_at(cell):
+				BIG_COIN_TOP:
+					erase_cell(cell)
+					erase_cell(cell + Vector2i.DOWN)
+					big_coins += 1
+				BIG_COIN_BOTTOM:
+					erase_cell(cell)
+					erase_cell(cell + Vector2i.UP)
+					big_coins += 1
+				MIDWAY:
+					erase_cell(cell)
+					midway_reached.emit()
+	return big_coins
 
 
 ## Vertical offset of a block's bump animation in pixels (0 when not bumping).
@@ -334,6 +432,12 @@ func _ensure_effects() -> void:
 	_effects = Node2D.new()
 	_effects.name = "Effects"
 	add_child(_effects)
+	_decor = TileMapLayer.new()
+	_decor.name = "Decor"
+	_decor.tile_set = tile_set
+	_decor.collision_enabled = false
+	_decor.z_index = -1
+	add_child(_decor)
 
 
 ## Draws the blocks that are playing their bump animation (their cell is hidden
@@ -363,6 +467,17 @@ static func create_tile_set() -> TileSet:
 	_paint_spinner(image, SPINNER, false)
 	_paint_spinner(image, SPINNING, true)
 	_paint_coin(image)
+	_paint_tile(image, PIPE, Color("#3c9b4a"), Color("#6fd17a"))
+	_paint_tile(image, DIRT, Color("#4a3826"), Color("#4a3826"))
+	for i in range(0, TILE_SIZE, 2):
+		for edge: Vector2i in [Vector2i(i, 0), Vector2i(i, TILE_SIZE - 1), Vector2i(0, i), Vector2i(TILE_SIZE - 1, i)]:
+			image.set_pixelv(DOTTED * TILE_SIZE + edge, Color("#e6d36a"))
+	_paint_post(image)
+	_paint_big_coin(image)
+	_paint_tile(image, MIDWAY, Color(0, 0, 0, 0), Color(0, 0, 0, 0))
+	image.fill_rect(Rect2i(MIDWAY * TILE_SIZE + Vector2i(0, 6), Vector2i(TILE_SIZE, 3)), Color("#e8e2d0"))
+	_paint_spinner(image, DISGUISED, false)
+	_paint_tile(image, LEDGE, Color("#4a3826"), Color("#5fae4e"))
 
 	var source := TileSetAtlasSource.new()
 	source.texture = ImageTexture.create_from_image(image)
@@ -379,12 +494,12 @@ static func create_tile_set() -> TileSet:
 	for x in ATLAS_SIZE:
 		var coords := Vector2i(x, 0)
 		source.create_tile(coords)
-		if coords in [SPINNING, COIN]:
+		if coords in PASSABLE:
 			continue  # No collision.
 		var data := source.get_tile_data(coords, 0)
 		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, top_slab if coords == ONE_WAY else full_square)
-		if coords == ONE_WAY:
+		data.set_collision_polygon_points(0, 0, top_slab if coords in ONE_WAY_TILES else full_square)
+		if coords in ONE_WAY_TILES:
 			data.set_collision_polygon_one_way(0, 0, true)
 	return tiles
 
@@ -439,3 +554,21 @@ static func _paint_coin(image: Image) -> void:
 	image.fill_rect(Rect2i(origin + Vector2i(5, 2), Vector2i(6, 12)), gold)
 	image.fill_rect(Rect2i(origin + Vector2i(4, 4), Vector2i(8, 8)), gold)
 	image.fill_rect(Rect2i(origin + Vector2i(7, 5), Vector2i(2, 6)), shade)
+
+
+static func _paint_post(image: Image) -> void:
+	var origin := POST * TILE_SIZE
+	image.fill_rect(Rect2i(origin + Vector2i(5, 0), Vector2i(6, TILE_SIZE)), Color("#8a8f99"))
+	image.fill_rect(Rect2i(origin + Vector2i(5, 0), Vector2i(2, TILE_SIZE)), Color("#b9bec8"))
+
+
+## Big coin: a 16 x 32 seed pod drawn over two cells (original design).
+static func _paint_big_coin(image: Image) -> void:
+	var gold := Color("#f4c542")
+	var shade := Color("#c8961e")
+	for half: Vector2i in [BIG_COIN_TOP, BIG_COIN_BOTTOM]:
+		var origin := half * TILE_SIZE
+		var top := half == BIG_COIN_TOP
+		image.fill_rect(Rect2i(origin + Vector2i(3, 4 if top else 0), Vector2i(10, 12 if top else 10)), gold)
+		image.fill_rect(Rect2i(origin + Vector2i(5, 2 if top else 10), Vector2i(6, 2)), gold)
+		image.fill_rect(Rect2i(origin + Vector2i(7, 6 if top else 0), Vector2i(2, 10 if top else 8)), shade)

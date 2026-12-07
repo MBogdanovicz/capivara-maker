@@ -74,6 +74,11 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
 | Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
 | Sprite clipping tables / player clipping / overlap test | `$03:B56C..B620` / `$03:B664` / `$03:B72B` |
+| Level data: layer 1 / sprite pointer tables, header loader, entrances | `$05:E000` / `$05:EC00` (bank 07) / `$05:D8xx` / `$05:F000-F600` |
+| Level object routines (ledges, pipes, edges, extended single tiles) | bank `$0D` (SMWDisX bank_0D.asm), decoder `tools/rom/dump_level.py` |
+| Block contents by tile ($111-$12D), item ids -> sprites | `$00:F160` IntBlk_* tables / `$02:88A3` SpriteInBlock |
+| Midway tape, big coins (page 0 touch tiles) | `$00:F2D8`, `$00:F332` |
+| Goal tape sprite $7B | `$01:C089` init, `$01:C09E` main |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup

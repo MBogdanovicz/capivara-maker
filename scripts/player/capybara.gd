@@ -65,6 +65,7 @@ const KITE_FRAMES := 24
 ## Frames the spitting pose is shown (ROM $00:FEBA, 0x0A).
 const SHOOT_POSE_FRAMES := 10
 const START_LIVES := 5
+const BIG_COINS_FOR_LIFE := 5
 const COINS_PER_LIFE := 100
 ## Spin-jump ember counter start values by facing (ROM `$00:D5F0`).
 const SPIN_SHOT_START_LEFT := 0x1C
@@ -127,6 +128,8 @@ var carried: PillBug = null
 var power: Power = Power.SMALL
 var coins: int = 0
 var lives: int = START_LIVES
+## Big coins taken in this level (ROM $1420); the room clears it on a restart.
+var big_coins: int = 0
 ## Flight, slow fall and spin of the kite form.
 var kite := KiteCape.new()
 
@@ -344,6 +347,23 @@ func add_coin() -> void:
 		coins -= COINS_PER_LIFE
 		lives += 1
 	coins_changed.emit(coins, lives)
+
+
+## A big coin counts as one coin; the fifth and every later one in a level
+## also gives an extra life (ROM $00:F33F: score step 9 + count, capped at $0D =
+## 1-up, at $00:F377). Score is not kept yet.
+func add_big_coin() -> void:
+	big_coins += 1
+	if big_coins >= BIG_COINS_FOR_LIFE:
+		lives += 1
+	add_coin()
+
+
+## The midway tape makes a small capybara big at once, with no grow animation
+## (ROM $00:F2E0-F2E8).
+func reach_midway() -> void:
+	if power == Power.SMALL:
+		set_power(Power.BIG)
 
 
 ## Items can only be collected outside of a form change.
@@ -657,14 +677,14 @@ func _rests_on_body_edge() -> bool:
 	var probe_y := global_position.y + 0.5
 	var half_feet := FEET_SIZE.x / 2.0 - 0.01
 	for dx in [-half_feet, half_feet]:
-		if level.tile_at(level.cell_at(Vector2(global_position.x + dx, probe_y))) != Vector2i(-1, -1):
+		if AsciiLevel.has_collision(level.tile_at(level.cell_at(Vector2(global_position.x + dx, probe_y)))):
 			return false
 	var half_body := body_size().x / 2.0
 	var ledge_y := global_position.y - FEET_SIZE.y + 0.5
 	var tile := float(AsciiLevel.TILE_SIZE)
 	for side in [-1.0, 1.0]:
 		var corner := Vector2(global_position.x + side * (half_body + 0.5), ledge_y)
-		if level.tile_at(level.cell_at(corner)) == Vector2i(-1, -1):
+		if not AsciiLevel.has_collision(level.tile_at(level.cell_at(corner))):
 			continue
 		# Move the body edge off the ledge's side face.
 		var face := floorf(corner.x / tile) * tile + (tile if side < 0.0 else 0.0)
@@ -790,7 +810,7 @@ func _stand_up_push() -> int:
 
 func _solid_at(level: AsciiLevel, point: Vector2) -> bool:
 	var tile := level.tile_at(level.cell_at(point))
-	return tile not in [Vector2i(-1, -1), AsciiLevel.ONE_WAY, AsciiLevel.SPINNING, AsciiLevel.COIN]
+	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
 
 
 ## The head hit a ceiling while rising: tell the level which block was hit. Like
@@ -806,7 +826,7 @@ func _bonk_blocks() -> void:
 			continue
 		var head_y := collision.get_position().y - 1.0
 		var cell := level.cell_at(Vector2(global_position.x, head_y))
-		if level.tile_at(cell) == Vector2i(-1, -1):
+		if not AsciiLevel.has_collision(level.tile_at(cell)):
 			cell = level.cell_at(Vector2(collision.get_position().x, head_y))
 		level.hit_from_below(cell, self)
 		return
@@ -844,6 +864,8 @@ func _collect_coin_tiles() -> void:
 	var rect := Rect2(global_position - Vector2(size.x / 2.0, size.y), size)
 	for i in level.collect_coins(rect):
 		add_coin()
+	for i in level.collect_specials(rect):
+		add_big_coin()
 
 
 ## The pepper form spits an ember when run is pressed, at most two at a time.
