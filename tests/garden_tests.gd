@@ -25,6 +25,7 @@ func run_all() -> void:
 	await test_flier_keeps_direction_when_it_hurts()
 	await test_kite_spin_puts_out_sparks()
 	await test_kite_spin_jump_bounces_off_bromeliad()
+	await test_blue_jabutis_pass_a_shell()
 
 
 func _jabuti(feet: Vector2, dir: int) -> Jabuti:
@@ -273,3 +274,21 @@ func test_kite_spin_jump_bounces_off_bromeliad() -> void:
 	await t._wait_for(func() -> bool: return p.y_speed < 0.0 or p.is_transforming(), 12)
 	await t._frames(4)
 	t._check(p.power == Capybara.Power.KITE and plant.mode != PillBug.Mode.DEAD, "the spin jump bounces off the bromeliad, which survives")
+
+
+## Regression (Marcelo): two blue jabutis facing each other pass a shell
+## back and forth. A held shell slowed to 0 keeps its direction ($157C), so
+## the catcher is not knocked out by it.
+func test_blue_jabutis_pass_a_shell() -> void:
+	await t._setup(t._flat_map(60))
+	var a := _blue(Vector2(300, 80), 1)
+	var b := _blue(Vector2(420, 80), -1)
+	var shell := _jabuti(Vector2(340, 80), 1)
+	shell.mode = PillBug.Mode.STUNNED
+	var caught := false
+	for i in 160:
+		await t._frames(1)
+		caught = caught or b._holding
+		if a.mode == PillBug.Mode.DEAD or b.mode == PillBug.Mode.DEAD:
+			break
+	t._check(caught and a.mode == PillBug.Mode.WALK and b.mode == PillBug.Mode.WALK, "the shell kicked by one is caught by the other; both live")

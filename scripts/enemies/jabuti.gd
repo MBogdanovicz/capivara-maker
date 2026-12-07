@@ -157,7 +157,8 @@ func _process_kicked() -> void:
 		stomp()  # Same as $01:AA0B: stunned, occupant pushed out.
 		_process_stunned()
 		return
-	direction = 1 if x_speed > 0.0 else -1
+	if x_speed != 0.0:  # UpdateDirection keeps it at speed 0 (a caught shell).
+		direction = 1 if x_speed > 0.0 else -1
 	_move()
 	if is_on_floor():
 		y_speed = KICKED_GROUND_Y_SPEED

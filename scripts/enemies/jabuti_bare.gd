@@ -201,8 +201,9 @@ func catches_shell(thrown: PillBug) -> bool:
 	var shell := thrown as Jabuti
 	if not blue or mode != Mode.WALK or shell == null or shell.mode != Mode.KICKED:
 		return false
-	var shell_dir := 1 if shell.x_speed > 0.0 else -1
-	if shell_dir == direction:
+	# The shell's direction ($157C), not its speed sign: a held shell slowed
+	# to 0 still faces the way it slid.
+	if shell.direction == direction:
 		return false
 	if not _holding:
 		_kick_timer = 0
