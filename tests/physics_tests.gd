@@ -11,6 +11,7 @@ extends Node
 ## steps real physics frames, so collisions and move_and_slide() are exercised.
 
 const JabutiTests := preload("res://tests/jabuti_tests.gd")
+const ControlTests := preload("res://tests/control_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -34,8 +35,6 @@ func _run_all() -> void:
 	await test_walk_speed_oscillates()
 	await test_run_fills_p_meter_and_sprints()
 	await test_variable_jump_height()
-	await test_coyote_time()
-	await test_jump_buffer()
 	await test_corner_correction()
 	await test_turns_around_in_air()
 	await test_one_way_platform()
@@ -74,6 +73,7 @@ func _run_all() -> void:
 	await test_second_run_button_shoots_while_running()
 	await test_runs_over_one_tile_gap()
 	await JabutiTests.new(self).run_all()
+	await ControlTests.new(self).run_all()
 	test_localization()
 
 
@@ -113,70 +113,6 @@ func test_variable_jump_height() -> void:
 	var tap := await _jump_height(1)
 	_check(absf(full - 64.2) < 0.6, "standing full jump peaks at 1027 subpx = 64.2 px (got %.1f px)" % full)
 	_check(full > tap * 1.5, "holding jump goes much higher than tapping (full %.1f, tap %.1f)" % [full, tap])
-
-
-func test_coyote_time() -> void:
-	# Ledge on the left half, pit on the right.
-	var ledge := PackedStringArray([
-		"#..................#",
-		"#..................#",
-		"#..................#",
-		"#..................#",
-		"#.S................#",
-		"#######............#",
-		"#######............#",
-		"#######............#",
-		"####################",
-	])
-	for late_frames: int in [3, 12]:
-		await _setup(ledge)
-		_input.direction = 1
-		var left_ground := false
-		for i in 120:
-			await _frames(1)
-			if not _player.is_on_floor():
-				left_ground = true
-				break
-		_check(left_ground, "capybara walked off the ledge")
-		await _frames(late_frames)
-		await _press_jump()
-		var jumped := _player.y_speed < 0.0
-		if late_frames <= _player.physics.coyote_frames:
-			_check(jumped, "jump accepted %d frames after leaving the ledge" % late_frames)
-		else:
-			_check(not jumped, "jump refused %d frames after leaving the ledge" % late_frames)
-
-
-func test_jump_buffer() -> void:
-	var drop := PackedStringArray([
-		"#....#",
-		"#.S..#",
-		"#....#",
-		"#....#",
-		"#....#",
-		"#....#",
-		"######",
-	])
-	# Dry run: find the frame the capybara lands on.
-	await _setup(drop, false)
-	var landing_frame := -1
-	for i in 120:
-		await _frames(1)
-		if _player.is_on_floor():
-			landing_frame = i
-			break
-	_check(landing_frame > 5, "capybara falls and lands (frame %d)" % landing_frame)
-	# Real run: press jump a few frames before landing.
-	await _setup(drop, false)
-	await _frames(landing_frame - 3)
-	await _press_jump()
-	var jumped := false
-	for i in 8:
-		await _frames(1)
-		if _player.y_speed < 0.0:
-			jumped = true
-			break
-	_check(jumped, "jump pressed 3 frames before landing is buffered")
 
 
 func test_corner_correction() -> void:
@@ -511,6 +447,7 @@ func test_bug_waking_in_hands() -> void:
 	var falling := _spawn_bug(_player.global_position + Vector2(0, -60), 0)
 	falling.stomp()
 	_player.global_position.y -= 60.0
+	_player._frame_start_pos = _player.global_position
 	_input.run_held = true
 	_player._pick_up(falling)
 	falling.y_speed = 48.0

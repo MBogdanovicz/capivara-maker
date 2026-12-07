@@ -98,7 +98,7 @@ Godot binary, e.g. `flatpak run org.godotengine.Godot`).
 ## Roadmap
 
 1. **Physics prototype** (done): walk/run/sprint with speed oscillation,
-   dual gravity variable jump, P-meter, coyote time, jump buffer, corner
+   dual gravity variable jump, P-meter, ROM-exact jump input, corner
    correction, dead-zone camera.
 2. **Core gameplay** (in progress): surprise and spinner blocks, coins,
    guava and pepper forms, the pill bug. Next: more enemies, cape-style flight,

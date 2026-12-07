@@ -66,7 +66,7 @@ inspector.
 | Terminal fall speed | 64 | ROM study |
 | P-meter max | 112 | Research doc 2.5 |
 | P-meter gain / drain per frame | +2 / -1 | ROM v2 `$00D5EB` |
-| Coyote time / jump buffer | 6 / 6 frames | Not in the original (set to 0 for pure behavior) |
+| Coyote time / jump buffer | 0 / 0 frames (optional, not in the original) | ROM `$00:D5F2` |
 | Corner correction | 4 px | Not in the original (set to 0 for pure behavior) |
 
 The ROM study also lists an "idle" friction of 32 raw units for residual
@@ -144,9 +144,12 @@ the 47 band falls 10.7 px short. This is faithful to the original
 and on by default. Set `consistent_p_speed_jump = true` to always use the 48
 band while the P-meter is full.
 
-### Coyote time and jump buffer
-A jump is accepted for 6 frames after walking off a ledge, and a jump pressed up
-to 6 frames before landing fires on the landing frame.
+### Jump input: no coyote time, no buffer
+Like the original (ROM `$00:D5F2`), a jump starts only on a button pressed in
+that very frame while standing (`$72` = 0, bit 7 of `$16`/`$18`). A press just
+before landing is ignored even if the button is still held on landing, and a
+press after walking off a ledge does nothing. `coyote_frames` and
+`jump_buffer_frames` (default 0) can add forgiveness for testing.
 
 ### Corner correction
 When rising and only the edge of the head would hit a ceiling, the capybara is
@@ -243,7 +246,16 @@ Rules (ROM `$01:A7E4-AAB1`):
   after landing and only kills enemies while in the air.
 - **Carrying**: picking it up keeps its X/Y speed (`$01:AA66`); only a release
   sets new ones. A carried object's feet are 1 px (small) or 3 px (big) above
-  the capybara's (`$01:A107-A11D`).
+  the capybara's (`$01:A107-A11D`). It is placed from the capybara's position
+  at the start of the frame (`$D1`/`$D3`), so it trails the move by a frame.
+  X offset from the center (`$01:9F5B`, picked at `$01:A0B1`): 11 in front;
+  0 while a direction is held against the speed (turning pose `$13DD`, ground
+  or air). Turning around while carrying starts an 8-frame front pose (`$1499`,
+  `$00:D6DB`): the object sits 4 px on the old side for 4 frames, then 4 px on
+  the new side for 4 frames, drawn in front of the capybara; no new turn is
+  possible during the pose. A kick or upward throw leaves the object where it
+  was last held (`$01:A00D`); a drop places it 13 px ahead of the frame-start
+  position (`$01:A047`).
 - **Waking up**: when the timer runs out it simply walks again, also in the air
   or in the hands. Woken in the hands on the ground it hurts the capybara; if
   it was caught while falling at 32 or more, it drops at least 2 px in its first

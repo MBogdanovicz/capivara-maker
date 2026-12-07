@@ -78,9 +78,9 @@ const FRAMES_PER_SECOND := 60.0
 
 @export_group("Forgiveness (not in the original; set to 0 for pure behavior)")
 ## Frames after leaving a ledge during which a jump is still accepted.
-@export var coyote_frames: int = 6
+@export var coyote_frames: int = 0
 ## Frames a jump press is remembered before landing.
-@export var jump_buffer_frames: int = 6
+@export var jump_buffer_frames: int = 0
 ## Max horizontal nudge (pixels) when the head clips a ceiling corner.
 @export var corner_correction_px: int = 4
 
