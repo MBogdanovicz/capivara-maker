@@ -227,9 +227,12 @@ func step(input: PlayerInput) -> void:
 
 	_update_timers(input, on_floor)
 	_update_ducking(input, on_floor)
-	_update_horizontal(input, on_floor)
-	_update_p_meter(input, on_floor)
-	_try_jump(on_floor)
+	# ROM `$00:D5F2` order: the jump (from the speed before this frame's
+	# acceleration), then the P-meter, then the acceleration, whose cap already
+	# sees this frame's meter. From the jump frame on, the air rules apply.
+	var grounded := on_floor and not _try_jump(on_floor)
+	_update_p_meter(input, grounded)
+	_update_horizontal(input, grounded)
 	# Gravity is added before the move, also on the ground, where it pushes the
 	# feet into the floor (ROM: $00:D7E4 runs after the jump code, and the move
 	# at $00:DC2D uses the result on the next frame).
@@ -544,14 +547,15 @@ func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 		p_speed_changed.emit(is_p_speed())
 
 
-func _try_jump(on_floor: bool) -> void:
+## Returns true when the capybara jumps this frame.
+func _try_jump(on_floor: bool) -> bool:
 	# The original jumps only on a new press while standing (ROM $00:D5F2:
 	# $72 = 0 and bit 7 of $16/$18, the buttons pressed this frame).
 	if _jump_buffer_timer <= 0 or not (on_floor or _coyote_timer > 0):
-		return
+		return false
 	# A ceiling on the head blocks the jump (ROM $00:D614, $77 bit 3).
 	if _stuck_in_ceiling:
-		return
+		return false
 	var whole := PlayerPhysics.whole_speed(x_raw)
 	if physics.consistent_p_speed_jump and is_p_speed() \
 			and absi(whole) >= physics.sprint_cap - 1:
@@ -574,6 +578,7 @@ func _try_jump(on_floor: bool) -> void:
 	jumped.emit()
 	# A buffered jump fires even if the button is already released; the dual
 	# gravity then turns it into a short hop, which is the expected behavior.
+	return true
 
 
 ## Dual gravity: weaker while a jump button is held, rising or falling. Like

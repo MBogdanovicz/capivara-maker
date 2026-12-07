@@ -118,6 +118,11 @@ way, so the meter stays full through a skid), the meter gains 2 per frame
 meter (ROM `$72` = 0x0C, set at `$00:D66A`), so a P-speed jump keeps P-speed but
 running off a ledge or a jump started before the meter filled drains it.
 Otherwise it drains by 1 per frame. ROM `$00:D713-D737`, `$00:D968`.
+Order within a frame (ROM `$00:D5F2`): jump check (using the speed before
+this frame's acceleration), then the meter, then the acceleration, whose cap
+already sees this frame's meter; the jump frame itself follows the air rules.
+In the air, letting go of run for a moment does not end the P-jump state: once
+run is held again at 35 or more, the meter refills and the cap returns to 48.
 
 ### Jump
 The initial jump speed comes from the whole horizontal speed in bands of 8
