@@ -229,7 +229,7 @@ slot parity (ROM `$01:A40D`): centers less than 16 px apart sideways and
 |---|---|---|
 | Two walkers, or a walker and a stunned enemy on the ground | turn away from each other | `$01:A56D` |
 | Anything and a carried enemy; two thrown/sliding ones | both die, bouncing apart at 16 | `$01:A685` |
-| A thrown/sliding one (kicked shell, or a stunned enemy in the air) and a walker or a stunned enemy on the ground | the **lower slot** dies (y -48, x 16 in the higher one's direction), whichever it is: usually the walker, but a shell hitting an older walker falls instead | `$01:A5C4`, `$01:A625`, `$01:A642` |
+| A thrown/sliding one (kicked shell, or a stunned enemy in the air) and a walker or a stunned enemy on the ground | the one hit dies (y -48, x 16 in the thrown one's direction); the thrown one goes on. Reading `$01:A5C4` literally the lower slot would die, but the original never does that (checked in play), so that reading is wrong | `$01:A5C4`, `$01:A625`, `$01:A642` |
 | A stunned pill bug in the air and anything | both die | `$01:A4E9`, `$01:A561` |
 | A shell-less jabuti walking toward an empty shell | jumps in (see Jabuti) | `$01:A6D9` |
 

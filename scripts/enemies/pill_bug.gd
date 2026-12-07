@@ -408,8 +408,11 @@ func _check_sprite_contacts() -> void:
 ## original's status matrix (ROM $01:A4BA-A56D):
 ## - anything carried, or two thrown/sliding ones: both die ($01:A685);
 ## - a thrown or sliding one and a walker or a stunned one on the ground: the
-##   lower slot dies, whichever it is ($01:A5C4, $01:A625, $01:A642); a
-##   stunned round walker in the air dies with it ($01:A4E9, $01:A561);
+##   one hit dies, flying off in the thrown one's direction ($01:A5C4,
+##   $01:A625, $01:A642); a stunned round walker in the air dies with it
+##   ($01:A4E9, $01:A561). (A literal reading of $01:A5C4 kills the lower
+##   slot instead, but the original never lets a thrown shell lose, so that
+##   reading was wrong.)
 ## - otherwise a shell-less jabuti may jump into an empty shell ($01:A6D9),
 ##   and the two turn away from each other ($01:A56D).
 func _sprite_contact(other: PillBug) -> void:
@@ -422,10 +425,11 @@ func _sprite_contact(other: PillBug) -> void:
 		_knock_out_both(other)
 	elif mine or theirs:
 		var thrown := self if mine else other
+		var hit := other if mine else self
 		if thrown._dies_with_what_it_hits():
 			_knock_out_both(other)
 		else:
-			other.knock_out(1 if x_speed >= 0.0 else -1)
+			hit.knock_out(1 if thrown.x_speed >= 0.0 else -1)
 	else:
 		_try_enter_shell(other)
 		other._try_enter_shell(self)

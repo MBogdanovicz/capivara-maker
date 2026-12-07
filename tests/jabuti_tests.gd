@@ -48,14 +48,14 @@ func test_jabuti_stomp_pushes_it_out_of_its_shell() -> void:
 		return
 	t._check(bare[0].sliding and bare[0].x_speed == 64.0, "it slides away from the capybara at 64 (x %.1f)" % bare[0].x_speed)
 	t._check(not shell.is_occupied(), "the shell left behind is empty")
+	shell.queue_free()  # The capybara lands back on it and kicks it.
 	var lone := _spawn_jabuti(t._player.global_position + Vector2(200, 0), 0)
 	lone.stomp()
 	await t._frames(2)
 	for node in _bare_jabutis():
 		node.queue_free()
-	shell = lone
 	await t._frames(600)
-	t._check(shell.mode == PillBug.Mode.STUNNED and shell.stun_timer == 0, "an empty shell never wakes up")
+	t._check(lone.mode == PillBug.Mode.STUNNED and lone.stun_timer == 0, "an empty shell never wakes up")
 
 
 func test_bare_jabuti_slides_dazes_and_walks() -> void:
@@ -124,32 +124,27 @@ func test_shell_kick_slides_and_bounces() -> void:
 	t._check(stopped and shell.mode == PillBug.Mode.STUNNED, "a stomp stops a sliding shell")
 
 
-## A sliding shell knocks out a walker in a lower sprite slot. Like the
-## original, when the walker has the higher slot the shell is the one that
-## falls (ROM $01:A5C4 kills the lower slot).
+## A sliding shell knocks out the walker it hits, whatever their sprite slots.
 func test_kicked_shell_against_walkers() -> void:
-	await t._setup(t._flat_map(60))
-	var walker := t._spawn_bug(t._player.global_position + Vector2(140, 0), 0)
-	var shell := _spawn_jabuti(t._player.global_position + Vector2(60, 0), 0)
-	shell.stomp()
-	await t._frames(2)
-	for node in _bare_jabutis():
-		node.queue_free()
-	shell.kick(1)
-	var hit := await t._wait_for(func() -> bool: return walker.mode == PillBug.Mode.DEAD, 90)
-	t._check(hit and shell.mode == PillBug.Mode.KICKED, "a sliding shell knocks out a walker and keeps going")
-	t._check(walker.x_speed == 16.0 and walker.y_speed < 0.0, "the walker flies off in the shell's direction")
-
-	await t._setup(t._flat_map(60))
-	shell = _spawn_jabuti(t._player.global_position + Vector2(60, 0), 0)
-	walker = t._spawn_bug(t._player.global_position + Vector2(140, 0), 0)
-	shell.stomp()
-	await t._frames(2)
-	for node in _bare_jabutis():
-		node.queue_free()
-	shell.kick(1)
-	hit = await t._wait_for(func() -> bool: return shell.mode == PillBug.Mode.DEAD, 90)
-	t._check(hit and walker.mode == PillBug.Mode.WALK, "a walker in a higher slot knocks out the shell instead (original's quirk)")
+	for shell_first: bool in [true, false]:
+		await t._setup(t._flat_map(60))
+		var walker: PillBug = null
+		var shell: Jabuti = null
+		if shell_first:
+			shell = _spawn_jabuti(t._player.global_position + Vector2(60, 0), 0)
+			walker = t._spawn_bug(t._player.global_position + Vector2(140, 0), 0)
+		else:
+			walker = t._spawn_bug(t._player.global_position + Vector2(140, 0), 0)
+			shell = _spawn_jabuti(t._player.global_position + Vector2(60, 0), 0)
+		shell.stomp()
+		await t._frames(2)
+		for node in _bare_jabutis():
+			node.queue_free()
+		shell.kick(1)
+		var hit := await t._wait_for(func() -> bool: return walker.mode == PillBug.Mode.DEAD, 90)
+		var order := "older" if shell_first else "newer"
+		t._check(hit and shell.mode == PillBug.Mode.KICKED, "a sliding shell knocks out a walker (%s shell) and keeps going" % order)
+		t._check(walker.x_speed == 16.0 and walker.y_speed < 0.0, "the walker flies off in the shell's direction (%s shell)" % order)
 
 
 func test_bare_jabuti_enters_empty_shell() -> void:
