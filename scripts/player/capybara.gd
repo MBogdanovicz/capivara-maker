@@ -133,7 +133,9 @@ func _ready() -> void:
 	add_to_group(&"player")
 	collision_layer = 2
 	collision_mask = 1
-	floor_snap_length = 4.0
+	# No snapping: gravity pushes into the floor every frame, like the original,
+	# and a snap would pull the feet down a ledge they just walked off.
+	floor_snap_length = 0.0
 	floor_max_angle = deg_to_rad(50.0)
 	# Each capybara resizes its own body.
 	_shape.shape = _shape.shape.duplicate()
@@ -158,7 +160,7 @@ func _physics_process(_delta: float) -> void:
 
 
 ## Advances the simulation by exactly one frame. Order follows the original:
-## horizontal speed, jump, then move by the current speeds, then gravity.
+## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
 	_frame += 1
 	if _transform_timer > 0:
@@ -172,27 +174,29 @@ func step(input: PlayerInput) -> void:
 	_update_horizontal(input, on_floor)
 	_update_p_meter(input, on_floor)
 	_try_jump()
+	# Gravity is added before the move, also on the ground, where it pushes the
+	# feet into the floor (ROM: $00:D7E4 runs after the jump code, and the move
+	# at $00:DC2D uses the result on the next frame).
+	_apply_gravity(input)
+	# Sprites see the speeds after gravity, and a stomp bounce set here is the
+	# speed of the very next move, like the original's sprite pass.
+	_check_enemy_contacts(input)
 
-	var move_y := y_speed
-	if on_floor and move_y == 0.0:
-		# Push into the floor so contact is kept; the floor blocks the motion.
-		move_y = physics.gravity_released
 	velocity = Vector2(
 		PlayerPhysics.to_pixels_per_second(x_speed),
-		PlayerPhysics.to_pixels_per_second(move_y)
+		PlayerPhysics.to_pixels_per_second(y_speed)
 	)
 	_try_corner_correction()
 	_try_step_up()
+	_leave_ledge(on_floor)
 	_move_y_speed = y_speed
 	move_and_slide()
-	_apply_gravity(input)
 	_resolve_collisions()
 	_collect_coin_tiles()
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
 	_update_carry(input)
 	_try_shoot(input)
-	_check_enemy_contacts(input)
 	if _invulnerable > 0:
 		_invulnerable -= 1
 	if _shoot_pose > 0:
@@ -463,7 +467,9 @@ func _try_step_up() -> void:
 	# The block the feet are in: its top is the row boundary just above them.
 	var top := floorf((global_position.y - 0.01) / tile) * tile
 	var rise := global_position.y - top
-	if rise <= 0.0 or rise >= STEP_UP_MAX:
+	# The original checks the feet after the move, so this frame's fall counts.
+	var sink := rise + maxf(velocity.y, 0.0) / PlayerPhysics.FRAMES_PER_SECOND
+	if rise <= 0.0 or sink >= STEP_UP_MAX:
 		return
 	# Test a little higher than the top: touching it counts as a hit.
 	var clear := Vector2(0.0, -rise - 2.0 * safe_margin)
@@ -501,6 +507,21 @@ func _rests_on_body_edge() -> bool:
 		global_position.x = face - side * (half_body + 2.0 * safe_margin)
 		return true
 	return false
+
+
+## Walking off a ledge: when the feet will be over air after this frame's
+## sideways move, take the move in two parts so the fall starts this frame, as
+## in the original, which checks the feet after moving. A single sliding move
+## would catch the ledge corner and drop this frame's fall.
+func _leave_ledge(on_floor: bool) -> void:
+	if not on_floor or velocity.y <= 0.0 or velocity.x == 0.0:
+		return
+	var side := Vector2(velocity.x / PlayerPhysics.FRAMES_PER_SECOND, 0.0)
+	var down := Vector2(0.0, velocity.y / PlayerPhysics.FRAMES_PER_SECOND)
+	if test_move(global_transform, side) or test_move(global_transform.translated(side), down):
+		return
+	global_position += side
+	velocity.x = 0.0
 
 
 func _move_dir_x() -> int:

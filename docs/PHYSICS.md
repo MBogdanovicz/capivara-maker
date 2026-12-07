@@ -122,20 +122,25 @@ Otherwise it drains by 1 per frame. ROM `$00:D713-D737`, `$00:D968`.
 ### Jump
 The initial jump speed comes from the whole horizontal speed in bands of 8
 (`index = (abs(speed) >> 2) & 0xFE` in the ROM): 0-7 gives 80, 8-15 gives 82, ...,
-48-55 gives 95. Each frame the capybara first moves by its vertical speed, then
-gravity is added: **3 while the jump button is held** (rising *or* falling),
-**6 when released**, up to 64.
+48-55 gives 95. Gravity is added every frame, on the ground too, right after
+the jump code and before the move: **3 while the jump button is held** (rising
+*or* falling), **6 when released**, up to 64. Frame order in the ROM: move and
+collide (`$00:DC2D`, `$00:E92B`), then horizontal speed and jump (`$00:D5F2`),
+then gravity (`$00:D7E4`, value at `$00:D948`); the next frame moves by the
+result. So the first rising move of a jump is already the jump speed + 3.
 
 | Jump | Apex frame | Height |
 |---|---|---|
-| Standing, button held | 27 | 1107 subpx = 69.2 px (4.3 tiles) |
+| Standing, button held | 27 | 1027 subpx = 64.2 px (4.0 tiles) |
 | Standing, released on frame 5 | 16 | lower |
-| P-speed (whole speed 48), held | 32 | 96.9 px (6.06 tiles) |
-| Sprint (whole speed 47), held | 31 | 91.0 px (5.69 tiles) |
+| P-speed (whole speed 48), held | 32 | 1457 subpx = 91.1 px (5.69 tiles) |
+| Sprint (whole speed 47), held | 31 | 1365 subpx = 85.3 px (5.33 tiles) |
 
 ### The inconsistent 6-tile jump
 At P-speed the whole speed reads 47 on two frames out of five, so a 6-tile jump
-works only when the jump lands on a "48" or "49" frame. This is faithful to the original
+works only when the jump lands on a "48" or "49" frame: the feet peak 4.9 px
+below the top of a 6-tile wall and step onto it (see "Feet, step-up"), while
+the 47 band falls 10.7 px short. This is faithful to the original
 and on by default. Set `consistent_p_speed_jump = true` to always use the 48
 band while the P-meter is full.
 
@@ -158,16 +163,21 @@ its top ($00:EDF7-EE3A, Y speed set to 0).
 The capybara copies this with a narrow 6x6 feet box under a full-width body
 box, plus two rules:
 - Step-up: moving sideways into a block whose top is less than 6 px above the
-  feet, while not moving up, puts the feet on top of it and zeroes the Y speed
-  (`_try_step_up`).
+  feet *after this frame's move*, while not moving up, puts the feet on top of
+  it and zeroes the Y speed (`_try_step_up`).
+- Leaving a ledge: when the feet are over air after the sideways move, the fall
+  starts in that same frame (`_leave_ledge`). No floor snapping: gravity pushes
+  into the floor every frame instead.
 - Ledge corners: when only the body box rests on a ledge corner and the feet
   are over air, it is pushed off the ledge and keeps falling, like the side
   points push the player out (`_rests_on_body_edge`).
 
-Result: at P-speed with jump held (gravity 3) the capybara leaves the ground
-3 px past the hole's edge, sinks under 1 px over the 10 px with no support and
-runs across a one-tile hole. Walking with jump released (gravity 6) it sinks
-about 6 px before the side reaches the far block and falls in.
+Result over a one-tile hole (10 px with no support under the feet):
+- P-speed (3 px/frame): always crosses, jump held or not.
+- Run (2.25 px/frame) with jump held (gravity 3): always crosses, sinking under 4 px.
+- Run alone (gravity 6): sinks 3.75 px and crosses, or reaches 7.9 px and falls
+  in, depending on where the steps land (about 4 in 10 fall in the ROM math).
+- Walk (1.25 px/frame): always falls in, even with jump held.
 
 ### Camera
 `DeadzoneCamera` keeps the capybara inside a dead zone that sits behind the

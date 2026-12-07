@@ -32,8 +32,9 @@ func test_walkers_turn_away_from_each_other() -> void:
 	var right := t._spawn_bug(t._player.global_position + Vector2(100, 0), -1)
 	await t._wait_for(func() -> bool: return left.direction == -1, 120)
 	t._check(left.direction == -1 and right.direction == 1, "walkers that meet turn away from each other")
+	# Contact is tested every other frame at |dx| < 16, so they meet at 14-15.
 	var gap := right.global_position.x - left.global_position.x
-	t._check(gap >= 15.0, "and do not walk through each other (%.1f px apart)" % gap)
+	t._check(gap >= 14.0, "and do not walk through each other (%.1f px apart)" % gap)
 
 
 func test_jabuti_stomp_pushes_it_out_of_its_shell() -> void:

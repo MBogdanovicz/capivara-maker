@@ -111,7 +111,7 @@ func test_variable_jump_height() -> void:
 	var full := await _jump_height(40)
 	await _setup(_flat_map(20))
 	var tap := await _jump_height(1)
-	_check(absf(full - 69.2) < 0.6, "standing full jump peaks at 1107 subpx = 69.2 px (got %.1f px)" % full)
+	_check(absf(full - 64.2) < 0.6, "standing full jump peaks at 1027 subpx = 64.2 px (got %.1f px)" % full)
 	_check(full > tap * 1.5, "holding jump goes much higher than tapping (full %.1f, tap %.1f)" % [full, tap])
 
 
@@ -887,33 +887,48 @@ func test_localization() -> void:
 
 
 ## The feet touch the ground only 3 px either side of the center, and a block
-## less than 6 px above the feet is stepped onto (ROM $00:E832, $00:EE11): fast
-## enough, the capybara runs over a one-tile hole.
+## less than 6 px above the feet after the move is stepped onto (ROM $00:E830,
+## $00:EE11). Running with jump held (gravity 3) crosses a one-tile hole at any
+## step phase, running alone (gravity 6) only on some, walking never.
 func test_runs_over_one_tile_gap() -> void:
-	var results := {}
-	for speed_case: String in ["sprint", "walk"]:
-		var ground := "#".repeat(60) + "." + "#".repeat(10)
-		await _setup(PackedStringArray([
-			"#" + ".".repeat(69) + "#",
-			"#" + ".".repeat(69) + "#",
-			"#S" + ".".repeat(68) + "#",
-			ground + "#",
-			ground + "#",
-			"#".repeat(71),
-		]))
-		_input.direction = 1
-		_input.run_held = speed_case != "walk"
-		_input.jump_held = speed_case == "sprint"
-		var start_y := _player.global_position.y
-		var lowest := start_y
-		for i in 1200:
-			await _frames(1)
-			lowest = maxf(lowest, _player.global_position.y)
-			if _player.global_position.x > 63 * TILE:
-				break
-		results[speed_case] = lowest - start_y
-	_check(results["sprint"] < 6.0, "at P-speed it runs over a one-tile hole (sank %.1f px)" % results["sprint"])
-	_check(results["walk"] > 8.0, "walking without jump held it falls into the hole (sank %.1f px)" % results["walk"])
+	var run_jump_max := 0.0
+	var walk_jump_min := 99.0
+	var run_falls := 0
+	for hole in range(6, 16):
+		run_jump_max = maxf(run_jump_max, await _gap_sink(hole, true, true))
+		walk_jump_min = minf(walk_jump_min, await _gap_sink(hole, false, true))
+		if await _gap_sink(hole, true, false) > 8.0:
+			run_falls += 1
+	_check(run_jump_max < 6.0, "running with jump held crosses every time (sank up to %.1f px)" % run_jump_max)
+	_check(walk_jump_min > 8.0, "walking with jump held always falls in (sank at least %.1f px)" % walk_jump_min)
+	_check(run_falls > 0 and run_falls < 10, "running alone falls in on some steps only (%d of 10)" % run_falls)
+	var sprint := await _gap_sink(60, true, false)
+	_check(sprint < 6.0, "at P-speed it crosses even without jump held (sank %.1f px)" % sprint)
+
+
+## Runs right over a one-tile hole at column hole; returns how far it sank.
+func _gap_sink(hole: int, run: bool, jump: bool) -> float:
+	var ground := "#".repeat(hole) + "." + "#".repeat(70 - hole)
+	await _setup(PackedStringArray([
+		"#" + ".".repeat(69) + "#",
+		"#" + ".".repeat(69) + "#",
+		"#S" + ".".repeat(68) + "#",
+		ground,
+		ground,
+		"#".repeat(71),
+	]))
+	_input.direction = 1
+	_input.run_held = run
+	_input.jump_held = jump
+	var start_y := _player.global_position.y
+	var lowest := start_y
+	for i in 1200:
+		await _frames(1)
+		lowest = maxf(lowest, _player.global_position.y)
+		if _player.global_position.x > (hole + 3) * TILE:
+			break
+	return lowest - start_y
+
 
 
 # --- Helpers ----------------------------------------------------------------
