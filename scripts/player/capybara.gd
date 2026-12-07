@@ -29,6 +29,15 @@ const BODY_SIZE := Vector2(12, 14)
 ## Collision body of the big forms: the original's big head point is 24 px
 ## above the feet (ROM $00:E8B4).
 const BIG_BODY_SIZE := Vector2(12, 24)
+## The original touches the ground with two foot points 3 px left and right of
+## the center, and walls with side points that start 6 px above the feet
+## (ROM $00:E832/$00:E89E: feet at x+5 and x+11, y+32; sides at y+26). So the
+## lowest 6 px of the body are only 6 px wide.
+const FEET_SIZE := Vector2(6, 6)
+## A block whose top is less than this far above the feet does not stop the
+## capybara: the feet land on it (ROM $00:EE11: a foot point less than 8 px
+## into a block snaps up; the side point 6 px up must be clear).
+const STEP_UP_MAX := 6.0
 ## Box used against enemies and items, sitting at the feet. Same as the
 ## original's character clipping (ROM $03:B664 with $03:B65C/B660): 12x12 when
 ## small, 12x26 when big.
@@ -115,6 +124,8 @@ var _move_y_speed: float = 0.0
 ## count as standing on it.
 var _ignore_floor: bool = false
 
+var _feet: CollisionShape2D
+
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
 
@@ -126,6 +137,12 @@ func _ready() -> void:
 	floor_max_angle = deg_to_rad(50.0)
 	# Each capybara resizes its own body.
 	_shape.shape = _shape.shape.duplicate()
+	_feet = CollisionShape2D.new()
+	var feet_shape := RectangleShape2D.new()
+	feet_shape.size = FEET_SIZE
+	_feet.shape = feet_shape
+	_feet.position = Vector2(0, -FEET_SIZE.y / 2.0)
+	add_child(_feet)
 	_apply_body_size()
 	queue_redraw()
 
@@ -165,6 +182,7 @@ func step(input: PlayerInput) -> void:
 		PlayerPhysics.to_pixels_per_second(move_y)
 	)
 	_try_corner_correction()
+	_try_step_up()
 	_move_y_speed = y_speed
 	move_and_slide()
 	_apply_gravity(input)
@@ -291,8 +309,10 @@ func _apply_body_size() -> void:
 	if _shape == null:
 		return
 	var size := body_size()
-	(_shape.shape as RectangleShape2D).size = size
-	_shape.position = Vector2(0, -size.y / 2.0)
+	# Full width above the feet; the narrow feet box is a separate shape.
+	var upper := Vector2(size.x, size.y - FEET_SIZE.y)
+	(_shape.shape as RectangleShape2D).size = upper
+	_shape.position = Vector2(0, -FEET_SIZE.y - upper.y / 2.0)
 
 
 func _update_timers(input: PlayerInput, on_floor: bool) -> void:
@@ -426,8 +446,72 @@ func _try_corner_correction() -> void:
 				return
 
 
+## Moving sideways into a block whose top is less than 6 px above the feet,
+## not moving up: the feet land on top of it instead of being stopped, like
+## the original's foot points. This is how a running jump over a one-tile gap
+## makes it across while the capybara has sunk only a few pixels.
+func _try_step_up() -> void:
+	if _move_dir_x() == 0 or y_speed < 0.0:
+		return
+	var motion := Vector2(velocity.x / PlayerPhysics.FRAMES_PER_SECOND, 0.0)
+	var collision := KinematicCollision2D.new()
+	if not test_move(global_transform, motion, collision):
+		return
+	if absf(collision.get_normal().x) < 0.5:
+		return
+	var tile := float(AsciiLevel.TILE_SIZE)
+	# The block the feet are in: its top is the row boundary just above them.
+	var top := floorf((global_position.y - 0.01) / tile) * tile
+	var rise := global_position.y - top
+	if rise <= 0.0 or rise >= STEP_UP_MAX:
+		return
+	# Test a little higher than the top: touching it counts as a hit.
+	var clear := Vector2(0.0, -rise - 2.0 * safe_margin)
+	if test_move(global_transform, clear) or test_move(global_transform.translated(clear), motion):
+		return
+	global_position += clear
+	# Landing on it stops the fall (ROM $00:EE3A), so this frame only moves
+	# sideways: a downward part would catch the block's corner.
+	y_speed = 0.0
+	velocity.y = 0.0
+
+
+## Only the feet stand on things (ROM $00:E89C). When the wider body box
+## catches a ledge corner while the feet hang over a hole, the original's side
+## points push the player off the ledge instead: do that and keep falling.
+func _rests_on_body_edge() -> bool:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return false
+	var probe_y := global_position.y + 0.5
+	var half_feet := FEET_SIZE.x / 2.0 - 0.01
+	for dx in [-half_feet, half_feet]:
+		if level.tile_at(level.cell_at(Vector2(global_position.x + dx, probe_y))) != Vector2i(-1, -1):
+			return false
+	var half_body := body_size().x / 2.0
+	var ledge_y := global_position.y - FEET_SIZE.y + 0.5
+	var tile := float(AsciiLevel.TILE_SIZE)
+	for side in [-1.0, 1.0]:
+		var corner := Vector2(global_position.x + side * (half_body + 0.5), ledge_y)
+		if level.tile_at(level.cell_at(corner)) == Vector2i(-1, -1):
+			continue
+		# Move the body edge off the ledge's side face.
+		var face := floorf(corner.x / tile) * tile + (tile if side < 0.0 else 0.0)
+		# Clear it by more than the collision safe margin, or the box rests on it.
+		global_position.x = face - side * (half_body + 2.0 * safe_margin)
+		return true
+	return false
+
+
+func _move_dir_x() -> int:
+	return signi(x_raw)
+
+
 func _resolve_collisions() -> void:
 	var on_floor := is_on_floor()
+	if on_floor and _rests_on_body_edge():
+		on_floor = false
+		_ignore_floor = true
 	if on_floor and _move_y_speed > 0.0 and _try_spin_break():
 		# Drilled through: keep falling and keep spinning.
 		_ignore_floor = true

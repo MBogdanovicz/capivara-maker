@@ -72,6 +72,7 @@ func _run_all() -> void:
 	await test_spin_jump_embers_alternate()
 	await test_ember_clears_enemy_ahead_at_p_speed()
 	await test_second_run_button_shoots_while_running()
+	await test_runs_over_one_tile_gap()
 	await JabutiTests.new(self).run_all()
 	test_localization()
 
@@ -883,6 +884,36 @@ func test_localization() -> void:
 	_check(tr(&"STATE_RUN") == "running", "English translation loads (got '%s')" % tr(&"STATE_RUN"))
 	_check(tr(&"POWER_BIG") == "big", "English power names load (got '%s')" % tr(&"POWER_BIG"))
 	TranslationServer.set_locale(previous)
+
+
+## The feet touch the ground only 3 px either side of the center, and a block
+## less than 6 px above the feet is stepped onto (ROM $00:E832, $00:EE11): fast
+## enough, the capybara runs over a one-tile hole.
+func test_runs_over_one_tile_gap() -> void:
+	var results := {}
+	for speed_case: String in ["sprint", "walk"]:
+		var ground := "#".repeat(60) + "." + "#".repeat(10)
+		await _setup(PackedStringArray([
+			"#" + ".".repeat(69) + "#",
+			"#" + ".".repeat(69) + "#",
+			"#S" + ".".repeat(68) + "#",
+			ground + "#",
+			ground + "#",
+			"#".repeat(71),
+		]))
+		_input.direction = 1
+		_input.run_held = speed_case != "walk"
+		_input.jump_held = speed_case == "sprint"
+		var start_y := _player.global_position.y
+		var lowest := start_y
+		for i in 1200:
+			await _frames(1)
+			lowest = maxf(lowest, _player.global_position.y)
+			if _player.global_position.x > 63 * TILE:
+				break
+		results[speed_case] = lowest - start_y
+	_check(results["sprint"] < 6.0, "at P-speed it runs over a one-tile hole (sank %.1f px)" % results["sprint"])
+	_check(results["walk"] > 8.0, "walking without jump held it falls into the hole (sank %.1f px)" % results["walk"])
 
 
 # --- Helpers ----------------------------------------------------------------

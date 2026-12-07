@@ -147,6 +147,28 @@ to 6 frames before landing fires on the landing frame.
 When rising and only the edge of the head would hit a ceiling, the capybara is
 nudged up to 4 px sideways so the jump continues instead of stopping.
 
+### Feet, step-up and one-tile holes
+
+The original tests blocks at a few points, not with a box (ROM $00:E830 X
+offsets, $00:E89C Y offsets). The feet are two points 3 px either side of the
+center; the side points are 6 px either side and sit 6 px above the feet. A
+foot that is inside a block by less than that, while not moving up, lands on
+its top ($00:EDF7-EE3A, Y speed set to 0).
+
+The capybara copies this with a narrow 6x6 feet box under a full-width body
+box, plus two rules:
+- Step-up: moving sideways into a block whose top is less than 6 px above the
+  feet, while not moving up, puts the feet on top of it and zeroes the Y speed
+  (`_try_step_up`).
+- Ledge corners: when only the body box rests on a ledge corner and the feet
+  are over air, it is pushed off the ledge and keeps falling, like the side
+  points push the player out (`_rests_on_body_edge`).
+
+Result: at P-speed with jump held (gravity 3) the capybara leaves the ground
+3 px past the hole's edge, sinks under 1 px over the 10 px with no support and
+runs across a one-tile hole. Walking with jump released (gravity 6) it sinks
+about 6 px before the side reaches the far block and falls in.
+
 ### Camera
 `DeadzoneCamera` keeps the capybara inside a dead zone that sits behind the
 screen center in the facing direction (look-ahead). After turning around, the
