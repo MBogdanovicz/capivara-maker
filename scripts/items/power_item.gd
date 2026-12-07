@@ -69,6 +69,8 @@ var _frame: int = 0
 var _bump_cooldown: int = 0
 ## Kite: frames left of a straight rise (ROM `$154C`), swing half (`$1528`).
 var _rise_timer: int = 0
+## A kite placed in the level rests while it touches a block ($C2 set).
+var _resting := false
 var _swing: int = 0
 var _collect_delay: int = 0
 ## Dropped from the reserve box (ROM `$1534`).
@@ -129,6 +131,14 @@ func pop_kite(at: Vector2, speed: float, rise_frames: int) -> void:
 	x_speed = 0.0
 	collision_mask = 0
 	reset_physics_interpolation()
+
+
+## A kite placed in the level (ROM InitPowerUp sets $C2; Feather `$01:C6ED`
+## then only checks blocks and stays put while one touches it; with nothing
+## around it, it clears $C2 and swings from there). Collectable at once.
+func rest_kite(at: Vector2) -> void:
+	pop_kite(at, 0.0, 0)
+	_resting = true
 
 
 ## Falls out of the reserve box. Guava and pepper fall straight down at 1 px
@@ -266,6 +276,11 @@ func _move() -> void:
 ## then it swings, falling 16 or 14 per frame on the way back to the middle
 ## and rising 4 per frame on the way out.
 func _move_kite() -> void:
+	if _resting:
+		var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+		if level != null and level.is_solid(global_position + Vector2(0, 1)):
+			return
+		_resting = false
 	if _rise_timer > 0:
 		_rise_timer -= 1
 		global_position.y += y_speed / PlayerPhysics.SUBPIXELS_PER_PIXEL

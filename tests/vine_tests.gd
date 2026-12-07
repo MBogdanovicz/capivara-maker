@@ -18,6 +18,7 @@ func run_all() -> void:
 	await test_climbing()
 	await test_hidden_points_in_order()
 	await test_hidden_guava_pops_up()
+	await test_placed_kite_rests()
 	await test_message_block()
 
 
@@ -72,6 +73,11 @@ func test_climbing() -> void:
 	t._input.up_held = true
 	await t._wait_for(func() -> bool: return p.climb.active, 5)
 	t._input.up_held = false
+	t._input.spin_pressed = true
+	await t._frames(1)
+	t._input.spin_pressed = false
+	await t._frames(1)
+	t._check(p.climb.active and not p.is_spinning, "spin does not leave the vine")
 	await t._press_jump()
 	t._check(not p.climb.active and p.y_speed < -60.0, "a jump leaves the vine (y %.0f)" % p.y_speed)
 
@@ -121,6 +127,23 @@ func test_hidden_guava_pops_up() -> void:
 			item = node
 	t._check(item != null and item.kind == PowerItem.Kind.GUAVA and item.y_speed < 0.0 and not item.can_be_collected(),
 		"a guava pops up out of nowhere and cannot be taken at once")
+
+
+## ROM InitPowerUp/Feather $01:C6ED: a kite placed on the ground stays there;
+## one with nothing around it swings down.
+func test_placed_kite_rests() -> void:
+	await _room(["#..........#", "#..........#", "#..........#", "#S.........#", "############"])
+	var kite := PowerItem.new()
+	kite.kind = PowerItem.Kind.KITE
+	t._level.add_child(kite)
+	kite.rest_kite(Vector2(120, 64))
+	var air := PowerItem.new()
+	air.kind = PowerItem.Kind.KITE
+	t._level.add_child(air)
+	air.rest_kite(Vector2(120, 24))
+	await t._frames(30)
+	t._check(kite.global_position == Vector2(120, 64) and kite.can_be_collected(), "a kite on the ground stays put and can be taken")
+	t._check(air.global_position.y > 24.0, "a kite in the air swings down")
 
 
 func _on_message(index: int) -> void:

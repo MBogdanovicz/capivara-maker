@@ -10,7 +10,8 @@ extends RefCounted
 ## - Start: not carrying anything, body and head on the vine, up or down held;
 ##   on the ground only up, or down with vine under the feet.
 ## - Climbing: no gravity, speeds cleared each frame, spin ends. A new jump
-##   (or spin) press jumps off at -80. Sideways at 16 while the body is on the
+##   press jumps off at -80; spin does nothing (only the jump button's new
+##   press is read, byetudlrFrame bit 7). Sideways at 16 while the body is on the
 ##   vine (else it lets go); up at 16 while the head is on the vine; down at
 ##   16 while the body is (else it lets go). Up wins over down.
 ## - Standing on the ground (not moving up) ends it ($00:EF60).
@@ -39,7 +40,7 @@ func update(capybara: Capybara, input: PlayerInput, on_floor: bool, level: Ascii
 	capybara.x_raw = 0
 	capybara.y_speed = 0.0
 	capybara.is_spinning = false
-	if input.jump_pressed or input.spin_pressed:
+	if input.jump_pressed:
 		active = false
 		capybara.y_speed = JUMP_OFF
 	else:

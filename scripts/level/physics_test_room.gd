@@ -306,7 +306,7 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			var kite := PowerItem.new()
 			kite.kind = PowerItem.Kind.KITE
 			_enemies.add_child(kite)
-			kite.pop_kite(feet, 0.0, 0)
+			kite.rest_kite(feet)
 			node = kite
 		0xC7:
 			var hidden := HiddenGuava.new()
