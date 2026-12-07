@@ -197,6 +197,26 @@ than a normal jump. Gravity is the same (3 while either jump button is held).
 Spinning ends on landing. Like the original, pressing spin while carrying
 something does a normal jump.
 
+While spinning the facing is rewritten every frame from the frame counter:
+4 frames left, 4 frames right (ROM `$00:CF1C`, table `$00:CEA1` indexed by
+the counter AND 6). A carried object swings around with it, and the capybara
+lands facing whichever side the spin was on.
+
+A rising spin jump grabs a stunned object when run is held (ROM `$01:AA42`:
+only a falling spin destroys it, otherwise the usual pick-up check runs); the
+spin goes on while carrying it.
+
+## Ducking
+| Rule | Source |
+|---|---|
+| Down held on the ground sets the duck flag; it is only updated on the ground, so it lasts through a jump until the next landing | ROM `$00:D5FA` |
+| Ducking on the ground ignores left/right: no turn, no-direction friction (slides to a stop), P-meter drains | ROM `$00:D61E` -> `$00:D764` |
+| A big capybara ducking uses the small block points (head 16 px up) and the small contact box (12x12) | ROM `$00:EB7D`, `$03:B674` |
+| The small form only changes its pose | same |
+| Jumping from a duck keeps the duck; a spin jump ends it | ROM `$00:D630`, `$00:CF1E` |
+| No embers while ducking; carried objects are held as when small | ROM `$00:D085`, `$01:A10B` |
+| Standing up with the head point (24 px up) at least 8 px into a block, on the ground: pushed 1 px left per frame, speed cleared, no jump | ROM `$00:ED17-ED24`, `$00:EA0D`, `$00:D614` |
+
 ## Enemy interaction (pill bug)
 The pill bug ("tatuzinho") is an original enemy with the behavior of the
 reference game's round walker (sprite `$0F`), checked in the ROM code
@@ -402,5 +422,5 @@ Rules:
 - Coin tiles are collected by touching them with the body.
 
 ## Not in this phase
-Cape flight, swimming, slopes, ducking, the reserve item box and more enemies
+Cape flight, swimming, slopes, the reserve item box and more enemies
 are still to come.

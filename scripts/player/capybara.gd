@@ -17,7 +17,7 @@ signal died
 signal power_changed(power: Power)
 signal coins_changed(coins: int, lives: int)
 
-enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN }
+enum State { IDLE, WALK, RUN, SPRINT, SKID, JUMP, FALL, SPIN, DUCK }
 enum SpeedMode { WALK, RUN, SPRINT }
 ## Forms of the capybara. The original keeps the same values in $19
 ## (0 small, 1 big, 3 the projectile power).
@@ -78,6 +78,12 @@ const CARRY_FACE_SCREEN_OFFSET_X := 4.0
 const CARRY_FACE_SCREEN_SWITCH := 5
 ## Horizontal offsets of the two feet points used against blocks below.
 const FEET_POINTS: Array[float] = [-3.0, 3.0]
+## Standing up under a ceiling: a big capybara whose head point (24 px above
+## the feet) is inside a block while on the ground is pushed 1 px left per
+## frame and loses its speed (ROM `$00:ED17-ED24`: head point at least 8 px into
+## the block sets "blocked top and right", and `$00:EA0D` moves the player 1 px
+## away from the blocked side). A ceiling only at the side pushes the other way.
+const STAND_UP_PUSH_PX := 1.0
 
 const EmberScript := preload("res://scripts/player/ember.gd")
 
@@ -105,6 +111,9 @@ var state: State = State.IDLE
 var speed_mode: SpeedMode = SpeedMode.WALK
 ## True from a spin jump until landing.
 var is_spinning: bool = false
+## Ducking (ROM `$73`): set on the ground while down is held and kept through
+## the air until the next landing. A big capybara uses the small body then.
+var is_ducking: bool = false
 ## The object being carried (held with the run button), if any.
 var carried: PillBug = null
 var power: Power = Power.SMALL
@@ -147,6 +156,12 @@ var _move_y_speed: float = 0.0
 var _ignore_floor: bool = false
 
 var _feet: CollisionShape2D
+## The collision body is the big one. It lags behind the form while the
+## capybara cannot stand up under a ceiling.
+var _body_big: bool = false
+## Standing up is blocked by a ceiling (ROM `$77` bit 3 from the head point):
+## no jump, pushed sideways every frame.
+var _stuck_in_ceiling: bool = false
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
@@ -197,6 +212,7 @@ func step(input: PlayerInput) -> void:
 	_ignore_floor = false
 
 	_update_timers(input, on_floor)
+	_update_ducking(input, on_floor)
 	_update_horizontal(input, on_floor)
 	_update_p_meter(input, on_floor)
 	_try_jump(on_floor)
@@ -221,6 +237,7 @@ func step(input: PlayerInput) -> void:
 	_collect_coin_tiles()
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
+	_update_spin_facing()
 	_update_carry(input)
 	_try_shoot(input)
 	if _invulnerable > 0:
@@ -242,6 +259,8 @@ func reset_state() -> void:
 	p_meter = 0
 	_p_jump = false
 	is_spinning = false
+	is_ducking = false
+	_stuck_in_ceiling = false
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
@@ -276,12 +295,19 @@ func is_invulnerable() -> bool:
 	return _invulnerable > 0
 
 
+## Size of the collision body: the small one while ducking or while a ceiling
+## keeps a big capybara from standing up.
 func body_size() -> Vector2:
-	return BIG_BODY_SIZE if is_big() else BODY_SIZE
+	return BIG_BODY_SIZE if _body_big else BODY_SIZE
 
 
+## Box against enemies and items: small when small or ducking (ROM `$03:B674`).
 func contact_size() -> Vector2:
-	return BIG_CONTACT_SIZE if is_big() else CONTACT_SIZE
+	return BIG_CONTACT_SIZE if is_big() and not is_ducking else CONTACT_SIZE
+
+
+func is_stuck_in_ceiling() -> bool:
+	return _stuck_in_ceiling
 
 
 ## Adds a coin; every 100 coins give an extra life, like the original.
@@ -335,14 +361,33 @@ func _update_transform() -> void:
 	queue_redraw()
 
 
+## Resizes the body for the form and ducking. Shrinking is immediate; growing
+## waits until the big body fits (see _push_out_of_ceiling).
 func _apply_body_size() -> void:
 	if _shape == null:
 		return
+	var want_big := is_big() and not is_ducking
+	if want_big and not _body_big and _stand_up_push() != 0:
+		return
+	_body_big = want_big
+	_resize_shape()
+
+
+func _resize_shape() -> void:
 	var size := body_size()
 	# Full width above the feet; the narrow feet box is a separate shape.
 	var upper := Vector2(size.x, size.y - FEET_SIZE.y)
 	(_shape.shape as RectangleShape2D).size = upper
 	_shape.position = Vector2(0, -FEET_SIZE.y - upper.y / 2.0)
+
+
+## The original sets the duck flag on the ground only (ROM `$00:D5FA`: cleared,
+## then set while down is held), so it lasts through a jump until landing.
+func _update_ducking(input: PlayerInput, on_floor: bool) -> void:
+	if not on_floor or input.down_held == is_ducking:
+		return
+	is_ducking = input.down_held
+	_apply_body_size()
 
 
 func _update_timers(input: PlayerInput, on_floor: bool) -> void:
@@ -381,7 +426,7 @@ func _current_cap(input: PlayerInput) -> int:
 
 func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 	var cap := _current_cap(input) * PlayerPhysics.SPEED_ONE
-	var dir := input.direction
+	var dir := _effective_direction(input, on_floor)
 
 	if dir == 0:
 		var friction := physics.ground_friction if on_floor else physics.air_friction
@@ -416,6 +461,15 @@ func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
 	x_raw = speed * dir
 
 
+## Ducking on the ground ignores left and right: the capybara slides to a stop
+## with the no-direction friction and does not turn (ROM `$00:D61E` jumps to
+## `$00:D764`). In the air the direction works as usual.
+func _effective_direction(input: PlayerInput, on_floor: bool) -> int:
+	if is_ducking and on_floor:
+		return 0
+	return input.direction
+
+
 func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 	# ROM `$00:D713-D737` and `$00:D968`: the meter gains 2 while run and a
 	# direction are held and the whole speed is at least 35, whichever way the
@@ -426,7 +480,7 @@ func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 		_p_jump = false
 	var was_full := is_p_speed()
 	var whole := PlayerPhysics.whole_speed(x_raw)
-	var running_flat_out := input.run_held and input.direction != 0 \
+	var running_flat_out := input.run_held and _effective_direction(input, on_floor) != 0 \
 		and absi(whole) >= physics.p_meter_speed_threshold \
 		and (on_floor or _p_jump)
 	if running_flat_out:
@@ -442,6 +496,9 @@ func _try_jump(on_floor: bool) -> void:
 	# $72 = 0 and bit 7 of $16/$18, the buttons pressed this frame).
 	if _jump_buffer_timer <= 0 or not (on_floor or _coyote_timer > 0):
 		return
+	# A ceiling on the head blocks the jump (ROM $00:D614, $77 bit 3).
+	if _stuck_in_ceiling:
+		return
 	var whole := PlayerPhysics.whole_speed(x_raw)
 	if physics.consistent_p_speed_jump and is_p_speed() \
 			and absi(whole) >= physics.sprint_cap - 1:
@@ -451,6 +508,10 @@ func _try_jump(on_floor: bool) -> void:
 	_p_jump = is_p_speed()
 	if is_spinning:
 		_spin_shot_counter = SPIN_SHOT_START_RIGHT if facing > 0 else SPIN_SHOT_START_LEFT
+		# Spinning ends the duck (ROM $00:CF1E).
+		if is_ducking:
+			is_ducking = false
+			_apply_body_size()
 	y_speed = -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
@@ -589,9 +650,58 @@ func _resolve_collisions() -> void:
 			x_raw = 0
 	if on_floor:
 		is_spinning = false
+	_push_out_of_ceiling(on_floor)
 	if on_floor and not _was_on_floor:
 		landed.emit()
 	_was_on_floor = on_floor
+
+
+## A big capybara that is not ducking but still has the small body (it stood
+## up or grew under a ceiling) takes the big body as soon as it fits. Until
+## then, on the ground, it is pushed 1 px per frame and its speed is cleared,
+## like the original's head point (ROM `$00:ED17`, `$00:EA0D`).
+func _push_out_of_ceiling(on_floor: bool) -> void:
+	_stuck_in_ceiling = false
+	if _body_big or not is_big() or is_ducking:
+		return
+	var side := _stand_up_push()
+	if side == 0:
+		_body_big = true
+		_resize_shape()
+		return
+	if not on_floor:
+		return
+	_stuck_in_ceiling = true
+	x_raw = 0
+	var shift := Vector2(side * STAND_UP_PUSH_PX, 0.0)
+	if not test_move(global_transform, shift):
+		global_position += shift
+
+
+## Which way standing up pushes the capybara: 0 when the big body fits; -1
+## (left) when the head point, above the middle, is in a block; otherwise away
+## from the side where the big body would overlap a block.
+func _stand_up_push() -> int:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel if is_inside_tree() else null
+	if level == null:
+		return 0
+	var feet := global_position
+	var half := BIG_BODY_SIZE.x / 2.0 - 0.1
+	var top := feet.y - BIG_BODY_SIZE.y + 0.5
+	var low := feet.y - BODY_SIZE.y - 0.5
+	if _solid_at(level, Vector2(feet.x, top)) or _solid_at(level, Vector2(feet.x, low)):
+		return -1
+	for y in [top, low]:
+		if _solid_at(level, Vector2(feet.x - half, y)):
+			return 1
+		if _solid_at(level, Vector2(feet.x + half, y)):
+			return -1
+	return 0
+
+
+func _solid_at(level: AsciiLevel, point: Vector2) -> bool:
+	var tile := level.tile_at(level.cell_at(point))
+	return tile not in [Vector2i(-1, -1), AsciiLevel.ONE_WAY, AsciiLevel.SPINNING, AsciiLevel.COIN]
 
 
 ## The head hit a ceiling while rising: tell the level which block was hit. Like
@@ -653,15 +763,17 @@ func _collect_coin_tiles() -> void:
 ## facing left (`$00:D5F0`), so the first ember goes forward 4 frames into the
 ## spin; whenever its low nibble wraps, bit 4 picks the side (set = right).
 func _try_shoot(input: PlayerInput) -> void:
-	if power != Power.PEPPER or carried != null:
+	# No embers while ducking (ROM $00:D085).
+	if power != Power.PEPPER or carried != null or is_ducking:
 		return
+	var direction := facing
 	if not input.run_pressed:
 		if not is_spinning:
 			return
 		_spin_shot_counter += 1
 		if _spin_shot_counter & 0x0F != 0:
 			return
-		facing = 1 if _spin_shot_counter & 0x10 else -1
+		direction = 1 if _spin_shot_counter & 0x10 else -1
 	var embers := _my_embers()
 	if embers.size() >= Ember.MAX_ACTIVE:
 		return
@@ -669,13 +781,22 @@ func _try_shoot(input: PlayerInput) -> void:
 	for ember in embers:
 		used_slots.append(ember.slot)
 	var ember: Ember = EmberScript.new()
-	ember.direction = facing
+	ember.direction = direction
 	ember.slot = 0 if not used_slots.has(0) else 1
 	ember.shooter = self
-	ember.position = global_position + Vector2(facing * 4.0, -20.0)
+	ember.position = global_position + Vector2(direction * 4.0, -20.0)
 	get_parent().add_child(ember)
 	ember.advance()  # Extended sprites run after the player in the same frame.
 	_shoot_pose = SHOOT_POSE_FRAMES
+
+
+## While spinning the original rewrites the facing every frame from the frame
+## counter: left for 4 frames, right for 4 (ROM `$00:CF1C-CF39`, table
+## `$00:CEA1` indexed by the frame counter AND 6). So a carried object swings
+## around, and the capybara lands facing whichever side the spin was on.
+func _update_spin_facing() -> void:
+	if is_spinning:
+		facing = 1 if _frame & 4 else -1
 
 
 func _my_embers() -> Array[Ember]:
@@ -690,7 +811,9 @@ func _my_embers() -> Array[Ember]:
 
 
 func _update_state(input: PlayerInput) -> void:
-	if not is_on_floor():
+	if is_ducking and not is_spinning:
+		state = State.DUCK
+	elif not is_on_floor():
 		if is_spinning:
 			state = State.SPIN
 		else:
@@ -734,11 +857,13 @@ func _update_carry(input: PlayerInput) -> void:
 	carried = null
 
 
-## Feet of a carried object: 1 px above the capybara's feet when small, 3 px
-## when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D). It follows
+## Feet of a carried object: 1 px above the capybara's feet when small or
+## ducking, 3 px when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D). It follows
 ## the frame-start position (ROM $01:A0DA reads $D1/$D3).
 func _carry_position() -> Vector2:
-	return _frame_start_pos + Vector2(_carry_offset_x(), -3.0 if is_big() else -1.0)
+	# Held like the small form while ducking (ROM $01:A10B).
+	var lift := -3.0 if is_big() and not is_ducking else -1.0
+	return _frame_start_pos + Vector2(_carry_offset_x(), lift)
 
 
 func _carry_offset_x() -> float:
@@ -821,10 +946,11 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 					return
 			PillBug.Mode.STUNNED:
 				# A stunned bug is never stomped: landing on it kicks it, and
-				# only a falling spin jump destroys it (ROM $01:AA42).
+				# only a falling spin jump destroys it (ROM $01:AA42). A rising
+				# spin jump can grab it: the spin goes on (the flag stays set).
 				if is_spinning and y_speed >= 0.0:
 					_spin_kill(bug)
-				elif input.run_held and carried == null and not is_spinning:
+				elif input.run_held and carried == null:
 					_pick_up(bug)
 				else:
 					bug.kick(-1 if global_position.x >= bug.global_position.x else 1)
@@ -862,11 +988,14 @@ func _draw() -> void:
 	var f := float(facing)
 	if _face_screen_timer > 0 and carried != null:
 		f = 0.0  # Front pose: head centered.
-	if is_spinning:
-		f = 1.0 if (_frame / 3) % 2 == 0 else -1.0
 	if _invulnerable > 0 and (_invulnerable / 3) % 2 == 0:
 		body_color.a = 0.4
-	var size := body_size()
+	var size := BIG_BODY_SIZE if is_big() else BODY_SIZE
+	var ducking := is_ducking and not is_spinning
+	if ducking:
+		# Crouched: lower and a little wider. The small form only changes its
+		# look; its body stays the same (like the original).
+		size = Vector2(14, 13 if is_big() else 10)
 	var pepper := power == Power.PEPPER
 	if _transform_timer > 0:
 		# Flicker between the old and the new look while the world is frozen.
@@ -880,7 +1009,8 @@ func _draw() -> void:
 				pepper = alternate
 	var top := -size.y
 	# Body.
-	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, size.y - 5)), body_color)
+	var body_bottom := 0.0 if ducking else -2.0
+	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, body_bottom - top - 3)), body_color)
 	if pepper:
 		draw_rect(Rect2(Vector2(-size.x / 2.0, top + 5), Vector2(size.x, 2)), Color("#d8382c"))
 		draw_rect(Rect2(Vector2(-f * 5.0 - 1.0, top + 6), Vector2(2, 4)), Color("#d8382c"))
@@ -891,6 +1021,8 @@ func _draw() -> void:
 		draw_rect(Rect2(Vector2(f * 7.5 - 1.0, top + 4), Vector2(2, 1)), Color("#ff7a1a"))
 	draw_rect(Rect2(Vector2(f * 1.0 - 1.0, top - 2), Vector2(2, 2)), dark)
 	draw_rect(Rect2(Vector2(f * 4.0 - 0.5, top + 1), Vector2(1, 1)), Color.BLACK)
+	if ducking:
+		return  # Legs tucked under the body.
 	# Legs.
 	var walking := state in [State.WALK, State.RUN, State.SPRINT]
 	var lift := 1.0 if walking and (_frame / 4) % 2 == 0 else 0.0

@@ -33,6 +33,10 @@ movement is modeled on classic 16-bit platformer physics; see
 Run in one direction while holding **Run** until the P-meter on the HUD is
 full to reach sprint speed.
 
+Hold **Down** on the ground to duck. A big capybara ducks down to the small
+size, so it can slide (or duck jump) into a one-tile tunnel; standing up in
+there pushes it slowly to the left until its head is free, like the original.
+
 **Enemies (pill bugs):** stomp one to flip it onto its back (hold jump for a
 higher bounce), or spin jump on it to destroy it. A flipped pill bug is kicked
 by any touch, also by landing on it; walk into it while holding **Run** to pick
