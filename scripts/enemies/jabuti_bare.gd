@@ -1,0 +1,244 @@
+class_name BareJabuti
+extends PillBug
+## A jabuti out of its shell.
+##
+## Pushed out by a stomp it slides away from the capybara, slowing by 2 every
+## frame on the ground, then sits dazed for about 2 seconds, turns to the
+## capybara with a little hop and walks. While it slides or sits dazed,
+## touching it kicks it away (it falls off the screen). Walking, a stomp
+## squashes it and a spin jump destroys it. When it walks toward an empty shell
+## lying on the ground it jumps into it, and the shell walks again; a shell
+## lying upside down is first flipped over.
+##
+## Behavior follows the reference game's green shell-less walker (sprite $00),
+## checked in its ROM code ($01:8904-8AD9); art is original. Tweakers:
+## $1656=70 (can enter shells, squashed by a stomp), $1662=00, $167A=00.
+
+## Slide friction per frame on the ground (ROM $01:89C5-89E1; 1 on slippery
+## ground, which does not exist yet).
+const SLIDE_FRICTION := 2.0
+## Dazed timer set when the slide stops; at $80 it hops and walks
+## (ROM $01:8A02, $01:8957-8968).
+const DAZE_TIME := 255
+const DAZE_END := 128
+## Hop when it gets up, and when it jumps into a shell (ROM $01:8964, $01:A75D).
+const HOP_SPEED := 32.0
+## Kicked away by a touch while sliding or dazed (ROM $01:B12A-B14D).
+const KICK_AWAY_X := 16.0
+const KICK_AWAY_Y := -32.0
+## Jumping into a shell: timer, and the minimum distance to start the jump
+## (ROM $01:A6F6-A70E, $01:A766).
+const ENTER_JUMP_TIME := 24
+const ENTER_MIN_DISTANCE := 8.0
+## Pause while it flips a shell lying upside down (ROM $01:A741-A759).
+const FLIP_PAUSE := 32
+## Frames a squashed jabuti stays visible (ROM $01:A9D8).
+const SQUASH_FRAMES := 32
+
+## Sliding out of its shell (ROM $1528).
+var sliding: bool = false
+## Dazed timer (ROM $163E): nonzero while it sits after the slide.
+var daze_timer: int = 0
+
+## Jump into a shell (ROM $1558): at 1 it checks whether it landed in it.
+var _enter_jump: int = 0
+## Standing still while flipping a shell (ROM $C2).
+var _pause: int = 0
+var _target_shell: Jabuti = null
+var _squashed: bool = false
+
+
+func start_slide(speed: float) -> void:
+	sliding = true
+	x_speed = speed
+
+
+func _process_mode() -> void:
+	if mode != Mode.WALK:
+		super._process_mode()
+		return
+	# Timers that the original counts down before the sprite runs ($01:80F3).
+	if daze_timer > 0:
+		daze_timer -= 1
+	if _enter_jump > 0:
+		_enter_jump -= 1
+	if daze_timer > 0:
+		if daze_timer == DAZE_END:
+			daze_timer = 0
+			face_toward(_player_x())
+			y_speed = -HOP_SPEED
+		_process_dazed()
+		return
+	if sliding:
+		_process_slide()
+		return
+	if _pause > 0:
+		_pause -= 1
+		return
+	if _enter_jump == 1:
+		_land_in_shell()
+		return
+	_process_walk()
+
+
+## Sliding (ROM $01:89B4-89E9): a wall stops it; on the ground it slows by 2
+## each frame and, below 2, sits down dazed.
+func _process_slide() -> void:
+	if is_on_wall():
+		x_speed = 0.0
+	if is_on_floor():
+		if absf(x_speed) < SLIDE_FRICTION:
+			sliding = false
+			daze_timer = DAZE_TIME
+			_process_dazed()
+			return
+		x_speed -= SLIDE_FRICTION * signf(x_speed)
+	_move()
+
+
+## Sitting dazed (ROM $01:8908-892E): it does not move sideways.
+func _process_dazed() -> void:
+	x_speed = 0.0
+	_move()
+
+
+## The jump into a shell ends: if it overlaps the shell, which is not moving
+## up, it disappears into it (ROM $01:8A9B-8AD9).
+func _land_in_shell() -> void:
+	var shell := _target_shell
+	_target_shell = null
+	if shell == null or not is_instance_valid(shell) or shell.mode == Mode.DEAD or shell.y_speed < 0.0:
+		return
+	if not get_contact_rect().intersects(shell.get_contact_rect(), true):
+		return
+	shell.take_in()
+	mode = Mode.DEAD
+	visible = false
+	queue_free()
+
+
+## Starts the jump into an empty shell it walks toward (ROM $01:A6D9-A777):
+## both on the ground, at least 8 px apart and facing it.
+func _try_enter_shell(other: PillBug) -> void:
+	var shell := other as Jabuti
+	if shell == null or mode != Mode.WALK or not shell.is_enterable_shell():
+		return
+	if not is_on_floor() or is_entering() or shell.is_entering():
+		return
+	var dx := global_position.x - shell.global_position.x
+	if dx > -ENTER_MIN_DISTANCE and dx < ENTER_MIN_DISTANCE:
+		return
+	if direction != (-1 if dx >= 0.0 else 1):
+		return
+	if shell.upside_down:
+		shell.upside_down = false
+		shell.y_speed = -HOP_SPEED
+		shell.block_sprite_contact(FLIP_PAUSE)
+		_pause = FLIP_PAUSE
+		_enter_jump = FLIP_PAUSE
+		return
+	y_speed = -HOP_SPEED
+	_enter_jump = ENTER_JUMP_TIME
+	_target_shell = shell
+
+
+func is_entering() -> bool:
+	return _enter_jump > 0
+
+
+func kicks_away_on_touch() -> bool:
+	return mode == Mode.WALK and (sliding or daze_timer > 0)
+
+
+## The touch check ignores the usual cooldown while it slides or sits dazed
+## (ROM $01:A832 returns before $01:A881).
+func can_touch_player() -> bool:
+	return mode != Mode.DEAD and (_grace == 0 or kicks_away_on_touch()) and not _spawned_this_frame()
+
+
+## Touched while sliding or dazed: kicked away from the capybara and falls off
+## the screen (ROM $01:B12A-B14D).
+func kick_away(player_x: float) -> void:
+	mode = Mode.DEAD
+	_dead_frames = 0
+	x_speed = KICK_AWAY_X * (-1 if player_x >= global_position.x else 1)
+	y_speed = KICK_AWAY_Y
+	collision_mask = 0
+
+
+## Stomped while walking: squashed flat, gone after 32 frames (ROM $01:A9D3-A9E1).
+func stomp() -> void:
+	mode = Mode.DEAD
+	_squashed = true
+	_dead_frames = 0
+	x_speed = 0.0
+	y_speed = 0.0
+
+
+## Hit from below it is knocked out, like by a shell (ROM $02:9472-947E: no
+## stunned state for this sprite).
+func bump_from_below(player_x: float) -> void:
+	if mode == Mode.DEAD or _grace > 0:
+		return
+	_grace = 8
+	mode = Mode.DEAD
+	_dead_frames = 0
+	collision_mask = 0
+	_bump_hop(player_x)
+
+
+func _process_dead() -> void:
+	if _squashed:
+		_dead_frames += 1
+		if _dead_frames >= SQUASH_FRAMES:
+			queue_free()
+		return
+	super._process_dead()
+
+
+func _player_x() -> float:
+	var player := get_tree().get_first_node_in_group(&"player") as Node2D
+	return player.global_position.x if player != null else global_position.x
+
+
+## Placeholder art: the jabuti without its shell, an orange-red, scaly little
+## body with a cream belly.
+func _draw() -> void:
+	if _puffed:
+		draw_circle(Vector2(0, -SIZE.y / 2.0), 3.0 + _dead_frames * 0.4, Color(1, 1, 1, 0.7))
+		return
+	var skin := Color("#c9462a")
+	var spots := Color("#3d3833")
+	var belly := Color("#f1dfb8")
+	var f := float(direction)
+	if _squashed:
+		draw_rect(Rect2(Vector2(-7, -3), Vector2(14, 3)), skin)
+		draw_rect(Rect2(Vector2(-5, -2), Vector2(10, 1)), belly)
+		return
+	if mode == Mode.DEAD:
+		draw_rect(Rect2(Vector2(-5, -9), Vector2(10, 7)), skin)
+		draw_rect(Rect2(Vector2(-4, -8), Vector2(8, 3)), belly)
+		return
+	if sliding:
+		# Lying on its belly.
+		draw_rect(Rect2(Vector2(-6, -5), Vector2(12, 5)), skin)
+		draw_rect(Rect2(Vector2(f * 6.0 - 1.0, -7), Vector2(4, 4)), skin)
+		draw_rect(Rect2(Vector2(-4, -4), Vector2(2, 1)), spots)
+		draw_rect(Rect2(Vector2(1, -4), Vector2(2, 1)), spots)
+		return
+	var step := 1.0 if (Engine.get_physics_frames() / 6) % 2 == 0 else 0.0
+	if daze_timer > 0 or _pause > 0:
+		step = 0.0
+	# Body, belly, head, legs.
+	draw_rect(Rect2(Vector2(-4, -10), Vector2(8, 8)), skin)
+	draw_rect(Rect2(Vector2(-3, -8), Vector2(6, 5)), belly)
+	var head_x := f * 3.0 - 2.0
+	draw_rect(Rect2(Vector2(head_x, -14), Vector2(5, 5)), skin)
+	draw_rect(Rect2(Vector2(head_x + (3.0 if f > 0.0 else 1.0), -13), Vector2(1, 1)), Color.WHITE)
+	draw_rect(Rect2(Vector2(head_x + (1.0 if f > 0.0 else 3.0), -11), Vector2(1, 1)), spots)
+	draw_rect(Rect2(Vector2(-4 + step, -2), Vector2(3, 2)), skin)
+	draw_rect(Rect2(Vector2(1 - step, -2), Vector2(3, 2)), skin)
+	if daze_timer > 0:
+		# Dizzy dots circling the head.
+		var a := Engine.get_physics_frames() * 0.3
+		draw_rect(Rect2(Vector2(cos(a) * 5.0, -17 + sin(a)), Vector2(1, 1)), Color("#ffe066"))

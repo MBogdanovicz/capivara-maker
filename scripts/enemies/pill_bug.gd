@@ -13,8 +13,14 @@ extends CharacterBody2D
 ## Behavior follows the reference game's round walker (sprite $0F), checked in
 ## its ROM code; art and name are original. Units are the player's:
 ## subpixels per frame.
+##
+## This class is also the base of the other walking enemies (the jabuti and
+## its shell): it owns the shared movement, the carry/kick rules and the
+## enemy-to-enemy contact of the original (ROM $01:A40D).
 
-enum Mode { WALK, STUNNED, CARRIED, DEAD }
+## KICKED is the original's sliding-shell status ($0A); the pill bug only
+## passes through it for one frame (see _kick_hold).
+enum Mode { WALK, STUNNED, CARRIED, DEAD, KICKED }
 
 const SIZE := Vector2(12, 12)
 ## Box used for contact with the capybara: 12x10, bottom 3 px above the feet.
@@ -27,6 +33,17 @@ const STUN_TIME := 255
 const LANDING_BOUNCE: Array[int] = [0, 0, 0, 0, -2, -4, -8, -20, -20, -20, -24, -28, -32, -36, -40, -44, -48]
 ## Frames the capybara cannot touch it after a kick or release (ROM $01:AAA4, $01:A0A6).
 const RELEASE_GRACE_FRAMES := 16
+## Enemy-to-enemy contact: centers less than 16 px apart sideways and 12 px
+## vertically (ROM $01:A450-A4A9, both with sprite clipping 0).
+const SPRITE_CONTACT_X := 16.0
+const SPRITE_CONTACT_Y := 12.0
+## Speed of an enemy knocked out by another (ROM $01:A5EF-A5FD, $01:A685).
+const KNOCK_OUT_X := 16.0
+const KNOCK_OUT_Y := -48.0
+## A bumped block throws what stands on it up at 64 and 8 sideways, away from
+## the capybara (ROM $02:94A2-94BD, bounce blocks use $0E = 0).
+const BUMP_HOP_SPEED := 64.0
+const BUMP_SIDE_SPEED := 8.0
 
 ## Sprite slots handed out in turn, like the original's 12 sprite slots.
 static var _next_slot: int = 0
@@ -40,8 +57,6 @@ static var _next_slot: int = 0
 @export var kick_speed: int = 46
 ## Upward speed when thrown up (ROM $01:A06C).
 @export var throw_up_speed: int = 112
-## Upward speed when the block under it is hit from below. Approximation.
-@export var bump_hop_speed: int = 48
 
 var mode: Mode = Mode.WALK
 ## Sprite slot; its parity picks the frames the capybara contact is checked.
@@ -52,7 +67,17 @@ var y_speed: float = 0.0
 ## Counts down while stunned; it wakes up when it reaches 3 (see _tick_stun).
 var stun_timer: int = 0
 
+## Lying upside down (hit from below, ROM $15F6 bit 7). Only shells care.
+var upside_down: bool = false
+
 var _grace: int = 0
+## Frames with no contact with other enemies (ROM $1564).
+var _no_sprite_contact: int = 0
+## Physics frame it was spawned in by another sprite (-1: placed in the level).
+## The original gives a new sprite the highest free slot and runs the slots
+## from the highest down, so it usually does nothing (and touches nothing)
+## until the next frame.
+var _spawn_frame: int = -1
 var _dead_frames: int = 0
 var _puffed: bool = false
 ## Set by a kick: the next frame only restarts the stun timer (the kicked
@@ -70,34 +95,39 @@ func _ready() -> void:
 
 
 func _physics_process(_delta: float) -> void:
-	if WorldClock.is_frozen():
+	if WorldClock.is_frozen() or _spawned_this_frame():
 		return
 	if _grace > 0:
 		_grace -= 1
+	if _no_sprite_contact > 0:
+		_no_sprite_contact -= 1
+	_process_mode()
+	if mode != Mode.DEAD and not is_queued_for_deletion():
+		_check_sprite_contacts()
+	queue_redraw()
+
+
+## One frame of the current mode.
+func _process_mode() -> void:
 	match mode:
 		Mode.CARRIED:
 			_tick_stun()  # The timer keeps running in the hands (ROM $01:A002).
-			if mode == Mode.CARRIED:
-				_knock_out_touched_enemies()
-			queue_redraw()
-			return  # The carrier positions it.
 		Mode.DEAD:
 			_process_dead()
-			return
 		Mode.STUNNED:
 			if _kick_hold:
 				_kick_hold = false
 				if stun_timer > 0:
 					stun_timer = STUN_TIME
-				queue_redraw()
 				return
 			if _tick_stun():
 				_process_walk()
 			else:
 				_process_stunned()
+		Mode.KICKED:
+			_process_kicked()
 		Mode.WALK:
 			_process_walk()
-	queue_redraw()
 
 
 ## Normal walking (ROM $01:8AFC): the speed is only set while on the ground,
@@ -111,21 +141,52 @@ func _process_walk() -> void:
 
 
 ## Stunned (ROM $01:953C): on landing the X speed halves every frame and it
-## bounces by its falling speed; a ceiling pushes it down at 16; a wall
-## reverses it at a quarter of the speed (ROM $01:999E, $01:95E9).
+## bounces by its falling speed; a ceiling pushes it down at 16 and the block
+## there is hit like from below (ROM $01:959D-95D6); a wall slows it to a
+## quarter (_stunned_hits_wall).
 func _process_stunned() -> void:
 	_move()
 	if is_on_floor():
 		var landing_speed := maxi(int(y_speed), 0)
+		var table := _landing_bounce()
 		x_speed = signf(x_speed) * floorf(absf(x_speed) / 2.0)
-		y_speed = LANDING_BOUNCE[mini(landing_speed >> 2, LANDING_BOUNCE.size() - 1)]
+		y_speed = table[mini(landing_speed >> 2, table.size() - 1)]
 	elif is_on_ceiling():
 		y_speed = 16.0
+		if not is_on_wall():
+			_hit_block_at(global_position + Vector2(0, -SIZE.y - 2.0))
 	if is_on_wall():
-		x_speed = floorf(floorf(-x_speed / 2.0) / 2.0)
-		direction = -direction
-	if not is_on_floor():
-		_knock_out_touched_enemies()
+		_stunned_hits_wall()
+
+
+## Landing bounce table of a stunned enemy, by falling speed / 4.
+func _landing_bounce() -> Array[int]:
+	return LANDING_BOUNCE
+
+
+## The round walker (sprite number $0D or more) turns around, hits the block
+## in front like a kicked shell, then keeps a quarter of the speed
+## (ROM $01:95E0-95F0, $01:999E).
+func _stunned_hits_wall() -> void:
+	var side := -signf(get_wall_normal().x)
+	_hit_block_at(global_position + Vector2(side * (SIZE.x / 2.0 + 2.0), -SIZE.y / 2.0))
+	x_speed = floorf(floorf(-x_speed / 2.0) / 2.0)
+	direction = -direction
+
+
+## Sliding shell (status $0A). The pill bug never stays in it.
+func _process_kicked() -> void:
+	_process_stunned()
+
+
+## A stunned or kicked enemy that runs into a surprise or spinner block hits
+## it like the capybara's head would (ROM $00:F160 from $01:95D2, $01:99C9).
+func _hit_block_at(point: Vector2) -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	var player := get_tree().get_first_node_in_group(&"player") as Capybara
+	if level == null or player == null:
+		return
+	level.hit_from_below(level.cell_at(point), player)
 
 
 ## Moves one frame, then applies gravity (ROM $01:9032).
@@ -179,8 +240,22 @@ func block_player_contact(frames: int) -> void:
 	_grace = maxi(_grace, frames)
 
 
+## Ignores other enemies for the given number of frames (ROM $1564).
+func block_sprite_contact(frames: int) -> void:
+	_no_sprite_contact = maxi(_no_sprite_contact, frames)
+
+
 func can_touch_player() -> bool:
-	return mode != Mode.DEAD and _grace == 0
+	return mode != Mode.DEAD and _grace == 0 and not _spawned_this_frame()
+
+
+## Marks it as spawned by another sprite during this frame.
+func mark_spawned_now() -> void:
+	_spawn_frame = Engine.get_physics_frames()
+
+
+func _spawned_this_frame() -> bool:
+	return _spawn_frame == Engine.get_physics_frames()
 
 
 ## Like the original, the player contact of a sprite is only checked every
@@ -210,19 +285,37 @@ func spin_kill() -> void:
 func knock_out(x_dir: int) -> void:
 	mode = Mode.DEAD
 	_dead_frames = 0
-	x_speed = 16.0 * x_dir
-	y_speed = -48.0
+	x_speed = KNOCK_OUT_X * x_dir
+	y_speed = KNOCK_OUT_Y
 	collision_mask = 0
 
 
-## The block under it was hit from below: it curls up and hops.
-func bump_from_below(away: int) -> void:
-	if mode == Mode.CARRIED or mode == Mode.DEAD:
+## The block under it was hit from below (ROM $02:9404-94BD): it flips upside
+## down, stunned, and hops at 64 and 8 away from the capybara. A walker or
+## one with something inside gets a full stun timer; an empty shell stays empty.
+func bump_from_below(player_x: float) -> void:
+	if mode == Mode.CARRIED or mode == Mode.DEAD or _grace > 0:
 		return
+	_grace = 8
+	if mode == Mode.WALK or _occupant_timer() != 0:
+		stun_timer = STUN_TIME
 	mode = Mode.STUNNED
-	stun_timer = STUN_TIME
-	x_speed = 4.0 * away
-	y_speed = -bump_hop_speed
+	upside_down = true
+	_bump_hop(player_x)
+
+
+## The hop of a bumped enemy (ROM $02:94A2-94BD).
+func _bump_hop(player_x: float) -> void:
+	var away := -1 if player_x >= global_position.x else 1
+	y_speed = -BUMP_HOP_SPEED
+	x_speed = BUMP_SIDE_SPEED * away
+	direction = away
+
+
+## The original's $C2 for a stunned sprite: nonzero while something is inside
+## (for the pill bug, while its stun timer runs).
+func _occupant_timer() -> int:
+	return stun_timer
 
 
 ## Hit by an ember: it turns into a coin that hops away (ROM $02:A124-A140).
@@ -253,20 +346,33 @@ func release(kind: StringName, facing: int, carrier_speed: float, carrier_on_flo
 	collision_mask = 1
 	_grace = RELEASE_GRACE_FRAMES
 	mode = Mode.STUNNED
-	y_speed = -20.0 if carrier_on_floor else 0.0
+	y_speed = _release_hop(carrier_on_floor)
 	match kind:
 		&"up":
 			x_speed = floorf(carrier_speed / 2.0)
 			y_speed = -throw_up_speed
 		&"drop":
+			# 4 forward plus the carrier's whole speed (ROM $01:A059-A062).
 			global_position.x = carrier_x + 13.0 * facing
-			x_speed = 4.0 * facing
+			x_speed = 4.0 * facing + floorf(carrier_speed)
 			y_speed = 0.0
 		_:
 			x_speed = kick_speed * facing
 			if carrier_speed * facing > 0.0:
 				x_speed += floorf(carrier_speed / 2.0)
-			_kick_hold = true
+			_start_kick()
+
+
+## Y speed when let go: only the round walker hops, and only when the carrier
+## stands on the ground (ROM $01:A018-A026).
+func _release_hop(carrier_on_floor: bool) -> float:
+	return -20.0 if carrier_on_floor else 0.0
+
+
+## A kick puts the sprite in the sliding status; the round walker leaves it
+## the next frame with a fresh stun timer (ROM $01:991B -> $01:AA0B).
+func _start_kick() -> void:
+	_kick_hold = true
 
 
 ## Kicked by touching it while it is stunned (ROM $01:AA8A-AAB1): it hops at
@@ -280,20 +386,94 @@ func kick(toward: int) -> void:
 	_kick_hold = true
 
 
-## A stunned bug in the air, or one being carried, kills any enemy it touches
-## and dies too (ROM $01:A555, $01:A685): it bounces back at 16, the other one
-## flies on in its direction.
-func _knock_out_touched_enemies() -> void:
-	var rect := get_rect()
+## Like the original, each enemy checks the lower sprite slots on every
+## other frame (ROM $01:A40D-A4B9); slot parity decides the frames.
+func _check_sprite_contacts() -> void:
+	if _no_sprite_contact > 0 or (slot ^ Engine.get_physics_frames()) & 1 == 0:
+		return
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var other := node as PillBug
-		if other == null or other == self or other.mode == Mode.DEAD:
+		if other == null or other == self or other.slot >= slot or other.mode == Mode.DEAD \
+				or other._no_sprite_contact > 0 or other.is_queued_for_deletion():
 			continue
-		if rect.intersects(other.get_rect()):
-			var going := -1 if x_speed < 0.0 else 1
-			other.knock_out(going)
-			knock_out(-going)
+		var d := global_position - other.global_position
+		if d.x < -SPRITE_CONTACT_X or d.x >= SPRITE_CONTACT_X or d.y < -SPRITE_CONTACT_Y or d.y >= SPRITE_CONTACT_Y:
+			continue
+		_sprite_contact(other)
+		if mode == Mode.DEAD:
 			return
+
+
+## Contact between this enemy (the higher slot) and a lower-slot one, by the
+## original's status matrix (ROM $01:A4BA-A56D):
+## - anything carried, or two thrown/sliding ones: both die ($01:A685);
+## - a thrown or sliding one and a walker or a stunned one on the ground: the
+##   lower slot dies, whichever it is ($01:A5C4, $01:A625, $01:A642); a
+##   stunned round walker in the air dies with it ($01:A4E9, $01:A561);
+## - otherwise a shell-less jabuti may jump into an empty shell ($01:A6D9),
+##   and the two turn away from each other ($01:A56D).
+func _sprite_contact(other: PillBug) -> void:
+	if mode == Mode.CARRIED or other.mode == Mode.CARRIED:
+		_knock_out_both(other)
+		return
+	var mine := is_projectile()
+	var theirs := other.is_projectile()
+	if mine and theirs:
+		_knock_out_both(other)
+	elif mine or theirs:
+		var thrown := self if mine else other
+		if thrown._dies_with_what_it_hits():
+			_knock_out_both(other)
+		else:
+			other.knock_out(1 if x_speed >= 0.0 else -1)
+	else:
+		_try_enter_shell(other)
+		other._try_enter_shell(self)
+		if is_entering() or other.is_entering():
+			return
+		var other_on_right := 1 if other.global_position.x >= global_position.x else 0
+		direction = -1 if other_on_right == 1 else 1
+		other.direction = -direction
+
+
+## Both die and bounce apart (ROM $01:A685-A6D6): the lower slot goes against
+## its own motion, this one the other way.
+func _knock_out_both(other: PillBug) -> void:
+	var back := 1 if other.x_speed < 0.0 else -1
+	other.knock_out(back)
+	knock_out(-back)
+
+
+## Thrown or sliding: a kicked shell, or a stunned enemy in the air.
+func is_projectile() -> bool:
+	return mode == Mode.KICKED or _kick_hold or (mode == Mode.STUNNED and not is_on_floor())
+
+
+## The round walker, stunned in the air, dies with whatever it hits.
+func _dies_with_what_it_hits() -> bool:
+	return mode == Mode.STUNNED and not is_on_floor()
+
+
+## Shell-less jabutis override this to jump into an empty shell.
+func _try_enter_shell(_shell: PillBug) -> void:
+	pass
+
+
+## An empty shell resting on the ground that a shell-less jabuti can enter.
+func is_enterable_shell() -> bool:
+	return false
+
+
+## True while a shell-less jabuti jumps into a shell or a shell takes one in
+## (ROM $1558 of either sprite).
+func is_entering() -> bool:
+	return false
+
+
+## Touching it kicks it away instead of the usual stomp or hurt (the
+## shell-less jabuti while it slides or sits dazed).
+func kicks_away_on_touch() -> bool:
+	return false
 
 
 func _process_dead() -> void:

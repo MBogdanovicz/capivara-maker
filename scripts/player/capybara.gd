@@ -638,9 +638,16 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 		# Touching edges already count, like the original's overlap test.
 		if not me.intersects(rect, true):
 			continue
+		if bug.kicks_away_on_touch():
+			# A shell-less jabuti sliding or dazed is kicked away by any touch
+			# (ROM $01:8931, $01:B12A).
+			(bug as BareJabuti).kick_away(global_position.x)
+			continue
 		bug.block_player_contact(CONTACT_COOLDOWN_FRAMES)
 		match bug.mode:
-			PillBug.Mode.WALK:
+			PillBug.Mode.WALK, PillBug.Mode.KICKED:
+				# A walker, or a sliding shell: a stomp stops the shell
+				# (ROM $01:AA01-AA0B).
 				if _is_stomping(bug, rect):
 					if is_spinning:
 						_spin_kill(bug)

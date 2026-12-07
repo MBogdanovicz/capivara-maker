@@ -1,3 +1,4 @@
+class_name PhysicsTests
 extends Node
 ## Headless movement tests.
 ##
@@ -9,6 +10,7 @@ extends Node
 ## Each test builds a tiny level, spawns a capybara driven by scripted input and
 ## steps real physics frames, so collisions and move_and_slide() are exercised.
 
+const JabutiTests := preload("res://tests/jabuti_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -70,6 +72,7 @@ func _run_all() -> void:
 	await test_spin_jump_embers_alternate()
 	await test_ember_clears_enemy_ahead_at_p_speed()
 	await test_second_run_button_shoots_while_running()
+	await JabutiTests.new(self).run_all()
 	test_localization()
 
 
