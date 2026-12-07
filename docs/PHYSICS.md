@@ -403,6 +403,20 @@ frame), $1686=11, $190F=48 (takes 5 embers). Speeds in subpixels/frame.
 | Looking around | every 16 frames, capybara feet between 24 px above and 56 px below its feet: face it, rush fast; timer end: turn and rush slow | ROM `$02:C63B-C69D` |
 | Rushing | 16 (slow) or 24 (fast); seeing the capybara ahead (feet 32 px above to 64 below) keeps it rushing 32 frames; then looks around 64-127 frames | ROM `$02:C6A7-C724` |
 
+## Pipes
+Actions follow the original's $89: action & 3 = direction (0 left, 1 right,
+2 up, 3 down); 0-3 go in, 4-7 come out. Level entrance types 1-4 are the
+coming-out actions 4-7.
+
+| What | Value | Source |
+|---|---|---|
+| Vertical pipe end | enterable tiles $137/$138: down held standing on it, or up held with the head against it; the capybara's center must be 5 px left to 4 px right of the pipe's middle | ROM `$00:F3E9-F43E` ((x + 8) & 15 in 11-15 / 0-4) |
+| Sideways pipe mouth | tile $13F: standing, facing and holding toward it, at the side point (7 px out, 6 px above the feet) | ROM `$00:F3C4`, `$00:EC4E` |
+| Going in | vertical 32 frames; sideways (distance to the tile edge) * 2 + 32 frames; sprites frozen; then the screen's exit decides the destination | ROM `$00:F406`, `$00:F3D3`, `$00:D273` |
+| Speed in a pipe | sideways 8 (0.5 px/frame), up/down 16 (1 px/frame); no input, behind the level | ROM `$00:D17B` PipeSpeed |
+| Coming out | sideways 28 frames, up 30, down 15 small / 28 big; vertical exits centered on the pipe (x \| 8) | ROM `$00:A740-A770` |
+| Screen exits | every pipe on a 256 px screen leads to that screen's exit: a level (its main entrance) or a secondary exit (level, position, entrance type) | ROM level data, `$05:D7F0-D83B`, tables `$05:F800-FE00` |
+
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256
 +$20 (scrolling right) loads its sprites (ROM `$02:A7FC`). A sprite more than

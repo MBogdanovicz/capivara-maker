@@ -12,8 +12,9 @@ reference game side by side. It is temporary: delete the folder (and
 python3 tools/rom/dump_level.py "/path/to/rom.smc" 015
 ```
 This writes `dev/levels/015.txt` (the first level of the second world, with
-its midway point and goal). Level `0FD` and `0E3` are its bonus rooms (not
-playable yet: pipes cannot be entered).
+its midway point and goal) and the files of the rooms its pipes lead to
+(`0FD`, `0E3`). Each file lists its screen exits (`exit SCREEN LEVEL [X Y
+TYPE]`) and its entrance type (pipe exits 1-4).
 
 ## Play it
 Run the game (F5) and press F4 to switch between the test room and the

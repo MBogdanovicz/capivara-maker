@@ -72,16 +72,25 @@ EDGE_BOTTOM = {0x0B: 0xE2, 0x0C: 0xE2, 0x0D: 0xE4, 0x0E: 0xE4}
 # Pipe caps (DATA_0DAA12/17 top, DATA_0DAA1C/21 bottom), body $135/$136.
 PIPE_TOP = [(0x33, 0x34), (0x37, 0x38), (0x39, 0x3A)]
 PIPE_BOTTOM = {2: (0x39, 0x3A), 3: (0x33, 0x34), 4: (0x37, 0x38)}
+# Horizontal pipes (OBJHorizontalPipes, $0D:AAA4 mouths / $0D:AAAC body), by
+# row index = type * 2 + row. $13F is the enterable mouth.
+HPIPE_MOUTH = [0x3B, 0x3C, 0x3B, 0x3F, 0x3B, 0x3C, 0x3B, 0x3F]
+HPIPE_BODY = [0x3D, 0x3E, 0x3D, 0x3E, 0x3D, 0x3E, 0x3D, 0x3E]
+# Switch palace tileset (4) objects $3B-$3F (OBJBonusPlatform, OBJPalace*).
+PALACE_TILESET = 4
 
 
 class Level:
-    def __init__(self, width):
+    def __init__(self, width, tileset=0):
         self.width = width
+        self.tileset = tileset
         self.grid = [[AIR] * width for _ in range(ROWS)]
         self.marks = {}  # (x, y) -> map char that overrides the tile class
         self.ledges = 0  # ledge objects drawn so far
         self.layer = {}  # (x, y) -> which ledge drew its fill (for shading)
         self.unknown = []
+        self.exits = []  # (screen, destination, secondary exit?)
+        self.entrance_type = 0
 
     def put(self, x, y, tile):
         if 0 <= x < self.width and 0 <= y < ROWS:
@@ -114,6 +123,15 @@ def standard_object(lv, num, x, y, size):
         for dy, (left, right) in enumerate(rows):
             lv.put(x, y + dy, left)
             lv.put(x + 1, y + dy, right)
+    elif num == 0x10:  # OBJHorizontalPipes: size = type:length, two rows
+        kind, length = size >> 4, size & 0x0F
+        for row in range(2):
+            index = kind * 2 + row
+            for dx in range(length + 1):
+                mouth = dx == 0 if kind < 2 else dx == length
+                lv.put(x + dx, y + row, 0x100 | (HPIPE_MOUTH if mouth else HPIPE_BODY)[index])
+    elif lv.tileset == PALACE_TILESET and 0x3B <= num <= 0x3F:
+        palace_object(lv, num, x, y, size)
     elif num == 0x13:  # OBJLedgeEdges: size = height:type
         height, kind = size >> 4, size & 0x0F
         top = EDGE_TOP[kind] | (0x100 if kind >= 3 else 0)
@@ -154,6 +172,31 @@ def standard_object(lv, num, x, y, size):
         lv.unknown.append(("std", num, x, y, size))
 
 
+def palace_object(lv, num, x, y, size):
+    """Switch palace walls ($0D:EDB9-EEC0): fill $153, edges $154 (ceiling
+    bottom), $15D (floor top), $155 (left wall right side), $15C (right wall
+    left side); bonus platform $107-$109 (stand on top)."""
+    cols, rows = size & 0x0F, size >> 4
+    if num == 0x3B:
+        lv.put(x, y, 0x107)
+        for dx in range(1, cols + 1):
+            lv.put(x + dx, y, 0x108)
+        lv.put(x + cols + 1, y, 0x109)
+        return
+    for dy in range(rows + 1):
+        for dx in range(cols + 2 if num == 0x3F else cols + 1):
+            tile = 0x153
+            if num == 0x3C and dy == rows:
+                tile = 0x154
+            elif num == 0x3D and dy == 0:
+                tile = 0x15D
+            elif num == 0x3E and dx == cols:
+                tile = 0x155
+            elif num == 0x3F and dx == 0:
+                tile = 0x15C
+            lv.put(x + dx, y + dy, tile)
+
+
 def extended_object(lv, ext, x, y):
     if 0x10 <= ext <= 0x40 and ext != 0x17:
         index = ext - 0x10
@@ -168,6 +211,8 @@ def extended_object(lv, ext, x, y):
         # Switch palace blocks: dotted outlines (not solid) until the palace
         # switch is pressed. A fresh save has none pressed.
         lv.marks[(x, y)] = ":"
+    elif 0x57 <= ext <= 0x5A and lv.tileset == PALACE_TILESET:
+        lv.put(x, y, 0x153)  # palace wall corners: solid
     elif ext in (0x44, 0x86):
         lv.unknown.append(("ext", ext, x, y, "decor/later batch"))
     else:
@@ -196,7 +241,11 @@ def tile_char(tile):
         return "B"
     if tile == 0x132:
         return "U"
-    if 0x133 <= tile <= 0x13A or tile in (0x156, 0x157):
+    if tile in (0x137, 0x138):
+        return "v"  # vertical pipe end that can be entered
+    if tile == 0x13F:
+        return "h"  # horizontal pipe mouth that can be entered
+    if 0x133 <= tile <= 0x13E or tile in (0x156, 0x157):
         return "p"
     if tile < 0x16E or tile >= 0x1D8:
         return "#"
@@ -209,14 +258,15 @@ def decode(rom, level):
     header = rom.read(bank, addr, 5)
     screens = (header[0] & 0x1F) + 1
     time = [0, 200, 300, 400][header[3] >> 6]
-    lv = Level(screens * 16)
+    lv = Level(screens * 16, header[4] & 0x0F)
     o = rom.offset(bank, addr) + 5
     data = rom.data
     screen = 0
     while data[o] != 0xFF:
         b1, b2, b3 = data[o], data[o + 1], data[o + 2]
         num = ((b1 >> 5) & 3) << 4 | (b2 >> 4)
-        if num == 0 and b3 == 0:  # screen exit (4 bytes)
+        if num == 0 and b3 == 0:  # screen exit (4 bytes): 000sssss 0000wush dest
+            lv.exits.append((b1 & 0x1F, data[o + 3] | (b2 & 1) << 8, bool(b2 & 2)))
             o += 4
             continue
         if num == 0 and b3 == 1:  # screen jump
@@ -239,6 +289,7 @@ def decode(rom, level):
     feet_y = y_pos + 0x20  # feet are 32 px under the player position ($00:E89C)
     entrance = ((f[3] & 0x1F) * 256 + x_low + 8, feet_y)
     midway = ((f[2] >> 4) * 256 + x_low + 8, feet_y)
+    lv.entrance_type = (f[1] >> 3) & 7  # $05:D8F5: pipe exits 1-4
     # Sprites: header byte, then 3 bytes each (yyyyEEsY XXXXSSSS number).
     s = rom.read(0x05, 0xEC00 + level * 2, 2)
     o = rom.offset(0x07, s[0] | s[1] << 8) + 1
@@ -252,13 +303,24 @@ def decode(rom, level):
     return lv, time, entrance, midway, sprites
 
 
-def main():
-    if len(sys.argv) < 3:
-        print(__doc__)
-        sys.exit(1)
-    rom = Rom(sys.argv[1])
-    level = int(sys.argv[2], 16)
-    out = sys.argv[3] if len(sys.argv) > 3 else os.path.join("dev", "levels", "%03X.txt" % level)
+def secondary_exit(rom, number):
+    """Destination of a secondary exit ($05:D7F0-D83B): level, feet position
+    (center x, feet y) and entrance type. Pipe exits are centered on the pipe
+    (x | 8, $00:A75B)."""
+    level = rom.byte(0x05, 0xF800 + number)
+    fe = rom.byte(0x05, 0xFE00 + number)
+    level |= (fe & 0x08) << 5
+    fa, fc = rom.byte(0x05, 0xFA00 + number), rom.byte(0x05, 0xFC00 + number)
+    y = rom.byte(0x05, 0xD730 + (fa & 0x0F)) | rom.byte(0x05, 0xD740 + (fa & 0x0F)) << 8
+    x = rom.byte(0x05, 0xD750 + (fc >> 5)) | rom.byte(0x05, 0xD758 + (fc >> 5)) << 8
+    x += (fc & 0x1F) * 256
+    kind = fe & 7
+    if kind in (3, 4):
+        x |= 8
+    return level, x + 8, y + 0x20, kind
+
+
+def write_level(rom, level, out):
     lv, time, entrance, midway, sprites = decode(rom, level)
     rows = []
     for y in range(ROWS):
@@ -271,12 +333,23 @@ def main():
                 char = ";"
             row.append(char)
         rows.append("".join(row))
+    if lv.entrance_type in (3, 4):
+        entrance = (((entrance[0] - 8) | 8) + 8, entrance[1])  # centered on the pipe
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    targets = []
     with open(out, "w") as f:
         f.write("# Generated by tools/rom/dump_level.py from level %03X. Never commit.\n" % level)
         f.write("time %d\n" % time)
-        f.write("entrance %d %d\n" % entrance)
+        f.write("entrance %d %d %d\n" % (entrance[0], entrance[1], lv.entrance_type))
         f.write("midway %d %d\n" % midway)
+        for screen, dest, secondary in lv.exits:
+            if secondary:
+                target, x, y, kind = secondary_exit(rom, dest)
+                f.write("exit %d %03X %d %d %d\n" % (screen, target, x, y, kind))
+            else:
+                target = dest
+                f.write("exit %d %03X\n" % (screen, target))
+            targets.append(target)
         for n, sx, sy, extra in sprites:
             f.write("sprite %02X %d %d %d\n" % (n, sx, sy, extra))
         f.write("map\n")
@@ -284,6 +357,26 @@ def main():
     for item in lv.unknown:
         print("not decoded:", item)
     print("wrote", out)
+    return targets
+
+
+def main():
+    if len(sys.argv) < 3:
+        print(__doc__)
+        sys.exit(1)
+    rom = Rom(sys.argv[1])
+    level = int(sys.argv[2], 16)
+    if len(sys.argv) > 3:
+        write_level(rom, level, sys.argv[3])
+        return
+    # The level and every level its exits lead to (its bonus rooms).
+    todo, done = [level], set()
+    while todo:
+        current = todo.pop()
+        if current in done:
+            continue
+        done.add(current)
+        todo += write_level(rom, current, os.path.join("dev", "levels", "%03X.txt" % current))
 
 
 if __name__ == "__main__":

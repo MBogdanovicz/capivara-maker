@@ -77,6 +77,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Stomp outcome by tweakers (squash, shell, stop kicked) | `$01:A947-AA2F` |
 | Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
 | Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
+| Pipe entry (side / vertical) / pipe animations / pipe exit setup | `$00:F3C4` / `$00:F3E9` / `$00:D17B-D278` / `$00:A740` |
+| Level entrance, secondary exits (tables `$05:F800-FE00`) | `$05:D7F0-D8F5` |
 | Chuck main / own player contact / baseball | ChucksMain `$02:C1F5` (state table right after `$02:C32B`) / `$02:C79D` / Baseball `$02:A254` |
 | Fireball vs sprites (5-hit counter $1528) / cape vs extended sprites | FireRtLoopStart (bank 02) / `$02:9631` |
 | Sprite clipping tables / player clipping / overlap test | `$03:B56C..B620` / `$03:B664` / `$03:B72B` |

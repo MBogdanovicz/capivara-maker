@@ -134,6 +134,8 @@ var big_coins: int = 0
 var kite := KiteCape.new()
 ## The reserve item box (kept across lives).
 var reserve := ReserveBox.new()
+## Going into or out of a pipe.
+var pipe := PipeTravel.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -223,6 +225,9 @@ func step(input: PlayerInput) -> void:
 	if _transform_timer > 0:
 		_update_transform()
 		return
+	if pipe.is_active():
+		pipe.step(self)
+		return
 	_frame_start_pos = global_position
 	# Timers tick before the player routine (ROM $00:C508).
 	if _face_screen_timer > 0:
@@ -273,6 +278,7 @@ func step(input: PlayerInput) -> void:
 		view_facing = input.direction
 	_update_carry(input)
 	_try_shoot(input)
+	pipe.try_enter(self, input, get_tree().get_first_node_in_group(&"level") as AsciiLevel)
 	if _invulnerable > 0:
 		_invulnerable -= 1
 	if _shoot_pose > 0:
@@ -301,6 +307,7 @@ func reset_state() -> void:
 	_stuck_in_ceiling = false
 	_landing_slide = false
 	kite.reset()
+	pipe.cancel(self)
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
@@ -1140,61 +1147,6 @@ func _get_hurt() -> void:
 	_start_transform(&"shrink", SHRINK_FRAMES)
 
 
-## Placeholder art: an original, blocky capybara drawn with primitives. The big
-## forms are taller; the pepper form wears a red scarf.
+## Placeholder art (see CapybaraArt).
 func _draw() -> void:
-	var body_color := Color("#9a6a3f")
-	var dark := Color("#6e4a2b")
-	if is_p_speed():
-		body_color = Color("#c98a4b")
-	var f := float(facing)
-	if _face_screen_timer > 0 and carried != null:
-		f = 0.0  # Front pose: head centered.
-	if _invulnerable > 0 and (_invulnerable / 3) % 2 == 0:
-		body_color.a = 0.4
-	var size := BIG_BODY_SIZE if is_big() else BODY_SIZE
-	var ducking := is_ducking and not is_spinning
-	if ducking:
-		# Crouched: lower and a little wider. The small form only changes its
-		# look; its body stays the same (like the original).
-		size = Vector2(14, 13 if is_big() else 10)
-	var pepper := power == Power.PEPPER
-	var has_kite := power == Power.KITE
-	if _transform_timer > 0:
-		# Flicker between the old and the new look while the world is frozen.
-		var alternate := (_transform_timer / 4) % 2 == 0
-		match _transform_kind:
-			&"grow":
-				size = BIG_BODY_SIZE if alternate else BODY_SIZE
-			&"shrink":
-				size = BIG_BODY_SIZE if alternate else BODY_SIZE
-			&"pepper":
-				pepper = alternate
-			&"kite":
-				has_kite = alternate
-	var top := -size.y
-	if has_kite:
-		kite.draw(self, f if f != 0.0 else 1.0, top, not is_on_floor() and y_speed > 0.0, _frame)
-	# Body.
-	var body_bottom := 0.0 if ducking else -2.0
-	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, body_bottom - top - 3)), body_color)
-	if pepper:
-		draw_rect(Rect2(Vector2(-size.x / 2.0, top + 5), Vector2(size.x, 2)), Color("#d8382c"))
-		draw_rect(Rect2(Vector2(-f * 5.0 - 1.0, top + 6), Vector2(2, 4)), Color("#d8382c"))
-	# Head, snout, ear and eye on the facing side.
-	draw_rect(Rect2(Vector2(f * 3.0 - 3.0, top - 1), Vector2(6, 7)), body_color)
-	draw_rect(Rect2(Vector2(f * 6.0 - 1.5, top + 2), Vector2(3, 3)), dark)
-	if _shoot_pose > 0:
-		draw_rect(Rect2(Vector2(f * 7.5 - 1.0, top + 4), Vector2(2, 1)), Color("#ff7a1a"))
-	draw_rect(Rect2(Vector2(f * 1.0 - 1.0, top - 2), Vector2(2, 2)), dark)
-	draw_rect(Rect2(Vector2(f * 4.0 - 0.5, top + 1), Vector2(1, 1)), Color.BLACK)
-	if ducking:
-		return  # Legs tucked under the body.
-	if kite.is_flying():
-		return  # Legs stretched back under the kite.
-	# Legs.
-	var walking := state in [State.WALK, State.RUN, State.SPRINT]
-	var lift := 1.0 if walking and (_frame / 4) % 2 == 0 else 0.0
-	draw_rect(Rect2(Vector2(-5, -2 - lift), Vector2(3, 2)), dark)
-	draw_rect(Rect2(Vector2(2, -2 - (1.0 - lift if walking else 0.0)), Vector2(3, 2)), dark)
-
+	CapybaraArt.draw(self)

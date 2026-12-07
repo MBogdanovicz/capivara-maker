@@ -21,6 +21,9 @@ extends TileMapLayer
 ##   `E`  pill bug enemy spawn point
 ##   `J`  jabuti (shelled walker) enemy spawn point
 ##   `p`  pipe (solid)
+##   `v`  end of a vertical pipe that can be entered (down from above or up
+##        from below, see PipeTravel)
+##   `h`  mouth of a sideways pipe that can be entered
 ##   `t`  block that looks like a spinner but holds a coin: bumps once and is
 ##        used up (the original's turn blocks with an item, tiles $117-$11D)
 ##   `D`  big coin (top half; the bottom half is the cell below)
@@ -65,7 +68,10 @@ const LEDGE := Vector2i(17, 0)
 const HILL_LEFT := Vector2i(18, 0)
 const HILL_RIGHT := Vector2i(19, 0)
 const DIRT_FRONT := Vector2i(20, 0)
-const ATLAS_SIZE := 21
+## Pipe ends that can be entered: vertical and sideways.
+const PIPE_DOOR_V := Vector2i(21, 0)
+const PIPE_DOOR_H := Vector2i(22, 0)
+const ATLAS_SIZE := 23
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
@@ -178,6 +184,10 @@ func build(map_rows: PackedStringArray) -> void:
 					set_cell(cell, SOURCE_ID, COIN)
 				"p":
 					set_cell(cell, SOURCE_ID, PIPE)
+				"v":
+					set_cell(cell, SOURCE_ID, PIPE_DOOR_V)
+				"h":
+					set_cell(cell, SOURCE_ID, PIPE_DOOR_H)
 				"t":
 					set_cell(cell, SOURCE_ID, DISGUISED)
 					_contents[cell] = Content.COIN
@@ -248,6 +258,11 @@ func cell_at(global_point: Vector2) -> Vector2i:
 ## What a surprise block still holds.
 func content_at(cell: Vector2i) -> Content:
 	return _contents.get(cell, Content.NONE)
+
+
+## True for the enterable end of a vertical (or sideways) pipe.
+func is_pipe_door(cell: Vector2i, vertical: bool) -> bool:
+	return tile_at(cell) == (PIPE_DOOR_V if vertical else PIPE_DOOR_H)
 
 
 ## True for tiles whose hit from below does something.
@@ -497,6 +512,10 @@ static func create_tile_set() -> TileSet:
 	_paint_coin(image)
 	_paint_tile(image, PIPE, Color("#3c9b4a"), Color("#6fd17a"))
 	_paint_tile(image, DIRT, Color("#4a3826"), Color("#4a3826"))
+	# Enterable pipe ends: a darker rim on the open side.
+	_paint_tile(image, PIPE_DOOR_V, Color("#3c9b4a"), Color("#2d6e36"))
+	_paint_tile(image, PIPE_DOOR_H, Color("#3c9b4a"), Color("#6fd17a"))
+	image.fill_rect(Rect2i(PIPE_DOOR_H * TILE_SIZE, Vector2i(4, TILE_SIZE)), Color("#2d6e36"))
 	for i in range(0, TILE_SIZE, 2):
 		for edge: Vector2i in [Vector2i(i, 0), Vector2i(i, TILE_SIZE - 1), Vector2i(0, i), Vector2i(TILE_SIZE - 1, i)]:
 			image.set_pixelv(DOTTED * TILE_SIZE + edge, Color("#e6d36a"))

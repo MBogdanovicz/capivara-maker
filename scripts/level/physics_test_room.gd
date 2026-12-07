@@ -65,6 +65,8 @@ var _goals: Node2D
 var _spawner: SpriteSpawner
 var _missing_sprites: Dictionary = {}
 var _reference: ReferenceLevel = null
+## The reference level itself, while _reference may be one of its bonus rooms.
+var _main_reference: ReferenceLevel = null
 var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
@@ -88,6 +90,7 @@ func _ready() -> void:
 	add_child(_spawner)
 	_camera.set_target(_player)
 	_player.died.connect(_on_player_died)
+	_player.pipe.entered.connect(_on_pipe_entered)
 	_player.ground_pounded.connect(_camera.shake)
 	_level.midway_reached.connect(_on_midway_reached)
 	_restart_level()
@@ -123,6 +126,7 @@ func _toggle_reference_level() -> void:
 	else:
 		push_warning("No reference level file: see dev/README.md")
 		return
+	_main_reference = _reference
 	_restart_level()
 
 
@@ -191,6 +195,7 @@ func _on_player_died() -> void:
 ## Puts the capybara back at the start (or the midway point) and restores the
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
+	_reference = _main_reference
 	_level.build(_current_rows())
 	_camera.bounds = _level.bounds
 	if _midway_reached:
@@ -208,6 +213,43 @@ func _reset_player() -> void:
 		sprites = _reference.sprites
 	_spawner.setup(sprites)
 	_spawner.load_screen(_view_rect())
+
+
+## Went into a pipe: the exit of the screen it is on (256 px wide, like the
+## original's screen exits) says where to go; the level's time keeps running.
+func _on_pipe_entered(_action: int) -> void:
+	var target: Dictionary = {}
+	if _reference != null:
+		target = _reference.exits.get(int(_player.global_position.x / 256.0), {})
+	var room: ReferenceLevel = null
+	if not target.is_empty():
+		var path := ReferenceLevel.path_for(target.level)
+		room = _main_reference if path == ReferenceLevel.DEFAULT_PATH else ReferenceLevel.load_file(path)
+	if room == null:
+		push_warning("This pipe leads nowhere yet (no level file): see dev/README.md")
+		_player.visible = true
+		return
+	var feet: Vector2 = target.position
+	var entrance_type: int = target.type
+	if feet == Vector2.ZERO:
+		feet = room.entrance
+		entrance_type = room.entrance_type
+	_reference = room
+	_level.build(room.rows)
+	_camera.bounds = _level.bounds
+	if room == _main_reference and _midway_reached:
+		_level.erase_midway_tape()
+	_player.carried = null  # Freed with the other sprites (not carried along yet).
+	_player.global_position = feet
+	_player.reset_physics_interpolation()
+	_player.visible = true
+	_camera.snap_to_target()
+	_spawn_enemies()
+	_spawn_goals()
+	_spawner.setup(room.sprites)
+	_spawner.load_screen(_view_rect())
+	if entrance_type >= 1 and entrance_type <= 4:
+		_player.pipe.start_exit(_player, entrance_type)
 
 
 ## The part of the level on screen.
