@@ -281,6 +281,7 @@ shell-less `$1656`=70 (enters shells, squashed by a stomp).
 | Walk speed | 8, set only on the ground (both forms) | ROM `$01:88EC`, flags `$01:88F0` = 40 / 00 |
 | Stomp on a walker | becomes a shell with timer 2: next frame the jabuti slides out | ROM `$01:AA14-AA2F`, `$01:96A5`, `$01:9747-9762` |
 | Slide out | x 64 away from the capybara, no contact with enemies for 16 frames | ROM `$01:97AD`, `$01:975D`, `$01:9718` |
+| Just slid out | cannot be touched by the capybara for 16 frames. Deviation: the ROM sets this timer ($154C = 16) but the sliding touch check ignores it; in the original's gameplay a deep running stomp never kicks the new jabuti, so the timer is honored | ROM `$01:975D`, `$01:8931` |
 | Slide friction | -2 per frame on the ground; below 2 it stops | ROM `$01:89C5-8A0F` |
 | Dazed | 127 frames (timer 255 down to 128), then faces the capybara, hops at -32 and walks | ROM `$01:8A02`, `$01:8957-8968` |
 | Touched while sliding or dazed | kicked away: x 16 away from the capybara, y -32, falls off the screen; never hurts | ROM `$01:8931`, `$01:B12A` |

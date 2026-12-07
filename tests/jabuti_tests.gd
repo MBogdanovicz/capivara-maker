@@ -16,6 +16,7 @@ func run_all() -> void:
 	await test_walkers_turn_away_from_each_other()
 	await test_jabuti_stomp_pushes_it_out_of_its_shell()
 	await test_stomp_with_enemy_after_capybara()
+	await test_deep_running_stomp_does_not_kick_new_bare()
 	await test_bare_jabuti_slides_dazes_and_walks()
 	await test_bare_jabuti_kicked_away_or_squashed()
 	await test_shell_kick_slides_and_bounces()
@@ -81,6 +82,32 @@ func test_stomp_with_enemy_after_capybara() -> void:
 			node.queue_free()
 
 
+## Landing deep on the front while running the way the jabuti slides out: the
+## new shell-less jabuti is not kicked at once (honored $154C, see BareJabuti).
+func test_deep_running_stomp_does_not_kick_new_bare() -> void:
+	await t._setup(t._flat_map(40))
+	var p := t._player
+	p.global_position += Vector2(40.0, -60.0)
+	p.x_speed = 36
+	t._input.direction = 1
+	t._input.run_held = true
+	var shell: Jabuti = JabutiScene.instantiate()
+	t.add_child(shell)
+	shell.global_position = p.global_position + Vector2(62.0, 60.0)
+	shell.direction = -1
+	shell.x_speed = -shell.walk_speed
+	var shell_id := shell.get_instance_id()
+	await t._wait_for(func() -> bool:
+		var s := instance_from_id(shell_id) as Jabuti
+		return s != null and s.mode == PillBug.Mode.STUNNED, 60)
+	await t._frames(12)
+	t._check(_bare_jabutis().size() == 1, "a deep running stomp does not kick the jabuti sliding out")
+	t._input.direction = 0
+	t._input.run_held = false
+	for node in t.get_tree().get_nodes_in_group(&"enemies"):
+		node.queue_free()
+
+
 func test_bare_jabuti_slides_dazes_and_walks() -> void:
 	await t._setup(t._flat_map(40))
 	var bare := _spawn_bare(t._player.global_position + Vector2(40, 0))
@@ -106,10 +133,11 @@ func test_bare_jabuti_slides_dazes_and_walks() -> void:
 
 func test_bare_jabuti_kicked_away_or_squashed() -> void:
 	await t._setup(t._flat_map(30))
-	var bare := _spawn_bare(t._player.global_position + Vector2(24, 0))
+	# Far enough that the touch comes after its 16 untouchable frames.
+	var bare := _spawn_bare(t._player.global_position + Vector2(70, 0))
 	bare.direction = -1
 	bare.start_slide(-64.0)
-	await t._wait_for(func() -> bool: return bare.mode == PillBug.Mode.DEAD, 30)
+	await t._wait_for(func() -> bool: return bare.mode == PillBug.Mode.DEAD, 40)
 	t._check(bare.mode == PillBug.Mode.DEAD and bare.y_speed < 0.0 and bare.x_speed > 0.0,
 		"a sliding jabuti is kicked away by a touch, without hurting")
 	t._check(t._player.power == Capybara.Power.SMALL and t._player.lives == Capybara.START_LIVES, "the capybara is not hurt")

@@ -26,6 +26,12 @@ const HOP_SPEED := 32.0
 ## Kicked away by a touch while sliding or dazed (ROM $01:B12A-B14D).
 const KICK_AWAY_X := 16.0
 const KICK_AWAY_Y := -32.0
+## Frames a jabuti that just slid out of its shell cannot be touched. The ROM
+## sets $154C to 16 here ($01:9732) but its sliding touch check skips it, so a
+## capybara that stomped deep while running the same way could kick it at
+## once. That never happens in the original's gameplay (Marcelo, 30 years of
+## play), so the timer is honored.
+const FRESH_NO_TOUCH := 16
 ## Jumping into a shell: timer, and the minimum distance to start the jump
 ## (ROM $01:A6F6-A70E, $01:A766).
 const ENTER_JUMP_TIME := 24
@@ -46,14 +52,20 @@ var _enter_jump: int = 0
 var _pause: int = 0
 var _target_shell: Jabuti = null
 var _squashed: bool = false
+## Frames left of FRESH_NO_TOUCH.
+var _fresh: int = 0
 
 
 func start_slide(speed: float) -> void:
 	sliding = true
 	x_speed = speed
+	_fresh = FRESH_NO_TOUCH
+
 
 
 func _process_mode() -> void:
+	if _fresh > 0:
+		_fresh -= 1
 	if mode != Mode.WALK:
 		super._process_mode()
 		return
@@ -153,6 +165,8 @@ func kicks_away_on_touch() -> bool:
 ## The touch check ignores the usual cooldown while it slides or sits dazed
 ## (ROM $01:A832 returns before $01:A881).
 func can_touch_player() -> bool:
+	if _fresh > 0:
+		return false
 	return mode != Mode.DEAD and (_grace == 0 or kicks_away_on_touch()) and not _spawned_this_frame()
 
 
