@@ -27,6 +27,10 @@ const MAX_FALL_SPEED := 64
 const GUAVA_SPEED := 16
 const COIN_SPEED := 8
 const COIN_HOP := 48
+## Hop when a block is hit under the item (ROM $02:94A2: Y speed 0xC0), after
+## which the same quake cannot touch it for 8 frames ($154C at $02:9406).
+const BLOCK_HOP := 64
+const BLOCK_HOP_COOLDOWN := 8
 ## Removed once it falls this far below where it appeared (out of the level).
 const FALL_OUT_DISTANCE := 1024.0
 
@@ -40,6 +44,7 @@ var _emerge_timer: int = 0
 var _emerge_top: float = 0.0
 var _start_y: float = 0.0
 var _frame: int = 0
+var _bump_cooldown: int = 0
 
 
 func _ready() -> void:
@@ -86,6 +91,26 @@ func can_be_collected() -> bool:
 	return _emerge_timer < COLLECTIBLE_BELOW
 
 
+## A block hit or broken under the item throws it up and away from the
+## capybara (ROM $02:94A2-94BE: X speed -8 when the capybara is at or right of
+## it, +8 otherwise, and the direction turns the same way). The guava keeps
+## walking at its speed in the new direction; the pepper still does not move
+## sideways (its X speed is cleared every frame at $01:C3CD).
+func bump_from_block(hitter_x: float) -> void:
+	if _bump_cooldown > 0 or is_emerging():
+		return
+	_bump_cooldown = BLOCK_HOP_COOLDOWN
+	direction = -1 if hitter_x >= global_position.x else 1
+	y_speed = -BLOCK_HOP
+	if kind == Kind.COIN:
+		x_speed = COIN_SPEED * direction
+
+
+## Body box in global coordinates (origin is at the bottom center).
+func get_body_rect() -> Rect2:
+	return Rect2(global_position + Vector2(-SIZE.x / 2.0, -SIZE.y), SIZE)
+
+
 ## Contact box in global coordinates (origin is at the bottom).
 func get_contact_rect() -> Rect2:
 	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
@@ -95,6 +120,8 @@ func _physics_process(_delta: float) -> void:
 	if WorldClock.is_frozen():
 		return
 	_frame += 1
+	if _bump_cooldown > 0:
+		_bump_cooldown -= 1
 	if _emerge_timer > 0:
 		_emerge_timer -= 1
 		global_position.y -= EMERGE_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL

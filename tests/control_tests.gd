@@ -26,6 +26,8 @@ func run_all() -> void:
 	await test_turning_pose_centers_item()
 	await test_kick_during_front_pose()
 	await test_ember_lives_until_it_leaves_the_screen()
+	await test_spin_break_bounces()
+	await test_block_hit_throws_item_up()
 
 
 ## The original jumps only on a press made while standing (ROM $00:D5F2), so
@@ -209,3 +211,55 @@ func test_ember_lives_until_it_leaves_the_screen() -> void:
 	var left_edge := last_x - Ember.SIZE.x / 2.0
 	t._check(left_edge < screen_w and left_edge + 3.0 >= screen_w,
 			"ember erased only as it leaves the screen (last left edge %.1f, screen %.0f)" % [left_edge, screen_w])
+
+
+## Breaking a spinner block with a spin jump gives a small hop (Y speed -48,
+## ROM $02:876F) and keeps the spin; a stack is broken one hop at a time.
+func test_spin_break_bounces() -> void:
+	var room := PackedStringArray([
+		"#......#",
+		"#...S..#",
+		"#......#",
+		"#...T..#",
+		"#...T..#",
+		"#......#",
+		"#......#",
+		"########",
+	])
+	await t._setup(room, false)
+	t._player.set_power(Capybara.Power.BIG)
+	t._player.is_spinning = true
+	var first := Vector2i(4, 3)
+	var broke := await t._wait_for(func() -> bool: return t._level.tile_at(first) == Vector2i(-1, -1), 60)
+	t._check(broke and t._player.y_speed == -48.0 and t._player.is_spinning,
+			"breaking a spinner block hops up at 48 and keeps spinning (y speed %.1f)" % t._player.y_speed)
+	var landed := await t._wait_for(func() -> bool: return t._player.is_on_floor() and t._player.y_speed == 0.0, 120)
+	t._check(landed and t._level.tile_at(Vector2i(4, 4)) == Vector2i(-1, -1)
+			and absf(t._player.global_position.y - 7 * PhysicsTests.TILE) < 1.0,
+			"the spin breaks the whole stack and lands on the ground (y %.1f)" % t._player.global_position.y)
+
+
+## A block hit under an item throws it up at 64 and away from the capybara
+## (ROM $02:94A2); the pepper only hops straight up.
+func test_block_hit_throws_item_up() -> void:
+	var cell := Vector2i(4, 2)
+	for case: Array in [[PowerItem.Kind.GUAVA, 8.0, 1], [PowerItem.Kind.GUAVA, -8.0, -1], [PowerItem.Kind.PEPPER, 3.0, 1]]:
+		await t._setup(t._block_room("T"))
+		t._input.jump_held = true
+		await t._press_jump()
+		var hit := await t._wait_for(func() -> bool: return t._level._quakes.has(cell), 40)
+		t._input.jump_held = false
+		var item := PowerItem.new()
+		item.kind = case[0]
+		item.direction = -case[2]  # Walking toward the capybara.
+		t._level.add_child(item)
+		item.global_position = Vector2(t._player.global_position.x + case[1], 2 * PhysicsTests.TILE)
+		var hopped := await t._wait_for(func() -> bool: return item.y_speed < -40.0, 8)
+		var name := "guava" if case[0] == PowerItem.Kind.GUAVA else "pepper"
+		t._check(hit and hopped and item.direction == case[2],
+				"%s %+.0f px from the capybara is thrown up and away (dir %d, y %.1f)" % [name, case[1], item.direction, item.y_speed])
+		if case[0] == PowerItem.Kind.PEPPER:
+			var x0 := item.global_position.x
+			await t._frames(3)
+			t._check(item.global_position.x == x0, "the pepper does not move sideways after the hop")
+		item.queue_free()

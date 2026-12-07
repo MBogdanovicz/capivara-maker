@@ -64,6 +64,8 @@ const COINS_PER_LIFE := 100
 ## Spin-jump ember counter start values by facing (ROM `$00:D5F0`).
 const SPIN_SHOT_START_LEFT := 0x1C
 const SPIN_SHOT_START_RIGHT := 0x0C
+## Upward speed after breaking a spinner block with a spin jump (ROM $02:876F).
+const SPIN_BREAK_BOUNCE := 48.0
 ## Turning around while carrying shows a front-facing pose for 8 frames, and no
 ## new turn is possible meanwhile (ROM `$00:D6DB-D6E7`, timer `$1499`).
 const FACE_SCREEN_FRAMES := 8
@@ -569,7 +571,9 @@ func _resolve_collisions() -> void:
 		on_floor = false
 		_ignore_floor = true
 	if on_floor and _move_y_speed > 0.0 and _try_spin_break():
-		# Drilled through: keep falling and keep spinning.
+		# Broke through: a small hop up, still spinning, and no landing this
+		# frame (ROM $02:876F sets Y speed 0xD0, $00:EE74 skips the landing).
+		y_speed = -SPIN_BREAK_BOUNCE
 		_ignore_floor = true
 		_was_on_floor = false
 		return

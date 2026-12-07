@@ -381,7 +381,9 @@ center, just like the original.
 | Pepper | does not move sideways | ROM `$01:C3D0` |
 | Item / sprite gravity, max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
 | Spinner block spin time | 255 frames | ROM `$02:8875` |
-| Spinner block break | big + spin jump landing on it; the capybara keeps falling | ROM `$00:EE5C-EE76` |
+| Spinner block break | big + spin jump landing on it: the block breaks, the capybara hops up at 48 and keeps spinning (no landing that frame) | ROM `$00:EE5C-EE76`, `$02:876F` |
+| Block quake (hit from below or spin break) | touches items 4-5 frames after the hit, box 24 x 24 from 4 px left of / above the block; enemies on top of a broken block are bumped too | ROM `$02:8731`, `$02:9398`, `$02:9663` |
+| Item on a hit block | hops at -64, turns away from the capybara (X speed -8 if the capybara is at or right of it, +8 otherwise); the guava keeps walking at 16, the pepper does not move sideways | ROM `$02:94A2-94BE`, `$01:C3CD` |
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
 | Item direction | always right | ROM `$07:F733` (clears direction), `$01:858B`, `$01:8DBB` |
 | Item contact box | 16 x 16 | Approximation |
@@ -394,7 +396,7 @@ Rules:
   when the capybara is small, a pepper otherwise. Once emptied it becomes a used block.
 - A **spinner block** hit from below spins for 255 frames and lets everything
   through, then becomes solid again. Only a big capybara landing on it with a
-  spin jump breaks it; it does not stop and drills through stacks of them.
+  spin jump breaks it with a small hop, so a stack is broken one hop at a time.
 - A bumped block also curls up enemies standing on it and collects a coin tile
   right above it.
 - Coin tiles are collected by touching them with the body.

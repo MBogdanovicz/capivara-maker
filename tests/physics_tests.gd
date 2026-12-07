@@ -643,10 +643,9 @@ func test_spin_jump_breaks_spinners_when_big() -> void:
 	await _setup(room, false)
 	_player.set_power(Capybara.Power.BIG)
 	_player.is_spinning = true
-	await _wait_for(func() -> bool: return _player.is_on_floor() and _player.y_speed == 0.0, 90)
+	await _wait_for(func() -> bool: return _player.is_on_floor() and _player.y_speed == 0.0, 120)
 	_check(_level.tile_at(Vector2i(4, 3)) == Vector2i(-1, -1) and _level.tile_at(Vector2i(4, 4)) == Vector2i(-1, -1),
 		"a big capybara's spin jump breaks the spinner blocks")
-	_check(absf(_player.global_position.y - 7 * TILE) < 1.0, "and drills down to the ground (y %.1f)" % _player.global_position.y)
 
 
 func test_bumped_block_knocks_enemy() -> void:
