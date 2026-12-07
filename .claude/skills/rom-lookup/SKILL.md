@@ -50,6 +50,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Bounce block table | `$02:9062`; spawn `$02:8840` |
 | Hurt / kill player | `$00:F5B7` / `$00:F606` |
 | Power-up collected | `$01:C540` (jump table at `$01:C554`) |
+| Reserve box: store table / drop / falling item | `$01:C540` ItemBoxSprite / `$02:8008` (select `$00:C569`, hurt `$00:F5F3`) / `$01:C383` |
+| Super Koopa main / feather spawn / sprite load | `$02:EB31` / `$02:EADA` / `$02:A7FC` |
 | Grow/shrink animation end | `$00:D129-D15A` |
 | Player block interaction | `$00:ED30-EF80` (head bonk `$00:ED3B`, spin break `$00:EE5C`) |
 | Player clipping vs sprites | `$03:B664` (tables `$03:B65C`, `$03:B660`) |

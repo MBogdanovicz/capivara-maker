@@ -1,0 +1,139 @@
+extends RefCounted
+## Headless tests for the lapwing (diving / taking-off flier), the blue
+## shell-less jabuti it can turn into, and the sprite spawner. Run from
+## physics_tests.gd, whose helpers they use.
+
+const TILE := AsciiLevel.TILE_SIZE
+
+var t: PhysicsTests
+
+
+func _init(runner: PhysicsTests) -> void:
+	t = runner
+
+
+func run_all() -> void:
+	await test_diver_settles_climbing()
+	await test_take_off_runs_hops_and_levels_out()
+	await test_stomped_plain_flier_falls()
+	await test_stomped_kite_carrier_drops_kite_and_turns_blue()
+	await test_blue_jabuti_turns_back_at_ledge()
+	await test_spawner_loads_at_screen_edge()
+
+
+func _bird(number: int, feet: Vector2, tile_x: int) -> QueroQuero:
+	var bird := QueroQuero.new()
+	bird.setup_from_sprite(number, tile_x)
+	t._level.add_child(bird)
+	bird.global_position = feet
+	bird.start(feet.x + 100.0)  # Faces right.
+	return bird
+
+
+## ROM $02:EB5E-EB7B: X speed 24, Y from 40 down by 1 every other frame to -17.
+func test_diver_settles_climbing() -> void:
+	await t._setup(t._flat_map(40))
+	var bird := _bird(0x72, Vector2(200, 20), 12)
+	await t._frames(4)
+	t._check(bird.x_speed == 24.0 and bird.y_speed > 30.0, "a diver flies at 24 and starts diving (y %.0f)" % bird.y_speed)
+	await t._frames(140)
+	t._check(bird.y_speed == -17.0, "it settles climbing at -17 (y %.0f)" % bird.y_speed)
+	bird.queue_free()
+
+
+## ROM $02:EB8D-EBF6: run 48 frames (speed +1 a frame to 24), hop at -48,
+## +2 a frame to 20, then level out by 1 a frame.
+func test_take_off_runs_hops_and_levels_out() -> void:
+	await t._setup(t._flat_map(60))
+	var bird := _bird(0x73, Vector2(200, 5 * TILE), 13)
+	t._check(not bird.carries_kite, "one on an odd column carries no kite")
+	await t._frames(30)
+	t._check(bird.x_speed == 24.0 and bird.y_speed == 0.0, "it runs, up to 24 (x %.0f)" % bird.x_speed)
+	var start_y := bird.global_position.y
+	await t._wait_for(func() -> bool: return bird.y_speed < 0.0, 40)
+	t._check(bird.y_speed == -48.0, "after 48 frames it hops at -48 (y %.0f)" % bird.y_speed)
+	await t._frames(80)
+	t._check(bird.y_speed == 0.0 and bird.global_position.y < start_y, "then it levels out above the ground (y speed %.0f)" % bird.y_speed)
+	bird.queue_free()
+
+
+func test_stomped_plain_flier_falls() -> void:
+	await t._setup(t._flat_map(40))
+	var bird := _bird(0x72, Vector2(200, 20), 12)
+	await t._frames(2)
+	bird.stomp()
+	t._check(bird.mode == PillBug.Mode.DEAD and bird.x_speed == 0.0 and bird.y_speed == 0.0, "a stomped flier without a kite falls straight down")
+	var items := t._level.get_tree().get_nodes_in_group(&"items").size()
+	t._check(items == 0, "and drops nothing")
+	bird.queue_free()
+
+
+func test_stomped_kite_carrier_drops_kite_and_turns_blue() -> void:
+	await t._setup(t._flat_map(60))
+	var bird := _bird(0x73, Vector2(200, 5 * TILE), 12)
+	t._check(bird.carries_kite, "one on an even column carries a kite")
+	await t._frames(30)
+	bird.stomp()
+	await t._frames(1)
+	var kite: PowerItem = null
+	for node in t._level.get_tree().get_nodes_in_group(&"items"):
+		kite = node as PowerItem
+	t._check(kite != null and kite.kind == PowerItem.Kind.KITE, "the kite pops out")
+	var blue: BareJabuti = null
+	for node in t._level.get_tree().get_nodes_in_group(&"enemies"):
+		if node is BareJabuti and is_instance_valid(node):
+			blue = node
+	t._check(blue != null and blue.blue and blue.direction == 1, "the flier becomes a blue shell-less jabuti going the same way")
+	if blue == null:
+		return
+	await t._wait_for(func() -> bool: return blue.is_on_floor(), 60)
+	await t._frames(2)
+	t._check(blue.x_speed == 12.0, "it walks at 12 (x %.0f)" % blue.x_speed)
+	blue.queue_free()
+	if kite != null:
+		kite.queue_free()
+
+
+## Stays on ledges (ROM $01:8B95): it walks off, turns once in the air and
+## comes back.
+func test_blue_jabuti_turns_back_at_ledge() -> void:
+	var air := "#..................#"
+	var rows := PackedStringArray([air, air, air, "#S...#####........#", air, "####################"])
+	await t._setup(rows)
+	var blue: BareJabuti = load("res://scenes/enemies/jabuti_bare.tscn").instantiate()
+	t._level.add_child(blue)
+	blue.global_position = Vector2(7.5 * TILE, 3 * TILE)
+	blue.make_blue(1, 12.0)
+	await t._frames(90)
+	t._check(blue.global_position.y <= 3 * TILE + 0.5 and blue.direction == -1, "the blue jabuti turns back at the ledge (y %.1f)" % blue.global_position.y)
+	blue.queue_free()
+
+
+func test_spawner_loads_at_screen_edge() -> void:
+	await t._setup(t._flat_map(40))
+	var made: Array[int] = []
+	var spawner := SpriteSpawner.new()
+	t._level.add_child(spawner)
+	spawner.factory = func(number: int, feet: Vector2, _tile_x: int) -> Node2D:
+		made.append(number)
+		var node := Node2D.new()
+		t._level.add_child(node)
+		node.global_position = feet
+		return node
+	var list: Array[Dictionary] = [
+		{"number": 1, "position": Vector2(5.5 * TILE, 80)},
+		{"number": 2, "position": Vector2(30.5 * TILE, 80)},
+	]
+	spawner.setup(list)
+	var view := Rect2(0, 0, 256, 224)
+	spawner.load_screen(view)
+	t._check(made == [1], "only the sprite on screen is there at the start")
+	# Scroll right until the load column (right edge + 32) reaches tile 30.
+	for i in 200:
+		view.position.x += 1.0
+		spawner.tick(view)
+		await t._frames(1)
+		if made.size() == 2:
+			break
+	t._check(made == [1, 2] and int((view.end.x + 32.0) / TILE) == 30, "the next one appears when its column is 32 px past the right edge")
+	spawner.queue_free()

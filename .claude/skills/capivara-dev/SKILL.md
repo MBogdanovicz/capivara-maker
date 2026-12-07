@@ -27,7 +27,11 @@ and docs in English (CLAUDE.md).
 | `scripts/player/player_input.gd` | One frame of input; tests fill it by hand |
 | `scripts/player/ember.gd` | Pepper-form projectile |
 | `scripts/enemies/pill_bug.gd` | Walker enemy: modes WALK/STUNNED/CARRIED/KICKED/DEAD |
-| `scripts/items/power_item.gd` | Guava, pepper, loose coin (`Kind`) |
+| `scripts/items/power_item.gd` | Guava, pepper, kite, loose coin (`Kind`); reserve drop fall |
+| `scripts/player/reserve_box.gd` | Reserve item box (store table, drop) |
+| `scripts/player/kite_cape.gd` | Kite form: flight, float, spin, kite art |
+| `scripts/enemies/quero_quero.gd`, `jabuti_bare.gd` | Lapwing fliers; shell-less jabuti (also the blue one) |
+| `scripts/level/sprite_spawner.gd` | Loads/erases level sprites at the screen edges (reference level) |
 | `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
 | `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |
 | `scripts/level/goal_tape.gd` | Goal tape (reached signal) |

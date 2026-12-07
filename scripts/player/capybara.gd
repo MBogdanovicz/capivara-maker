@@ -132,6 +132,8 @@ var lives: int = START_LIVES
 var big_coins: int = 0
 ## Flight, slow fall and spin of the kite form.
 var kite := KiteCape.new()
+## The reserve item box (kept across lives).
+var reserve := ReserveBox.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -216,6 +218,8 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	if input.reserve_pressed:  # Checked even during form changes ($00:C569).
+		drop_reserve()
 	if _transform_timer > 0:
 		_update_transform()
 		return
@@ -279,6 +283,11 @@ func step(input: PlayerInput) -> void:
 
 func is_p_speed() -> bool:
 	return p_meter >= physics.p_meter_max
+
+
+## Drops the reserve box item from the top of the screen.
+func drop_reserve() -> PowerItem:
+	return reserve.drop(get_parent(), _screen_rect(), global_position)
 
 
 ## Clears all motion state and the power, e.g. after a respawn.
@@ -372,10 +381,10 @@ func can_collect() -> bool:
 	return _transform_timer == 0
 
 
-## Touching an item. The guava makes a small capybara big (and does nothing
-## for the big forms, which would store it in the original's reserve box);
-## the pepper gives the pepper form from any form.
+## Touching an item. The reserve box may keep an item first (ReserveBox).
+## The guava makes a small capybara big; the pepper gives the pepper form from any form.
 func collect_item(kind: PowerItem.Kind) -> void:
+	reserve.on_collect(kind, power)
 	match kind:
 		PowerItem.Kind.GUAVA:
 			if power == Power.SMALL:
@@ -1109,6 +1118,7 @@ func _get_hurt() -> void:
 		_invulnerable = INVULNERABLE_FRAMES
 		died.emit()
 		return
+	drop_reserve()
 	set_power(Power.SMALL)
 	_start_transform(&"shrink", SHRINK_FRAMES)
 
@@ -1147,7 +1157,7 @@ func _draw() -> void:
 				has_kite = alternate
 	var top := -size.y
 	if has_kite:
-		_draw_kite(f if f != 0.0 else 1.0, top)
+		kite.draw(self, f if f != 0.0 else 1.0, top, not is_on_floor() and y_speed > 0.0, _frame)
 	# Body.
 	var body_bottom := 0.0 if ducking else -2.0
 	draw_rect(Rect2(Vector2(-size.x / 2.0, top + 3), Vector2(size.x, body_bottom - top - 3)), body_color)
@@ -1171,28 +1181,3 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(-5, -2 - lift), Vector2(3, 2)), dark)
 	draw_rect(Rect2(Vector2(2, -2 - (1.0 - lift if walking else 0.0)), Vector2(3, 2)), dark)
 
-
-## The kite form wears a paper kite (pipa) on its back. Flying, the kite opens
-## up over the capybara; gliding down it tilts with the dive.
-func _draw_kite(f: float, top: float) -> void:
-	var paper := Color("#f2b632")
-	var stripe := Color("#2f9e5b")
-	var stick := Color("#6e4a2b")
-	var center := Vector2(-f * 6.0, top + 6.0)
-	var half := Vector2(5.0, 6.0)
-	if kite.is_flying():
-		center = Vector2(-f * 2.0, top - 3.0)
-		half = Vector2(9.0, 4.0 + kite.phase * 0.5)
-	elif not is_on_floor() and y_speed > 0.0:
-		center.y -= 2.0  # Caught by the air while falling.
-	var tip := center + Vector2(0, -half.y)
-	var tail := center + Vector2(0, half.y)
-	var back := center + Vector2(-f * half.x, 0)
-	var front := center + Vector2(f * half.x, 0)
-	draw_colored_polygon(PackedVector2Array([tip, front, tail, back]), paper)
-	draw_colored_polygon(PackedVector2Array([tip, front, center]), stripe)
-	draw_colored_polygon(PackedVector2Array([tail, back, center]), stripe)
-	draw_line(tip, tail, stick, 1.0)
-	draw_line(back, front, stick, 1.0)
-	var wave := 1.5 if (_frame / 6) % 2 == 0 else -1.5
-	draw_line(tail, tail + Vector2(-f * 3.0, 3.0 + wave), Color("#d8382c"), 1.0)

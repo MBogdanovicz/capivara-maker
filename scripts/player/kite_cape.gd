@@ -327,3 +327,29 @@ static func quake(capybara: Capybara, screen: Rect2) -> void:
 		if screen.has_area() and not screen.has_point(bug.global_position):
 			continue
 		bug.bump_from_below(capybara.global_position.x, HIT_HOP_SPEED)
+
+
+## The kite form wears a paper kite (pipa) on its back. Flying, the kite opens
+## up over the capybara; gliding down it tilts with the dive.
+func draw(canvas: CanvasItem, f: float, top: float, falling: bool, frame: int) -> void:
+	var paper := Color("#f2b632")
+	var stripe := Color("#2f9e5b")
+	var stick := Color("#6e4a2b")
+	var center := Vector2(-f * 6.0, top + 6.0)
+	var half := Vector2(5.0, 6.0)
+	if is_flying():
+		center = Vector2(-f * 2.0, top - 3.0)
+		half = Vector2(9.0, 4.0 + phase * 0.5)
+	elif falling:
+		center.y -= 2.0  # Caught by the air while falling.
+	var tip := center + Vector2(0, -half.y)
+	var tail := center + Vector2(0, half.y)
+	var back := center + Vector2(-f * half.x, 0)
+	var front := center + Vector2(f * half.x, 0)
+	canvas.draw_colored_polygon(PackedVector2Array([tip, front, tail, back]), paper)
+	canvas.draw_colored_polygon(PackedVector2Array([tip, front, center]), stripe)
+	canvas.draw_colored_polygon(PackedVector2Array([tail, back, center]), stripe)
+	canvas.draw_line(tip, tail, stick, 1.0)
+	canvas.draw_line(back, front, stick, 1.0)
+	var wave := 1.5 if (frame / 6) % 2 == 0 else -1.5
+	canvas.draw_line(tail, tail + Vector2(-f * 3.0, 3.0 + wave), Color("#d8382c"), 1.0)

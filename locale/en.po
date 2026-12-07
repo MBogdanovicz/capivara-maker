@@ -45,7 +45,7 @@ msgid "POWER_KITE"
 msgstr "kite"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reset: R  Debug: F3"
+msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reserve: Q  Reset: R  Debug: F3"
 
 msgid "STATE_IDLE"
 msgstr "idle"
@@ -94,3 +94,18 @@ msgstr "Level clear!"
 
 msgid "HUD_REFERENCE_HINT"
 msgstr "F4: reference level"
+
+msgid "HUD_RESERVE"
+msgstr "Reserve: %s"
+
+msgid "ITEM_NONE"
+msgstr "-"
+
+msgid "ITEM_GUAVA"
+msgstr "guava"
+
+msgid "ITEM_PEPPER"
+msgstr "pepper"
+
+msgid "ITEM_KITE"
+msgstr "kite"

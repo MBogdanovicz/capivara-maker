@@ -41,6 +41,7 @@ const FALL_OUT_DISTANCE := 1024.0
 const KITE_LAUNCH_SPEED := -48.0
 const KITE_LAUNCH_FRAMES := 0x2C
 const KITE_COLLECT_DELAY := 8
+const RESERVE_FALL_SPEED := 16.0
 ## Kite swing (ROM `$01:C6E6-C6EA`): the X speed changes by 2 per frame
 ## toward +-32, then swings back; the Y speed depends on the swing half.
 const KITE_SWING_ACCEL: Array[float] = [2.0, -2.0]
@@ -62,6 +63,8 @@ var _bump_cooldown: int = 0
 var _rise_timer: int = 0
 var _swing: int = 0
 var _collect_delay: int = 0
+## Dropped from the reserve box (ROM `$1534`).
+var _from_reserve: bool = false
 
 
 func _ready() -> void:
@@ -102,6 +105,34 @@ func launch_kite(bottom_center: Vector2) -> void:
 	_collect_delay = KITE_COLLECT_DELAY
 	y_speed = KITE_LAUNCH_SPEED
 	x_speed = 0.0
+	collision_mask = 0
+	reset_physics_interpolation()
+
+
+## A kite knocked loose from a flying enemy (ROM $02:EAF2: Y speed `speed`,
+## rise timer $154C = `rise_frames`, no collect delay set).
+func pop_kite(at: Vector2, speed: float, rise_frames: int) -> void:
+	global_position = at
+	_start_y = at.y
+	_rise_timer = rise_frames
+	_collect_delay = 0
+	y_speed = speed
+	x_speed = 0.0
+	collision_mask = 0
+	reset_physics_interpolation()
+
+
+## Falls out of the reserve box. Guava and pepper fall straight down at 1 px
+## per frame through everything, flickering (ROM `$01:C383`: Y speed $10, no
+## gravity or block contact, not drawn when frame & $0C is 0); the kite swings
+## down as usual (its routine at `$01:C6ED` never reads `$1534`).
+func drop_from_reserve(at: Vector2) -> void:
+	global_position = at
+	_start_y = at.y
+	_from_reserve = true
+	_rise_timer = 0
+	x_speed = 0.0
+	y_speed = RESERVE_FALL_SPEED
 	collision_mask = 0
 	reset_physics_interpolation()
 
@@ -163,6 +194,10 @@ func _physics_process(_delta: float) -> void:
 		_collect_delay -= 1
 	if kind == Kind.KITE:
 		_move_kite()
+	elif _from_reserve:
+		global_position.y += RESERVE_FALL_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL
+		if global_position.y > _start_y + FALL_OUT_DISTANCE:
+			queue_free()
 	elif _emerge_timer > 0:
 		_emerge_timer -= 1
 		global_position.y -= EMERGE_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL
@@ -242,6 +277,8 @@ func _check_collect() -> void:
 
 ## Placeholder art drawn with primitives (original designs).
 func _draw() -> void:
+	if _from_reserve and kind != Kind.KITE and (_frame & 0x0C) == 0:
+		return  # Flickers while falling from the reserve box.
 	match kind:
 		Kind.GUAVA:
 			# A round guava: green skin with a pink slice showing.

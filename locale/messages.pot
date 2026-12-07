@@ -88,3 +88,18 @@ msgstr ""
 
 msgid "HUD_REFERENCE_HINT"
 msgstr ""
+
+msgid "HUD_RESERVE"
+msgstr ""
+
+msgid "ITEM_NONE"
+msgstr ""
+
+msgid "ITEM_GUAVA"
+msgstr ""
+
+msgid "ITEM_PEPPER"
+msgstr ""
+
+msgid "ITEM_KITE"
+msgstr ""

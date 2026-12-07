@@ -26,7 +26,8 @@ movement is modeled on classic 16-bit platformer physics; see
 | Jump (hold for higher) | Z / Space / K | A (bottom face button) |
 | Spin jump | C / I | B (right face button) |
 | Run (hold) / carry / spit an ember (pepper form) | X / J, or Shift / U | Left face button, or top face button / RB |
-| Reset position | R | Back / Select |
+| Drop the reserve item | Q / O | Back / Select |
+| Reset position | R | Start |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
 | Test-only reference level (see `dev/README.md`) | F4 | |

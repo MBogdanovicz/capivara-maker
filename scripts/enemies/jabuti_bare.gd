@@ -41,11 +41,27 @@ const FLIP_PAUSE := 32
 ## Frames a squashed jabuti stays visible (ROM $01:A9D8).
 const SQUASH_FRAMES := 32
 
+## Walking speed of the blue kind, and how long it ignores ledges after
+## turning (ROM Spr0to13Prop $01:88F0: sprite $02 = fast + stays on ledges;
+## Spr0to13SpeedX $01:88EC = 12; FlipSpriteDir turning timer $15AC = 8).
+const BLUE_WALK_SPEED := 12
+const LEDGE_TURN_FRAMES := 8
+
+## Blue kind (the reference game's sprite $02): walks faster, turns back at
+## ledges and is stomped or hurts like any walker. It is what a stomped
+## kite-carrying lapwing becomes (ROM $01:A971-A9BD).
+## TODO(reference level, batch 3): the blue one kicks shells lying still and
+## stops sliding ones instead of jumping into them ($01:8952-89B2, $01:8A15).
+var blue: bool = false
 ## Sliding out of its shell (ROM $1528).
 var sliding: bool = false
 ## Dazed timer (ROM $163E): nonzero while it sits after the slide.
 var daze_timer: int = 0
 
+## Turned at a ledge during this time in the air (ROM $151C), and the
+## turning timer (ROM $15AC).
+var _ledge_turned: bool = false
+var _turn_timer: int = 0
 ## Jump into a shell (ROM $1558): at 1 it checks whether it landed in it.
 var _enter_jump: int = 0
 ## Standing still while flipping a shell (ROM $C2).
@@ -54,6 +70,17 @@ var _target_shell: Jabuti = null
 var _squashed: bool = false
 ## Frames left of FRESH_NO_TOUCH.
 var _fresh: int = 0
+
+
+## Turns it into the blue kind, already moving (keeps its speed and direction,
+## starts in the air without turning: $151C = 1 at $01:A9BB).
+func make_blue(dir: int, speed: float) -> void:
+	blue = true
+	walk_speed = BLUE_WALK_SPEED
+	direction = dir
+	x_speed = speed
+	y_speed = 0.0
+	_ledge_turned = true
 
 
 func start_slide(speed: float) -> void:
@@ -90,7 +117,27 @@ func _process_mode() -> void:
 	if _enter_jump == 1:
 		_land_in_shell()
 		return
+	if _turn_timer > 0:
+		_turn_timer -= 1
 	_process_walk()
+	if blue:
+		_stay_on_ledge()
+
+
+## The blue kind turns back once when it walks off a ledge: direction and speed
+## flip in the air (ROM $01:8B95-8BAE, FlipSpriteDir $01:9098). The original
+## stands on a point under its center, so it counts as off the ledge as soon
+## as the center is past the edge, while this body's box still rests on it.
+func _stay_on_ledge() -> void:
+	if is_on_floor() and _center_supported():
+		_ledge_turned = false
+		return
+	if _ledge_turned or _turn_timer > 0:
+		return
+	_ledge_turned = true
+	_turn_timer = LEDGE_TURN_FRAMES
+	direction = -direction
+	x_speed = -x_speed
 
 
 ## Sliding (ROM $01:89B4-89E9): a wall stops it; on the ground it slows by 2
@@ -132,6 +179,8 @@ func _land_in_shell() -> void:
 ## Starts the jump into an empty shell it walks toward (ROM $01:A6D9-A777):
 ## both on the ground, at least 8 px apart and facing it.
 func _try_enter_shell(other: PillBug) -> void:
+	if blue:
+		return
 	var shell := other as Jabuti
 	if shell == null or mode != Mode.WALK or not shell.is_enterable_shell():
 		return
@@ -159,7 +208,8 @@ func is_entering() -> bool:
 
 
 func kicks_away_on_touch() -> bool:
-	return mode == Mode.WALK and (sliding or daze_timer > 0)
+	# The blue one is touched like any walker (ROM $01:8931).
+	return not blue and mode == Mode.WALK and (sliding or daze_timer > 0)
 
 
 ## The touch check ignores the usual cooldown while it slides or sits dazed
@@ -212,6 +262,13 @@ func _process_dead() -> void:
 	super._process_dead()
 
 
+func _center_supported() -> bool:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return true
+	return AsciiLevel.has_collision(level.tile_at(level.cell_at(global_position + Vector2(0, 1))))
+
+
 func _player_x() -> float:
 	var player := get_tree().get_first_node_in_group(&"player") as Node2D
 	return player.global_position.x if player != null else global_position.x
@@ -223,7 +280,7 @@ func _draw() -> void:
 	if _puffed:
 		draw_circle(Vector2(0, -SIZE.y / 2.0), 3.0 + _dead_frames * 0.4, Color(1, 1, 1, 0.7))
 		return
-	var skin := Color("#c9462a")
+	var skin := Color("#3a6fd1") if blue else Color("#c9462a")
 	var spots := Color("#3d3833")
 	var belly := Color("#f1dfb8")
 	var f := float(direction)
