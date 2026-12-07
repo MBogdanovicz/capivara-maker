@@ -73,3 +73,12 @@ msgstr "falling"
 
 msgid "GAME_TITLE"
 msgstr "Capivara Maker"
+
+msgid "HUD_INPUT_LOG"
+msgstr "Input (frame, button, gap since last press):"
+
+msgid "HUD_INPUT_DOWN"
+msgstr "down"
+
+msgid "HUD_INPUT_UP"
+msgstr "up"

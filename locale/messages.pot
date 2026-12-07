@@ -67,3 +67,12 @@ msgstr ""
 
 msgid "GAME_TITLE"
 msgstr ""
+
+msgid "HUD_INPUT_LOG"
+msgstr ""
+
+msgid "HUD_INPUT_DOWN"
+msgstr ""
+
+msgid "HUD_INPUT_UP"
+msgstr ""

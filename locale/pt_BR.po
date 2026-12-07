@@ -68,3 +68,12 @@ msgstr "caindo"
 
 msgid "GAME_TITLE"
 msgstr "Capivara Maker"
+
+msgid "HUD_INPUT_LOG"
+msgstr "Entrada (quadro, botão, intervalo desde o último aperto):"
+
+msgid "HUD_INPUT_DOWN"
+msgstr "aperta"
+
+msgid "HUD_INPUT_UP"
+msgstr "solta"
