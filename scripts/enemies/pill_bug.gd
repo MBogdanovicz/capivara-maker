@@ -238,10 +238,11 @@ func turn_into_coin(direction_hint: int) -> void:
 	queue_free()
 
 
+## Picked up. Its speeds are kept (only a release sets them), so a bug that
+## wakes up in the hands moves on with the speed it was caught with
+## (ROM $01:AA66 changes only the status).
 func pick_up() -> void:
 	mode = Mode.CARRIED
-	x_speed = 0.0
-	y_speed = 0.0
 	collision_mask = 0
 
 

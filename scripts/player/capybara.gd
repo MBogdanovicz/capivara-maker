@@ -36,6 +36,9 @@ const CONTACT_SIZE := Vector2(12, 12)
 const BIG_CONTACT_SIZE := Vector2(12, 26)
 ## Frames an enemy ignores the capybara after any contact (ROM $01:A886).
 const CONTACT_COOLDOWN_FRAMES := 8
+## How far below an enemy box's top the feet may start a frame and still stomp
+## it (ROM $01:A897: player Y <= box top - 20, feet = player Y + 32).
+const STOMP_FEET_DEPTH := 12.0
 ## Invulnerability after a respawn (prototype only).
 const INVULNERABLE_FRAMES := 60
 ## Invulnerability after shrinking from a hit (ROM $00:D140, 0x7F).
@@ -582,8 +585,10 @@ func _update_carry(input: PlayerInput) -> void:
 	carried = null
 
 
+## Feet of a carried object: 1 px above the capybara's feet when small, 3 px
+## when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D).
 func _carry_position() -> Vector2:
-	return global_position + Vector2(facing * 9.0, -6.0 if is_big() else -2.0)
+	return global_position + Vector2(facing * 9.0, -3.0 if is_big() else -1.0)
 
 
 func _pick_up(bug: PillBug) -> void:
@@ -605,8 +610,8 @@ func get_contact_rect() -> Rect2:
 
 ## Stomp rule of the original (ROM $01:A897-A8C9): the capybara must not be
 ## moving up, unless it already bounced off an enemy since it last landed;
-## its contact box must have started the frame with its top at or above the
-## top of the enemy's box, and the two must not both stand on the ground. The
+## its feet must have started the frame at most 12 px below the top of the
+## enemy's box, and the two must not both stand on the ground. The
 ## check uses the position from the start of the frame, so a fast fall that
 ## sinks deep into the enemy still counts as a stomp.
 func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
@@ -614,8 +619,10 @@ func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
 		return false
 	if is_on_floor() and bug.is_on_floor():
 		return false
-	var start_top := _frame_start_y - contact_size().y
-	return start_top <= enemy_rect.position.y
+	# The original compares its position ($D3, 32 px above the feet in every
+	# form) with the enemy box top - 20, so the feet may be at most 12 px below
+	# the enemy's top, small or big ($01:A897, $00:A2FB).
+	return _frame_start_y - STOMP_FEET_DEPTH <= enemy_rect.position.y
 
 
 ## Resolves touching enemies like the original's default contact routine

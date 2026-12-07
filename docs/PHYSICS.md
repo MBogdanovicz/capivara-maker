@@ -186,7 +186,7 @@ the capybara for 8 frames (`$01:A886`); after a kick or release, 16.
 | Sprite gravity / max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
 | Stomp bounce | 48 (88 with a jump button held) | ROM v2 `$01:AA33` |
 | Spin kill bounce | 8 | ROM v2 `$01:A928` |
-| Stun timer | 255, runs at half speed (+1 on even frames), wakes at 3: 504 frames | ROM `$01:AA28`, `$01:965C-96D7` |
+| Stun timer | 255, runs at half speed (+1 on even frames), wakes at 3: 502-503 frames | ROM `$01:AA28`, `$01:965C-96D7` |
 | Kick by touch | x 46 away from the capybara, y -16, restarts the timer | ROM `$01:AA8A-AAB1`, `$01:9F6B`, `$01:AA0B` |
 | Kick from the hands | x 46 (+ half the capybara's speed if moving the same way), y -20 if on the ground, restarts the timer | ROM `$01:A079-A0A4` |
 | Throw up | y -112, x half the capybara's speed, keeps the timer | ROM `$01:A068-A075` |
@@ -196,9 +196,9 @@ the capybara for 8 frames (`$01:A886`); after a kick or release, 16.
 | Thrown or carried bug hits an enemy | both die: y -48, x 16 (the thrower bounces back) | ROM `$01:A555`, `$01:A685` |
 
 Rules (ROM `$01:A7E4-AAB1`):
-- **Stomp** (`$01:A897-A8C9`): the capybara is not moving up, the top of its
-  contact box was at or above the top of the enemy's box **at the start of the
-  frame**, and they are not both on the ground. Moving up still counts once it
+- **Stomp** (`$01:A897-A8C9`): the capybara is not moving up, its feet were at
+  most 12 px below the top of the enemy's box **at the start of the frame**
+  (player Y `$D3` <= box top - 20, feet = player Y + 32, same for every form), and they are not both on the ground. Moving up still counts once it
   has bounced off an enemy since it last landed (`$1697`, cleared on landing at
   `$00:EF95`). A stomp flips the bug onto its back (stunned) and bounces; a spin
   stomp destroys it with a small bounce.
@@ -209,8 +209,13 @@ Rules (ROM `$01:A7E4-AAB1`):
   held picks it up (also mid-air: regrab), and any other touch kicks it, also
   landing on it from above (no bounce). A kicked bug hops, stops a few frames
   after landing and only kills enemies while in the air.
+- **Carrying**: picking it up keeps its X/Y speed (`$01:AA66`); only a release
+  sets new ones. A carried object's feet are 1 px (small) or 3 px (big) above
+  the capybara's (`$01:A107-A11D`).
 - **Waking up**: when the timer runs out it simply walks again, also in the air
-  or in the hands (then it hurts the capybara on the next contact). Waking up
+  or in the hands. Woken in the hands on the ground it hurts the capybara; if
+  it was caught while falling at 32 or more, it drops at least 2 px in its first
+  frame and the next contact is a stomp, a bounce straight from the hands. Waking up
   right under the capybara at the top of a jump turns the next contact into a
   stomp and a new bounce (the classic "walker jump" trick).
 

@@ -53,6 +53,7 @@ func _run_all() -> void:
 	await test_stun_wake_timing()
 	await test_release_keeps_or_restarts_timer()
 	await test_walker_jump()
+	await test_bug_waking_in_hands()
 	await test_coin_block()
 	await test_coin_tiles_and_extra_life()
 	await test_guava_grows_and_freezes_world()
@@ -469,7 +470,7 @@ func test_stunned_bug_is_kicked_not_stomped() -> void:
 
 
 ## The stun timer starts at 255 and runs at half speed; it wakes at 3, so a
-## stomped bug walks again after 504 frames (ROM $01:965C-96D7).
+## stomped bug walks again after 502-503 frames, by frame parity (ROM $01:965C-96D7).
 func test_stun_wake_timing() -> void:
 	await _setup(_flat_map(30))
 	var bug := _spawn_bug(_player.global_position + Vector2(80, 0), -1)
@@ -479,7 +480,40 @@ func test_stun_wake_timing() -> void:
 	while bug.mode == PillBug.Mode.STUNNED and frames < 700:
 		await _frames(1)
 		frames += 1
-	_check(bug.mode == PillBug.Mode.WALK and absi(frames - 504) <= 1, "a stunned bug wakes after ~504 frames (got %d)" % frames)
+	_check(bug.mode == PillBug.Mode.WALK and frames >= 502 and frames <= 503, "a stunned bug wakes after 502-503 frames (got %d)" % frames)
+
+
+## A bug that wakes up in the hands keeps the speed it was caught with: held
+## on the ground it hurts the capybara (small or big); caught while falling
+## fast, it drops away and the capybara bounces off it (ROM $01:AA66, $01:A897).
+func test_bug_waking_in_hands() -> void:
+	for big: bool in [false, true]:
+		await _setup(_flat_map(30))
+		if big:
+			_player.set_power(Capybara.Power.BIG)
+			await _frames(2)
+		var was_hurt := [false]
+		_player.hurt.connect(func() -> void: was_hurt[0] = true)
+		var bug := _spawn_bug(_player.global_position + Vector2(10, 0), 0)
+		bug.stomp()
+		_input.run_held = true
+		await _wait_for(func() -> bool: return _player.carried == bug, 30)
+		bug.stun_timer = 6
+		await _wait_for(func() -> bool: return was_hurt[0] or bug.mode == PillBug.Mode.STUNNED, 30)
+		_input.run_held = false
+		_check(was_hurt[0], "a bug waking up in the hands on the ground hurts the %s capybara" % ("big" if big else "small"))
+
+	await _setup(_flat_map(30))
+	var falling := _spawn_bug(_player.global_position + Vector2(0, -60), 0)
+	falling.stomp()
+	_player.global_position.y -= 60.0
+	_input.run_held = true
+	_player._pick_up(falling)
+	falling.y_speed = 48.0
+	falling.stun_timer = 4
+	var bounced := await _wait_for(func() -> bool: return _player.y_speed < -40.0, 12)
+	_input.run_held = false
+	_check(bounced and falling.mode == PillBug.Mode.STUNNED, "a bug caught while falling fast wakes up, drops and is stomped from the hands")
 
 
 ## Up-throw and drop keep the stun timer; a kick restarts it.
@@ -812,6 +846,7 @@ func test_ember_clears_enemy_ahead_at_p_speed() -> void:
 		_input.run_held = true
 		await _frames(150)
 		var bug := _spawn_bug(_player.global_position + Vector2(distance, 0), -1)
+		bug.slot = distance % 4  # Mix the contact frame phases like real play.
 		var bug_id := bug.get_instance_id()
 		_input.run_pressed = true
 		await _frames(1)
@@ -850,6 +885,7 @@ func test_localization() -> void:
 # --- Helpers ----------------------------------------------------------------
 
 func _setup(rows: PackedStringArray, settle := true) -> void:
+	PillBug._next_slot = 0  # Same contact frame phase whatever ran before.
 	if _level != null:
 		_level.queue_free()
 	if _player != null:
