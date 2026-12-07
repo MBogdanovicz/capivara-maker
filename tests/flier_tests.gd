@@ -79,6 +79,12 @@ func test_stomped_kite_carrier_drops_kite_and_turns_blue() -> void:
 	for node in t._level.get_tree().get_nodes_in_group(&"items"):
 		kite = node as PowerItem
 	t._check(kite != null and kite.kind == PowerItem.Kind.KITE, "the kite pops out")
+	if kite != null:
+		t._check(not kite.can_be_collected(), "it cannot be caught while it rises ($154C)")
+		await t._frames(PowerItem.KITE_COLLECT_DELAY + 1)
+		t._check(not kite.can_be_collected(), "still not after the block kite's short delay")
+		await t._frames(QueroQuero.KITE_POP_DELAY - PowerItem.KITE_COLLECT_DELAY)
+		t._check(kite.can_be_collected(), "it can be caught once it starts to swing")
 	var blue: BareJabuti = null
 	for node in t._level.get_tree().get_nodes_in_group(&"enemies"):
 		if node is BareJabuti and is_instance_valid(node):

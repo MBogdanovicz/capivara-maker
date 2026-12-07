@@ -359,7 +359,7 @@ game's caped fliers (sprites `$71`-`$73`, main `$02:EB31`). Tweakers:
 | Diver ($71/$72) | starts facing the capybara at x 24, y 40; y -1 every other frame while >= -16 (settles at -17) | ROM `$02:EB49-EB7D` |
 | Take-off ($73) | runs 48 frames, x +1 per frame up to 24, hops at -48, then y +2 per frame until >= 20, then y decays 1 per frame to 0 | ROM `$02:EB8D-EBF8` |
 | Kite carrier | a $73 on an even tile column (tweaker $1686 bit $40); a carrier shows a striped tail | ROM sprite init, tweaker `$07:F590` |
-| Stomp on a carrier | the kite pops out (y -48, rise 48 frames); the flier becomes the blue shell-less jabuti (sprite $02), y 0, x kept. Checked by Marcelo in the original: it keeps walking the way it flew | ROM `$02:EAF2`, feather spawn `$02:EADA` |
+| Stomp on a carrier | the kite pops out (y -48, rises 48 frames and cannot be caught until it swings, $154C checked at `$01:C4BA`); the flier becomes the blue shell-less jabuti (sprite $02), y 0, x kept. Checked by Marcelo in the original: it keeps walking the way it flew | ROM `$02:EAF2`, feather spawn `$02:EADA` |
 | Stomp on another flier | falls straight off the screen (status 2) | ROM stomp tweakers, `$01:A947-AA2F` |
 | Blue shell-less jabuti | walks at 12 and stays on ledges: once in the air at an edge it turns back (8-frame turn pose), touched like any walker (not kicked away). Not yet: kicking and stopping shells (`$01:8952-89B2`, `$01:8A15`) | ROM `$01:88EC`, `$01:88F0` = 03 |
 

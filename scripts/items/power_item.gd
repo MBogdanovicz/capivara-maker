@@ -110,12 +110,13 @@ func launch_kite(bottom_center: Vector2) -> void:
 
 
 ## A kite knocked loose from a flying enemy (ROM $02:EAF2: Y speed `speed`,
-## rise timer $154C = `rise_frames`, no collect delay set).
+## rise timer $154C = `rise_frames`). $154C also blocks the pickup while it
+## runs ($01:C4BA), so the kite can only be caught once it starts swinging.
 func pop_kite(at: Vector2, speed: float, rise_frames: int) -> void:
 	global_position = at
 	_start_y = at.y
 	_rise_timer = rise_frames
-	_collect_delay = 0
+	_collect_delay = rise_frames
 	y_speed = speed
 	x_speed = 0.0
 	collision_mask = 0
