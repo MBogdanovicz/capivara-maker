@@ -35,6 +35,9 @@ msgstr ""
 msgid "POWER_PEPPER"
 msgstr ""
 
+msgid "POWER_KITE"
+msgstr ""
+
 msgid "HUD_CONTROLS_HINT"
 msgstr ""
 
@@ -63,4 +66,13 @@ msgid "STATE_FALL"
 msgstr ""
 
 msgid "GAME_TITLE"
+msgstr ""
+
+msgid "HUD_INPUT_LOG"
+msgstr ""
+
+msgid "HUD_INPUT_DOWN"
+msgstr ""
+
+msgid "HUD_INPUT_UP"
 msgstr ""

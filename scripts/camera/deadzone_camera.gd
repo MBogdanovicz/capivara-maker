@@ -26,6 +26,8 @@ extends Camera2D
 
 var bounds := Rect2()
 var _target: Node2D
+## Frames left of a ground shake (the kite dive quake).
+var _shake_frames: int = 0
 var _zone_offset_x: float = 0.0
 
 
@@ -37,6 +39,11 @@ func _ready() -> void:
 
 func set_target(target: Node2D) -> void:
 	_target = target
+
+
+## Shakes the view for a number of frames.
+func shake(frames: int) -> void:
+	_shake_frames = frames
 
 
 ## Jumps straight to the target, e.g. on spawn or reset.
@@ -59,10 +66,21 @@ func _physics_process(_delta: float) -> void:
 	_update_horizontal()
 	_update_vertical()
 	_clamp_to_bounds()
+	if _shake_frames > 0:
+		_shake_frames -= 1
+		# The screen jolts up and down every other frame.
+		offset.y = 2.0 if (_shake_frames / 2) % 2 == 0 else -2.0
+	else:
+		offset.y = 0.0
 
 
+## The side the target looks at. A target can offer `view_facing` to keep the
+## camera still while it spins (its facing flips every few frames then).
 func _facing() -> int:
-	var value = _target.get(&"facing")
+	var value = _target.get(&"view_facing")
+	if value is int:
+		return value
+	value = _target.get(&"facing")
 	return value if value is int else 1
 
 

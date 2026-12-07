@@ -28,6 +28,7 @@ func run_all() -> void:
 	await test_ember_lives_until_it_leaves_the_screen()
 	await test_spin_break_bounces()
 	await test_block_hit_throws_item_up()
+	await test_p_jump_keeps_p_speed()
 
 
 ## The original jumps only on a press made while standing (ROM $00:D5F2), so
@@ -263,3 +264,30 @@ func test_block_hit_throws_item_up() -> void:
 			await t._frames(3)
 			t._check(item.global_position.x == x0, "the pepper does not move sideways after the hop")
 		item.queue_free()
+
+
+## A jump started at full P-speed keeps the meter full and the sprint cap in the
+## air while run and a direction are held (ROM `$72` = 0x0C, `$00:D713`). If run
+## lets go for a moment, the meter refills in the air as soon as the speed is 35
+## or more again, and the capybara speeds back up to 48 before landing.
+func test_p_jump_keeps_p_speed() -> void:
+	await t._setup(t._flat_map(400))
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._frames(200)
+	t._input.jump_held = true
+	await t._press_jump()
+	var low := 99
+	for i in 30:
+		await t._frames(1)
+		low = mini(low, absi(PlayerPhysics.whole_speed(t._player.x_raw)))
+	t._check(low >= 47 and t._player.is_p_speed(), "P-jump holds P-speed (lowest %d)" % low)
+	t._input.run_held = false
+	await t._frames(9)
+	t._input.run_held = true
+	await t._frames(5)
+	t._check(t._player.is_p_speed() and not t._player.is_on_floor(),
+			"meter refills in the air (meter %d)" % t._player.p_meter)
+	await t._frames(9)
+	var speed := absi(PlayerPhysics.whole_speed(t._player.x_raw))
+	t._check(speed >= 47 and not t._player.is_on_floor(), "back to P-speed in the air (speed %d)" % speed)

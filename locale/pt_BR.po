@@ -36,6 +36,9 @@ msgstr "grande"
 msgid "POWER_PEPPER"
 msgstr "pimenta"
 
+msgid "POWER_KITE"
+msgstr "pipa"
+
 msgid "HUD_CONTROLS_HINT"
 msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reiniciar: R  Debug: F3"
 
@@ -65,3 +68,12 @@ msgstr "caindo"
 
 msgid "GAME_TITLE"
 msgstr "Capivara Maker"
+
+msgid "HUD_INPUT_LOG"
+msgstr "Entrada (quadro, botão, intervalo desde o último aperto):"
+
+msgid "HUD_INPUT_DOWN"
+msgstr "aperta"
+
+msgid "HUD_INPUT_UP"
+msgstr "solta"

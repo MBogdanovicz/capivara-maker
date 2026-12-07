@@ -3,12 +3,17 @@ extends CanvasLayer
 ## On-screen readout of the movement values, used to tune the physics.
 ## Every user-facing string goes through tr() so it is localized.
 
+const LOG_LINES := 8
+
 @export var player_path: NodePath
 
 var _player: Capybara
 var _stats: Label
 var _hint: Label
 var _p_bar: ProgressBar
+var _input_log: Label
+var _log_lines: PackedStringArray = []
+var _last_press_ms: Dictionary = {}
 
 
 func _ready() -> void:
@@ -26,6 +31,9 @@ func _ready() -> void:
 	_p_bar.show_percentage = false
 	panel.add_child(_p_bar)
 
+	_input_log = _make_label()
+	panel.add_child(_input_log)
+
 	_hint = _make_label()
 	_hint.anchor_top = 1.0
 	_hint.anchor_bottom = 1.0
@@ -37,6 +45,26 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_debug"):
 		visible = not visible
+
+
+func _input(event: InputEvent) -> void:
+	# Raw button log to catch controllers that send one press twice.
+	var button := _button_name(event)
+	if button.is_empty() or event.is_echo():
+		return
+	var now := Time.get_ticks_msec()
+	var line := "f%d %s %s" % [Engine.get_physics_frames(), button,
+			tr(&"HUD_INPUT_DOWN") if event.is_pressed() else tr(&"HUD_INPUT_UP")]
+	if event.is_pressed():
+		if _last_press_ms.has(button):
+			line += " +%dms" % (now - int(_last_press_ms[button]))
+		_last_press_ms[button] = now
+	line += " " + ",".join(_actions_for(event))
+	print(line)
+	_log_lines.append(line)
+	if _log_lines.size() > LOG_LINES:
+		_log_lines.remove_at(0)
+	_input_log.text = tr(&"HUD_INPUT_LOG") + "\n" + "\n".join(_log_lines)
 
 
 func _process(_delta: float) -> void:
@@ -83,8 +111,26 @@ static func _power_key(power: Capybara.Power) -> StringName:
 			return &"POWER_BIG"
 		Capybara.Power.PEPPER:
 			return &"POWER_PEPPER"
+		Capybara.Power.KITE:
+			return &"POWER_KITE"
 		_:
 			return &"POWER_SMALL"
+
+
+static func _button_name(event: InputEvent) -> String:
+	if event is InputEventJoypadButton:
+		return "J%d:B%d" % [event.device, event.button_index]
+	if event is InputEventKey:
+		return OS.get_keycode_string(event.physical_keycode)
+	return ""
+
+
+static func _actions_for(event: InputEvent) -> PackedStringArray:
+	var names: PackedStringArray = []
+	for action in InputMap.get_actions():
+		if not String(action).begins_with("ui_") and event.is_action(action, true):
+			names.append(String(action))
+	return names
 
 
 static func _make_label() -> Label:

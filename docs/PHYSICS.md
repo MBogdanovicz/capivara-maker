@@ -63,7 +63,7 @@ inspector.
 | Spin jump speeds | 74, 76, 78, 80, 82, 85, 87, 90 | ROM `$00D2BD` |
 | Gravity, jump button held | 3 | ROM `$00D7A5` |
 | Gravity, jump button released | 6 | ROM `$00D7A5` |
-| Terminal fall speed | 64 | ROM study |
+| Terminal fall speed | 64 before gravity: 70 (67 holding jump) | ROM `$00:D930-D94C` |
 | P-meter max | 112 | Research doc 2.5 |
 | P-meter gain / drain per frame | +2 / -1 | ROM v2 `$00D5EB` |
 | Coyote time / jump buffer | 0 / 0 frames (optional, not in the original) | ROM `$00:D5F2` |
@@ -118,6 +118,11 @@ way, so the meter stays full through a skid), the meter gains 2 per frame
 meter (ROM `$72` = 0x0C, set at `$00:D66A`), so a P-speed jump keeps P-speed but
 running off a ledge or a jump started before the meter filled drains it.
 Otherwise it drains by 1 per frame. ROM `$00:D713-D737`, `$00:D968`.
+Order within a frame (ROM `$00:D5F2`): jump check (using the speed before
+this frame's acceleration), then the meter, then the acceleration, whose cap
+already sees this frame's meter; the jump frame itself follows the air rules.
+In the air, letting go of run for a moment does not end the P-jump state: once
+run is held again at 35 or more, the meter refills and the cap returns to 48.
 
 ### Jump
 The initial jump speed comes from the whole horizontal speed in bands of 8
@@ -197,7 +202,32 @@ than a normal jump. Gravity is the same (3 while either jump button is held).
 Spinning ends on landing. Like the original, pressing spin while carrying
 something does a normal jump.
 
+While spinning the facing is rewritten every frame from the frame counter:
+4 frames left, 4 frames right (ROM `$00:CF1C`, table `$00:CEA1` indexed by
+the counter AND 6). A carried object swings around with it, and the capybara
+lands facing whichever side the spin was on. The camera follows `view_facing`,
+which ignores these flips (the held direction, if any, sets it).
+
+A rising spin jump grabs a stunned object when run is held (ROM `$01:AA42`:
+only a falling spin destroys it, otherwise the usual pick-up check runs); the
+spin goes on while carrying it.
+
+## Ducking
+| Rule | Source |
+|---|---|
+| Down held on the ground sets the duck flag; it is only updated on the ground, so it lasts through a jump until the next landing | ROM `$00:D5FA` |
+| Ducking on the ground ignores left/right: no turn, no-direction friction (slides to a stop), P-meter drains | ROM `$00:D61E` -> `$00:D764` |
+| A big capybara ducking uses the small block points (head 16 px up) and the small contact box (12x12) | ROM `$00:EB7D`, `$03:B674` |
+| The small form only changes its pose | same |
+| Jumping from a duck keeps the duck; a spin jump ends it | ROM `$00:D630`, `$00:CF1E` |
+| No embers while ducking; carried objects are held as when small | ROM `$00:D085`, `$01:A10B` |
+| Standing up with the head point (24 px up) at least 8 px into a block, on the ground: pushed 1 px left per frame, speed cleared, no jump | ROM `$00:ED17-ED24`, `$00:EA0D`, `$00:D614` |
+
 ## Enemy interaction (pill bug)
+Enemies collide with blocks with a 12 x 14 box: the original's sprite top
+point is 14 px above the feet (ROM `$01:9284`, clipping 0), so in a one-tile
+tunnel a hop meets the ceiling at once and the bounce dies out.
+
 The pill bug ("tatuzinho") is an original enemy with the behavior of the
 reference game's round walker (sprite `$0F`), checked in the ROM code
 (Dec 6). Its main routine is shared with the shelled walkers (`$01:8AFC`);
@@ -324,6 +354,7 @@ states (`$19`). Names and art are original.
 | Small | 12 x 14 | 12 x 12 at the feet | |
 | Big (guava) | 12 x 24 | 12 x 26 at the feet | breaks spinner blocks with a spin jump |
 | Pepper | same as big | same as big | spits embers with Run |
+| Kite | same as big | same as big | slow fall, take-off, flight, kite spin (see "Kite form") |
 
 Sources: contact boxes ROM `$03:B664` (offsets `$03:B65C`, heights `$03:B660`);
 head points 16 px (small) and 24 px (big) above the feet, ROM `$00:E89C`/`$00:E8B4`.
@@ -335,12 +366,46 @@ every form; a big capybara reaches one tile higher only because it is taller.
 | Guava while small | world frozen 47 frames, then big | ROM `$01:C561`, `$00:D156` |
 | Guava while big or pepper | nothing (the original stores it in a reserve box, not modeled) | ROM `$01:C56F` |
 | Pepper (any form) | pepper form at once, world frozen 32 frames | ROM `$01:C5EC` |
+| Kite (any form) | kite form at once (also from small), world frozen 24 frames | ROM `$01:C598-C5B5` |
 | Hit while big or pepper | straight back to small, world frozen 47 frames, then 127 invulnerable frames | ROM `$00:F5B7-F628`, `$00:D140` |
 | Hit while small | dies (the test room respawns it and takes a life) | ROM `$00:F606` |
 | 100 coins | +1 life, counter back to 0 | |
 
 While the world is frozen (`WorldClock`), enemies, items, blocks and embers
 stand still, and the capybara keeps its speed for when the animation ends.
+
+## Kite form
+The flying power (the original's cape; here a paper kite, *pipa*, provisional
+name). Code: `scripts/player/kite_cape.gd`. ROM `$00:D7E4-D94E` (vertical),
+`$00:D6B1` (flight speed), `$00:D062` (spin), `$02:94F5` (spin hits).
+
+| Rule | Value | Source |
+|---|---|---|
+| Normal gravity, all forms | a fall is capped at 64 *before* the gravity is added: fastest fall 70 (67 holding jump) | ROM `$00:D930-D94C` |
+| Slow fall | a jump button held starts a 16-frame float timer; while it runs the fall is capped at 16 (rising is normal) | ROM `$00:D8FF-D924`, `$14A5` |
+| Take-off window | a jump with a full P-meter starts an 80-frame timer (any form) | ROM `$00:D66C`, `$149F` |
+| Take-off climb | kite form, P-jump, timer above 1, float active: rising speed pinned at -56 (also with a spin jump) | ROM `$00:D8EF`, table `$00:D7B9` |
+| Flight start | in the air, falling, not carrying, not spinning, window open, run held: phase 1 | ROM `$00:D7E4-D822` |
+| Phases | 1 nose up, 2-3 glide, 4-6 dive; one step per 8 frames (2 after a full-speed dive), at once when the input changes | ROM `$00:D824-D87E` |
+| Phase input | back -> 1, forward -> 6, none -> 3 (from a dive: back down to 3), rising -> 1, run released -> 0 (flight ends) | tables `$00:D7D4`, `$00:D7CF` |
+| Fall cap / gravity per phase 1-6 | 16/-12*, 48/1, 48/3, 56/4, 56/5, 64/6; climbs capped at -56 | tables `$00:D7C8`, `$00:D7A5` |
+| *Pull-up | phase 1 adds -12 only while a dive's climb is left (fall speed / 8: 24+ -> -8, 48+ -> -12, 56+ -> -16, 64+ -> -56) and moving the way it faces; else +1 | ROM `$00:D94F`, `$00:D89C-D8C4`, table `$00:D7D9` |
+| Flight speed | forward +4/frame up to 48; holding back does not turn; back + jump press -6 up to 8 backward; else unchanged | ROM `$00:D6B1-D6CB`, tables `$00:D345`/`$00:D535` (0x68/0x70) |
+| Kite spin | a Run press (not ducking or spin jumping): 18 frames, facing alternates every 4 frames | ROM `$00:D062`, `$00:CF1C` |
+| Spin hits | box 20 x 16 behind the capybara (2-22 px off center, lowest 16 px), enemies on odd frames: knocked over, hop -80; block point 8 px up alternating 2/14 px into the kite hits blocks | ROM `$00:D044`, `$02:9696`, `$02:9540` |
+| Landing from flight | phase 5-6: quake (enemies standing on screen knocked over, 48-frame shake); else a sliding pose (no duck until a direction or a jump) | ROM `$00:EF99-EFB8`, `$02:9475` |
+| Hit while flying | no power loss: the flight breaks into a spin jump, 48 invulnerable frames | ROM `$00:F5C9-F5D7` |
+| Kite item | out of a block at -48, +1/frame for 44 frames, collectible after 8; then swings: X +-2 per frame to +-32; Y 16 swinging right, -4 swinging back, 14 past the middle; no block collision | ROM `$02:8A11`, `$01:C6ED-C73E` |
+
+Gameplay options (on by default, `PlayerPhysics`, meant to become level
+settings):
+- `kite_turn_always_reverses`: each twirl in flight turns around once; a
+  second press during a twirl turns back, so the kaizo double twirl keeps
+  the flight's way. In the original the facing after the spin depends on the frame
+  counter, so the turn-around is a coin toss.
+- `kite_consistent_float`: the "8 frame float" patch (xHF01x): while jump is
+  held the float timer is refilled to 8 every frame, so the fast fall always
+  starts 6 frames after releasing jump (0-16 in the original).
 
 ### Embers (pepper form)
 ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
@@ -402,5 +467,5 @@ Rules:
 - Coin tiles are collected by touching them with the body.
 
 ## Not in this phase
-Cape flight, swimming, slopes, ducking, the reserve item box and more enemies
+Swimming, slopes, the reserve item box and more enemies
 are still to come.

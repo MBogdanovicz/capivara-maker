@@ -293,7 +293,9 @@ func knock_out(x_dir: int) -> void:
 ## The block under it was hit from below (ROM $02:9404-94BD): it flips upside
 ## down, stunned, and hops at 64 and 8 away from the capybara. A walker or
 ## one with something inside gets a full stun timer; an empty shell stays empty.
-func bump_from_below(player_x: float) -> void:
+## hop is the upward speed: 64 for a block hit, 80 for the kite spin and the
+## dive quake (ROM $02:94A2).
+func bump_from_below(player_x: float, hop: float = BUMP_HOP_SPEED) -> void:
 	if mode == Mode.CARRIED or mode == Mode.DEAD or _grace > 0:
 		return
 	_grace = 8
@@ -301,13 +303,13 @@ func bump_from_below(player_x: float) -> void:
 		stun_timer = STUN_TIME
 	mode = Mode.STUNNED
 	upside_down = true
-	_bump_hop(player_x)
+	_bump_hop(player_x, hop)
 
 
 ## The hop of a bumped enemy (ROM $02:94A2-94BD).
-func _bump_hop(player_x: float) -> void:
+func _bump_hop(player_x: float, hop: float) -> void:
 	var away := -1 if player_x >= global_position.x else 1
-	y_speed = -BUMP_HOP_SPEED
+	y_speed = -hop
 	x_speed = BUMP_SIDE_SPEED * away
 	direction = away
 

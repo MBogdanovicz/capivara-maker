@@ -11,6 +11,7 @@ extends TileMapLayer
 ##   `G`  surprise block with a guava (grow item)
 ##   `P`  surprise block with a power item: a guava when the capybara is small,
 ##        a pepper otherwise (like the original's power-up blocks)
+##   `K`  surprise block with a kite (the flying power): a guava when small
 ##   `T`  spinner block: spins (and lets things through) when hit from below,
 ##        breaks under a spin jump from a big capybara
 ##   `U`  used (empty) block
@@ -23,7 +24,7 @@ extends TileMapLayer
 ## Block behavior follows the reference game's ROM (see docs/PHYSICS.md,
 ## "Blocks and items").
 
-enum Content { NONE, COIN, GROW, POWER }
+enum Content { NONE, COIN, GROW, POWER, KITE }
 
 const TILE_SIZE := 16
 const GROUND := Vector2i(0, 0)
@@ -118,6 +119,8 @@ func build(map_rows: PackedStringArray) -> void:
 					_add_surprise(cell, Content.GROW)
 				"P":
 					_add_surprise(cell, Content.POWER)
+				"K":
+					_add_surprise(cell, Content.KITE)
 				"T":
 					set_cell(cell, SOURCE_ID, SPINNER)
 				"U":
@@ -258,14 +261,18 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 	match content:
 		Content.COIN:
 			_give_coin(hitter, cell)
-		Content.GROW, Content.POWER:
+		Content.GROW, Content.POWER, Content.KITE:
 			var kind: int = PowerItemScript.Kind.GUAVA
-			if content == Content.POWER and hitter.power != Capybara.Power.SMALL:
-				kind = PowerItemScript.Kind.PEPPER
+			if content != Content.GROW and hitter.power != Capybara.Power.SMALL:
+				kind = PowerItemScript.Kind.KITE if content == Content.KITE else PowerItemScript.Kind.PEPPER
 			var item: PowerItem = PowerItemScript.new()
 			item.kind = kind
 			_effects.add_child(item)
-			item.emerge(_cell_center(cell) + Vector2(0, TILE_SIZE / 2.0))
+			var bottom := _cell_center(cell) + Vector2(0, TILE_SIZE / 2.0)
+			if kind == PowerItemScript.Kind.KITE:
+				item.launch_kite(bottom)
+			else:
+				item.emerge(bottom)
 
 
 func _give_coin(hitter: Capybara, cell: Vector2i) -> void:

@@ -41,6 +41,9 @@ msgstr "big"
 msgid "POWER_PEPPER"
 msgstr "pepper"
 
+msgid "POWER_KITE"
+msgstr "kite"
+
 msgid "HUD_CONTROLS_HINT"
 msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reset: R  Debug: F3"
 
@@ -70,3 +73,12 @@ msgstr "falling"
 
 msgid "GAME_TITLE"
 msgstr "Capivara Maker"
+
+msgid "HUD_INPUT_LOG"
+msgstr "Input (frame, button, gap since last press):"
+
+msgid "HUD_INPUT_DOWN"
+msgstr "down"
+
+msgid "HUD_INPUT_UP"
+msgstr "up"

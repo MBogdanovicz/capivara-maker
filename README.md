@@ -33,6 +33,10 @@ movement is modeled on classic 16-bit platformer physics; see
 Run in one direction while holding **Run** until the P-meter on the HUD is
 full to reach sprint speed.
 
+Hold **Down** on the ground to duck. A big capybara ducks down to the small
+size, so it can slide (or duck jump) into a one-tile tunnel; standing up in
+there pushes it slowly to the left until its head is free, like the original.
+
 **Enemies (pill bugs):** stomp one to flip it onto its back (hold jump for a
 higher bounce), or spin jump on it to destroy it. A flipped pill bug is kicked
 by any touch, also by landing on it; walk into it while holding **Run** to pick
@@ -57,6 +61,13 @@ two Run buttons, like the original: hold one to run and tap the other to spit. A
 a big or pepper capybara small again; a hit while small costs a life. Golden
 spinner blocks spin when hit from below and break under a spin jump from a big
 capybara. 100 coins give an extra life.
+
+**Kite form (provisional name):** the `K` block gives a paper kite (*pipa*).
+With it, hold jump to fall slowly, tap Run for a kite spin that knocks over
+enemies behind you, and take off by jumping with a full P-meter while holding
+jump and Run. In flight, hold Run: push forward to dive, pull back to climb
+(a dive builds up speed for a bigger climb), tap the other Run button to turn
+around. Landing from a steep dive shakes the ground.
 
 ## Project layout
 
@@ -101,8 +112,8 @@ Godot binary, e.g. `flatpak run org.godotengine.Godot`).
    dual gravity variable jump, P-meter, ROM-exact jump input, corner
    correction, dead-zone camera.
 2. **Core gameplay** (in progress): surprise and spinner blocks, coins,
-   guava and pepper forms, the pill bug. Next: more enemies, cape-style flight,
-   ducking.
+   guava, pepper and kite forms (flight), ducking, the pill bug and the
+   jabuti. Next: more enemies, the reserve item box.
 3. Level editor: grid editor, palette, local save/load, test play.
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
