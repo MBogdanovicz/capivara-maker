@@ -59,8 +59,8 @@ const FRAMES_PER_SECOND := 60.0
 @export var consistent_p_speed_jump: bool = false
 
 @export_group("Kite form")
-## Quality-of-life change from the original: a kite spin during flight always
-## ends facing the other way. In the original the facing after the spin
+## Quality-of-life change from the original: a kite spin in the air (in
+## flight above all) always ends facing the other way. In the original the facing after the spin
 ## depends on the frame counter, so the turn-around is a coin toss.
 @export var kite_turn_always_reverses: bool = true
 ## Quality-of-life change from the original ("8 frame float" patch by xHF01x):

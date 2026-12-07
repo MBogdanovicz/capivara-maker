@@ -200,7 +200,8 @@ something does a normal jump.
 While spinning the facing is rewritten every frame from the frame counter:
 4 frames left, 4 frames right (ROM `$00:CF1C`, table `$00:CEA1` indexed by
 the counter AND 6). A carried object swings around with it, and the capybara
-lands facing whichever side the spin was on.
+lands facing whichever side the spin was on. The camera follows `view_facing`,
+which ignores these flips (the held direction, if any, sets it).
 
 A rising spin jump grabs a stunned object when run is held (ROM `$01:AA42`:
 only a falling spin destroys it, otherwise the usual pick-up check runs); the
@@ -218,6 +219,10 @@ spin goes on while carrying it.
 | Standing up with the head point (24 px up) at least 8 px into a block, on the ground: pushed 1 px left per frame, speed cleared, no jump | ROM `$00:ED17-ED24`, `$00:EA0D`, `$00:D614` |
 
 ## Enemy interaction (pill bug)
+Enemies collide with blocks with a 12 x 14 box: the original's sprite top
+point is 14 px above the feet (ROM `$01:9284`, clipping 0), so in a one-tile
+tunnel a hop meets the ceiling at once and the bounce dies out.
+
 The pill bug ("tatuzinho") is an original enemy with the behavior of the
 reference game's round walker (sprite `$0F`), checked in the ROM code
 (Dec 6). Its main routine is shared with the shelled walkers (`$01:8AFC`);
@@ -389,8 +394,9 @@ name). Code: `scripts/player/kite_cape.gd`. ROM `$00:D7E4-D94E` (vertical),
 
 Gameplay options (on by default, `PlayerPhysics`, meant to become level
 settings):
-- `kite_turn_always_reverses`: a kite spin in flight always ends facing the
-  other way. In the original the facing after the spin depends on the frame
+- `kite_turn_always_reverses`: a kite spin in the air (in flight above all)
+  always ends facing the other way; pressing again mid-spin extends it and it
+  still turns once. In the original the facing after the spin depends on the frame
   counter, so the turn-around is a coin toss.
 - `kite_consistent_float`: the "8 frame float" patch (xHF01x): while jump is
   held the float timer is refilled to 8 every frame, so the fast fall always

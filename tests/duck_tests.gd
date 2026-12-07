@@ -27,6 +27,7 @@ func run_all() -> void:
 	await test_stand_up_in_tunnel_pushes_left()
 	await test_spin_jump_grabs_item_rising()
 	await test_spin_facing_alternates()
+	await test_stunned_bug_settles_in_tunnel()
 
 
 func test_big_duck_uses_small_body() -> void:
@@ -163,3 +164,16 @@ func test_spin_facing_alternates() -> void:
 			"spinning faces each side for 4 frames (%s)" % [sides])
 	t._input.spin_held = false
 	await t._wait_for(func() -> bool: return p.is_on_floor(), 120)
+
+
+## A stunned enemy hopping in a one-tile tunnel settles down: its block box is
+## 14 px tall like the original's top point (ROM $01:9284, clipping 0), so the
+## ceiling stops a hop before it builds up speed.
+func test_stunned_bug_settles_in_tunnel() -> void:
+	await t._setup(PackedStringArray(TUNNEL))
+	var bug := t._spawn_bug(t._player.global_position + Vector2(-40, 0), 0)
+	bug.stomp()
+	await t._frames(1)
+	bug.y_speed = -20.0
+	await t._frames(90)
+	t._check(bug.is_on_floor() and bug.y_speed == 0.0, "a stunned bug stops bouncing in a one-tile tunnel (y speed %.0f)" % bug.y_speed)

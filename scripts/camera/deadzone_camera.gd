@@ -74,8 +74,13 @@ func _physics_process(_delta: float) -> void:
 		offset.y = 0.0
 
 
+## The side the target looks at. A target can offer `view_facing` to keep the
+## camera still while it spins (its facing flips every few frames then).
 func _facing() -> int:
-	var value = _target.get(&"facing")
+	var value = _target.get(&"view_facing")
+	if value is int:
+		return value
+	value = _target.get(&"facing")
 	return value if value is int else 1
 
 

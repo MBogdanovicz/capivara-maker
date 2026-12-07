@@ -19,6 +19,8 @@ func run_all() -> void:
 	await test_dive_and_climb()
 	await test_kite_spin_hits_enemy_behind()
 	await test_flight_turn_around_option()
+	await test_double_twirl_turns_once()
+	await test_spin_keeps_camera_facing()
 	await test_dive_landing_quake()
 	await test_hit_in_flight_keeps_kite()
 
@@ -247,3 +249,38 @@ func test_hit_in_flight_keeps_kite() -> void:
 	t._input.run_held = false
 	t._input.jump_held = false
 	await t._wait_for(func() -> bool: return p.is_on_floor(), 300)
+
+
+## Pressing again during a twirl extends it; it still ends turned around once.
+func test_double_twirl_turns_once() -> void:
+	var p := await _kite_capybara(200, 40)
+	await _take_off(p)
+	await t._wait_for(func() -> bool: return p.kite.is_flying(), 200)
+	t._input.direction = 0
+	var results: Array[bool] = []
+	for gap in [3, 6, 9, 13]:
+		var before := p.facing
+		t._input.run_pressed = true
+		await t._frames(gap)
+		t._input.run_pressed = true
+		await t._frames(KiteCape.SPIN_FRAMES + 1)
+		results.append(p.facing == -before)
+	t._check(not results.has(false), "a twirl pressed again mid-spin still ends turned around (%s)" % [results])
+	t._input.run_held = false
+	t._input.jump_held = false
+	await t._wait_for(func() -> bool: return p.is_on_floor(), 300)
+
+
+## The camera reads view_facing, which ignores the flips of a spin.
+func test_spin_keeps_camera_facing() -> void:
+	await t._setup(t._flat_map(20))
+	var p := t._player
+	t._input.spin_held = true
+	t._input.spin_pressed = true
+	var views: Array[int] = []
+	for i in 20:
+		await t._frames(1)
+		views.append(p.view_facing)
+	t._check(views.count(views[0]) == views.size(), "spinning does not flip the camera's facing (%s)" % [views])
+	t._input.spin_held = false
+	await t._wait_for(func() -> bool: return p.is_on_floor(), 120)

@@ -84,6 +84,8 @@ var dive_stage: int = 0
 var spin_start_facing: int = 1
 ## The kite spin ended this frame.
 var spin_just_ended: bool = false
+## The current kite spin happened at least partly in the air.
+var spin_in_air: bool = false
 
 
 func reset() -> void:
@@ -133,8 +135,12 @@ func on_p_speed_jump() -> void:
 func try_spin(input: PlayerInput, capybara: Capybara) -> void:
 	if not input.run_pressed or capybara.is_ducking or capybara.is_spinning:
 		return
+	if spin_timer == 0:
+		# A press during a spin extends it; the turn is still one turn.
+		spin_start_facing = capybara.view_facing
+		spin_in_air = false
+	spin_in_air = spin_in_air or not capybara.is_on_floor()
 	spin_timer = SPIN_FRAMES
-	spin_start_facing = capybara.facing
 
 
 ## Horizontal speed while flying (ROM `$00:D6B1-D6CB`): holding forward pushes

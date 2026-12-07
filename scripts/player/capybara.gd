@@ -112,6 +112,9 @@ var x_speed: float:
 var y_speed: float = 0.0
 var p_meter: int = 0
 var facing: int = 1
+## Facing for the camera: it does not follow the flips of a spin, only the
+## facing a spin ends with (the original's camera does not shake either).
+var view_facing: int = 1
 var state: State = State.IDLE
 var speed_mode: SpeedMode = SpeedMode.WALK
 ## True from a spin jump until landing.
@@ -253,6 +256,10 @@ func step(input: PlayerInput) -> void:
 	_update_spin_facing()
 	if power == Power.KITE and (is_spinning or kite.is_spinning()):
 		kite.hit_things(self, _frame)
+	if not (is_spinning or kite.is_spinning()):
+		view_facing = facing
+	elif input.direction != 0 and not kite.is_flying():
+		view_facing = input.direction
 	_update_carry(input)
 	_try_shoot(input)
 	if _invulnerable > 0:
@@ -874,9 +881,11 @@ func _try_shoot(input: PlayerInput) -> void:
 func _update_spin_facing() -> void:
 	if is_spinning or kite.is_spinning():
 		facing = 1 if _frame & 4 else -1
-	elif kite.spin_just_ended and kite.is_flying() and physics.kite_turn_always_reverses:
-		# Turn-around option: a kite spin in flight always ends facing the
-		# other way (the original leaves it to the frame counter).
+	elif kite.spin_just_ended and physics.kite_turn_always_reverses \
+			and (kite.spin_in_air or kite.is_flying() or not is_on_floor()):
+		# Turn-around option: a kite spin in the air (in flight above all)
+		# always ends facing the other way; the original leaves it to the
+		# frame counter.
 		facing = -kite.spin_start_facing
 
 
