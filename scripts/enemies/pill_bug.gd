@@ -457,6 +457,12 @@ func turns_on_contact() -> bool:
 	return true
 
 
+## Turns to face the capybara when it hurts it, unless tweaker $1686 bit 4
+## ("don't change direction if touched") is set (ROM $01:A903).
+func faces_on_touch() -> bool:
+	return true
+
+
 ## False for enemies a plain stomp cannot hurt (tweaker $1656 bit 4 clear):
 ## landing on them hurts, a spin jump bounces off (ROM $01:A8C9-A8E3).
 func can_be_stomped() -> bool:

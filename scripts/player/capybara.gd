@@ -1079,8 +1079,10 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 						_bounce(input)
 						_bounce_chain += 1
 				elif _invulnerable == 0 and _transform_timer == 0:
-					# It turns to face the capybara as it hits (ROM $01:A903).
-					bug.face_toward(global_position.x)
+					# It turns to face the capybara as it hits, unless its
+					# tweaker $1686 bit 4 is set (ROM $01:A903).
+					if bug.faces_on_touch():
+						bug.face_toward(global_position.x)
 					_get_hurt()
 					return
 			PillBug.Mode.STUNNED:

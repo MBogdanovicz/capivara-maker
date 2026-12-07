@@ -380,6 +380,7 @@ Original art and names for the reference game's green bouncing flier
 | Fire lily cycle | glow 64 frames (flashing), spit 64, rest 128; at spit timer $38 four sparks leave (none off screen) | ROM `$02:DFC9-DFFF` |
 | Fire lily sparks | x 16, -16, 6, -6 and y -20, -20, -24, -24 from its top, 4 px in; through blocks; y +1 every 4th frame up to 24; while falling x ±8, switching every 8 frames; 1 x 1 box at (3, 3) hurts; gone off screen | ROM `$02:E071-E0C4`, VolcanoLotusFire, `$02:A519` |
 | Embers | pass through the fire lily (tweaker $166E bit 4) | ROM fireball loop (FireRtLoopStart) |
+| Turning on touch | an enemy that hurts the capybara turns to face it, except with tweaker $1686 bit 4: lapwings, the fire lily and the winged jabuti keep their direction | ROM `$01:A903` |
 
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256

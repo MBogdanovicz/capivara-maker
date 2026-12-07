@@ -26,6 +26,13 @@ var _timer: int = 0
 func _ready() -> void:
 	super._ready()
 	gravity = 1  # Y speed +1 per frame up to 64 (ROM $02:DFAD).
+	# Body for the ground check (built in code: it has no scene).
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = SIZE
+	shape.shape = rect
+	shape.position = Vector2(0, -SIZE.y / 2.0)
+	add_child(shape)
 
 
 func can_be_stomped() -> bool:
@@ -34,6 +41,10 @@ func can_be_stomped() -> bool:
 
 func ember_proof() -> bool:
 	return true
+
+
+func faces_on_touch() -> bool:
+	return false  # $1686 = 10.
 
 
 func turns_on_contact() -> bool:

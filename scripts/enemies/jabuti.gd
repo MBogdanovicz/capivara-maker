@@ -167,6 +167,12 @@ func _process_kicked() -> void:
 		direction = -direction
 
 
+## The winged kind keeps its direction when it hurts the capybara ($1686 = 52;
+## the walking jabuti has 02 and turns).
+func faces_on_touch() -> bool:
+	return not winged
+
+
 ## Sets up the winged kind from a level sprite placed on `tile_y`.
 func make_winged(tile_y: int) -> void:
 	winged = true

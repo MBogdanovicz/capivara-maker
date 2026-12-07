@@ -21,6 +21,8 @@ func run_all() -> void:
 	await test_fire_lily_spits_four_sparks()
 	await test_blue_jabuti_kicks_shell_lying_still()
 	await test_blue_jabuti_catches_sliding_shell()
+	await test_fire_lily_rests_on_ledge()
+	await test_flier_keeps_direction_when_it_hurts()
 
 
 func _jabuti(feet: Vector2, dir: int) -> Jabuti:
@@ -200,3 +202,33 @@ func test_blue_jabuti_catches_sliding_shell() -> void:
 	await t._wait_for(func() -> bool: return shell.mode == PillBug.Mode.KICKED, 120)
 	t._check(shell.mode == PillBug.Mode.KICKED and shell.x_speed == -48.0, "then it kicks the shell back (x %.0f)" % shell.x_speed)
 	t._check(blue.mode == PillBug.Mode.WALK, "and is still walking")
+
+
+## Regression: the lily (built in code) stands on a one-way ledge.
+func test_fire_lily_rests_on_ledge() -> void:
+	var air := "#" + ".".repeat(38) + "#"
+	await t._setup(PackedStringArray([air, air, air, "#" + ".".repeat(20) + "_____" + ".".repeat(13) + "#", air,
+		"#S" + ".".repeat(37) + "#", "#".repeat(40)]))
+	var lily := FireLily.new()
+	t._level.add_child(lily)
+	lily.global_position = Vector2(22.5 * TILE, 3 * TILE)
+	await t._frames(30)
+	t._check(lily.is_on_floor() and lily.global_position.y == 3 * TILE, "the fire lily stays on the ledge (y %.1f)" % lily.global_position.y)
+
+
+## Tweaker $1686 bit 4 (ROM $01:A903): a flier that hurts the capybara from
+## behind keeps flying its way.
+func test_flier_keeps_direction_when_it_hurts() -> void:
+	await t._setup(t._flat_map(40))
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	var bird := QueroQuero.new()
+	bird.setup_from_sprite(0x72, 0)
+	t._level.add_child(bird)
+	# Just ahead of the capybara, flying away from it: touched from behind.
+	bird.global_position = p.global_position + Vector2(6, 0)
+	bird.start(p.global_position.x + 500.0)
+	bird.y_speed = 0.0
+	await t._wait_for(func() -> bool: return p.is_transforming(), 20)
+	t._check(p.is_transforming() and bird.direction == 1, "it hurts the capybara and keeps its direction")
