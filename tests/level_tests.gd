@@ -18,6 +18,7 @@ func run_all() -> void:
 	await test_disguised_block_gives_coin_once()
 	await test_decoration_is_not_solid_and_pipe_is()
 	await test_goal_tape_moves_up_first_and_ends_level()
+	await test_low_jump_lands_on_top_of_ledge()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -103,3 +104,21 @@ func test_goal_tape_moves_up_first_and_ends_level() -> void:
 	var dx := t._player.global_position.x - tape.sprite_position.x
 	t._check(dx >= 0.0 and dx < 16.0, "in the tape's column (dx %.1f)" % dx)
 	tape.queue_free()
+
+
+## A jump that peaks with the feet a few pixels below a ledge top still lands
+## on the top, not 6 px inside it (ROM $00:EE11: inside by less than 8 lands).
+func test_low_jump_lands_on_top_of_ledge() -> void:
+	await t._setup(PackedStringArray(["#........#", "#........#", "#........#", "#..____..#", "#........#", "#.S......#", "##########"]))
+	t._player.global_position.x = 4.5 * TILE
+	await t._frames(2)
+	for hold in [5, 6]:
+		t._player.global_position = Vector2(4.5 * TILE, 6 * TILE)
+		await t._frames(3)
+		t._input.jump_held = true
+		await t._press_jump()
+		await t._frames(hold - 1)
+		t._input.jump_held = false
+		await t._frames(60)
+		var y := t._player.global_position.y
+		t._check(absf(y - 3 * TILE) < 0.5, "a low jump (held %d frames) lands on the ledge top (feet %.1f, top %d)" % [hold, y, 3 * TILE])

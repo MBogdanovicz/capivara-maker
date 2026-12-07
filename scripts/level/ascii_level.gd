@@ -85,6 +85,10 @@ const QUAKE_ACTIVE_BELOW := 3
 ## the tables at $02:9656-9662, quake type 1).
 const QUAKE_RECT := Rect2(-4, -4, 24, 24)
 const BUMP_START_SPEED := -64
+## A foot this far inside a stand-on-top tile still lands on it (ROM $00:EE11).
+const LEDGE_LAND_DEPTH := 8.0
+## The two foot points sit 3 px either side of the center (ROM $00:E830).
+const FOOT_POINT_X := 3.0
 const BUMP_DECEL := 19
 
 const PowerItemScript := preload("res://scripts/items/power_item.gd")
@@ -300,6 +304,20 @@ func collect_coins(rect: Rect2) -> int:
 				erase_cell(cell)
 				count += 1
 	return count
+
+
+## Feet y after the original's landing rule for stand-on-top tiles: a foot
+## point (3 px either side of the center, ROM $00:E830) less than 8 px inside
+## one lands on its top (ROM $00:EDF7-EE3A). Returns `feet.y` otherwise.
+func ledge_landing_y(feet: Vector2) -> float:
+	var top := floorf((feet.y - 0.01) / TILE_SIZE) * TILE_SIZE
+	var depth := feet.y - top
+	if depth <= 0.0 or depth >= LEDGE_LAND_DEPTH:
+		return feet.y
+	for dx in [-FOOT_POINT_X, FOOT_POINT_X]:
+		if tile_at(cell_at(Vector2(feet.x + dx, feet.y - 0.01))) in ONE_WAY_TILES:
+			return top
+	return feet.y
 
 
 ## After the checkpoint the tape is gone for good (ROM $0D:ExtOBJMidwayTape

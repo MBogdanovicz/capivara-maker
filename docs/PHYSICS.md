@@ -176,6 +176,10 @@ box, plus two rules:
 - Leaving a ledge: when the feet are over air after the sideways move, the fall
   starts in that same frame (`_leave_ledge`). No floor snapping: gravity pushes
   into the floor every frame instead.
+- Landing inside a ledge: a foot that is less than 8 px inside a stand-on-top
+  tile while not moving up lands on its top (`AsciiLevel.ledge_landing_y`,
+  ROM $00:EE11). Without it a low jump that peaks with the feet just below a
+  ledge top let the feet sink and the body box rest 6 px inside.
 - Ledge corners: when only the body box rests on a ledge corner and the feet
   are over air, it is pushed off the ledge and keeps falling, like the side
   points push the player out (`_rests_on_body_edge`).

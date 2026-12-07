@@ -251,6 +251,7 @@ func step(input: PlayerInput) -> void:
 	_try_corner_correction()
 	_try_step_up()
 	_leave_ledge(on_floor)
+	_land_inside_ledge()
 	_move_y_speed = y_speed
 	move_and_slide()
 	_resolve_collisions()
@@ -711,6 +712,14 @@ func _leave_ledge(on_floor: bool) -> void:
 
 func _move_dir_x() -> int:
 	return signi(x_raw)
+
+
+## A foot less than 8 px inside a stand-on-top tile while not moving up lands
+## on its top (ROM $00:EE11); one-way shapes alone let a low jump's feet sink.
+func _land_inside_ledge() -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if y_speed >= 0.0 and level != null:
+		global_position.y = level.ledge_landing_y(global_position)
 
 
 func _resolve_collisions() -> void:
