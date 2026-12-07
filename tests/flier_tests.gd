@@ -136,4 +136,12 @@ func test_spawner_loads_at_screen_edge() -> void:
 		if made.size() == 2:
 			break
 	t._check(made == [1, 2] and int((view.end.x + 32.0) / TILE) == 30, "the next one appears when its column is 32 px past the right edge")
+	# A defeated sprite (freed by its own code) is skipped, never reloaded.
+	for child in t._level.get_children():
+		if child is Node2D and child.get_script() == null and not child is TileMapLayer and child != spawner:
+			child.free()
+	spawner.tick(view)
+	await t._frames(2)
+	spawner.tick(view)
+	t._check(made == [1, 2], "freed sprites are skipped by the spawner")
 	spawner.queue_free()

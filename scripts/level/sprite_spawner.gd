@@ -66,10 +66,11 @@ func tick(view: Rect2) -> void:
 	for entry in _entries:
 		if entry.state != 1:
 			continue
-		var node: Node2D = entry.node
-		if node == null or not is_instance_valid(node) or node.is_queued_for_deletion():
+		# Check before the typed assignment: a freed node there is an error.
+		if not is_instance_valid(entry.node) or (entry.node as Node).is_queued_for_deletion():
 			entry.state = 2  # Defeated (or replaced by what it became).
 			continue
+		var node: Node2D = entry.node
 		var x := node.global_position.x
 		if x < view.position.x - ERASE_LEFT or x > view.end.x + ERASE_RIGHT:
 			node.queue_free()
