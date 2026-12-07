@@ -301,9 +301,9 @@ func hit_things(capybara: Capybara, frame: int) -> void:
 					and box.intersects(bug.get_contact_rect(), true) and not _spin_lands_on(capybara, bug):
 				bug.bump_from_below(feet.x, HIT_HOP_SPEED)
 		for node in capybara.get_tree().get_nodes_in_group(&"sparks"):
-			var spark := node as LilySpark
-			if spark != null and box.intersects(spark.get_hit_rect(), true):
-				spark.put_out()
+			# Lily sparks and thrown nuts (extended sprites from 2 up).
+			if node.has_method(&"put_out") and box.intersects(node.call(&"get_hit_rect"), true):
+				node.call(&"put_out")
 	var level := capybara.get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null:
 		return

@@ -32,6 +32,7 @@ and docs in English (CLAUDE.md).
 | `scripts/player/kite_cape.gd` | Kite form: flight, float, spin, kite art |
 | `scripts/enemies/quero_quero.gd`, `jabuti_bare.gd` | Lapwing fliers; shell-less jabuti (also the blue one) |
 | `scripts/enemies/jumping_bromeliad.gd`, `fire_lily.gd`, `lily_spark.gd` | Pipe plant, fire-spitting lily and its sparks (winged jabuti lives in `jabuti.gd`) |
+| `scripts/enemies/macaco.gd`, `thrown_nut.gd` | Pitching/charging enemy (own player contact via `has_own_player_contact`/`touch_capybara`) and its nut; tests in `tests/monkey_tests.gd` |
 | `scripts/level/sprite_spawner.gd` | Loads/erases level sprites at the screen edges (reference level) |
 | `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
 | `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |

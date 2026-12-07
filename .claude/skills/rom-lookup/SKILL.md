@@ -77,6 +77,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Stomp outcome by tweakers (squash, shell, stop kicked) | `$01:A947-AA2F` |
 | Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
 | Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
+| Chuck main / own player contact / baseball | ChucksMain `$02:C1F5` (state table right after `$02:C32B`) / `$02:C79D` / Baseball `$02:A254` |
+| Fireball vs sprites (5-hit counter $1528) / cape vs extended sprites | FireRtLoopStart (bank 02) / `$02:9631` |
 | Sprite clipping tables / player clipping / overlap test | `$03:B56C..B620` / `$03:B664` / `$03:B72B` |
 | Level data: layer 1 / sprite pointer tables, header loader, entrances | `$05:E000` / `$05:EC00` (bank 07) / `$05:D8xx` / `$05:F000-F600` |
 | Level object routines (ledges, pipes, edges, extended single tiles) | bank `$0D` (SMWDisX bank_0D.asm), decoder `tools/rom/dump_level.py` |

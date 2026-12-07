@@ -384,6 +384,25 @@ Original art and names for the reference game's green bouncing flier
 | Kite spin vs bromeliad and lily | knocked out like walkers, but not within 8 frames of touching the capybara ($154C). Gameplay override: a spin jump landing on them bounces off and the kite never hurts them (checked in the original by Marcelo) | ROM `$02:93B0`, `$01:A886` |
 | Turning on touch | an enemy that hurts the capybara turns to face it, except with tweaker $1686 bit 4: lapwings, the fire lily and the winged jabuti keep their direction | ROM `$01:A903` |
 
+## Macaco (pitching and charging enemy)
+Reference sprite $98 (Pitchin' Chuck), shared main ChucksMain `$02:C1F5`.
+Tweakers: $1656=00, $1662=0D, $166E=0B, $167A=F9 (own player contact, every
+frame), $1686=11, $190F=48 (takes 5 embers). Speeds in subpixels/frame.
+
+| What | Value | Source |
+|---|---|---|
+| Contact box | sprite clipping $0D: x 0..15, from 4 px above its tile top, 16 tall | ROM `$03:B56C+` |
+| Stomp | any touch with the feet (frame start) more than 4 px above its feet, rising or spinning too; bounce like a stomp; capybara pushed away at 32; 5 frames without contact ($1564) | ROM `$02:C79D-C80F` |
+| Life | 3 stomps; stomps while dizzy only bounce. Embers count in the same counter ($1528): the 5th hit kills (y -48) | ROM `$02:C7E5`, `$02:A333` |
+| Dizzy | 3 frames, then steps of 16, 16, 4, 8, 16, 24 frames; then waits 48 frames and rushes fast | ROM `$02:C74A-C793`, `$02:C743` |
+| Kite spin, quake, bumped block | kills it at once (cannot be stunned) | ROM `$02:9404-94BD` |
+| Movement | gravity +3 up to 64; ceiling: y 16; wall on the ground: jump at -64 (y moves twice that frame); rushing ($187B set) it breaks a spinner block and the one above instead; on the ground speeds reset each frame | ROM `$02:C25B-C32B` |
+| Pitching | burst timer from x & $30: $7F, $BF, $FF, $DF (2, 4, 6, 5 nuts), runs at 7/8 speed; below $40 it rests; throws when timer & $1F = 6 (8 frames apart, not off screen vertically); faces the capybara every 64 frames | ROM `$02:C3CB-C439`, `$02:C3B3` |
+| Pitcher jump | capybara's feet more than 32 px above its feet: y -56, timer $3E; y speed 0 while the timer is $20-$2F; throws at $26 | ROM `$02:C3D0-C45E` |
+| Nut | 16 px past its left edge facing right (-8 facing left), at its tile top; x ±24, no gravity, through blocks; moves in its spawn frame; 1 x 1 box at (3, 3) hurts; the kite's spin knocks it away; gone when off screen ahead or vertically | ROM `$02:C466-C4B4`, Baseball `$02:A254`, `$02:A519`, `$02:9631` |
+| Looking around | every 16 frames, capybara feet between 24 px above and 56 px below its feet: face it, rush fast; timer end: turn and rush slow | ROM `$02:C63B-C69D` |
+| Rushing | 16 (slow) or 24 (fast); seeing the capybara ahead (feet 32 px above to 64 below) keeps it rushing 32 frames; then looks around 64-127 frames | ROM `$02:C6A7-C724` |
+
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256
 +$20 (scrolling right) loads its sprites (ROM `$02:A7FC`). A sprite more than

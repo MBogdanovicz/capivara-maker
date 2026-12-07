@@ -452,6 +452,16 @@ func _knock_out_both(other: PillBug) -> void:
 	knock_out(-back)
 
 
+## Enemies with their own player contact routine (tweaker $167A bit 7)
+## handle the touch in touch_capybara instead of the default rules.
+func has_own_player_contact() -> bool:
+	return false
+
+
+func touch_capybara(_capybara: Capybara, _input: PlayerInput) -> void:
+	pass
+
+
 ## Walkers that meet turn away from each other; fliers ignore them.
 func turns_on_contact() -> bool:
 	return true
