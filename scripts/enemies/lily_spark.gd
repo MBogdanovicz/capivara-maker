@@ -24,6 +24,16 @@ func setup(top_left: Vector2, sx: float, sy: float, index: int) -> void:
 	_index = index
 
 
+func _ready() -> void:
+	add_to_group(&"sparks")
+
+
+## The kite's spin puts it out (ROM $02:9631-9652: the cape hits extended
+## sprites from 2 up).
+func put_out() -> void:
+	queue_free()
+
+
 func _physics_process(_delta: float) -> void:
 	if WorldClock.is_frozen():
 		return
@@ -36,6 +46,10 @@ func _physics_process(_delta: float) -> void:
 		x_speed = ZIGZAG if (_index * 8 + frame) & 8 else -ZIGZAG
 	_leave_screen()
 	queue_redraw()
+
+
+func get_hit_rect() -> Rect2:
+	return Rect2(global_position + HIT_RECT.position, HIT_RECT.size)
 
 
 func _hit_player() -> void:

@@ -51,8 +51,12 @@ func turns_on_contact() -> bool:
 	return false
 
 
-## Knocked off by the kite or a quake like by a shell.
+## Knocked off by the kite or a quake like by a shell. Not within 8 frames
+## of touching the capybara ($154C, skipped by the cape at $02:93C0): so a
+## spin jump bounces off it without the kite hurting it.
 func bump_from_below(player_x: float, _hop: float = BUMP_HOP_SPEED) -> void:
+	if _grace > 0:
+		return
 	knock_out(-1 if player_x >= global_position.x else 1)
 
 

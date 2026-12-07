@@ -23,6 +23,8 @@ func run_all() -> void:
 	await test_blue_jabuti_catches_sliding_shell()
 	await test_fire_lily_rests_on_ledge()
 	await test_flier_keeps_direction_when_it_hurts()
+	await test_kite_spin_puts_out_sparks()
+	await test_kite_spin_jump_bounces_off_bromeliad()
 
 
 func _jabuti(feet: Vector2, dir: int) -> Jabuti:
@@ -199,6 +201,11 @@ func test_blue_jabuti_catches_sliding_shell() -> void:
 	t._check(blue._holding and blue.mode == PillBug.Mode.WALK, "it catches the shell instead of being knocked out")
 	await t._wait_for(func() -> bool: return shell.mode == PillBug.Mode.STUNNED, 60)
 	t._check(shell.mode == PillBug.Mode.STUNNED and shell.x_speed == 0.0 and not blue._holding, "both slide to a stop")
+	var hopped := false
+	for i in 10:
+		await t._frames(1)
+		hopped = hopped or not shell.is_on_floor()
+	t._check(not hopped, "the stopped shell lies still (no hop that would knock the jabuti out)")
 	await t._wait_for(func() -> bool: return shell.mode == PillBug.Mode.KICKED, 120)
 	t._check(shell.mode == PillBug.Mode.KICKED and shell.x_speed == -48.0, "then it kicks the shell back (x %.0f)" % shell.x_speed)
 	t._check(blue.mode == PillBug.Mode.WALK, "and is still walking")
@@ -232,3 +239,37 @@ func test_flier_keeps_direction_when_it_hurts() -> void:
 	bird.y_speed = 0.0
 	await t._wait_for(func() -> bool: return p.is_transforming(), 20)
 	t._check(p.is_transforming() and bird.direction == 1, "it hurts the capybara and keeps its direction")
+
+
+## ROM $02:9631: the kite's spin hits sparks and puts them out.
+func test_kite_spin_puts_out_sparks() -> void:
+	await t._setup(t._flat_map(40))
+	var p := t._player
+	p.set_power(Capybara.Power.KITE)
+	var spark := LilySpark.new()
+	spark.setup(p.global_position + Vector2(-p.facing * 12.0 - 4.0, -12.0), 0.0, 0.0, 0)
+	t._level.add_child(spark)
+	p._invulnerable = 100  # Only the kite should matter here.
+	p.kite.hit_things(p, 1)  # An odd frame of the spin.
+	await t._frames(1)
+	t._check(not is_instance_valid(spark) or spark.is_queued_for_deletion(), "the kite's spin puts out a spark beside the capybara")
+
+
+## Gameplay check by Marcelo: a spin jump in kite form bounces off the
+## bromeliad and does not hurt it.
+func test_kite_spin_jump_bounces_off_bromeliad() -> void:
+	await t._setup(t._flat_map(40))
+	var plant := JumpingBromeliad.new()
+	t._level.add_child(plant)
+	plant.global_position = Vector2(200, 60)
+	plant.phase = 2
+	plant._timer = 999
+	var p := t._player
+	p.set_power(Capybara.Power.KITE)
+	p._invulnerable = 0
+	p.is_spinning = true
+	p.global_position = Vector2(203, 40)
+	p.y_speed = 32.0
+	await t._wait_for(func() -> bool: return p.y_speed < 0.0 or p.is_transforming(), 12)
+	await t._frames(4)
+	t._check(p.power == Capybara.Power.KITE and plant.mode != PillBug.Mode.DEAD, "the spin jump bounces off the bromeliad, which survives")

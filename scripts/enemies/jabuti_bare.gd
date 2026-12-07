@@ -177,7 +177,12 @@ func _process_holding() -> bool:
 		if speed >= 0.0 and speed < SLIDE_FRICTION:
 			x_speed = 0.0
 			_shell.x_speed = 0.0
-			_shell.stomp()  # Lies still, like $01:AA0B.
+			# Lies still, like $01:AA0B. Its ground push-down speed is dropped
+			# too: otherwise the landing bounce makes it hop, and a shell in
+			# the air knocks out the jabuti that just stopped it, which never
+			# happens in the original (checked by Marcelo).
+			_shell.y_speed = 0.0
+			_shell.stomp()
 			if _shell.stun_timer > 0:
 				_shell.stun_timer = STUN_TIME
 			_holding = false
