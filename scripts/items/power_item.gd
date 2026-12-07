@@ -278,7 +278,7 @@ func _move() -> void:
 func _move_kite() -> void:
 	if _resting:
 		var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
-		if level != null and level.is_solid(global_position + Vector2(0, 1)):
+		if level != null and level.is_block(global_position + Vector2(0, 1)):
 			return
 		_resting = false
 	if _rise_timer > 0:

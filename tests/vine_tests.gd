@@ -132,17 +132,17 @@ func test_hidden_guava_pops_up() -> void:
 ## ROM InitPowerUp/Feather $01:C6ED: a kite placed on the ground stays there;
 ## one with nothing around it swings down.
 func test_placed_kite_rests() -> void:
-	await _room(["#..........#", "#..........#", "#..........#", "#S.........#", "############"])
+	await _room(["#..........#", "#..........#", "#..........#", "#S.........#", "#_____######"])
 	var kite := PowerItem.new()
 	kite.kind = PowerItem.Kind.KITE
 	t._level.add_child(kite)
-	kite.rest_kite(Vector2(120, 64))
+	kite.rest_kite(Vector2(72, 64))
 	var air := PowerItem.new()
 	air.kind = PowerItem.Kind.KITE
 	t._level.add_child(air)
 	air.rest_kite(Vector2(120, 24))
 	await t._frames(30)
-	t._check(kite.global_position == Vector2(120, 64) and kite.can_be_collected(), "a kite on the ground stays put and can be taken")
+	t._check(kite.global_position == Vector2(72, 64) and kite.can_be_collected(), "a kite on a ledge top stays put and can be taken")
 	t._check(air.global_position.y > 24.0, "a kite in the air swings down")
 
 

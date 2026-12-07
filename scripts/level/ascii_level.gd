@@ -476,6 +476,11 @@ func is_vine(point: Vector2) -> bool:
 	return tile_at(cell_at(point)) == VINE
 
 
+## Any block a sprite can touch at `point`, one-way tops included.
+func is_block(point: Vector2) -> bool:
+	return has_collision(tile_at(cell_at(point)))
+
+
 func is_solid(point: Vector2) -> bool:
 	var tile := tile_at(cell_at(point))
 	return has_collision(tile) and tile not in ONE_WAY_TILES
