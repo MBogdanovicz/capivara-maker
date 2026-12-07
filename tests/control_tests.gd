@@ -25,6 +25,7 @@ func run_all() -> void:
 	await test_turn_with_item_shows_front_pose()
 	await test_turning_pose_centers_item()
 	await test_kick_during_front_pose()
+	await test_ember_lives_until_it_leaves_the_screen()
 
 
 ## The original jumps only on a press made while standing (ROM $00:D5F2), so
@@ -174,3 +175,37 @@ func test_kick_during_front_pose() -> void:
 	# In tests enemies run before the capybara, so the bug has not moved yet.
 	t._check(absf(held_offset) == 4.0 and bug.global_position.x == held_x,
 			"kicked from 4 px off center (held %.1f, now %.1f from there)" % [held_offset, bug.global_position.x - held_x])
+
+
+## Embers are erased when they leave the screen (ROM $02:A1A7), not at a fixed
+## distance from the capybara: with the camera stopped at the level's left edge
+## an ember shot from there crosses the whole screen.
+func test_ember_lives_until_it_leaves_the_screen() -> void:
+	await t._setup(t._flat_map(40))
+	# A camera stopped at the level's left edge.
+	var camera := Camera2D.new()
+	camera.anchor_mode = Camera2D.ANCHOR_MODE_FIXED_TOP_LEFT
+	t.add_child(camera)
+	camera.make_current()
+	await t._frames(1)
+	t._player.set_power(Capybara.Power.PEPPER)
+	t._input.run_pressed = true
+	await t._frames(1)
+	var embers := t._player._my_embers()
+	t._check(embers.size() == 1, "shot an ember for the screen test")
+	if embers.is_empty():
+		camera.queue_free()
+		return
+	var id := embers[0].get_instance_id()
+	var screen_w := t.get_viewport().get_visible_rect().size.x
+	var last_x := 0.0
+	for i in 200:
+		var ember := instance_from_id(id) as Ember
+		if ember == null or ember.is_queued_for_deletion():
+			break
+		last_x = ember.global_position.x
+		await t._frames(1)
+	camera.queue_free()
+	var left_edge := last_x - Ember.SIZE.x / 2.0
+	t._check(left_edge < screen_w and left_edge + 3.0 >= screen_w,
+			"ember erased only as it leaves the screen (last left edge %.1f, screen %.0f)" % [left_edge, screen_w])

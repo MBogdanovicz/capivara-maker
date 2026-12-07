@@ -352,6 +352,7 @@ ROM `$00:FEB5-FF06` (spawn) and `$02:9FAF-A143` (motion and contact):
 | Gravity / max fall | +4 / 48 |
 | Bounce off flat ground | -48 |
 | Touching a wall | put out |
+| Leaving the screen | erased as soon as its left edge is off either side, its top above the screen or 16 px below it (`$02:A1A7`); no distance limit from the capybara |
 | Max on screen | 2 |
 | Enemy contact | checked every 4th frame; the enemy turns into a coin that hops at -48 and drifts at 8 |
 | Enemy contact box | 12 x 19, from 2 px left / 4 px above the 8x8 sprite (`$02:A547`) |
