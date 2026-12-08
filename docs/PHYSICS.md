@@ -433,6 +433,14 @@ was killed (SubOffscreen0).
 | Hidden 1-up points | tiles $6F-$72, seen only by the center point (8 px above the feet small or ducking, 14 big); point n is next: count up; the last one touched: nothing; any other: start over; all four: a 1-up from the capybara, popping at -64, collectable after 16 frames | ROM `$00:F28C`, `$00:E830`/`$00:E89C`, `$03:C2D9` |
 | Hidden guava | touching an invisible spot (12 x 10, 3 px above its feet) pops a guava 15 px higher at -64, walking the way the capybara moves; collectable after 32 frames | ROM `$03:C30F` (sprite $C7) |
 | Kite placed in a level | stays put while it touches a block; with nothing around it, it swings down from there; collectable at once | ROM InitPowerUp ($C2 = 1), `$01:C6ED` |
+| Wall-run triangle | 45 degree ramp at the foot of a wall (surface 15 - x or x in the cell, at the center point) | ROM tiles $1B4/$1B5, slope types $0E/$0F, SlopeHeights |
+| Wall run, start | standing on the ramp, facing the wall, center in the half next to it, \|X speed\| >= 35, not carrying or ducking | ROM `$00:F005`, `$00:EAB9` |
+| Wall run | vertical move = X speed (up), X move goes on, no gravity or blocks; up the ramp until the feet reach the cell above, then X snaps next to the wall; a solid block along the body is hit and ends it; when the wall ends it goes on until the feet are in the upper half of a cell | ROM `$00:DC2D`, `$00:EAE9-EB40` |
+| Butt slide | down held on a slope (the triangle) starts it; left/right or a jump end it; it goes on in the air | ROM `$00:EEEF` ($13ED = $1C), `$00:D6B1`, `$00:D7E4` |
+| Belly slide | the kite form landing from a flight that is not a dive; left/right do nothing; a jump or the air end it | ROM `$00:EF99` ($13ED bit 7), `$00:D682` |
+| Sliding speed | on the triangle toward 40 downhill at 0.5 per frame; elsewhere -1 per frame; stopped on flat ground ends the slide | ROM `$00:D692`, `$00:D742` (MarioAccel_ $78/$7A, $00:D535 $88/$89), `$00:EEE1` |
+| Sliding into an enemy | knocks it out (falls off the screen), no hurt | ROM `$01:A8E6`, `$01:A847` |
+| Falling off the wall | below 35, a jump, carrying, ducking or getting hurt: X speed 32 away from the wall, 8 px away, 8 (small) / 16 (big) px down, Y speed -32, in the air | ROM `$00:EB48` |
 | Message block | solid; after its bump it shows one of the level's two messages (picked by x & 16); jump, spin or run closes it after 16 frames | ROM `$03:8D6F` (sprite $B9) |
 
 ## Reserve item box
@@ -496,7 +504,7 @@ name). Code: `scripts/player/kite_cape.gd`. ROM `$00:D7E4-D94E` (vertical),
 | Flight speed | forward +4/frame up to 48; holding back does not turn; back + jump press -6 up to 8 backward; else unchanged | ROM `$00:D6B1-D6CB`, tables `$00:D345`/`$00:D535` (0x68/0x70) |
 | Kite spin | a Run press (not ducking or spin jumping): 18 frames, facing alternates every 4 frames | ROM `$00:D062`, `$00:CF1C` |
 | Spin hits | box 20 x 16 behind the capybara (2-22 px off center, lowest 16 px), enemies on odd frames: knocked over, hop -80; block point 8 px up alternating 2/14 px into the kite hits blocks | ROM `$00:D044`, `$02:9696`, `$02:9540` |
-| Landing from flight | phase 5-6: quake (enemies standing on screen knocked over, 48-frame shake); else a sliding pose (no duck until a direction or a jump) | ROM `$00:EF99-EFB8`, `$02:9475` |
+| Landing from flight | phase 5-6: quake (enemies standing on screen knocked over, 48-frame shake); else a belly slide (see Slides) | ROM `$00:EF99-EFB8`, `$02:9475` |
 | Hit while flying | no power loss: the flight breaks into a spin jump, 48 invulnerable frames | ROM `$00:F5C9-F5D7` |
 | Kite item | out of a block at -48, +1/frame for 44 frames, collectible after 8; then swings: X +-2 per frame to +-32; Y 16 swinging right, -4 swinging back, 14 past the middle; no block collision | ROM `$02:8A11`, `$01:C6ED-C73E` |
 

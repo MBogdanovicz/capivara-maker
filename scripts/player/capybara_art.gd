@@ -5,6 +5,9 @@ extends RefCounted
 
 
 static func draw(c: Capybara) -> void:
+	var angle := c.wall_run.draw_angle()
+	# Running up a wall: turned so the feet touch it 8 px above the feet point.
+	c.draw_set_transform(Vector2(0, -8) if angle != 0.0 else Vector2.ZERO, angle)
 	var body_color := Color("#9a6a3f")
 	var dark := Color("#6e4a2b")
 	if c.is_p_speed():
@@ -20,6 +23,9 @@ static func draw(c: Capybara) -> void:
 		# Crouched: lower and a little wider. The small form only changes its
 		# look; its body stays the same (like the original).
 		size = Vector2(14, 13 if c.is_big() else 10)
+	if c.slide.is_sliding() and not c.wall_run.is_running():
+		# Sliding: lying on the belly (long and flat) or sitting (low).
+		size = Vector2(20, 8) if c.slide.is_belly() else Vector2(14, 10 if c.is_big() else 9)
 	var pepper := c.power == Capybara.Power.PEPPER
 	var has_kite := c.power == Capybara.Power.KITE
 	if c._transform_timer > 0:

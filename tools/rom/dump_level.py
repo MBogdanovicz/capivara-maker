@@ -213,7 +213,12 @@ def extended_object(lv, ext, x, y):
         lv.marks[(x, y)] = ":"
     elif 0x57 <= ext <= 0x5A and lv.tileset == PALACE_TILESET:
         lv.put(x, y, 0x153)  # palace wall corners: solid
-    elif ext in (0x44, 0x86):
+    elif ext in (0x44, 0x45):
+        # Wall-run triangle (bank_0D ExtOBJPurpleTriangle): ramp $1B4/$1B5
+        # with the slope-assist tile $1EB under it.
+        lv.put(x, y, 0x1B4 + ext - 0x44)
+        lv.put(x, y + 1, 0x1EB)
+    elif ext == 0x86:
         lv.unknown.append(("ext", ext, x, y, "decor/later batch"))
     else:
         lv.unknown.append(("ext", ext, x, y))
@@ -252,6 +257,10 @@ def tile_char(tile):
         return "h"  # horizontal pipe mouth that can be entered
     if 0x133 <= tile <= 0x13E or tile in (0x156, 0x157):
         return "p"
+    if tile in (0x1B4, 0x1B5):
+        return "/" if tile == 0x1B4 else "\\"  # wall-run triangles
+    if tile == 0x1EB:
+        return "_"  # slope assist under a triangle: ground from above
     if tile < 0x16E or tile >= 0x1D8:
         return "#"
     return "#"  # slopes: not used by the target level
