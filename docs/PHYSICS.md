@@ -451,6 +451,8 @@ was killed (SubOffscreen0).
 | Key is solid | from above (feet 8+ px above its feet, falling): the capybara stands with its feet 15 px above the key's feet; from below (feet 24+ px below): pushed down at 16; at the sides: pushed out 1 px a frame, whole X speed cleared | ROM `$01:AAB7-AB45` |
 | Letting go of the key | up: thrown up; left/right: kicked (slides like a kicked walker, $167A bit 4); no direction: dropped beside the capybara; no hop | ROM `$01:A015-A0A6` (sprites $15 and up) |
 | Key and other sprites | no contact at all, both ways (a thrown key passes through enemies); lands with the low bounce table (at most -24) | ROM $1686 bit 3 at `$01:A421`, `$01:97D5` (table `$01:97AF`, no offset) |
+| Key vs kite spin, quake, bumped block | ignored (tweaker $166E bit 5) | ROM `$02:93BE`, `$02:94DC` |
+| Landing on a solid sprite | counts as ground: ends a spin jump or a flight | ROM `$00:EE1D` |
 | Key landing | it keeps the subpixel Y it sank into the floor, so a small bounce can touch down a frame early and the bounces die out | ROM sprite Y fraction $14EC |
 | Key jump | the key handles the capybara's contact in its own turn after its move: standing on a falling key, the capybara falls with it and can jump off | ROM `$01:AAB7` from the key's routine |
 | Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |

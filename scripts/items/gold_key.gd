@@ -134,6 +134,12 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 		capybara.global_position.x += 1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0
 
 
+## Tweaker $166E bit 5: cape spins, quakes and bumped blocks skip the key
+## (ROM `$02:93BE`, `$02:94DC`).
+func bump_from_below(_hitter_x: float, _hop: float = 0.0) -> void:
+	pass
+
+
 ## Placeholder art: an original golden key (round bow, notched blade).
 func _draw() -> void:
 	var gold := Color("#e3b23c")

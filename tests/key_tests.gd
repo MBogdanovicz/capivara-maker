@@ -29,6 +29,7 @@ func run_all() -> void:
 	await test_key_jump()
 	await test_grab_with_jump()
 	await test_spin_lands_on_key()
+	await test_kite_spin_skips_key()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -212,3 +213,26 @@ func test_spin_lands_on_key() -> void:
 	await t._wait_for(func() -> bool: return p.y_speed == 0.0 and p.global_position.y > 60.0, 60)
 	await t._frames(2)
 	t._check(not p.is_spinning, "a spin jump ends on landing on the key")
+
+
+## Tweaker $166E bit 5 (ROM $02:93BE): the kite spin does not hit the key.
+func test_kite_spin_skips_key() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	p.set_power(Capybara.Power.KITE)
+	await t._frames(60)
+	p.global_position.x = 100.0
+	var key := _key_at(82.0)
+	await t._frames(10)
+	p.facing = 1
+	t._input.run_held = true
+	t._input.run_pressed = true
+	await t._frames(1)
+	t._input.run_pressed = false
+	t._check(p.kite.is_spinning(), "kite spin started")
+	var moved := 0.0
+	for i in 18:
+		await t._frames(1)
+		moved = maxf(moved, absf(key.x_speed) + absf(key.y_speed))
+	t._input.run_held = false
+	t._check(moved < 1.0 and p.carried == null, "the kite spin leaves the key alone (%.0f)" % moved)
