@@ -38,6 +38,8 @@ func run_all() -> void:
 	await test_spit_while_ducking()
 	await test_swallow()
 	await test_key_in_mouth_opens_keyhole()
+	await test_big_rider_fits_under_block()
+	await test_hops_on_triangle()
 
 
 func _anteater_at(x: float) -> Anteater:
@@ -364,3 +366,52 @@ func test_key_in_mouth_opens_keyhole() -> void:
 	hole.global_position = t._player.global_position + Vector2(-4, 0)
 	await t._frames(2)
 	t._check(hole.is_open, "the keyhole opens")
+
+
+## ROM $00:E89E (+$30): a big rider's head point is 32 px above the feet and
+## only hits a block once inside it, so it rides under a block 32 px up.
+func test_big_rider_fits_under_block() -> void:
+	await t._setup(PackedStringArray([
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#.........###......#",
+		"#..................#",
+		"#S.................#",
+		"####################",
+	]))
+	t._player.set_power(Capybara.Power.BIG)
+	await _ride(80.0)
+	t._input.direction = 1
+	await t._frames(150)
+	t._input.direction = 0
+	t._check(t._player.mount != null and t._player.global_position.x > 13 * 16 + 8,
+			"the big rider passes under a block 32 px up (x %.0f)" % t._player.global_position.x)
+
+
+## ROM $01:ECEC with object clipping 5: alone on a wall-run triangle, the
+## anteater stands on the ramp and keeps hopping.
+func test_hops_on_triangle() -> void:
+	await t._setup(PackedStringArray([
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#S.........../#....#",
+		"####################",
+	]))
+	var a := _anteater_at(13 * 16 + 8)
+	a.global_position.y = 6 * 16 - 4
+	await t._frames(30)
+	var top := 999.0
+	var bottom := -999.0
+	for i in 30:
+		await t._frames(1)
+		top = minf(top, a.global_position.y)
+		bottom = maxf(bottom, a.global_position.y)
+	var surface := 6 * 16 + 7.0
+	t._check(absf(bottom - surface) < 1.0 and bottom - top > 1.0,
+			"it hops on the ramp (lowest %.1f, surface %.0f, hop %.1f)" % [bottom, surface, bottom - top])

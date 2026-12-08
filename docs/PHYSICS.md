@@ -453,9 +453,9 @@ and art are original.
 | Egg from the block | leaves at -48, sprite gravity; landing: cracks 32 frames, then hatches | ROM `$02:8A0D`, `$01:9590`, `$01:F751` |
 | Egg when an anteater is out | a 1-up instead | ROM `$02:89E1-89FB` |
 | Hatching | anteater feet at the egg's; grows 64 frames, world and capybara frozen | ROM `$01:A2B5`, `$01:EC14` |
-| Alone | hops: Y speed -16 every frame on the ground | ROM `$01:ECEC-ECFC` |
+| Alone | hops: Y speed -16 every frame on the ground, wall-run triangles included (bottom center point on the ramp) | ROM `$01:ECEC-ECFC`, object clipping 5 `$01:9134` |
 | Mounting | 8x8 saddle box (4 px in, 19 px below its top) touches the capybara's box; capybara in the air, falling, carrying nothing; speeds cleared, feet shared | ROM `$01:ED10-ED40`, `$01:EDCE` |
-| Rider | 16 px higher; anteater 2 px ahead; body 27 / 32 px, contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89C` +$30, `$03:B65C` |
+| Rider | 16 px higher; anteater 2 px ahead; head points 29 / 32 px (body 28 / 31: a point only hits a block once inside it, so a big rider fits under a block 32 px up), contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89E` +$30, `$03:B65C` |
 | Turning | other direction held: 16-frame timer, flips at 8; the capybara faces with it | ROM `$01:ED78`, `$01:EE6C` |
 | Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's | ROM `$01:ED9E-EDCB`, `$00:D656` |
 | Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |

@@ -32,10 +32,12 @@ enum State { GROWING, IDLE, RIDDEN, RUNAWAY }
 const RIDER_LIFT := 16.0
 const RIDER_OFFSET_X := 2.0
 ## Rider body and boxes, measured from the feet of both (they share the
-## anteater's feet). ROM $00:E89C points +$30 (head 29 px up small, 32 big) and
-## $03:B65C/B660 entries 2-3 (24 px small, 32 big).
-const RIDER_BODY := Vector2(12, 27)
-const RIDER_BIG_BODY := Vector2(12, 32)
+## anteater's feet). ROM $00:E89E points +$30 (head 29 px up small, 32 big) and
+## $03:B65C/B660 entries 2-3 (24 px small, 32 big). The body is 1 px shorter
+## than the head point: the point only hits a block once it is inside it, so
+## a big rider fits under a block 32 px above the floor.
+const RIDER_BODY := Vector2(12, 28)
+const RIDER_BIG_BODY := Vector2(12, 31)
 const RIDER_CONTACT := Vector2(12, 24)
 const RIDER_BIG_CONTACT := Vector2(12, 32)
 const SIZE := Vector2(14, 28)
@@ -135,13 +137,35 @@ func _move() -> void:
 	x_speed = RUN_SPEED * facing if state == State.RUNAWAY else 0.0
 	velocity = Vector2(PlayerPhysics.to_pixels_per_second(x_speed), PlayerPhysics.to_pixels_per_second(y_speed))
 	move_and_slide()
+	var on_floor := is_on_floor() or _land_on_triangle()
 	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
-	if is_on_floor() and y_speed > 0.0:
+	if on_floor and y_speed > 0.0:
 		y_speed = 0.0 if state == State.RUNAWAY else -HOP_SPEED
 	if is_on_ceiling() and y_speed < 0.0:
 		y_speed = 0.0
 	if is_on_wall() and signf(get_wall_normal().x) == -facing:
 		facing = -facing
+
+
+## Wall-run triangles have no collision shape: like the original's slope
+## code, the bottom center point stands on the ramp's surface (object
+## clipping 5, ROM `$01:9134`, slope heights as in AsciiLevel.triangle_surface).
+func _land_on_triangle() -> bool:
+	if y_speed < 0.0:
+		return false
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return false
+	var feet := global_position
+	for probe: Vector2 in [feet + Vector2(0, -0.5), feet + Vector2(0, 1.5)]:
+		if level.triangle_side(probe) == 0:
+			continue
+		var cell := level.cell_at(probe)
+		var surface := level.triangle_surface(cell, feet.x)
+		if feet.y >= surface - 2.0 and feet.y <= (cell.y + 1) * AsciiLevel.TILE_SIZE:
+			global_position.y = surface
+			return true
+	return false
 
 
 func _try_mount() -> void:
