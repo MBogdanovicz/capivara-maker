@@ -28,6 +28,7 @@ func run_all() -> void:
 	await test_key_settles()
 	await test_key_jump()
 	await test_grab_with_jump()
+	await test_spin_lands_on_key()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -197,3 +198,17 @@ func test_grab_with_jump() -> void:
 	await t._frames(1)
 	t._check(p.carried == key and p.y_speed < -40.0, "run + jump on the key: jumps holding it (%.0f)" % p.y_speed)
 	t._input.run_held = false
+
+
+## Landing on the key counts as landing on the ground (ROM $00:EE1D): a spin
+## jump ends there.
+func test_spin_lands_on_key() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	_key_at(80)
+	p.global_position = Vector2(80, 40)
+	p.y_speed = 0.0
+	p.is_spinning = true
+	await t._wait_for(func() -> bool: return p.y_speed == 0.0 and p.global_position.y > 60.0, 60)
+	await t._frames(2)
+	t._check(not p.is_spinning, "a spin jump ends on landing on the key")

@@ -794,8 +794,7 @@ func _resolve_collisions() -> void:
 	_was_on_floor = on_floor
 
 
-## Standing on a wall-run ramp, which has no physics shape: lands like on
-## the floor (`first` on the frame it lands).
+## Lands on a ramp or a solid sprite, which have no floor shape (`first`: frame it lands).
 func land_on_ramp(first: bool) -> void:
 	is_spinning = false
 	if kite.is_flying():
@@ -1062,6 +1061,7 @@ func stand_on(y: float) -> void:
 	global_position.y = y
 	y_speed = 0.0
 	_on_sprite = true
+	land_on_ramp(false)  # Ends a spin or flight (ROM $00:EE1D: sprite = ground).
 
 
 func grab(bug: PillBug) -> void:
