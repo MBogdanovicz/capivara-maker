@@ -119,7 +119,7 @@ func _release_hop(_carrier_on_floor: bool) -> float:
 func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 	if mode != Mode.STUNNED:
 		return
-	if input.run_held and capybara.carried == null and not capybara.climb.active:
+	if input.run_held and capybara.carried == null and not capybara.climb.active and capybara.mount == null:
 		capybara.grab(self)
 		return
 	# ROM: (sprite Y - player Y + 8) with the player's Y 32 px above its feet.

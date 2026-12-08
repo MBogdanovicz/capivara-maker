@@ -7,7 +7,10 @@ extends RefCounted
 static func draw(c: Capybara) -> void:
 	var angle := c.wall_run.draw_angle()
 	# Running up a wall: turned so the feet touch it 8 px above the feet point.
-	c.draw_set_transform(Vector2(0, -8) if angle != 0.0 else Vector2.ZERO, angle)
+	var offset := Vector2(0, -8) if angle != 0.0 else Vector2.ZERO
+	if c.mount != null:
+		offset.y -= c.mount.rider_draw_lift()  # Sitting on the saddle.
+	c.draw_set_transform(offset, angle)
 	var body_color := Color("#9a6a3f")
 	var dark := Color("#6e4a2b")
 	if c.is_p_speed():

@@ -443,6 +443,27 @@ was killed (SubOffscreen0).
 | Falling off the wall | below 35, a jump, carrying, ducking or getting hurt: X speed 32 away from the wall, 8 px away, 8 (small) / 16 (big) px down, Y speed -32, in the air | ROM `$00:EB48` |
 | Message block | solid; after its bump it shows one of the level's two messages (picked by x & 16); jump, spin or run closes it after 16 frames | ROM `$03:8D6F` (sprite $B9) |
 
+## Anteater (mount)
+
+The reference game's rideable mount (sprite $35) and its egg ($2C); names
+and art are original. The tongue is not in yet.
+
+| What | Value | Source |
+|---|---|---|
+| Egg from the block | leaves at -48, sprite gravity; landing: cracks 32 frames, then hatches | ROM `$02:8A0D`, `$01:9590`, `$01:F751` |
+| Egg when an anteater is out | a 1-up instead | ROM `$02:89E1-89FB` |
+| Hatching | anteater feet at the egg's; grows 64 frames, world and capybara frozen | ROM `$01:A2B5`, `$01:EC14` |
+| Alone | hops: Y speed -16 every frame on the ground | ROM `$01:ECEC-ECFC` |
+| Mounting | 8x8 saddle box (4 px in, 19 px below its top) touches the capybara's box; capybara in the air, falling, carrying nothing; speeds cleared, feet shared | ROM `$01:ED10-ED40`, `$01:EDCE` |
+| Rider | 16 px higher; anteater 2 px ahead; body 27 / 32 px, contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89C` +$30, `$03:B65C` |
+| Turning | other direction held: 16-frame timer, flips at 8; the capybara faces with it | ROM `$01:ED78`, `$01:EE6C` |
+| Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's | ROM `$01:ED9E-EDCB`, `$00:D656` |
+| Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |
+| Riding blocks | no spin jump, embers, kite spin, wall run, climbing or picking up | ROM `$00:D06E`, `$00:D087`, `$00:EAFE`, `$00:CD51`, `$01:AA61` |
+| Hit | enemy box top at most 13 px below the body box (20x30 from 2 px left, 8 px down); sliding shells only toward it; stunned never; each enemy every other frame; 32 frames of grace after mounting | ROM `$01:F622-F70E` |
+| After a hit | rider -64, no X speed, 48 frames blinking; anteater runs away at 24 | ROM `$01:F70E-F74B` (`$01:F726`) |
+| Projectile on the rider | hits the anteater instead | ROM `$02:A46E` |
+
 ## Key and keyhole
 
 | What | Value | Source |

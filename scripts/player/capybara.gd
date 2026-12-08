@@ -139,6 +139,8 @@ var pipe := PipeTravel.new()
 var climb := Climbing.new()
 var wall_run := WallRun.new()
 var slide := SlopeSlide.new()
+## The anteater being ridden (the original's $187A), or null.
+var mount: Anteater = null
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -256,7 +258,7 @@ func step(input: PlayerInput) -> void:
 		_apply_gravity(input, on_floor)
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
-	_check_enemy_contacts(input)
+	EnemyContact.check(self, input)
 
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if wall_run.is_running():
@@ -282,7 +284,7 @@ func step(input: PlayerInput) -> void:
 			slide.in_air(self)
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
-	if power == Power.KITE:
+	if power == Power.KITE and mount == null:
 		kite.try_spin(input, self)
 	_update_spin_facing()
 	if power == Power.KITE and (is_spinning or kite.is_spinning()):
@@ -367,11 +369,15 @@ func is_invulnerable() -> bool:
 ## Size of the collision body: the small one while ducking or while a ceiling
 ## keeps a big capybara from standing up.
 func body_size() -> Vector2:
+	if mount != null:
+		return Anteater.RIDER_BIG_BODY if _body_big else Anteater.RIDER_BODY
 	return BIG_BODY_SIZE if _body_big else BODY_SIZE
 
 
 ## Box against enemies and items: small when small or ducking (ROM `$03:B674`).
 func contact_size() -> Vector2:
+	if mount != null:
+		return Anteater.RIDER_BIG_CONTACT if is_big() and not is_ducking else Anteater.RIDER_CONTACT
 	return BIG_CONTACT_SIZE if is_big() and not is_ducking else CONTACT_SIZE
 
 
@@ -622,6 +628,9 @@ func _try_jump(on_floor: bool) -> bool:
 			and absi(whole) >= physics.sprint_cap - 1:
 		whole = physics.sprint_cap
 	# Like the original, a spin jump is not possible while carrying something.
+	if mount != null and _buffered_spin:
+		_jump_buffer_timer = 0  # The anteater throws the rider off (ROM $00:D656).
+		return false
 	is_spinning = _buffered_spin and carried == null
 	_p_jump = is_p_speed()
 	if _p_jump:
@@ -927,7 +936,7 @@ func _collect_coin_tiles() -> void:
 	# Interaction point 0 ($00:E830/E89C): body center, 8 px above the feet
 	# when small or ducking, 14 px when big.
 	var big := power != Power.SMALL and not is_ducking
-	level.touch_center_point(global_position + Vector2(0, -14.0 if big else -8.0))
+	level.touch_center_point(global_position - Vector2(0, Anteater.center_point(big, mount != null)))
 
 
 ## The pepper form spits an ember when run is pressed, at most two at a time.
@@ -937,7 +946,7 @@ func _collect_coin_tiles() -> void:
 ## spin; whenever its low nibble wraps, bit 4 picks the side (set = right).
 func _try_shoot(input: PlayerInput) -> void:
 	# No embers while ducking (ROM $00:D085).
-	if power != Power.PEPPER or carried != null or is_ducking:
+	if power != Power.PEPPER or carried != null or is_ducking or mount != null:
 		return
 	var direction := facing
 	if not input.run_pressed:
@@ -1070,15 +1079,10 @@ func grab(bug: PillBug) -> void:
 	bug.global_position = _carry_position()
 
 
-func _bounce(input: PlayerInput) -> void:
-	var held := input.jump_held or input.spin_held
-	y_speed = -(physics.stomp_bounce_held if held else physics.stomp_bounce)
-
-
 ## For enemies with their own contact routine: bounce, and the feet height at
 ## the start of the frame (the original's $D3 + 32).
 func bounce_off_enemy(input: PlayerInput) -> void:
-	_bounce(input)
+	EnemyContact.bounce(self, input)
 
 
 func frame_start_feet_y() -> float:
@@ -1091,84 +1095,13 @@ func get_contact_rect() -> Rect2:
 	return Rect2(global_position - Vector2(size.x / 2.0, size.y), size)
 
 
-## Stomp rule of the original (ROM $01:A897-A8C9): not moving up (unless it
-## bounced off an enemy since it last landed), feet at the start of the frame
-## at most 12 px below the enemy's box top, and not both on the ground.
-func _is_stomping(bug: PillBug, enemy_rect: Rect2) -> bool:
-	if y_speed < 0.0 and _bounce_chain == 0:
-		return false
-	if is_on_floor() and bug.is_on_floor():
-		return false
-	# $D3 (feet - 32 in every form) vs the box top - 20 ($01:A897, $00:A2FB).
-	return _frame_start_y - STOMP_FEET_DEPTH <= enemy_rect.position.y
-
-
-## Resolves touching enemies like the original's default contact routine
-## (ROM $01:A7E4-AAB1).
-func _check_enemy_contacts(input: PlayerInput) -> void:
-	var me := get_contact_rect()
-	for node in get_tree().get_nodes_in_group(&"enemies"):
-		var bug := node as PillBug
-		if bug == null or bug == carried or not bug.can_touch_player() \
-				or not bug.player_contact_due():
-			continue
-		var rect := bug.get_contact_rect()
-		# Touching edges already count, like the original's overlap test.
-		if not me.intersects(rect, true):
-			continue
-		if bug.has_own_player_contact():
-			bug.touch_capybara(self, input)
-			continue
-		if bug.kicks_away_on_touch():
-			# A shell-less jabuti sliding or dazed is kicked away by any touch
-			# (ROM $01:8931, $01:B12A).
-			(bug as BareJabuti).kick_away(global_position.x)
-			continue
-		bug.block_player_contact(CONTACT_COOLDOWN_FRAMES)
-		match bug.mode:
-			PillBug.Mode.WALK, PillBug.Mode.KICKED:
-				# A walker, or a sliding shell: a stomp stops the shell
-				# (ROM $01:AA01-AA0B).
-				if _is_stomping(bug, rect) and (is_spinning or bug.can_be_stomped()):
-					if not bug.can_be_stomped():
-						_bounce(input)  # Spin jump off a spiky top (ROM $01:A8D8).
-					elif is_spinning:
-						_spin_kill(bug)
-					else:
-						bug.stomp()
-						_bounce(input)
-						_bounce_chain += 1
-				elif slide.hit_enemy(self, bug):
-					pass
-				elif _invulnerable == 0 and _transform_timer == 0:
-					# It turns to face the capybara as it hits, unless its
-					# tweaker $1686 bit 4 is set (ROM $01:A903).
-					if bug.faces_on_touch():
-						bug.face_toward(global_position.x)
-					_get_hurt()
-					return
-			PillBug.Mode.STUNNED:
-				# A stunned bug is never stomped: landing on it kicks it, and
-				# only a falling spin jump destroys it (ROM $01:AA42). A rising
-				# spin jump can grab it: the spin goes on (the flag stays set).
-				if is_spinning and y_speed >= 0.0:
-					_spin_kill(bug)
-				elif input.run_held and carried == null:
-					grab(bug)
-				else:
-					bug.kick(-1 if global_position.x >= bug.global_position.x else 1)
-
-
-## Touched by a hazard such as a projectile (ROM $02:A469).
+## Touched by a hazard such as a projectile (ROM $02:A469): on the anteater
+## it is the anteater that is hit.
 func touch_hazard() -> void:
-	_get_hurt()
-
-
-## Spin jump on an enemy (ROM $01:A91C-A93C): it vanishes, small bounce.
-func _spin_kill(bug: PillBug) -> void:
-	bug.spin_kill()
-	y_speed = -physics.spin_kill_bounce
-	_bounce_chain += 1
+	if mount != null:
+		mount.hit()
+	else:
+		_get_hurt()
 
 
 ## Hit by an enemy (ROM $00:F5B7): any big form goes straight back to small
