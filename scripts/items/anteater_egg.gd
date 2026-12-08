@@ -17,6 +17,8 @@ const CRACK_FRAMES := 32
 
 var y_speed := 0.0
 var _block_top := 0.0
+var _block: Vector2i
+var _level: AsciiLevel = null
 var _crack := -1
 
 
@@ -39,6 +41,21 @@ func launch(bottom_center: Vector2) -> void:
 	y_speed = -LAUNCH_SPEED
 	collision_mask = 0
 	z_index = -1  # Behind the block until it is out of it.
+	_level = get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if _level != null:
+		_block = _level.cell_at(bottom_center - Vector2(0, AsciiLevel.TILE_SIZE / 2.0))
+	_hide_under_block()
+
+
+## The block it comes out of bumps up and leaves a gap under it: the part of
+## the egg still inside would show there, so it is hidden until it is above
+## the bumped block's bottom (in the original it never shows).
+func _hide_under_block() -> void:
+	if collision_mask != 0 or _level == null:
+		visible = true
+		return
+	var bottom := (_block.y + 1) * AsciiLevel.TILE_SIZE + _level.bump_offset(_block)
+	visible = global_position.y <= bottom + 0.01
 
 
 func is_cracking() -> bool:
@@ -60,6 +77,7 @@ func _physics_process(_delta: float) -> void:
 	if collision_mask == 0 and global_position.y <= _block_top:
 		collision_mask = 1
 		z_index = 0
+	_hide_under_block()
 	if is_on_floor() and y_speed > 0.0:
 		_crack = CRACK_FRAMES
 		queue_redraw()

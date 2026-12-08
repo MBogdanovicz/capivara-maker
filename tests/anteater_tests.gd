@@ -88,10 +88,15 @@ func test_egg_hatches() -> void:
 	var egg: AnteaterEgg = _find_eggs()[0]
 	var rose := 0.0
 	var start_y := egg.global_position.y
+	var shown_below := false
 	for i in 30:
 		await t._frames(1)
+		var bottom := 4 * 16.0 + t._level.bump_offset(Vector2i(5, 3))
+		if egg.visible and egg.global_position.y > bottom + 0.01:
+			shown_below = true
 		rose = maxf(rose, start_y - egg.global_position.y)
 	t._check(rose > 20.0, "the egg flies up out of the block (%.0f px)" % rose)
+	t._check(not shown_below, "it never shows under the bumped block")
 	var cracked := await t._wait_for(func() -> bool: return is_instance_valid(egg) and egg.is_cracking(), 120)
 	t._check(cracked and absf(egg.global_position.y - 3 * 16.0) < 1.0, "it lands on the block and cracks")
 	await t._wait_for(func() -> bool: return not is_instance_valid(egg), 40)
