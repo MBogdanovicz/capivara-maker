@@ -25,6 +25,8 @@ func run_all() -> void:
 	await test_keyhole_opens()
 	await test_key_ignores_enemies_and_bounces_low()
 	await test_key_goes_through_pipe()
+	await test_key_settles()
+	await test_key_jump()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -49,7 +51,7 @@ func test_key_is_solid() -> void:
 	p.y_speed = 0.0
 	await t._wait_for(func() -> bool: return p.y_speed == 0.0 and p.global_position.y > 60.0, 60)
 	await t._frames(2)
-	t._check(is_equal_approx(p.global_position.y, 80.0 - GoldKey.STAND_HEIGHT), "it stands on the key (%.1f)" % p.global_position.y)
+	t._check(absf(p.global_position.y - (80.0 - GoldKey.STAND_HEIGHT)) < 1.0 and p.y_speed < 16.0, "it stands on the key (%.1f)" % p.global_position.y)
 	await t._press_jump()
 	t._check(p.y_speed < -40.0, "and can jump off it (%.0f)" % p.y_speed)
 	await t._frames(600)
@@ -143,3 +145,37 @@ func test_key_goes_through_pipe() -> void:
 		"the key moves down the pipe with the capybara")
 	p.pipe.cancel(p)
 	t._input.run_held = false
+
+
+## The bounces die out (the original's subpixel Y): it stops within 2 s.
+func test_key_settles() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var key := _key_at(100)
+	key.global_position = Vector2(100, 16)
+	await t._frames(120)
+	var y := key.global_position.y
+	var still := true
+	for i in 30:
+		await t._frames(1)
+		still = still and key.global_position.y == y and key.y_speed >= 0.0
+	t._check(still and is_equal_approx(y, 80.0), "a dropped key stops bouncing (y %.2f)" % y)
+
+
+## Standing on a key thrown up, the capybara falls with it and can jump off
+## it in the air.
+func test_key_jump() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	var key := _key_at(100)
+	key.global_position = Vector2(100, 30)
+	key.y_speed = -20.0
+	p.global_position = Vector2(100, 30 - GoldKey.STAND_HEIGHT - 2.0)
+	p.y_speed = 0.0
+	var glued := 0
+	for i in 12:
+		await t._frames(1)
+		if absf(p.global_position.y - (key.global_position.y - GoldKey.STAND_HEIGHT)) < 1.0:
+			glued += 1
+	t._check(glued >= 10, "standing on a key in the air, it moves with the key (%d/12)" % glued)
+	await t._press_jump()
+	t._check(p.y_speed < -40.0 and key.global_position.y < 80.0, "and jumps off it in mid-air (%.0f)" % p.y_speed)

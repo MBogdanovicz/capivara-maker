@@ -260,6 +260,7 @@ func _on_pipe_entered(_action: int) -> void:
 	var held_offset := Vector2.ZERO
 	if held != null and is_instance_valid(held):
 		held_offset = held.global_position - _player.global_position
+		_spawner.forget(held)
 		held.get_parent().remove_child(held)
 	_level.build(room.rows)
 	_place_message_blocks()

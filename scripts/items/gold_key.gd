@@ -6,7 +6,7 @@ extends PillBug
 ## - It lies like a stunned walker (status 9 set at `$01:8435`, no timer, StunKey) and
 ##   falls and slides the same way.
 ## - Touching it with run held and empty hands picks it up. Otherwise it is
-##   solid ($01:AAB7, checked every frame, $167A bit 5): from above the
+##   solid ($01:AAB7, checked every frame in its own turn, $167A bit 5): from above the
 ##   capybara stands on it (feet 15 px above its feet); from below it is
 ##   pushed down at 16; at the sides it is pushed out 1 px a frame and its
 ##   whole X speed is cleared.
@@ -24,6 +24,9 @@ const PUSH_DOWN_SPEED := 16.0
 ## `$01:97AF` with no offset: lower than the round walker's).
 const KEY_LANDING_BOUNCE: Array[int] = [0, 0, 0, -8, -8, -8, -8, -8, -8, -9, -10, -11, -12, -13, -14, -24, -24, -24, -24]
 
+## Subpixels it sank into the floor when it last landed (0-15).
+var _frac := 0.0
+
 
 func _ready() -> void:
 	super._ready()
@@ -38,12 +41,49 @@ func _ready() -> void:
 	add_child(shape)
 
 
+## The key handles the capybara's contact in its own turn, after its move,
+## like the original's sprite routine: so the capybara standing on a falling
+## key falls with it (the "key jump").
+func _physics_process(delta: float) -> void:
+	super._physics_process(delta)
+	if WorldClock.is_frozen() or mode != Mode.STUNNED or not can_touch_player():
+		return
+	var capybara := get_tree().get_first_node_in_group(&"player") as Capybara
+	if capybara == null or capybara.pipe.is_active() or not get_contact_rect().intersects(capybara.get_contact_rect(), true):
+		return
+	touch_capybara(capybara, capybara.scripted_input if capybara.scripted_input != null else PlayerInput.from_actions())
+
+
+## Stunned movement plus the original's subpixel Y: it keeps the fraction it
+## sank into the floor when it landed, so a small bounce can touch down a
+## frame early, before the speed reaches the -8 bounce again. Without this
+## the key would bounce at -8 forever.
+func _process_stunned() -> void:
+	var start_y := global_position.y
+	var speed := y_speed
+	super._process_stunned()
+	if is_on_floor() and speed > 0.0:
+		_frac = fmod((start_y + speed / PlayerPhysics.SUBPIXELS_PER_PIXEL - global_position.y) * 16.0, 16.0)
+		return
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null or is_on_floor() or y_speed <= 0.0 or _frac <= 0.0:
+		return
+	var bottom := global_position.y + _frac / 16.0
+	if not level.is_block(Vector2(global_position.x, bottom)):
+		return
+	var top := float(level.cell_at(Vector2(global_position.x, bottom)).y * AsciiLevel.TILE_SIZE)
+	global_position.y = top
+	_frac = (bottom - top) * 16.0
+	x_speed = signf(x_speed) * floorf(absf(x_speed) / 2.0)
+	y_speed = KEY_LANDING_BOUNCE[mini(int(y_speed) >> 2, KEY_LANDING_BOUNCE.size() - 1)]
+
+
 func get_contact_rect() -> Rect2:
 	return Rect2(global_position + KEY_CONTACT.position, KEY_CONTACT.size)
 
 
 func player_contact_due() -> bool:
-	return true
+	return false  # See _physics_process.
 
 
 func has_own_player_contact() -> bool:

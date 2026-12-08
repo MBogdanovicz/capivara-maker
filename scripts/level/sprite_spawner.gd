@@ -42,6 +42,15 @@ func setup(sprites: Array[Dictionary]) -> void:
 		})
 
 
+## Stops tracking `node` (carried away through a pipe): it is not freed with
+## the room and its spot does not spawn it again.
+func forget(node: Node) -> void:
+	for entry in _entries:
+		if entry.node == node:
+			entry.node = null
+			entry.state = 2
+
+
 func clear() -> void:
 	for entry in _entries:
 		if entry.node != null and is_instance_valid(entry.node):
