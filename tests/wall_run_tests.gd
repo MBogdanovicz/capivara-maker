@@ -26,6 +26,9 @@ func run_all() -> void:
 	await test_walk_up_the_ramp()
 	await test_run_up_the_wall()
 	await test_fall_off_the_wall()
+	await test_butt_slide()
+	await test_belly_slide()
+	await test_flight_lands_on_ramp()
 
 
 ## Walking: the ramp is a 45 degree slope under the center point, no run.
@@ -76,3 +79,52 @@ func test_fall_off_the_wall() -> void:
 	t._check(not p.wall_run.is_running() and p.x_raw >> 8 <= -31 and p.y_speed < 0.0 and p.global_position.x < 14 * 16 - 4,
 		"too slow on the wall: pushed away at 32 and up")
 	t._input.direction = 0
+
+
+## ROM $00:EEEF/$00:D692: down on the ramp starts a butt slide down it; a
+## direction ends it.
+func test_butt_slide() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	p.global_position = Vector2(13 * 16 + 8, 8 * 16)
+	await t._frames(3)
+	t._input.down_held = true
+	await t._frames(4)
+	t._check(p.slide.pose == SlopeSlide.BUTT and not p.is_ducking and p.x_raw < 0,
+		"down on the ramp: a butt slide away from the wall (pose %d, x %d)" % [p.slide.pose, p.x_raw])
+	t._input.down_held = false
+	t._input.direction = 1
+	await t._frames(1)
+	t._input.direction = 0
+	t._check(p.slide.pose == 0, "a direction ends the butt slide")
+
+
+## ROM $00:EF99/$01:A8E6: the belly slide ignores left/right, slows by 1 per
+## frame, knocks out enemies and ends when it stops.
+func test_belly_slide() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	var bug := t._spawn_bug(Vector2(4 * 16, 9 * 16), -1)
+	p.slide.start_belly()
+	p.x_raw = 32 * 256
+	t._input.direction = -1
+	await t._frames(1)
+	t._check(p.slide.is_belly() and p.x_raw == 31 * 256, "left/right do nothing: it slows by 1 (%d)" % p.x_raw)
+	t._input.direction = 0
+	await t._wait_for(func() -> bool: return bug.mode == PillBug.Mode.DEAD, 60)
+	t._check(bug.mode == PillBug.Mode.DEAD and p._invulnerable == 0, "sliding into a walker knocks it out, unhurt (mode %d, inv %d)" % [bug.mode, p._invulnerable])
+	await t._wait_for(func() -> bool: return p.x_raw == 0, 60)
+	await t._frames(1)
+	t._check(not p.slide.is_sliding(), "the slide ends when it stops")
+
+
+## Landing on the ramp counts as landing: a flight ends there.
+func test_flight_lands_on_ramp() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	p.set_power(Capybara.Power.KITE)
+	p.global_position = Vector2(13 * 16 + 8, 6 * 16)
+	p.kite.phase = 3
+	await t._wait_for(func() -> bool: return p.wall_run.on_triangle, 30)
+	await t._frames(1)
+	t._check(not p.kite.is_flying(), "landing on the ramp ends the flight")

@@ -31,6 +31,8 @@ const SNAP_DOWN := 4.0
 var type := 0
 ## Standing on a triangle this frame (counts as being on the floor).
 var on_triangle := false
+## Wall side of that triangle (1 right, -1 left), 0 when not on one.
+var ramp_side := 0
 
 
 func is_running() -> bool:
@@ -58,7 +60,9 @@ func step(c: Capybara, level: AsciiLevel) -> void:
 ## `raw_before` is the X speed before the move (a wall touched in the move
 ## must not spoil the start check, the original checks the ramp first).
 func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: int) -> void:
+	var was_on_triangle := on_triangle
 	on_triangle = false
+	ramp_side = 0
 	if level == null or c.y_speed < 0.0:
 		return
 	var feet := c.global_position
@@ -73,7 +77,9 @@ func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: 
 			c.global_position.y = surface
 			c.y_speed = 0.0
 			on_triangle = true
-			_try_start(c, level.triangle_side(probe), raw_before)
+			ramp_side = level.triangle_side(probe)
+			c.land_on_ramp(not was_on_triangle)
+			_try_start(c, ramp_side, raw_before)
 			return
 
 
@@ -103,6 +109,7 @@ func _collide(c: Capybara, level: AsciiLevel) -> void:
 		if type >= 4:
 			type = 0
 			on_triangle = false
+			ramp_side = 0
 			return
 		type |= 4
 		_snap(c)
@@ -145,6 +152,7 @@ func fall_off(c: Capybara) -> void:
 	c.y_speed = FALL_OFF_Y_SPEED
 	type = 0
 	on_triangle = false
+	ramp_side = 0
 	c.leave_floor()
 
 

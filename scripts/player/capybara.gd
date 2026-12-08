@@ -138,6 +138,7 @@ var reserve := ReserveBox.new()
 var pipe := PipeTravel.new()
 var climb := Climbing.new()
 var wall_run := WallRun.new()
+var slide := SlopeSlide.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -177,7 +178,6 @@ var _ignore_floor: bool = false
 var _feet: CollisionShape2D
 ## Sliding pose after landing from a flight (ROM `$13ED` bit 7): no ducking
 ## until a direction is held or a jump starts.
-var _landing_slide: bool = false
 ## The collision body is the big one. It lags behind the form while the
 ## capybara cannot stand up under a ceiling.
 var _body_big: bool = false
@@ -273,6 +273,10 @@ func step(input: PlayerInput) -> void:
 		_resolve_collisions()
 		_collect_coin_tiles()
 		wall_run.after_move(self, level, on_floor, raw_before)
+		if is_on_floor() or wall_run.on_triangle:
+			slide.on_ground(self, input, wall_run.ramp_side)
+		else:
+			slide.in_air(self)
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
 	if power == Power.KITE:
@@ -318,7 +322,7 @@ func reset_state() -> void:
 	is_spinning = false
 	is_ducking = false
 	_stuck_in_ceiling = false
-	_landing_slide = false
+	slide.pose = 0
 	kite.reset()
 	pipe.cancel(self)
 	climb.active = false
@@ -472,7 +476,7 @@ func _resize_shape() -> void:
 func _update_ducking(input: PlayerInput, on_floor: bool) -> void:
 	if not on_floor:
 		return
-	var duck := input.down_held and not _landing_slide
+	var duck := input.down_held and not slide.is_sliding()
 	if duck == is_ducking:
 		return
 	is_ducking = duck
@@ -530,8 +534,8 @@ func _current_cap(input: PlayerInput) -> int:
 
 
 func _update_horizontal(input: PlayerInput, on_floor: bool) -> void:
-	if input.direction != 0:
-		_landing_slide = false  # ROM $00:D6B1.
+	if on_floor and slide.update(self, input):
+		return
 	if kite.is_flying():
 		kite.flight_horizontal(input, self)
 		return
@@ -619,7 +623,7 @@ func _try_jump(on_floor: bool) -> bool:
 	_p_jump = is_p_speed()
 	if _p_jump:
 		kite.on_p_speed_jump()
-	_landing_slide = false
+	slide.pose = 0
 	if is_spinning:
 		_spin_shot_counter = SPIN_SHOT_START_RIGHT if facing > 0 else SPIN_SHOT_START_LEFT
 		# Spinning ends the duck (ROM $00:CF1E).
@@ -787,6 +791,16 @@ func _resolve_collisions() -> void:
 	_was_on_floor = on_floor
 
 
+## Standing on a wall-run ramp, which has no physics shape: lands like on
+## the floor (`first` on the frame it lands).
+func land_on_ramp(first: bool) -> void:
+	is_spinning = false
+	if kite.is_flying():
+		_land_from_flight()
+	if first:
+		landed.emit()
+
+
 ## Landing while flying (ROM `$00:EF99`): from a dive (phase 5 or 6) the ground
 ## shakes and knocks over the enemies standing on screen; otherwise the
 ## capybara lands in its sliding pose.
@@ -795,7 +809,7 @@ func _land_from_flight() -> void:
 		KiteCape.quake(self, _screen_rect())
 		ground_pounded.emit(KiteCape.QUAKE_FRAMES)
 	elif power == Power.KITE:
-		_landing_slide = true
+		slide.start_belly()
 
 
 ## The visible part of the level, or an empty rect when there is no camera.
@@ -1114,6 +1128,8 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 						bug.stomp()
 						_bounce(input)
 						_bounce_chain += 1
+				elif slide.hit_enemy(self, bug):
+					pass
 				elif _invulnerable == 0 and _transform_timer == 0:
 					# It turns to face the capybara as it hits, unless its
 					# tweaker $1686 bit 4 is set (ROM $01:A903).

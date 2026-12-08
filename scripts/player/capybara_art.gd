@@ -23,6 +23,9 @@ static func draw(c: Capybara) -> void:
 		# Crouched: lower and a little wider. The small form only changes its
 		# look; its body stays the same (like the original).
 		size = Vector2(14, 13 if c.is_big() else 10)
+	if c.slide.is_sliding() and not c.wall_run.is_running():
+		# Sliding: lying on the belly (long and flat) or sitting (low).
+		size = Vector2(20, 8) if c.slide.is_belly() else Vector2(14, 10 if c.is_big() else 9)
 	var pepper := c.power == Capybara.Power.PEPPER
 	var has_kite := c.power == Capybara.Power.KITE
 	if c._transform_timer > 0:
