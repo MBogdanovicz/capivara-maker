@@ -141,6 +141,8 @@ func _restart_level() -> void:
 	_midway_reached = false
 	level_cleared = false
 	_player.scripted_input = null
+	_player.set_physics_process(true)
+	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
 	_reset_player()
 
@@ -185,6 +187,17 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 	var walk := PlayerInput.new()
 	walk.direction = 1
 	_player.scripted_input = walk
+
+
+## The key went into the keyhole: everything stops and the level ends
+## through its secret exit (simplified: no spotlight, the level restarts).
+func _on_keyhole_opened() -> void:
+	if level_cleared:
+		return
+	level_cleared = true
+	_goal_timer = GOAL_FRAMES
+	WorldClock.freeze_frames = GOAL_FRAMES
+	_player.set_physics_process(false)
 
 
 func _on_player_died() -> void:
@@ -242,17 +255,27 @@ func _on_pipe_entered(_action: int) -> void:
 		feet = room.entrance
 		entrance_type = room.entrance_type
 	_reference = room
+	# What the capybara carries comes along (kept out of the sprites freed below).
+	var held := _player.carried
+	var held_offset := Vector2.ZERO
+	if held != null and is_instance_valid(held):
+		held_offset = held.global_position - _player.global_position
+		_spawner.forget(held)
+		held.get_parent().remove_child(held)
 	_level.build(room.rows)
 	_place_message_blocks()
 	_camera.bounds = _level.bounds
 	if room == _main_reference and _midway_reached:
 		_level.erase_midway_tape()
-	_player.carried = null  # Freed with the other sprites (not carried along yet).
 	_player.global_position = feet
 	_player.reset_physics_interpolation()
 	_player.visible = true
 	_camera.snap_to_target()
 	_spawn_enemies()
+	if held != null and is_instance_valid(held):
+		_enemies.add_child(held)
+		held.global_position = feet + held_offset
+		held.reset_physics_interpolation()
 	_spawn_goals()
 	_spawner.setup(room.sprites)
 	_spawner.load_screen(_view_rect())
@@ -308,6 +331,17 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			_enemies.add_child(kite)
 			kite.rest_kite(feet)
 			node = kite
+		0x80:
+			var key := GoldKey.new()
+			_enemies.add_child(key)
+			key.global_position = feet
+			node = key
+		0x0E:
+			var keyhole := Keyhole.new()
+			_enemies.add_child(keyhole)
+			keyhole.global_position = feet
+			keyhole.opened.connect(_on_keyhole_opened)
+			node = keyhole
 		0xC7:
 			var hidden := HiddenGuava.new()
 			_enemies.add_child(hidden)

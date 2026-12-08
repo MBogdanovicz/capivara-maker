@@ -133,7 +133,14 @@ func step(capybara: Capybara) -> void:
 		return
 	timer -= 1
 	var dir := action & 3
-	capybara.global_position += Vector2(SPEED_X[dir], SPEED_Y[dir]) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+	var move := Vector2(SPEED_X[dir], SPEED_Y[dir]) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+	capybara.global_position += move
+	# What it carries goes through the pipe with it, like in the original.
+	var held := capybara.carried
+	if held != null and is_instance_valid(held):
+		held.global_position += move
+		held.z_index = capybara.z_index
+		held.visible = capybara.visible
 
 
 ## Out of a pipe with the feet a little inside a solid tile (the original's

@@ -19,6 +19,7 @@ const MonkeyTests := preload("res://tests/monkey_tests.gd")
 const PipeTests := preload("res://tests/pipe_tests.gd")
 const VineTests := preload("res://tests/vine_tests.gd")
 const WallRunTests := preload("res://tests/wall_run_tests.gd")
+const KeyTests := preload("res://tests/key_tests.gd")
 const ControlTests := preload("res://tests/control_tests.gd")
 const DuckTests := preload("res://tests/duck_tests.gd")
 const KiteTests := preload("res://tests/kite_tests.gd")
@@ -94,6 +95,7 @@ func _run_all() -> void:
 	await PipeTests.new(self).run_all()
 	await VineTests.new(self).run_all()
 	await WallRunTests.new(self).run_all()
+	await KeyTests.new(self).run_all()
 	test_localization()
 
 
@@ -469,7 +471,7 @@ func test_bug_waking_in_hands() -> void:
 	_player.global_position.y -= 60.0
 	_player._frame_start_pos = _player.global_position
 	_input.run_held = true
-	_player._pick_up(falling)
+	_player.grab(falling)
 	falling.y_speed = 48.0
 	falling.stun_timer = 4
 	var bounced := await _wait_for(func() -> bool: return _player.y_speed < -40.0, 12)

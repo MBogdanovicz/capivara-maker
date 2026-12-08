@@ -443,7 +443,21 @@ was killed (SubOffscreen0).
 | Falling off the wall | below 35, a jump, carrying, ducking or getting hurt: X speed 32 away from the wall, 8 px away, 8 (small) / 16 (big) px down, Y speed -32, in the air | ROM `$00:EB48` |
 | Message block | solid; after its bump it shows one of the level's two messages (picked by x & 16); jump, spin or run closes it after 16 frames | ROM `$03:8D6F` (sprite $B9) |
 
-## Reserve item box
+## Key and keyhole
+
+| What | Value | Source |
+|---|---|---|
+| Key | carryable, lies like a stunned walker but never wakes; picked up with run; its player contact runs every frame | ROM sprite $80: init status 9 `$01:8435`, StunKey, $167A = $3E |
+| Key is solid | from above (feet 8+ px above its feet, falling): the capybara stands with its feet 15 px above the key's feet; from below (feet 24+ px below): pushed down at 16; at the sides: pushed out 1 px a frame, whole X speed cleared | ROM `$01:AAB7-AB45` |
+| Letting go of the key | up: thrown up; left/right: kicked (slides like a kicked walker, $167A bit 4); no direction: dropped beside the capybara; no hop | ROM `$01:A015-A0A6` (sprites $15 and up) |
+| Key and other sprites | no contact at all, both ways (a thrown key passes through enemies); lands with the low bounce table (at most -24) | ROM $1686 bit 3 at `$01:A421`, `$01:97D5` (table `$01:97AF`, no offset) |
+| Key vs kite spin, quake, bumped block | ignored (tweaker $166E bit 5) | ROM `$02:93BE`, `$02:94DC` |
+| Landing on a solid sprite | counts as ground: ends a spin jump or a flight | ROM `$00:EE1D` |
+| Key landing | it keeps the subpixel Y it sank into the floor, so a small bounce can touch down a frame early and the bounces die out | ROM sprite Y fraction $14EC |
+| Key jump | the key handles the capybara's contact in its own turn after its move: standing on a falling key, the capybara falls with it and can jump off | ROM `$01:AAB7` from the key's routine |
+| Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |
+| Keyhole | opens when the key in the capybara's hands touches its 1 x 2 px box (3 px right of its left edge, 7 px below its top): everything stops and the level ends through its secret exit | ROM `$01:E1C8-E239`, clipping 10 |
+
 The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only
 by a new game, so it survives a lost life.
 
