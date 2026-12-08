@@ -40,6 +40,8 @@ func run_all() -> void:
 	await test_key_in_mouth_opens_keyhole()
 	await test_big_rider_fits_under_block()
 	await test_hops_on_triangle()
+	await test_air_dismount_keeps_speed()
+	await test_spring_off_triangle()
 
 
 func _anteater_at(x: float) -> Anteater:
@@ -415,3 +417,56 @@ func test_hops_on_triangle() -> void:
 	var surface := 6 * 16 + 7.0
 	t._check(absf(bottom - surface) < 1.0 and bottom - top > 1.0,
 			"it hops on the ramp (lowest %.1f, surface %.0f, hop %.1f)" % [bottom, surface, bottom - top])
+
+
+## ROM $01:ED9E, $01:ECE1: the anteater gets the rider's X speed when left,
+## and keeps it until it lands.
+func test_air_dismount_keeps_speed() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	var a := await _ride(60.0)
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._frames(50)
+	await t._press_jump()
+	t._input.jump_held = true
+	await t._frames(6)
+	var speed := p.x_speed
+	t._input.spin_pressed = true
+	await t._frames(1)
+	var x := a.global_position.x
+	await t._frames(6)
+	t._input.direction = 0
+	t._input.run_held = false
+	t._input.jump_held = false
+	t._check(p.mount == null and absf(a.x_speed - speed) <= 3.0 and a.global_position.x - x > 8.0,
+			"left in the air at %.0f, it flies on (%.0f, %.1f px)" % [speed, a.x_speed, a.global_position.x - x])
+	await t._wait_for(func() -> bool: return a.is_on_floor(), 60)
+	await t._frames(2)
+	t._check(a.x_speed == 0.0, "and stops when it lands")
+
+
+## ROM $00:F01A: riding onto a wall-run triangle, facing the wall, springs
+## the anteater up at -128.
+func test_spring_off_triangle() -> void:
+	await t._setup(PackedStringArray([
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#..................#",
+		"#S.........../#....#",
+		"####################",
+	]))
+	var p := t._player
+	await _ride(150.0)
+	t._input.direction = 1
+	var sprang := await t._wait_for(func() -> bool: return p.y_speed <= -100.0, 90)
+	t._check(sprang and p.mount != null, "riding onto the triangle springs it up (%.0f)" % p.y_speed)
+	var top := p.global_position.y
+	for i in 60:
+		await t._frames(1)
+		top = minf(top, p.global_position.y)
+	t._input.direction = 0
+	t._check(6 * 16 - top > 64.0, "high up (%.0f px)" % (6 * 16 - top))

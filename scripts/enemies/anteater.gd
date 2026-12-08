@@ -134,17 +134,26 @@ func _physics_process(_delta: float) -> void:
 
 
 func _move() -> void:
-	x_speed = RUN_SPEED * facing if state == State.RUNAWAY else 0.0
+	if state == State.RUNAWAY:
+		x_speed = RUN_SPEED * facing
 	velocity = Vector2(PlayerPhysics.to_pixels_per_second(x_speed), PlayerPhysics.to_pixels_per_second(y_speed))
 	move_and_slide()
 	var on_floor := is_on_floor() or _land_on_triangle()
 	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
 	if on_floor and y_speed > 0.0:
-		y_speed = 0.0 if state == State.RUNAWAY else -HOP_SPEED
+		if state == State.RUNAWAY:
+			y_speed = 0.0
+		else:
+			# Alone it keeps a dismount's X speed only until it lands ($01:ECEF).
+			x_speed = 0.0
+			y_speed = -HOP_SPEED
 	if is_on_ceiling() and y_speed < 0.0:
 		y_speed = 0.0
+	if x_speed != 0.0:
+		facing = 1 if x_speed > 0.0 else -1  # UpdateDirection.
 	if is_on_wall() and signf(get_wall_normal().x) == -facing:
 		facing = -facing
+		x_speed = -x_speed  # $01:90A2.
 
 
 ## Wall-run triangles have no collision shape: like the original's slope

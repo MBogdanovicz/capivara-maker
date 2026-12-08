@@ -457,12 +457,13 @@ and art are original.
 | Mounting | 8x8 saddle box (4 px in, 19 px below its top) touches the capybara's box; capybara in the air, falling, carrying nothing; speeds cleared, feet shared | ROM `$01:ED10-ED40`, `$01:EDCE` |
 | Rider | 16 px higher; anteater 2 px ahead; head points 29 / 32 px (body 28 / 31: a point only hits a block once inside it, so a big rider fits under a block 32 px up), contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89E` +$30, `$03:B65C` |
 | Turning | other direction held: 16-frame timer, flips at 8; the capybara faces with it | ROM `$01:ED78`, `$01:EE6C` |
-| Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's | ROM `$01:ED9E-EDCB`, `$00:D656` |
+| Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's; the anteater takes the rider's X speed and keeps it until it lands (then hops in place) | ROM `$01:ED9E-EDCB`, `$00:D656`, `$01:ECE1` |
 | Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |
 | Riding blocks | no spin jump, embers, kite spin, wall run, climbing or picking up | ROM `$00:D06E`, `$00:D087`, `$00:EAFE`, `$00:CD51`, `$01:AA61` |
 | Hit | enemy box top at most 13 px below the body box (20x30 from 2 px left, 8 px down); sliding shells only toward it; stunned never; each enemy every other frame; 32 frames of grace after mounting | ROM `$01:F622-F70E` |
 | After a hit | rider -64, no X speed, 48 frames blinking; anteater runs away at 24 | ROM `$01:F70E-F74B` (`$01:F726`) |
 | Projectile on the rider | hits the anteater instead | ROM `$02:A46E` |
+| Spring off a wall-run triangle | riding onto it facing the wall, center in the half next to the wall (any speed): Y speed -128, no landing | ROM `$00:F01A-F02D` |
 | Tongue start | ridden, new run press, nothing in the mouth: timer 18 (-1 a frame); at 16 a 6-frame wait; then out (on the 9th frame counting the press) | ROM `$01:F1DF`, `$01:F309`, `$01:F0B1`, `$01:F1C2` |
 | Tongue out and back | +3 a frame; at 32+ it holds 8 frames, then -4 a frame; the anteater cannot turn while it is out | ROM `$01:F314`, `$01:F332`, `$01:EB00` |
 | Tongue tip | 8x4 px. High pose (in the air, up held, first frame): 22 px above the feet, from 11 + length px ahead of the center. Low pose (out, on the ground): 11 px up, from 16 + length | ROM `$01:F524`, tables `$01:F60A` / `$01:F61A` (pose 7 = low) |
