@@ -38,6 +38,7 @@ func launch(bottom_center: Vector2) -> void:
 	_block_top = bottom_center.y - AsciiLevel.TILE_SIZE
 	y_speed = -LAUNCH_SPEED
 	collision_mask = 0
+	z_index = -1  # Behind the block until it is out of it.
 
 
 func is_cracking() -> bool:
@@ -58,6 +59,7 @@ func _physics_process(_delta: float) -> void:
 	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
 	if collision_mask == 0 and global_position.y <= _block_top:
 		collision_mask = 1
+		z_index = 0
 	if is_on_floor() and y_speed > 0.0:
 		_crack = CRACK_FRAMES
 		queue_redraw()
