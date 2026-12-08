@@ -262,6 +262,9 @@ func _on_pipe_entered(_action: int) -> void:
 		held_offset = held.global_position - _player.global_position
 		_spawner.forget(held)
 		held.get_parent().remove_child(held)
+	var mount := _player.mount
+	if mount != null:
+		mount.get_parent().remove_child(mount)
 	_level.build(room.rows)
 	_place_message_blocks()
 	_camera.bounds = _level.bounds
@@ -276,6 +279,10 @@ func _on_pipe_entered(_action: int) -> void:
 		_enemies.add_child(held)
 		held.global_position = feet + held_offset
 		held.reset_physics_interpolation()
+	if mount != null:
+		_level.add_effect(mount)
+		mount.global_position = feet
+		mount.reset_physics_interpolation()
 	_spawn_goals()
 	_spawner.setup(room.sprites)
 	_spawner.load_screen(_view_rect())

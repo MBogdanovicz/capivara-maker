@@ -85,7 +85,7 @@ func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: 
 
 ## ROM `$00:F005`.
 func _try_start(c: Capybara, side: int, raw_before: int) -> void:
-	if c.facing != side or c.carried != null or c.is_ducking:
+	if c.facing != side or c.carried != null or c.is_ducking or c.mount != null:
 		return
 	var in_block := int(floor(c.global_position.x)) & 15
 	if (15 - in_block if side > 0 else in_block) >= 8:

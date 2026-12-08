@@ -13,6 +13,7 @@ extends TileMapLayer
 ##   `P`  surprise block with a power item: a guava when the capybara is small,
 ##        a pepper otherwise (like the original's power-up blocks)
 ##   `K`  surprise block with a kite (the flying power): a guava when small
+##   `A`  surprise block with an anteater egg (a 1-up if one is already out)
 ##   `T`  spinner block: spins (and lets things through) when hit from below,
 ##        breaks under a spin jump from a big capybara
 ##   `U`  used (empty) block
@@ -48,7 +49,7 @@ signal midway_reached
 ## A message block was hit (after its bump): show message `index` (1 or 2).
 signal message_requested(index: int)
 
-enum Content { NONE, COIN, GROW, POWER, KITE, VINE }
+enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
 
 const TILE_SIZE := 16
 const GROUND := Vector2i(0, 0)
@@ -203,6 +204,8 @@ func build(map_rows: PackedStringArray) -> void:
 					_add_surprise(cell, Content.POWER)
 				"K":
 					_add_surprise(cell, Content.KITE)
+				"A":
+					_add_surprise(cell, Content.EGG)
 				"T":
 					set_cell(cell, SOURCE_ID, SPINNER)
 				"U":
@@ -454,6 +457,10 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 	match content:
 		Content.COIN:
 			_give_coin(hitter, cell)
+		Content.EGG:
+			var egg := AnteaterEgg.new()
+			_effects.add_child(egg)
+			egg.launch(_cell_center(cell) + Vector2(0, TILE_SIZE / 2.0))
 		Content.VINE:
 			var vine := VineSprout.new()
 			_effects.add_child(vine)
@@ -470,6 +477,11 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 				item.launch_kite(bottom)
 			else:
 				item.emerge(bottom)
+
+
+## Adds a moving object (such as a mount carried through a pipe) to the level.
+func add_effect(node: Node2D) -> void:
+	_effects.add_child(node)
 
 
 ## A message block (the original's info box sprite $B9, which acts as a solid

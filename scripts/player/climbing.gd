@@ -34,7 +34,7 @@ func update(capybara: Capybara, input: PlayerInput, on_floor: bool, level: Ascii
 	var body := level.is_vine(feet + Vector2(0, -8))
 	var head := level.is_vine(feet + Vector2(0, -capybara.body_size().y))
 	if not active:
-		active = _can_start(capybara, input, on_floor, body and head, level.is_vine(feet + Vector2(0, 1)))
+		active = capybara.mount == null and _can_start(capybara, input, on_floor, body and head, level.is_vine(feet + Vector2(0, 1)))
 		if not active:
 			return false
 	capybara.x_raw = 0

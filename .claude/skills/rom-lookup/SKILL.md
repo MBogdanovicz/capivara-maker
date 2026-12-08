@@ -90,6 +90,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Climb start / climbing / growing vine | `$00:CD39` / `$00:DB17` / `$01:C183` |
 | Wall run: start / move / collision / fall off; slope heights | `$00:F005` / `$00:DC2D` / `$00:EAE9` / `$00:EB48`; SlopeHeights, slope types `$00:E55E` |
 | Page 0 blocks (hidden 1-up points; only the center point runs them) | `$00:F28C` |
+| Mount (sprite $35): main, mount check, dismount, hit by enemies | `$01:EBCA`, `$01:ED10`, `$01:ED9E`, `$01:F622-F74B` |
+| Egg ($2C): from block, landing, hatch | `$02:89D7`, `$01:9590`, `$01:F799-F86F` |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup

@@ -245,6 +245,8 @@ def tile_char(tile):
         return "V"  # turn-block look, sprouts a vine (item 8, sprite $79)
     if tile in (0x11B, 0x11C, 0x11D):
         return "t"  # turn-block look, holds an item (coin for now)
+    if tile == 0x126:
+        return "A"  # anteater egg (the original's egg block, item $0C)
     if 0x11F <= tile <= 0x128:
         return "?"  # TODO(reference level): item blocks other than coins
     if tile == 0x130:
