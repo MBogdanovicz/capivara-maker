@@ -31,6 +31,8 @@ var _frac := 0.0
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"keys")
+	# Always after the capybara, like the original's sprite pass.
+	process_physics_priority = 1
 	mode = Mode.STUNNED
 	stun_timer = 0
 	var shape := CollisionShape2D.new()
@@ -43,13 +45,20 @@ func _ready() -> void:
 
 ## The key handles the capybara's contact in its own turn, after its move,
 ## like the original's sprite routine: so the capybara standing on a falling
-## key falls with it (the "key jump").
+## key falls with it (the "key jump"). The original's sprite pass sees the
+## player before the move that uses this frame's speeds (that move runs at the
+## start of the next frame there), so the capybara's box is taken at its frame
+## start: a jump pressed together with run still grabs the key.
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if WorldClock.is_frozen() or mode != Mode.STUNNED or not can_touch_player():
 		return
 	var capybara := get_tree().get_first_node_in_group(&"player") as Capybara
-	if capybara == null or capybara.pipe.is_active() or not get_contact_rect().intersects(capybara.get_contact_rect(), true):
+	if capybara == null or capybara.pipe.is_active():
+		return
+	var their := capybara.get_contact_rect()
+	their.position += capybara._frame_start_pos - capybara.global_position
+	if not get_contact_rect().intersects(their, true):
 		return
 	touch_capybara(capybara, capybara.scripted_input if capybara.scripted_input != null else PlayerInput.from_actions())
 
@@ -114,7 +123,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 		capybara.grab(self)
 		return
 	# ROM: (sprite Y - player Y + 8) with the player's Y 32 px above its feet.
-	var diff := global_position.y - capybara.global_position.y + 24.0
+	var diff := global_position.y - capybara._frame_start_pos.y + 24.0
 	if diff < 0.0:
 		capybara.y_speed = PUSH_DOWN_SPEED
 	elif diff >= 32.0:
@@ -122,7 +131,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 			capybara.stand_on(global_position.y - STAND_HEIGHT)
 	else:
 		capybara.x_raw &= 0xFF  # Only the whole byte is cleared.
-		capybara.global_position.x += 1.0 if capybara.global_position.x >= global_position.x else -1.0
+		capybara.global_position.x += 1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0
 
 
 ## Placeholder art: an original golden key (round bow, notched blade).

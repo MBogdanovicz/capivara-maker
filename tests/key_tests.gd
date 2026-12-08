@@ -27,6 +27,7 @@ func run_all() -> void:
 	await test_key_goes_through_pipe()
 	await test_key_settles()
 	await test_key_jump()
+	await test_grab_with_jump()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -179,3 +180,20 @@ func test_key_jump() -> void:
 	t._check(glued >= 10, "standing on a key in the air, it moves with the key (%d/12)" % glued)
 	await t._press_jump()
 	t._check(p.y_speed < -40.0 and key.global_position.y < 80.0, "and jumps off it in mid-air (%.0f)" % p.y_speed)
+
+
+## Run and jump pressed in the same frame on top of the key: the original's
+## sprite pass still sees the capybara on it, so it jumps holding the key.
+func test_grab_with_jump() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	var key := _key_at(80)
+	p.global_position = Vector2(80, 40)
+	p.y_speed = 0.0
+	await t._wait_for(func() -> bool: return p.y_speed == 0.0 and p.global_position.y > 60.0, 60)
+	await t._frames(2)
+	t._input.run_held = true
+	await t._press_jump()
+	await t._frames(1)
+	t._check(p.carried == key and p.y_speed < -40.0, "run + jump on the key: jumps holding it (%.0f)" % p.y_speed)
+	t._input.run_held = false
