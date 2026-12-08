@@ -433,6 +433,10 @@ was killed (SubOffscreen0).
 | Hidden 1-up points | tiles $6F-$72, seen only by the center point (8 px above the feet small or ducking, 14 big); point n is next: count up; the last one touched: nothing; any other: start over; all four: a 1-up from the capybara, popping at -64, collectable after 16 frames | ROM `$00:F28C`, `$00:E830`/`$00:E89C`, `$03:C2D9` |
 | Hidden guava | touching an invisible spot (12 x 10, 3 px above its feet) pops a guava 15 px higher at -64, walking the way the capybara moves; collectable after 32 frames | ROM `$03:C30F` (sprite $C7) |
 | Kite placed in a level | stays put while it touches a block; with nothing around it, it swings down from there; collectable at once | ROM InitPowerUp ($C2 = 1), `$01:C6ED` |
+| Wall-run triangle | 45 degree ramp at the foot of a wall (surface 15 - x or x in the cell, at the center point) | ROM tiles $1B4/$1B5, slope types $0E/$0F, SlopeHeights |
+| Wall run, start | standing on the ramp, facing the wall, center in the half next to it, \|X speed\| >= 35, not carrying or ducking | ROM `$00:F005`, `$00:EAB9` |
+| Wall run | vertical move = X speed (up), X move goes on, no gravity or blocks; up the ramp until the feet reach the cell above, then X snaps next to the wall; a solid block along the body is hit and ends it; when the wall ends it goes on until the feet are in the upper half of a cell | ROM `$00:DC2D`, `$00:EAE9-EB40` |
+| Falling off the wall | below 35, a jump, carrying, ducking or getting hurt: X speed 32 away from the wall, 8 px away, 8 (small) / 16 (big) px down, Y speed -32, in the air | ROM `$00:EB48` |
 | Message block | solid; after its bump it shows one of the level's two messages (picked by x & 16); jump, spin or run closes it after 16 frames | ROM `$03:8D6F` (sprite $B9) |
 
 ## Reserve item box

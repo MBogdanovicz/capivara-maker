@@ -27,6 +27,8 @@ extends TileMapLayer
 ##   `V`  block that looks like a spinner and sprouts a vine when hit
 ##   `w`  vine: climbable, no collision
 ##   `I`  message block: solid, shows a message when hit from below
+##   `/` `\\`  wall-run triangle: a 45 degree ramp at the foot of a wall on its
+##        right (`/`) or left (`\\`); see WallRun
 ##   `1`-`4`  hidden points: touching all four in order pops out a 1-up
 ##   `t`  block that looks like a spinner but holds a coin: bumps once and is
 ##        used up (the original's turn blocks with an item, tiles $117-$11D)
@@ -79,12 +81,19 @@ const PIPE_DOOR_V := Vector2i(21, 0)
 const PIPE_DOOR_H := Vector2i(22, 0)
 const VINE := Vector2i(23, 0)
 const MESSAGE := Vector2i(24, 0)
-const ATLAS_SIZE := 25
+## Wall-run triangles (ROM tiles $1B4/$1B5, slope types $0E/$0F): rising to
+## the right and to the left. No physics shape: WallRun lands the capybara on
+## the ramp at its center point, like the original's slope code.
+const TRIANGLE_R := Vector2i(25, 0)
+const TRIANGLE_L := Vector2i(26, 0)
+const ATLAS_SIZE := 27
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
 ## only drawn. Decoration goes on the Decor layer, the rest on this one.
-const PASSABLE: Array[Vector2i] = [VINE, SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT]
+const PASSABLE: Array[Vector2i] = [
+	TRIANGLE_R, TRIANGLE_L, VINE, SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT
+]
 const SOURCE_ID := 0
 
 ## Frames a spinner block keeps spinning after a hit (ROM $02:8875, 0xFF).
@@ -214,6 +223,10 @@ func build(map_rows: PackedStringArray) -> void:
 					_contents[cell] = Content.VINE
 				"w":
 					set_cell(cell, SOURCE_ID, VINE)
+				"/":
+					set_cell(cell, SOURCE_ID, TRIANGLE_R)
+				"\\":
+					set_cell(cell, SOURCE_ID, TRIANGLE_L)
 				"I":
 					place_message_block(cell, 1)
 				"1", "2", "3", "4":
@@ -481,6 +494,25 @@ func is_block(point: Vector2) -> bool:
 	return has_collision(tile_at(cell_at(point)))
 
 
+## The wall side of the triangle at `point`: 1 (wall on the right), -1 (on
+## the left) or 0 (no triangle there).
+func triangle_side(point: Vector2) -> int:
+	match tile_at(cell_at(point)):
+		TRIANGLE_R:
+			return 1
+		TRIANGLE_L:
+			return -1
+	return 0
+
+
+## Y of the triangle's surface above the cell column at `x`, for the triangle
+## in `cell` (ROM SlopeHeights types $0E/$0F: 15 - x and x in the block).
+func triangle_surface(cell: Vector2i, x: float) -> float:
+	var in_block := int(floor(x)) - cell.x * TILE_SIZE
+	var height := TILE_SIZE - 1 - in_block if triangle_side(_cell_center(cell)) > 0 else in_block
+	return cell.y * TILE_SIZE + height
+
+
 func is_solid(point: Vector2) -> bool:
 	var tile := tile_at(cell_at(point))
 	return has_collision(tile) and tile not in ONE_WAY_TILES
@@ -608,6 +640,10 @@ static func create_tile_set() -> TileSet:
 	_paint_tile(image, PIPE, Color("#3c9b4a"), Color("#6fd17a"))
 	_paint_tile(image, DIRT, Color("#4a3826"), Color("#4a3826"))
 	_paint_vine(image)
+	for x in TILE_SIZE:
+		var rise := TILE_SIZE - 1 - x
+		image.fill_rect(Rect2i(TRIANGLE_R * TILE_SIZE + Vector2i(x, rise), Vector2i(1, TILE_SIZE - rise)), Color("#8a5fb0"))
+		image.fill_rect(Rect2i(TRIANGLE_L * TILE_SIZE + Vector2i(x, x), Vector2i(1, TILE_SIZE - x)), Color("#8a5fb0"))
 	_paint_tile(image, MESSAGE, Color("#3d6fb8"), Color("#6f9be0"))
 	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(4, 6), Vector2i(8, 6)), Color("#f2efe4"))
 	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(5, 12), Vector2i(2, 2)), Color("#f2efe4"))

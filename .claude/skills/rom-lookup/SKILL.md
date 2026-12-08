@@ -88,6 +88,7 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Midway tape, big coins (page 0 touch tiles) | `$00:F2D8`, `$00:F332` |
 | Goal tape sprite $7B | `$01:C089` init, `$01:C09E` main |
 | Climb start / climbing / growing vine | `$00:CD39` / `$00:DB17` / `$01:C183` |
+| Wall run: start / move / collision / fall off; slope heights | `$00:F005` / `$00:DC2D` / `$00:EAE9` / `$00:EB48`; SlopeHeights, slope types `$00:E55E` |
 | Page 0 blocks (hidden 1-up points; only the center point runs them) | `$00:F28C` |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 

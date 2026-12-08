@@ -137,6 +137,7 @@ var reserve := ReserveBox.new()
 ## Going into or out of a pipe.
 var pipe := PipeTravel.new()
 var climb := Climbing.new()
+var wall_run := WallRun.new()
 
 var _frame: int = 0
 ## Enemies bounced off since the last landing (ROM $1697). While it is above
@@ -235,7 +236,7 @@ func step(input: PlayerInput) -> void:
 		_face_screen_timer -= 1
 	_turning_pose = false
 	kite.tick_timers(physics.kite_consistent_float and (input.jump_held or input.spin_held))
-	var on_floor := is_on_floor() and not _ignore_floor
+	var on_floor := (is_on_floor() and not _ignore_floor) or wall_run.on_triangle or wall_run.is_running()
 	_ignore_floor = false
 
 	if not climb.update(self, input, on_floor, get_tree().get_first_node_in_group(&"level") as AsciiLevel):
@@ -254,18 +255,24 @@ func step(input: PlayerInput) -> void:
 	# speed of the very next move, like the original's sprite pass.
 	_check_enemy_contacts(input)
 
-	velocity = Vector2(
-		PlayerPhysics.to_pixels_per_second(x_speed),
-		PlayerPhysics.to_pixels_per_second(y_speed)
-	)
-	_try_corner_correction()
-	_try_step_up()
-	_leave_ledge(on_floor)
-	_land_inside_ledge()
-	_move_y_speed = y_speed
-	move_and_slide()
-	_resolve_collisions()
-	_collect_coin_tiles()
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if wall_run.is_running():
+		wall_run.step(self, level)
+	else:
+		var raw_before := x_raw
+		velocity = Vector2(
+			PlayerPhysics.to_pixels_per_second(x_speed),
+			PlayerPhysics.to_pixels_per_second(y_speed)
+		)
+		_try_corner_correction()
+		_try_step_up()
+		_leave_ledge(on_floor)
+		_land_inside_ledge()
+		_move_y_speed = y_speed
+		move_and_slide()
+		_resolve_collisions()
+		_collect_coin_tiles()
+		wall_run.after_move(self, level, on_floor, raw_before)
 	if is_on_floor():
 		_bounce_chain = 0  # Landing ends the chain (ROM $00:EF95).
 	if power == Power.KITE:
@@ -286,6 +293,11 @@ func step(input: PlayerInput) -> void:
 		_shoot_pose -= 1
 	_update_state(input)
 	queue_redraw()
+
+
+## Leaves the floor this frame (no landing until the next move).
+func leave_floor() -> void:
+	_ignore_floor = true
 
 
 func is_p_speed() -> bool:
@@ -310,6 +322,7 @@ func reset_state() -> void:
 	kite.reset()
 	pipe.cancel(self)
 	climb.active = false
+	wall_run.type = 0
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
 	carried = null
@@ -1145,6 +1158,7 @@ func _get_hurt() -> void:
 		is_spinning = true
 		_invulnerable = KiteCape.FLIGHT_HIT_FRAMES
 		return
+	wall_run.fall_off(self)  # ROM HurtMario first ends a wall run.
 	hurt.emit()
 	if power == Power.SMALL:
 		_invulnerable = INVULNERABLE_FRAMES
