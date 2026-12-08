@@ -450,6 +450,8 @@ was killed (SubOffscreen0).
 | Key | carryable, lies like a stunned walker but never wakes; picked up with run; its player contact runs every frame | ROM sprite $80: init status 9 `$01:8435`, StunKey, $167A = $3E |
 | Key is solid | from above (feet 8+ px above its feet, falling): the capybara stands with its feet 15 px above the key's feet; from below (feet 24+ px below): pushed down at 16; at the sides: pushed out 1 px a frame, whole X speed cleared | ROM `$01:AAB7-AB45` |
 | Letting go of the key | up: thrown up; left/right: kicked (slides like a kicked walker, $167A bit 4); no direction: dropped beside the capybara; no hop | ROM `$01:A015-A0A6` (sprites $15 and up) |
+| Key and other sprites | no contact at all, both ways (a thrown key passes through enemies); lands with the low bounce table (at most -24) | ROM $1686 bit 3 at `$01:A421`, `$01:97D5` (table `$01:97AF`, no offset) |
+| Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |
 | Keyhole | opens when the key in the capybara's hands touches its 1 x 2 px box (3 px right of its left edge, 7 px below its top): everything stops and the level ends through its secret exit | ROM `$01:E1C8-E239`, clipping 10 |
 
 The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only

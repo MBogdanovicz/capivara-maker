@@ -20,6 +20,9 @@ extends PillBug
 const KEY_CONTACT := Rect2(-7, -18, 13, 22)
 const STAND_HEIGHT := 15.0
 const PUSH_DOWN_SPEED := 16.0
+## Y speed when it lands, by falling speed / 4 (ROM `$01:97D5`, table
+## `$01:97AF` with no offset: lower than the round walker's).
+const KEY_LANDING_BOUNCE: Array[int] = [0, 0, 0, -8, -8, -8, -8, -8, -8, -9, -10, -11, -12, -13, -14, -24, -24, -24, -24]
 
 
 func _ready() -> void:
@@ -48,6 +51,15 @@ func has_own_player_contact() -> bool:
 
 
 func drops_without_direction() -> bool:
+	return true
+
+
+func _landing_bounce() -> Array[int]:
+	return KEY_LANDING_BOUNCE
+
+
+## $1686 bit 3: no contact with other sprites (ROM `$01:A421`).
+func ignores_sprites() -> bool:
 	return true
 
 

@@ -391,11 +391,11 @@ func kick(toward: int) -> void:
 ## Like the original, each enemy checks the lower sprite slots on every
 ## other frame (ROM $01:A40D-A4B9); slot parity decides the frames.
 func _check_sprite_contacts() -> void:
-	if _no_sprite_contact > 0 or (slot ^ Engine.get_physics_frames()) & 1 == 0:
+	if ignores_sprites() or _no_sprite_contact > 0 or (slot ^ Engine.get_physics_frames()) & 1 == 0:
 		return
 	for node in get_tree().get_nodes_in_group(&"enemies"):
 		var other := node as PillBug
-		if other == null or other == self or other.slot >= slot or other.mode == Mode.DEAD \
+		if other == null or other == self or other.slot >= slot or other.mode == Mode.DEAD or other.ignores_sprites() \
 				or other._no_sprite_contact > 0 or other.is_queued_for_deletion():
 			continue
 		var d := global_position - other.global_position
@@ -477,6 +477,12 @@ func faces_on_touch() -> bool:
 ## landing on them hurts, a spin jump bounces off (ROM $01:A8C9-A8E3).
 func can_be_stomped() -> bool:
 	return true
+
+
+## No contact with other sprites at all (tweaker $1686 bit 3, checked for
+## both sprites at ROM `$01:A421`).
+func ignores_sprites() -> bool:
+	return false
 
 
 ## Let go with no direction held it drops instead of being kicked: the

@@ -255,17 +255,26 @@ func _on_pipe_entered(_action: int) -> void:
 		feet = room.entrance
 		entrance_type = room.entrance_type
 	_reference = room
+	# What the capybara carries comes along (kept out of the sprites freed below).
+	var held := _player.carried
+	var held_offset := Vector2.ZERO
+	if held != null and is_instance_valid(held):
+		held_offset = held.global_position - _player.global_position
+		held.get_parent().remove_child(held)
 	_level.build(room.rows)
 	_place_message_blocks()
 	_camera.bounds = _level.bounds
 	if room == _main_reference and _midway_reached:
 		_level.erase_midway_tape()
-	_player.carried = null  # Freed with the other sprites (not carried along yet).
 	_player.global_position = feet
 	_player.reset_physics_interpolation()
 	_player.visible = true
 	_camera.snap_to_target()
 	_spawn_enemies()
+	if held != null and is_instance_valid(held):
+		_enemies.add_child(held)
+		held.global_position = feet + held_offset
+		held.reset_physics_interpolation()
 	_spawn_goals()
 	_spawner.setup(room.sprites)
 	_spawner.load_screen(_view_rect())

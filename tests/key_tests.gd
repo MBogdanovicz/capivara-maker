@@ -23,6 +23,8 @@ func run_all() -> void:
 	await test_key_is_solid()
 	await test_carry_and_let_go()
 	await test_keyhole_opens()
+	await test_key_ignores_enemies_and_bounces_low()
+	await test_key_goes_through_pipe()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -101,3 +103,43 @@ func test_keyhole_opens() -> void:
 	t._input.direction = 0
 	t._input.run_held = false
 	t._check(_opened == 1 and hole.is_open, "carrying the key into the keyhole opens it")
+
+
+## $1686 bit 3: a kicked key passes through enemies; it lands with the low
+## bounce table ($01:97AF, no offset).
+func test_key_ignores_enemies_and_bounces_low() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var bug := t._spawn_bug(Vector2(160, 5 * 16), -1)
+	var key := _key_at(100)
+	key.x_speed = 46.0
+	await t._frames(40)
+	t._check(key.mode == PillBug.Mode.STUNNED and bug.mode == PillBug.Mode.WALK, "a kicked key passes through a walker")
+	key.global_position = Vector2(60, 16)
+	key.x_speed = 0.0
+	key.y_speed = 0.0
+	var lowest := 0.0
+	for i in 60:
+		await t._frames(1)
+		lowest = minf(lowest, key.y_speed)
+	t._check(lowest >= -24.0 and lowest < 0.0, "falling, it bounces up at most 24 (%.0f)" % lowest)
+
+
+## The carried key goes through a pipe with the capybara.
+func test_key_goes_through_pipe() -> void:
+	await t._setup(PackedStringArray(["#...........#", "#...........#", "#...........#",
+		"#S...vv.....#", "#....pp.....#", "#############"]))
+	var p := t._player
+	var key := _key_at(96)
+	key.global_position = Vector2(96, 48)
+	p.global_position = Vector2(96, 48)
+	t._input.run_held = true
+	await t._wait_for(func() -> bool: return p.carried == key, 10)
+	t._input.down_held = true
+	await t._wait_for(func() -> bool: return p.pipe.is_active(), 5)
+	t._input.down_held = false
+	var offset := key.global_position - p.global_position
+	await t._frames(20)
+	t._check(p.carried == key and (key.global_position - p.global_position).is_equal_approx(offset),
+		"the key moves down the pipe with the capybara")
+	p.pipe.cancel(p)
+	t._input.run_held = false
