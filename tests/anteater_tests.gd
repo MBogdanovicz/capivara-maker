@@ -192,3 +192,11 @@ func test_dismount_on_spinner() -> void:
 	await t._frames(40)
 	t._check(p.mount == null and t._level.tile_at(Vector2i(11, 6)) == AsciiLevel.SPINNER,
 		"getting off on a spinner block leaves it whole")
+	# Spinning back down onto the anteater keeps the spin: the block breaks.
+	p.global_position = Vector2(a.global_position.x, a.global_position.y - 40.0)
+	p.y_speed = 10.0
+	p.is_spinning = true
+	await t._wait_for(func() -> bool: return p.mount != null, 60)
+	await t._frames(3)
+	t._check(p.mount != null and t._level.tile_at(Vector2i(11, 6)) != AsciiLevel.SPINNER,
+		"mounting it with a spin jump breaks the spinner under it")

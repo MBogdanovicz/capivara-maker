@@ -153,7 +153,8 @@ func _try_mount() -> void:
 	c.mount = self
 	c.x_raw = 0
 	c.y_speed = 0.0
-	c.is_spinning = false
+	# The spin flag stays ($01:ED40 clears only the speeds): landing with it on
+	# a spinner block breaks the block.
 	c.global_position.y = global_position.y
 	c._apply_body_size()
 	state = State.RIDDEN
