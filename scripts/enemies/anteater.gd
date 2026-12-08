@@ -2,7 +2,7 @@ class_name Anteater
 extends CharacterBody2D
 ## The anteater: an original mount (a giant anteater) that plays the role of
 ## the reference game's rideable dinosaur, sprite $35 (ROM bank 01,
-## `$01:EBCA-F74B`). The tongue comes in a later batch.
+## `$01:EBCA-F74B`). Its tongue is an AnteaterTongue.
 ##
 ## - It hatches from an egg (AnteaterEgg) 16 px above the egg's top and grows
 ##   for 64 frames while everything stands still (`$01:A2B5`, `$01:EC14`).
@@ -32,10 +32,12 @@ enum State { GROWING, IDLE, RIDDEN, RUNAWAY }
 const RIDER_LIFT := 16.0
 const RIDER_OFFSET_X := 2.0
 ## Rider body and boxes, measured from the feet of both (they share the
-## anteater's feet). ROM $00:E89C points +$30 (head 29 px up small, 32 big) and
-## $03:B65C/B660 entries 2-3 (24 px small, 32 big).
-const RIDER_BODY := Vector2(12, 27)
-const RIDER_BIG_BODY := Vector2(12, 32)
+## anteater's feet). ROM $00:E89E points +$30 (head 29 px up small, 32 big) and
+## $03:B65C/B660 entries 2-3 (24 px small, 32 big). The body is 1 px shorter
+## than the head point: the point only hits a block once it is inside it, so
+## a big rider fits under a block 32 px above the floor.
+const RIDER_BODY := Vector2(12, 28)
+const RIDER_BIG_BODY := Vector2(12, 31)
 const RIDER_CONTACT := Vector2(12, 24)
 const RIDER_BIG_CONTACT := Vector2(12, 32)
 const SIZE := Vector2(14, 28)
@@ -64,6 +66,7 @@ var facing := 1
 var x_speed := 0.0
 var y_speed := 0.0
 var rider: Capybara = null
+var tongue := AnteaterTongue.new(self)
 var _timer := 0
 var _turn := 0
 var _grace := 0
@@ -124,21 +127,54 @@ func _physics_process(_delta: float) -> void:
 		_ride()
 	else:
 		_move()
+		if not WorldClock.is_frozen():
+			tongue.step(null, _frame)
 		_try_mount()
 	queue_redraw()
 
 
 func _move() -> void:
-	x_speed = RUN_SPEED * facing if state == State.RUNAWAY else 0.0
+	if state == State.RUNAWAY:
+		x_speed = RUN_SPEED * facing
 	velocity = Vector2(PlayerPhysics.to_pixels_per_second(x_speed), PlayerPhysics.to_pixels_per_second(y_speed))
 	move_and_slide()
+	var on_floor := is_on_floor() or _land_on_triangle()
 	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
-	if is_on_floor() and y_speed > 0.0:
-		y_speed = 0.0 if state == State.RUNAWAY else -HOP_SPEED
+	if on_floor and y_speed > 0.0:
+		if state == State.RUNAWAY:
+			y_speed = 0.0
+		else:
+			# Alone it keeps a dismount's X speed only until it lands ($01:ECEF).
+			x_speed = 0.0
+			y_speed = -HOP_SPEED
 	if is_on_ceiling() and y_speed < 0.0:
 		y_speed = 0.0
+	if x_speed != 0.0:
+		facing = 1 if x_speed > 0.0 else -1  # UpdateDirection.
 	if is_on_wall() and signf(get_wall_normal().x) == -facing:
 		facing = -facing
+		x_speed = -x_speed  # $01:90A2.
+
+
+## Wall-run triangles have no collision shape: like the original's slope
+## code, the bottom center point stands on the ramp's surface (object
+## clipping 5, ROM `$01:9134`, slope heights as in AsciiLevel.triangle_surface).
+func _land_on_triangle() -> bool:
+	if y_speed < 0.0:
+		return false
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return false
+	var feet := global_position
+	for probe: Vector2 in [feet + Vector2(0, -0.5), feet + Vector2(0, 1.5)]:
+		if level.triangle_side(probe) == 0:
+			continue
+		var cell := level.cell_at(probe)
+		var surface := level.triangle_surface(cell, feet.x)
+		if feet.y >= surface - 2.0 and feet.y <= (cell.y + 1) * AsciiLevel.TILE_SIZE:
+			global_position.y = surface
+			return true
+	return false
 
 
 func _try_mount() -> void:
@@ -175,9 +211,11 @@ func _ride() -> void:
 		_turn -= 1
 		if _turn == TURN_FRAMES / 2:
 			facing = -facing
-	elif input.direction != 0 and input.direction != facing and not rider.is_ducking:
+	elif input.direction != 0 and input.direction != facing and not rider.is_ducking and not tongue.is_out():
 		_turn = TURN_FRAMES
 	_follow()
+	if not WorldClock.is_frozen():
+		tongue.step(input, _frame)
 	if _grace == 0 and not WorldClock.is_frozen():
 		_check_enemies()
 
@@ -279,3 +317,8 @@ func _draw() -> void:
 	draw_circle(Vector2(8.5, -22), 1.0, Color.BLACK)
 	# Saddle.
 	draw_rect(Rect2(-5, -22, 9, 3), Color("#b8433a"))
+	if tongue.mouth != null:
+		draw_circle(Vector2(15, -17), 2.5, fur)  # Full cheeks.
+	if tongue.is_out():
+		var y := -9.0 if tongue.is_low() else -20.0
+		draw_line(Vector2(18, -18), Vector2(20 + tongue.length, y), Color("#d96a8a"), 2.0)

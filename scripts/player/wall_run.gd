@@ -16,6 +16,9 @@ extends RefCounted
 ##   the feet are in the upper half of a cell and lands on top.
 ## - Too slow, a jump, carrying, ducking or getting hurt: it falls off, pushed
 ##   away from the wall at 32 and up at -32.
+## - Riding the anteater, the same spot (facing the wall, center in the half
+##   next to it, any speed) throws the anteater up like a spring board: Y
+##   speed -128 and no landing (ROM `$00:F01A-F02D`).
 
 ## |X speed| (whole subpixels) needed to start and to keep running
 ## (ROM `$00:EAB9`: $DE/$23 on NTSC).
@@ -25,6 +28,8 @@ const FALL_OFF_Y_SPEED := -32.0
 ## Highest a capybara on the ramp's surface may be above it and still snap
 ## down to it while walking (keeps it on the ramp going down).
 const SNAP_DOWN := 4.0
+## Y speed of the anteater's spring off a triangle (ROM `$00:F020`: $80).
+const MOUNT_SPRING := 128.0
 
 ## ROM `$13E3`: 0 not running; bit 0 set = wall on the right; 2/3 going up
 ## the ramp, 6/7 on the wall, 4/5 leaving at the top.
@@ -75,6 +80,9 @@ func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: 
 		var landing := feet.y >= surface and feet.y <= bottom
 		if landing or (was_on_floor and surface > feet.y and surface - feet.y <= SNAP_DOWN):
 			c.global_position.y = surface
+			if c.mount != null and _near_wall(c, level.triangle_side(probe)):
+				c.y_speed = -MOUNT_SPRING  # No landing: the spin flag stays too.
+				return
 			c.y_speed = 0.0
 			on_triangle = true
 			ramp_side = level.triangle_side(probe)
@@ -85,15 +93,18 @@ func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: 
 
 ## ROM `$00:F005`.
 func _try_start(c: Capybara, side: int, raw_before: int) -> void:
-	if c.facing != side or c.carried != null or c.is_ducking or c.mount != null:
-		return
-	var in_block := int(floor(c.global_position.x)) & 15
-	if (15 - in_block if side > 0 else in_block) >= 8:
+	if c.carried != null or c.is_ducking or c.mount != null or not _near_wall(c, side):
 		return
 	if (raw_before >> 8) * side < MIN_SPEED:
 		return
 	type = 3 if side > 0 else 2
 	c.x_raw = raw_before
+
+
+## Facing the wall with the center point in the half of the cell next to it.
+func _near_wall(c: Capybara, side: int) -> bool:
+	var in_block := int(floor(c.global_position.x)) & 15
+	return c.facing == side and (15 - in_block if side > 0 else in_block) < 8
 
 
 func _collide(c: Capybara, level: AsciiLevel) -> void:

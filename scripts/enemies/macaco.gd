@@ -86,6 +86,11 @@ func setup_pitcher(tile_x: int) -> void:
 	state = State.PITCH
 
 
+## Inedible: the anteater's tongue only bonks on it ($1686 = 11).
+func tongue_kind() -> StringName:
+	return &"bonk"
+
+
 func has_own_player_contact() -> bool:
 	return true
 

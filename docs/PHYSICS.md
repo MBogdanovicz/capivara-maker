@@ -446,23 +446,31 @@ was killed (SubOffscreen0).
 ## Anteater (mount)
 
 The reference game's rideable mount (sprite $35) and its egg ($2C); names
-and art are original. The tongue is not in yet.
+and art are original.
 
 | What | Value | Source |
 |---|---|---|
 | Egg from the block | leaves at -48, sprite gravity; landing: cracks 32 frames, then hatches | ROM `$02:8A0D`, `$01:9590`, `$01:F751` |
 | Egg when an anteater is out | a 1-up instead | ROM `$02:89E1-89FB` |
 | Hatching | anteater feet at the egg's; grows 64 frames, world and capybara frozen | ROM `$01:A2B5`, `$01:EC14` |
-| Alone | hops: Y speed -16 every frame on the ground | ROM `$01:ECEC-ECFC` |
+| Alone | hops: Y speed -16 every frame on the ground, wall-run triangles included (bottom center point on the ramp) | ROM `$01:ECEC-ECFC`, object clipping 5 `$01:9134` |
 | Mounting | 8x8 saddle box (4 px in, 19 px below its top) touches the capybara's box; capybara in the air, falling, carrying nothing; speeds cleared, feet shared | ROM `$01:ED10-ED40`, `$01:EDCE` |
-| Rider | 16 px higher; anteater 2 px ahead; body 27 / 32 px, contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89C` +$30, `$03:B65C` |
+| Rider | 16 px higher; anteater 2 px ahead; head points 29 / 32 px (body 28 / 31: a point only hits a block once inside it, so a big rider fits under a block 32 px up), contact box 24 / 32 px, center point 19 / 22 px (small / big) | ROM `$01:EB48`, `$00:E89E` +$30, `$03:B65C` |
 | Turning | other direction held: 16-frame timer, flips at 8; the capybara faces with it | ROM `$01:ED78`, `$01:EE6C` |
-| Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's | ROM `$01:ED9E-EDCB`, `$00:D656` |
+| Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's; the anteater takes the rider's X speed and keeps it until it lands (then hops in place) | ROM `$01:ED9E-EDCB`, `$00:D656`, `$01:ECE1` |
 | Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |
 | Riding blocks | no spin jump, embers, kite spin, wall run, climbing or picking up | ROM `$00:D06E`, `$00:D087`, `$00:EAFE`, `$00:CD51`, `$01:AA61` |
 | Hit | enemy box top at most 13 px below the body box (20x30 from 2 px left, 8 px down); sliding shells only toward it; stunned never; each enemy every other frame; 32 frames of grace after mounting | ROM `$01:F622-F70E` |
 | After a hit | rider -64, no X speed, 48 frames blinking; anteater runs away at 24 | ROM `$01:F70E-F74B` (`$01:F726`) |
 | Projectile on the rider | hits the anteater instead | ROM `$02:A46E` |
+| Spring off a wall-run triangle | riding onto it facing the wall, center in the half next to the wall (any speed): Y speed -128, no landing | ROM `$00:F01A-F02D` |
+| Tongue start | ridden, new run press, nothing in the mouth: timer 18 (-1 a frame); at 16 a 6-frame wait; then out (on the 9th frame counting the press) | ROM `$01:F1DF`, `$01:F309`, `$01:F0B1`, `$01:F1C2` |
+| Tongue out and back | +3 a frame; at 32+ it holds 8 frames, then -4 a frame; the anteater cannot turn while it is out | ROM `$01:F314`, `$01:F332`, `$01:EB00` |
+| Tongue tip | 8x4 px. High pose (in the air, up held, first frame): 22 px above the feet, from 11 + length px ahead of the center. Low pose (out, on the ground): 11 px up, from 16 + length | ROM `$01:F524`, tables `$01:F60A` / `$01:F61A` (pose 7 = low) |
+| Catching | first sprite touched (status 8+); inedible ($1686 bit 0: the monkey) only bonks; caught: speeds 0, the tongue holds 10 frames and comes back; the sprite rides 15 / 20 + length px ahead, feet 12 / 1 px up (high / low) | ROM `TryEatSprite` `$01:F5DA-F609`, `$01:F4B2` |
+| Back in the mouth | eaten for a coin; items collected instead ($167A bit 6, no coin); jabuti (any) and key kept ($1686 bit 1), a jabuti as an empty shell | ROM `$01:F344-F3F7`, `$01:F0D3` (`$05:B34A`) |
+| Swallowing | kept sprite swallowed after 255 steps of 4 frames, with the coin | ROM `$01:F1A2` |
+| Spitting | run press with something in the mouth: 16 px ahead, feet 16 px above the anteater's; kicked at 48, or stunned at 16 while ducking; Y speed 0; the tongue rests 16 frames | ROM `$01:F1F0-F2DF`, `DATA_01F301` |
 
 ## Key and keyhole
 
@@ -477,6 +485,7 @@ and art are original. The tongue is not in yet.
 | Key landing | it keeps the subpixel Y it sank into the floor, so a small bounce can touch down a frame early and the bounces die out | ROM sprite Y fraction $14EC |
 | Key jump | the key handles the capybara's contact in its own turn after its move: standing on a falling key, the capybara falls with it and can jump off | ROM `$01:AAB7` from the key's routine |
 | Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |
+| Keyhole with the key in the anteater's mouth | the riding capybara's own box opens it | ROM `$01:E1DB-E1F1` (`YoshiHasKey`, `$01:F15D`) |
 | Keyhole | opens when the key in the capybara's hands touches its 1 x 2 px box (3 px right of its left edge, 7 px below its top): everything stops and the level ends through its secret exit | ROM `$01:E1C8-E239`, clipping 10 |
 
 The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only
