@@ -239,6 +239,11 @@ func is_enterable_shell() -> bool:
 	return mode == Mode.STUNNED and stun_timer == 0 and is_on_floor()
 
 
+## Kept in the anteater's mouth as an empty shell ($1686 = 02; 42 / 52 winged).
+func tongue_kind() -> StringName:
+	return &"mouth"
+
+
 func is_entering() -> bool:
 	return _enter_timer > 0
 

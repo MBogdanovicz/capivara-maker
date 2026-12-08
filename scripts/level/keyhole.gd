@@ -2,7 +2,9 @@ class_name Keyhole
 extends Node2D
 ## A keyhole (the reference game's sprite $0E, ROM `$01:E1C8`): when the key
 ## in the capybara's hands touches it, it opens and the level ends through
-## its secret exit. The original then shrinks a spotlight around it while
+## its secret exit. A capybara riding the anteater with the key in its mouth
+## opens it too, by touching it with the capybara's own box (`$01:E1DB-E1F1`).
+## The original then shrinks a spotlight around it while
 ## everything is frozen; here the room just freezes and ends the level.
 
 signal opened
@@ -18,13 +20,22 @@ func _physics_process(_delta: float) -> void:
 	if is_open or WorldClock.is_frozen():
 		return
 	var rect := Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
+	var capybara := get_tree().get_first_node_in_group(&"player") as Capybara
+	if capybara != null and capybara.mount != null and capybara.mount.tongue.has_key() \
+			and rect.intersects(capybara.get_contact_rect(), true):
+		_open()
+		return
 	for node in get_tree().get_nodes_in_group(&"keys"):
 		var key := node as GoldKey
 		if key != null and key.mode == PillBug.Mode.CARRIED and rect.intersects(key.get_contact_rect(), true):
-			is_open = true
-			queue_redraw()
-			opened.emit()
+			_open()
 			return
+
+
+func _open() -> void:
+	is_open = true
+	queue_redraw()
+	opened.emit()
 
 
 ## Placeholder art: a dark keyhole 8 x 16 px (original drawing).

@@ -2,7 +2,7 @@ class_name Anteater
 extends CharacterBody2D
 ## The anteater: an original mount (a giant anteater) that plays the role of
 ## the reference game's rideable dinosaur, sprite $35 (ROM bank 01,
-## `$01:EBCA-F74B`). The tongue comes in a later batch.
+## `$01:EBCA-F74B`). Its tongue is an AnteaterTongue.
 ##
 ## - It hatches from an egg (AnteaterEgg) 16 px above the egg's top and grows
 ##   for 64 frames while everything stands still (`$01:A2B5`, `$01:EC14`).
@@ -64,6 +64,7 @@ var facing := 1
 var x_speed := 0.0
 var y_speed := 0.0
 var rider: Capybara = null
+var tongue := AnteaterTongue.new(self)
 var _timer := 0
 var _turn := 0
 var _grace := 0
@@ -124,6 +125,8 @@ func _physics_process(_delta: float) -> void:
 		_ride()
 	else:
 		_move()
+		if not WorldClock.is_frozen():
+			tongue.step(null, _frame)
 		_try_mount()
 	queue_redraw()
 
@@ -175,9 +178,11 @@ func _ride() -> void:
 		_turn -= 1
 		if _turn == TURN_FRAMES / 2:
 			facing = -facing
-	elif input.direction != 0 and input.direction != facing and not rider.is_ducking:
+	elif input.direction != 0 and input.direction != facing and not rider.is_ducking and not tongue.is_out():
 		_turn = TURN_FRAMES
 	_follow()
+	if not WorldClock.is_frozen():
+		tongue.step(input, _frame)
 	if _grace == 0 and not WorldClock.is_frozen():
 		_check_enemies()
 
@@ -279,3 +284,8 @@ func _draw() -> void:
 	draw_circle(Vector2(8.5, -22), 1.0, Color.BLACK)
 	# Saddle.
 	draw_rect(Rect2(-5, -22, 9, 3), Color("#b8433a"))
+	if tongue.mouth != null:
+		draw_circle(Vector2(15, -17), 2.5, fur)  # Full cheeks.
+	if tongue.is_out():
+		var y := -9.0 if tongue.is_low() else -20.0
+		draw_line(Vector2(18, -18), Vector2(20 + tongue.length, y), Color("#d96a8a"), 2.0)

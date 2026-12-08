@@ -77,6 +77,7 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Stomp outcome by tweakers (squash, shell, stop kicked) | `$01:A947-AA2F` |
 | Walker enters an empty shell / sliding-koopa touch (kick away) | `$01:A6D9-A777` / `$01:B12A` |
 | Bounce block hits a sprite (bump from below) | `$02:93AC-94C0` |
+| Mount tongue: states / catch / tip tables / spit | `$01:F0A2` / `$01:F524` / `$01:F60A`, `$01:F61A` / `$01:F1F0` |
 | Pipe entry (side / vertical) / pipe animations / pipe exit setup | `$00:F3C4` / `$00:F3E9` / `$00:D17B-D278` / `$00:A740` |
 | Level entrance, secondary exits (tables `$05:F800-FE00`) | `$05:D7F0-D8F5` |
 | Chuck main / own player contact / baseball | ChucksMain `$02:C1F5` (state table right after `$02:C32B`) / `$02:C79D` / Baseball `$02:A254` |

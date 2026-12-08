@@ -534,6 +534,12 @@ func kicks_away_on_touch() -> bool:
 	return false
 
 
+## What the anteater's tongue does with it (`$1686`): &"eat" (default),
+## &"mouth" (kept in the mouth, bit 1) or &"bonk" (inedible, bit 0).
+func tongue_kind() -> StringName:
+	return &"eat"
+
+
 func _process_dead() -> void:
 	_dead_frames += 1
 	if _puffed:

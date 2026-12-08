@@ -112,6 +112,11 @@ func ignores_sprites() -> bool:
 	return true
 
 
+## Kept in the anteater's mouth ($1686 = 3A).
+func tongue_kind() -> StringName:
+	return &"mouth"
+
+
 func _release_hop(_carrier_on_floor: bool) -> float:
 	return 0.0
 
