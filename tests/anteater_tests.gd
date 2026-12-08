@@ -28,6 +28,7 @@ func run_all() -> void:
 	await test_dismount()
 	await test_enemy_hits_anteater()
 	await test_stomp_while_riding()
+	await test_dismount_on_spinner()
 
 
 func _anteater_at(x: float) -> Anteater:
@@ -168,3 +169,26 @@ func test_stomp_while_riding() -> void:
 	var hit := await t._wait_for(func() -> bool: return bug.mode == PillBug.Mode.DEAD or p.y_speed < 0.0, 40)
 	t._check(hit and bug.mode == PillBug.Mode.DEAD, "the stomped enemy vanishes")
 	t._check(p.y_speed < -30.0 and p.mount != null, "with a full stomp bounce, still riding (%.0f)" % p.y_speed)
+
+
+## Getting off on a spinner block does not break it: the spin flag is set
+## after this frame's block contact ($00:D656) and the capybara moves up.
+func test_dismount_on_spinner() -> void:
+	var rows := ROOM.duplicate()
+	rows[6] = "#S.........T.......#"
+	await t._setup(PackedStringArray(rows))
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	var a := _anteater_at(11 * 16 + 8)
+	a.global_position.y = FLOOR_Y - 16.0
+	await t._frames(4)
+	p.global_position = Vector2(11 * 16 + 8, FLOOR_Y - 50.0)
+	p.y_speed = 0.0
+	await t._wait_for(func() -> bool: return p.mount != null, 60)
+	await t._frames(4)
+	t._input.spin_pressed = true
+	await t._frames(1)
+	t._input.spin_pressed = false
+	await t._frames(40)
+	t._check(p.mount == null and t._level.tile_at(Vector2i(11, 6)) == AsciiLevel.SPINNER,
+		"getting off on a spinner block leaves it whole")

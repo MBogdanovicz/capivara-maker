@@ -628,10 +628,10 @@ func _try_jump(on_floor: bool) -> bool:
 			and absi(whole) >= physics.sprint_cap - 1:
 		whole = physics.sprint_cap
 	# Like the original, a spin jump is not possible while carrying something.
-	is_spinning = _buffered_spin and carried == null
 	if mount != null and _buffered_spin:
 		_jump_buffer_timer = 0  # The anteater throws the rider off (ROM $00:D656).
 		return false
+	is_spinning = _buffered_spin and carried == null
 	_p_jump = is_p_speed()
 	if _p_jump:
 		kite.on_p_speed_jump()
