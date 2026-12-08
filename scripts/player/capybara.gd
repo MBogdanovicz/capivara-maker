@@ -174,6 +174,8 @@ var _move_y_speed: float = 0.0
 ## Set after breaking the block under the feet, so the next frame does not
 ## count as standing on it.
 var _ignore_floor: bool = false
+## Standing on a solid sprite (a key) this frame (ROM $1471).
+var _on_sprite := false
 
 var _feet: CollisionShape2D
 ## Sliding pose after landing from a flight (ROM `$13ED` bit 7): no ducking
@@ -236,7 +238,8 @@ func step(input: PlayerInput) -> void:
 		_face_screen_timer -= 1
 	_turning_pose = false
 	kite.tick_timers(physics.kite_consistent_float and (input.jump_held or input.spin_held))
-	var on_floor := (is_on_floor() and not _ignore_floor) or wall_run.on_triangle or wall_run.is_running()
+	var on_floor := (is_on_floor() and not _ignore_floor) or wall_run.on_triangle or wall_run.is_running() or _on_sprite
+	_on_sprite = false
 	_ignore_floor = false
 
 	if not climb.update(self, input, on_floor, get_tree().get_first_node_in_group(&"level") as AsciiLevel):
@@ -1026,7 +1029,7 @@ func _update_carry(input: PlayerInput) -> void:
 	var kind := &"kick"
 	if input.up_held:
 		kind = &"up"
-	elif input.down_held:
+	elif input.down_held if not carried.drops_without_direction() else input.direction == 0:
 		kind = &"drop"
 	# A kick or an upward throw leaves the object where it was last held
 	# (ROM $01:A00D skips the carry position on the release frame); a drop
@@ -1054,7 +1057,14 @@ func _carry_offset_x() -> float:
 	return CARRY_OFFSET_X * facing
 
 
-func _pick_up(bug: PillBug) -> void:
+## Stands on a solid sprite: feet at `y`, no fall, on the floor next frame.
+func stand_on(y: float) -> void:
+	global_position.y = y
+	y_speed = 0.0
+	_on_sprite = true
+
+
+func grab(bug: PillBug) -> void:
 	carried = bug
 	bug.pick_up()
 	bug.global_position = _carry_position()
@@ -1144,7 +1154,7 @@ func _check_enemy_contacts(input: PlayerInput) -> void:
 				if is_spinning and y_speed >= 0.0:
 					_spin_kill(bug)
 				elif input.run_held and carried == null:
-					_pick_up(bug)
+					grab(bug)
 				else:
 					bug.kick(-1 if global_position.x >= bug.global_position.x else 1)
 

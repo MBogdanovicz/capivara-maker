@@ -32,6 +32,7 @@ and docs in English (CLAUDE.md).
 | `scripts/player/kite_cape.gd` | Kite form: flight, float, spin, kite art |
 | `scripts/player/pipe_travel.gd`, `capybara_art.gd` | Going into/out of pipes (`capybara.pipe`, `entered` signal, room switch in physics_test_room); the capybara's drawing |
 | `scripts/enemies/quero_quero.gd`, `jabuti_bare.gd` | Lapwing fliers; shell-less jabuti (also the blue one) |
+| `scripts/items/gold_key.gd`, `scripts/level/keyhole.gd` | Key (`GoldKey`, a never-waking carryable you can stand on) and keyhole (tests in `tests/key_tests.gd`) |
 | `scripts/player/wall_run.gd`, `slope_slide.gd` | Butt and belly slides (`capybara.slide`); wall-run triangles: standing on the ramp, running up the wall (`capybara.wall_run`, tests in `tests/wall_run_tests.gd`) |
 | `scripts/player/climbing.gd`, `scripts/level/vine_sprout.gd`, `hidden_guava.gd`, `scripts/ui/message_box.gd` | Climbing (`capybara.climb`), growing vine, invisible guava, message box; hidden 1-up points and message blocks live in `ascii_level.gd` (tests in `tests/vine_tests.gd`) |
 | `scripts/enemies/jumping_bromeliad.gd`, `fire_lily.gd`, `lily_spark.gd` | Pipe plant, fire-spitting lily and its sparks (winged jabuti lives in `jabuti.gd`) |

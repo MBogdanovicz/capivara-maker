@@ -1,0 +1,84 @@
+class_name GoldKey
+extends PillBug
+## A key (the reference game's sprite $80): a carryable object that never
+## wakes up. Behavior follows its ROM code; the look is original.
+##
+## - It lies like a stunned walker (status 9 set at `$01:8435`, no timer, StunKey) and
+##   falls and slides the same way.
+## - Touching it with run held and empty hands picks it up. Otherwise it is
+##   solid ($01:AAB7, checked every frame, $167A bit 5): from above the
+##   capybara stands on it (feet 15 px above its feet); from below it is
+##   pushed down at 16; at the sides it is pushed out 1 px a frame and its
+##   whole X speed is cleared.
+## - Let go: up throws it, left/right kick it (it slides like a kicked walker,
+##   $167A bit 4), no direction drops it beside the capybara
+##   (ROM `$01:A033-A046`, sprites $15 and up). It does not hop when let go.
+## - A keyhole opens when touched by the key in the capybara's hands.
+
+## Sprite clipping 12 (ROM `$03:B56C-B620` + 12): 13 x 22, 2 px above its
+## top.
+const KEY_CONTACT := Rect2(-7, -18, 13, 22)
+const STAND_HEIGHT := 15.0
+const PUSH_DOWN_SPEED := 16.0
+
+
+func _ready() -> void:
+	super._ready()
+	add_to_group(&"keys")
+	mode = Mode.STUNNED
+	stun_timer = 0
+	var shape := CollisionShape2D.new()
+	var rect := RectangleShape2D.new()
+	rect.size = SIZE
+	shape.shape = rect
+	shape.position = Vector2(0, -SIZE.y / 2.0)
+	add_child(shape)
+
+
+func get_contact_rect() -> Rect2:
+	return Rect2(global_position + KEY_CONTACT.position, KEY_CONTACT.size)
+
+
+func player_contact_due() -> bool:
+	return true
+
+
+func has_own_player_contact() -> bool:
+	return true
+
+
+func drops_without_direction() -> bool:
+	return true
+
+
+func _release_hop(_carrier_on_floor: bool) -> float:
+	return 0.0
+
+
+func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
+	if mode != Mode.STUNNED:
+		return
+	if input.run_held and capybara.carried == null and not capybara.climb.active:
+		capybara.grab(self)
+		return
+	# ROM: (sprite Y - player Y + 8) with the player's Y 32 px above its feet.
+	var diff := global_position.y - capybara.global_position.y + 24.0
+	if diff < 0.0:
+		capybara.y_speed = PUSH_DOWN_SPEED
+	elif diff >= 32.0:
+		if capybara.y_speed >= 0.0:
+			capybara.stand_on(global_position.y - STAND_HEIGHT)
+	else:
+		capybara.x_raw &= 0xFF  # Only the whole byte is cleared.
+		capybara.global_position.x += 1.0 if capybara.global_position.x >= global_position.x else -1.0
+
+
+## Placeholder art: an original golden key (round bow, notched blade).
+func _draw() -> void:
+	var gold := Color("#e3b23c")
+	var dark := Color("#9c7420")
+	draw_circle(Vector2(-3, -8), 4.0, gold)
+	draw_circle(Vector2(-3, -8), 1.5, dark)
+	draw_rect(Rect2(Vector2(0, -9), Vector2(7, 2)), gold)
+	draw_rect(Rect2(Vector2(4, -7), Vector2(1, 3)), gold)
+	draw_rect(Rect2(Vector2(6, -7), Vector2(1, 2)), gold)

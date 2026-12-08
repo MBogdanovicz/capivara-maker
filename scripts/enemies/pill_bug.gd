@@ -479,6 +479,12 @@ func can_be_stomped() -> bool:
 	return true
 
 
+## Let go with no direction held it drops instead of being kicked: the
+## original's rule for sprites $15 and up (ROM `$01:A033-A046`).
+func drops_without_direction() -> bool:
+	return false
+
+
 ## True for enemies embers pass through (tweaker $166E bit 4, checked in the fireball loop FireRtLoopStart, bank $02).
 func ember_proof() -> bool:
 	return false

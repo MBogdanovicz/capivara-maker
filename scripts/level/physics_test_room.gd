@@ -141,6 +141,8 @@ func _restart_level() -> void:
 	_midway_reached = false
 	level_cleared = false
 	_player.scripted_input = null
+	_player.set_physics_process(true)
+	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
 	_reset_player()
 
@@ -185,6 +187,17 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 	var walk := PlayerInput.new()
 	walk.direction = 1
 	_player.scripted_input = walk
+
+
+## The key went into the keyhole: everything stops and the level ends
+## through its secret exit (simplified: no spotlight, the level restarts).
+func _on_keyhole_opened() -> void:
+	if level_cleared:
+		return
+	level_cleared = true
+	_goal_timer = GOAL_FRAMES
+	WorldClock.freeze_frames = GOAL_FRAMES
+	_player.set_physics_process(false)
 
 
 func _on_player_died() -> void:
@@ -308,6 +321,17 @@ func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
 			_enemies.add_child(kite)
 			kite.rest_kite(feet)
 			node = kite
+		0x80:
+			var key := GoldKey.new()
+			_enemies.add_child(key)
+			key.global_position = feet
+			node = key
+		0x0E:
+			var keyhole := Keyhole.new()
+			_enemies.add_child(keyhole)
+			keyhole.global_position = feet
+			keyhole.opened.connect(_on_keyhole_opened)
+			node = keyhole
 		0xC7:
 			var hidden := HiddenGuava.new()
 			_enemies.add_child(hidden)
