@@ -30,6 +30,7 @@ func run_all() -> void:
 	await test_stunned_bug_settles_in_tunnel()
 	await test_standing_up_under_blocks_hits_them()
 	await test_ducked_spin_breaks_spinner_floor()
+	await test_ducked_spin_falls_through_solid_floor()
 
 
 func test_big_duck_uses_small_body() -> void:
@@ -225,3 +226,25 @@ func test_ducked_spin_breaks_spinner_floor() -> void:
 	t._input.down_held = false
 	var y := p.global_position.y
 	t._check(y > 5 * AsciiLevel.TILE_SIZE, "a ducked spin jump in the gap breaks the spinner floor and falls through (y %.1f)" % y)
+
+
+## The reference game's "spin jump through the floor": over solid ground the
+## ducked spin jump in a one-block gap falls through the floor.
+func test_ducked_spin_falls_through_solid_floor() -> void:
+	var air := "#............#"
+	var rows := [air, air, "#..BBBBBBBB..#", "#.....S......#", "##############", air, air, air, "##############"]
+	await t._setup(PackedStringArray(rows))
+	var p := t._player
+	t._input.down_held = true
+	await t._frames(1)
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(3)
+	t._input.spin_pressed = true
+	t._input.spin_held = true
+	await t._frames(1)
+	t._input.spin_pressed = false
+	await t._frames(60)
+	t._input.spin_held = false
+	t._input.down_held = false
+	var y := p.global_position.y
+	t._check(absf(y - 8 * AsciiLevel.TILE_SIZE) < 0.5 and not p.phasing, "it falls through the solid floor and lands on the ground below (y %.1f)" % y)

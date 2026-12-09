@@ -137,6 +137,8 @@ var reserve := ReserveBox.new()
 ## Going into or out of a pipe.
 var pipe := PipeTravel.new()
 var climb := Climbing.new()
+## Falling through blocks after a ducked spin jump in a one-block gap.
+var phasing := false
 var wall_run := WallRun.new()
 var slide := SlopeSlide.new()
 ## The anteater being ridden (the original's $187A), or null.
@@ -188,6 +190,8 @@ var _body_big: bool = false
 ## Standing up is blocked by a ceiling (ROM `$77` bit 3 from the head point):
 ## no jump, pushed sideways every frame.
 var _stuck_in_ceiling: bool = false
+## Feet height where phasing started.
+var _phase_from_y := 0.0
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
@@ -260,6 +264,7 @@ func step(input: PlayerInput) -> void:
 	# speed of the very next move, like the original's sprite pass.
 	EnemyContact.check(self, input)
 	_hit_block_at_head()
+	_update_phasing()
 
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if wall_run.is_running():
@@ -332,6 +337,8 @@ func reset_state() -> void:
 	kite.reset()
 	pipe.cancel(self)
 	climb.active = false
+	phasing = false
+	collision_mask = 1
 	wall_run.type = 0
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
@@ -643,7 +650,8 @@ func _try_jump(on_floor: bool) -> bool:
 		if is_ducking:
 			is_ducking = false
 			_apply_body_size()
-	y_speed = -physics.jump_speed_for(whole, is_spinning)
+			_start_phasing()
+	y_speed = 0.0 if phasing else -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
 	jumped.emit()
@@ -897,6 +905,36 @@ func _hit_block_at_head() -> void:
 	var cell := level.cell_at(global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5))
 	if level.is_hittable(cell):
 		level.hit_from_below(cell, self)
+
+
+## A big capybara ducked in a one-block gap that spin jumps unducks with its
+## head point inside the block above: in the air the original pushes it down
+## out of that block and bonks it, and it ends up falling through the floor
+## (the reference game's "spin jump through the floor" glitch, lethal over
+## solid ground). Here it simply passes through blocks until its body is
+## clear of them.
+func _start_phasing() -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level != null and is_big() and _solid_at(level, global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5)):
+		phasing = true
+		_phase_from_y = global_position.y
+		collision_mask = 0
+
+
+func _update_phasing() -> void:
+	if not phasing:
+		return
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	var size := body_size()
+	if global_position.y < _phase_from_y + AsciiLevel.TILE_SIZE:
+		return  # Still in the floor it started on.
+	if level != null:
+		var half := size.x / 2.0
+		for p in [Vector2(-half, -0.5), Vector2(half, -0.5), Vector2(0, -size.y / 2.0), Vector2(-half, 0.5 - size.y), Vector2(half, 0.5 - size.y)]:
+			if _solid_at(level, global_position + p):
+				return
+	phasing = false
+	collision_mask = 1
 
 
 ## The head hit a ceiling while rising: tell the level which block was hit. Like
