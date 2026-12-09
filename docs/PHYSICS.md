@@ -432,7 +432,9 @@ Every other frame, the column at camera -$30 (scrolling left) or camera +256
 $40 left or $30 right of the screen (measured from the left of its 16 px cell)
 is erased. It can load again only if it was alive (status 8 and up: walking,
 stunned, kicked); a dying one is gone for good (`$01:AC80`, load status
-`$1938`). Sprites the level did not place are erased for good. A sprite held
+`$1938`). A sprite that turns into another keeps its entry (the original
+changes the sprite number in the same slot, `$01:A998`): the blue walker a
+stomped kite carrier becomes, erased off screen, lets the carrier load again. Sprites the level did not place are erased for good. A sprite held
 in the mount's mouth and the key (`$167A` bit 2) are never erased. New sprites
 reset physics interpolation, or they flash for a frame between the level
 origin and their spot.

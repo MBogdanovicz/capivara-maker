@@ -20,6 +20,10 @@ extends CharacterBody2D
 
 ## KICKED is the original's sliding-shell status ($0A); the pill bug only
 ## passes through it for one frame (see _kick_hold).
+## It became another sprite in the same slot (the original changes the sprite
+## number, `$01:A998`), so the level keeps tracking the new one.
+signal replaced(by: PillBug)
+
 enum Mode { WALK, STUNNED, CARRIED, DEAD, KICKED }
 
 const SIZE := Vector2(12, 12)

@@ -10,6 +10,8 @@ extends Node2D
 ##   walking, stunned, kicked) can appear again later; a defeated one (status
 ##   below 8: falling dead, squashed) is gone for good
 ##   (OffScrEraseSprite $01:AC80, SpriteLoadStatus $1938);
+## - a sprite that turns into another (a kite carrier into the blue walker)
+##   hands its entry on, so the original loads again;
 ## - sprites the level did not place (shell-less jabutis, dropped items) are
 ##   erased the same way and never come back (SpriteLoadIndex $161A = $FF);
 ## - a sprite held in the mount's mouth (status 7) and the key ($167A bit 2)
@@ -152,3 +154,11 @@ func _spawn(entry: Dictionary) -> void:
 	node.reset_physics_interpolation()
 	entry.node = node
 	entry.state = 1
+	if node is PillBug:
+		(node as PillBug).replaced.connect(_on_replaced.bind(entry))
+
+
+## The sprite became another one in its slot: track that one instead.
+func _on_replaced(by: PillBug, entry: Dictionary) -> void:
+	entry.node = by
+	by.replaced.connect(_on_replaced.bind(entry))

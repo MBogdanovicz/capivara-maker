@@ -4,6 +4,7 @@ extends RefCounted
 ## physics_tests.gd, whose helpers they use.
 
 const TILE := AsciiLevel.TILE_SIZE
+const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 
 var t: PhysicsTests
 
@@ -20,6 +21,7 @@ func run_all() -> void:
 	await test_blue_jabuti_turns_back_at_ledge()
 	await test_spawner_loads_at_screen_edge()
 	await test_spawner_keeps_defeated_sprites_gone()
+	await test_spawner_follows_replaced_sprite()
 
 
 func _bird(number: int, feet: Vector2, tile_x: int) -> QueroQuero:
@@ -163,7 +165,7 @@ func test_spawner_keeps_defeated_sprites_gone() -> void:
 	var spawner := SpriteSpawner.new()
 	t._level.add_child(spawner)
 	spawner.factory = func(_number: int, feet: Vector2, _tile_x: int) -> Node2D:
-		var bug: PillBug = load("res://scenes/enemies/pill_bug.tscn").instantiate()
+		var bug: PillBug = PillBugScene.instantiate()
 		t._level.add_child(bug)
 		bug.global_position = feet
 		bug.process_mode = Node.PROCESS_MODE_DISABLED  # Stays put.
@@ -200,3 +202,37 @@ func _scroll_to_load_column(spawner: SpriteSpawner, view: Rect2) -> void:
 		view.position.x += 1.0
 		spawner.tick(view)
 		await t._frames(1)
+
+
+## ROM $01:A998: a stomped kite carrier becomes the blue walker in the same
+## slot, so once that one is erased off screen alive, the carrier loads again.
+func test_spawner_follows_replaced_sprite() -> void:
+	await t._setup(t._flat_map(60))
+	var made: Array[PillBug] = []
+	var spawner := SpriteSpawner.new()
+	t._level.add_child(spawner)
+	spawner.factory = func(_number: int, feet: Vector2, _tile_x: int) -> Node2D:
+		var bug: PillBug = PillBugScene.instantiate()
+		t._level.add_child(bug)
+		bug.global_position = feet
+		bug.set_physics_process(false)
+		made.append(bug)
+		return bug
+	var list: Array[Dictionary] = [{"number": 0x73, "position": Vector2(10.5 * TILE, 80)}]
+	spawner.setup(list)
+	var view := Rect2(0, 0, 256, 224)
+	spawner.load_screen(view)
+	var walker: PillBug = PillBugScene.instantiate()
+	t._level.add_child(walker)
+	walker.global_position = made[0].global_position
+	walker.set_physics_process(false)
+	made[0].replaced.emit(walker)
+	made[0].queue_free()
+	await t._frames(1)
+	view.position.x = 600.0
+	spawner.tick(view)
+	await t._frames(1)
+	t._check(not is_instance_valid(walker), "the walker it became is erased off screen")
+	await _scroll_to_load_column(spawner, view)
+	t._check(made.size() == 2, "and the original loads again (%d made)" % made.size())
+	spawner.queue_free()

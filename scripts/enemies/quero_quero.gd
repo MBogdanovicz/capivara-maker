@@ -105,6 +105,8 @@ func turns_on_contact() -> bool:
 ## A kite carrier turns into the blue shell-less walker, going on in the
 ## direction it flew with its flying speed until it lands (ROM: sprite number
 ## set to $02, Y speed 0, X speed kept; confirmed by Marcelo in the original).
+## Same slot, so the walker keeps the level's load entry: erased off screen
+## alive, the kite carrier loads again.
 func stomp() -> void:
 	if not carries_kite:
 		fall_off()
@@ -121,6 +123,7 @@ func stomp() -> void:
 	walker.make_blue(direction, x_speed)
 	walker.mark_spawned_now()
 	walker.block_player_contact(8)
+	replaced.emit(walker)
 	mode = Mode.DEAD
 	queue_free()
 
