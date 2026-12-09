@@ -139,7 +139,7 @@ var pipe := PipeTravel.new()
 var climb := Climbing.new()
 ## Falling through blocks after a ducked spin jump in a one-block gap.
 var phasing := false
-## The original's Y subpixel ($13DA), kept from every move: whole pixels
+## The original's Y subpixel ($13DC), kept from every move: whole pixels
 ## here are floats, but this glitch depends on it.
 var y_sub := 0
 var wall_run := WallRun.new()
