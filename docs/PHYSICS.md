@@ -192,12 +192,21 @@ Result over a one-tile hole (10 px with no support under the feet):
 - Walk (1.25 px/frame): always falls in, even with jump held.
 
 ### Camera
-`DeadzoneCamera` keeps the capybara inside a dead zone that sits behind the
-screen center in the facing direction (look-ahead). After turning around, the
-zone slides to the other side at 1 px/frame. Vertically, the camera scrolls up
-slowly (2 px/frame) only when the capybara stands on higher ground or goes far
-above the zone, and scrolls down quickly (6 px/frame) when it falls below the
-zone, so ordinary jumps do not move the camera.
+Horizontally the camera is the original's (`DeadzoneCamera.rom_horizontal_scroll`,
+on by default; off = the old dead zone with look-ahead). Values are on the
+original's 256 px screen, centered on the wider one; player X is the left of
+its 16 px cell.
+
+| What | Value | Source |
+|---|---|---|
+| Scroll point | $80 at the start; the box is the point -12 / +12 px; the camera moves only when the player pushes past it, by that much, so turning around or walking back inside it moves nothing | ROM `$00:A7B9`, UpdateScreenPosition `$00:F6DB` |
+| Point slide | a scroll the way the player faces (facing right with the point at $60 or more, or left with it below $90) adds 1 px to the scroll; next frame the point slides 2 px against the motion (never past $20 / $D0), stopping when it hits $60 / $90; facing right it rests at $5E | ROM `$00:F8AB`, `$00:CE4C`, tables `$00:F6B3-F6CF` |
+
+The facing read is the raw one, spin and climbing flips included (`$76`).
+Vertically, the camera scrolls up slowly (2 px/frame) only when the capybara
+stands on higher ground or goes far above the zone, and scrolls down quickly
+(6 px/frame) when it falls below the zone, so ordinary jumps do not move the
+camera.
 
 ## Spin jump
 A separate button. It uses the spin jump table (74, 76, 78, 80, 82, 85, 87, 90,
@@ -420,8 +429,13 @@ coming-out actions 4-7.
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256
 +$20 (scrolling right) loads its sprites (ROM `$02:A7FC`). A sprite more than
-$40 left or $30 right of the screen is erased and can load again, unless it
-was killed (SubOffscreen0).
+$40 left or $30 right of the screen (measured from the left of its 16 px cell)
+is erased. It can load again only if it was alive (status 8 and up: walking,
+stunned, kicked); a dying one is gone for good (`$01:AC80`, load status
+`$1938`). Sprites the level did not place are erased for good. A sprite held
+in the mount's mouth and the key (`$167A` bit 2) are never erased. New sprites
+reset physics interpolation, or they flash for a frame between the level
+origin and their spot.
 
 ## Vines, hidden points and message blocks
 
@@ -430,6 +444,7 @@ was killed (SubOffscreen0).
 | Vine block | bumped, it lets out a vine that rises 1 px/frame with no gravity; after 30 frames it stops at a solid block or the top of the level; every 16 px it leaves a vine tile | ROM `$01:C183` (sprite $79, timer $3E, checks below $20) |
 | Climbing, start | not carrying; body and head on a vine; up or down held (in the air either; on the ground up) | ROM `$00:CD39` |
 | Climbing | 16 (1 px/frame) up/down/sideways, no gravity; up needs the head on the vine, sideways and down need the body on it, else it lets go; up wins over down; a new jump press leaves at -80 (spin does nothing: only the jump button is read); landing ends it | ROM `$00:DB17`, `$00:EF60` |
+| Climbing, facing | moving on the vine flips the facing every 8 frames (animation timer $1496 gets bit 3, flip when its low 3 bits are 0); shows after jumping off | ROM `$00:DC16`, timers `$00:C508` |
 | Hidden 1-up points | tiles $6F-$72, seen only by the center point (8 px above the feet small or ducking, 14 big); point n is next: count up; the last one touched: nothing; any other: start over; all four: a 1-up from the capybara, popping at -64, collectable after 16 frames | ROM `$00:F28C`, `$00:E830`/`$00:E89C`, `$03:C2D9` |
 | Hidden guava | touching an invisible spot (12 x 10, 3 px above its feet) pops a guava 15 px higher at -64, walking the way the capybara moves; collectable after 32 frames | ROM `$03:C30F` (sprite $C7) |
 | Kite placed in a level | stays put while it touches a block; with nothing around it, it swings down from there; collectable at once | ROM InitPowerUp ($C2 = 1), `$01:C6ED` |

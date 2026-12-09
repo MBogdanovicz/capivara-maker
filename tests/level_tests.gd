@@ -19,6 +19,7 @@ func run_all() -> void:
 	await test_decoration_is_not_solid_and_pipe_is()
 	await test_goal_tape_moves_up_first_and_ends_level()
 	await test_low_jump_lands_on_top_of_ledge()
+	await test_camera_box_and_scroll_point()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -122,3 +123,44 @@ func test_low_jump_lands_on_top_of_ledge() -> void:
 		await t._frames(60)
 		var y := t._player.global_position.y
 		t._check(absf(y - 3 * TILE) < 0.5, "a low jump (held %d frames) lands on the ledge top (feet %.1f, top %d)" % [hold, y, 3 * TILE])
+
+
+## ROM $00:F6DB/$00:F8AB/$00:CE4C: turning inside the 24 px box moves nothing;
+## walking right pushes the box and the scroll point slides to $5E; walking
+## back left inside the box moves nothing.
+func test_camera_box_and_scroll_point() -> void:
+	await t._setup(t._flat_map(200))
+	var p := t._player
+	var camera := DeadzoneCamera.new()
+	t._level.add_child(camera)
+	camera.set_target(p)
+	camera.snap_to_target()
+	await t._frames(2)
+	var x := camera.global_position.x
+	t._input.direction = -1
+	await t._frames(2)
+	t._input.direction = 1
+	await t._frames(2)
+	t._input.direction = 0
+	await t._frames(30)
+	var moved := camera.global_position.x - x
+	t._check(moved == 0.0 and camera.scroll_point == 0x80, "turning in place does not move the camera (moved %.1f)" % moved)
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._frames(120)
+	var left := camera.global_position.x - camera.get_viewport_rect().size.x / 2.0
+	var shift := (camera.get_viewport_rect().size.x - 256.0) / 2.0
+	var s := floorf(p.global_position.x - 8.0) - left - shift
+	# The camera here runs before the capybara's move (up to 3 px a frame).
+	var settled := camera.scroll_point == 0x5E and s >= 0x5E + 12 and s <= 0x5E + 12 + 4
+	t._check(settled, "running right slides the point to $5E (point %X, player at %.0f)" % [camera.scroll_point, s])
+	t._input.run_held = false
+	t._input.direction = 0
+	await t._frames(60)
+	x = camera.global_position.x
+	t._input.direction = -1
+	await t._frames(12)
+	t._input.direction = 0
+	await t._frames(30)
+	t._check(camera.global_position.x == x, "walking back inside the box does not move the camera (moved %.1f)" % (camera.global_position.x - x))
+	camera.queue_free()

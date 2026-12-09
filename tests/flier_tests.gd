@@ -19,6 +19,7 @@ func run_all() -> void:
 	await test_stomped_kite_carrier_drops_kite_and_turns_blue()
 	await test_blue_jabuti_turns_back_at_ledge()
 	await test_spawner_loads_at_screen_edge()
+	await test_spawner_keeps_defeated_sprites_gone()
 
 
 func _bird(number: int, feet: Vector2, tile_x: int) -> QueroQuero:
@@ -151,3 +152,51 @@ func test_spawner_loads_at_screen_edge() -> void:
 	spawner.tick(view)
 	t._check(made == [1, 2], "freed sprites are skipped by the spawner")
 	spawner.queue_free()
+
+
+## ROM $01:AC80: a sprite erased off screen while alive (status 8 and up) can
+## load again; one that is dying (below 8) never does, and one in a mouth is
+## not erased.
+func test_spawner_keeps_defeated_sprites_gone() -> void:
+	await t._setup(t._flat_map(60))
+	var made: Array[PillBug] = []
+	var spawner := SpriteSpawner.new()
+	t._level.add_child(spawner)
+	spawner.factory = func(_number: int, feet: Vector2, _tile_x: int) -> Node2D:
+		var bug: PillBug = load("res://scenes/enemies/pill_bug.tscn").instantiate()
+		t._level.add_child(bug)
+		bug.global_position = feet
+		bug.process_mode = Node.PROCESS_MODE_DISABLED  # Stays put.
+		made.append(bug)
+		return bug
+	var list: Array[Dictionary] = [{"number": 0x0F, "position": Vector2(10.5 * TILE, 80)}]
+	spawner.setup(list)
+	var view := Rect2(0, 0, 256, 224)
+	spawner.load_screen(view)
+	# In a mouth (disabled): never erased, however far the screen goes.
+	view.position.x = 600.0
+	spawner.tick(view)
+	t._check(is_instance_valid(made[0]) and not made[0].is_queued_for_deletion(), "a sprite held in a mouth is not erased")
+	made[0].process_mode = Node.PROCESS_MODE_INHERIT
+	made[0].set_physics_process(false)
+	spawner.tick(view)
+	await t._frames(1)
+	await _scroll_to_load_column(spawner, view)
+	t._check(made.size() == 2, "a living sprite erased off screen loads again (%d made)" % made.size())
+	made[1].set_physics_process(false)
+	made[1].mode = PillBug.Mode.DEAD
+	view.position.x = 600.0
+	spawner.tick(view)
+	await t._frames(1)
+	await _scroll_to_load_column(spawner, view)
+	t._check(made.size() == 2, "a defeated sprite erased off screen never comes back (%d made)" % made.size())
+	spawner.queue_free()
+
+
+## Scrolls right until the load column (right edge + 32) is tile 10.
+func _scroll_to_load_column(spawner: SpriteSpawner, view: Rect2) -> void:
+	view.position.x = 160.0 - 32.0 - view.size.x - 4.0
+	for i in 6:
+		view.position.x += 1.0
+		spawner.tick(view)
+		await t._frames(1)

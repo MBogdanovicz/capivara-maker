@@ -351,6 +351,7 @@ func break_block(cell: Vector2i) -> bool:
 	var debris := BlockDebris.new()
 	_effects.add_child(debris)
 	debris.position = _cell_center(cell)
+	debris.reset_physics_interpolation()
 	return true
 
 
@@ -560,6 +561,7 @@ func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
 	var pop := CoinPop.new()
 	_effects.add_child(pop)
 	pop.position = _cell_center(cell) + Vector2(0, -TILE_SIZE)
+	pop.reset_physics_interpolation()
 
 
 ## A bumped block knocks out enemies standing on it and collects a coin sitting

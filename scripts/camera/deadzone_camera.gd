@@ -10,6 +10,31 @@ extends Camera2D
 ##   ground (or goes far above the zone), and scrolls down quickly as soon as
 ##   the target falls below the zone. Jumping alone does not move it.
 ## All distances are in pixels, all rates in pixels per physics frame.
+##
+## With `rom_horizontal_scroll` (the default) the horizontal part is the
+## reference game's instead (UpdateScreenPosition `$00:F6DB`, `$00:F8AB`,
+## player side `$00:CE4C`), measured on its 256 px screen and centered on this
+## wider one:
+## - a scroll point ($142A, $80 at the start) with a 24 px box around it (12
+##   px each side); the camera only moves when the capybara's 16 px cell
+##   pushes past the box, and then by exactly that much, so turning around
+##   inside it moves nothing;
+## - while the camera scrolls the way the capybara faces, the point slides 2
+##   px a frame against the motion (the camera gains 1 px a frame on top) until
+##   it passes $60 facing right (rests at $5E) or reaches $90 facing left, so
+##   more of the level ahead shows. It never moves past $20 or $D0.
+
+const SCROLL_POINT_START := 0x80
+const SCROLL_BOX := 12
+## The point settles at these, facing left / right (DATA_00F6B3).
+const SCROLL_POINT_LEFT := 0x90
+const SCROLL_POINT_RIGHT := 0x60
+## It never slides past these (DATA_00F6CB / F6CF).
+const SCROLL_POINT_MIN := 0x20
+const SCROLL_POINT_MAX := 0xD0
+const ROM_SCREEN_WIDTH := 256
+## Player X in the original is the left of its 16 px cell.
+const CELL_HALF := 8.0
 
 @export var target_path: NodePath
 @export var deadzone_half_width: float = 12.0
@@ -24,7 +49,16 @@ extends Camera2D
 ## Where the camera tries to keep a grounded target, relative to the center.
 @export var ground_rest_offset: float = 16.0
 
+## The reference game's horizontal scroll (see above); off = the dead zone
+## with look-ahead.
+@export var rom_horizontal_scroll: bool = true
+
 var bounds := Rect2()
+## Scroll point ($142A) in the reference game's screen pixels (0-255).
+var scroll_point: int = SCROLL_POINT_START
+## Which way the last scroll pushed the point ($1400 CameraProperMove): 0
+## none, -1 (point slides left, facing right) or 1.
+var _point_move: int = 0
 var _target: Node2D
 ## Frames left of a ground shake (the kite dive quake).
 var _shake_frames: int = 0
@@ -56,6 +90,11 @@ func snap_to_target() -> void:
 		_target.global_position.x - _zone_offset_x,
 		_target.global_position.y - ground_rest_offset
 	)
+	if rom_horizontal_scroll:
+		scroll_point = SCROLL_POINT_START
+		_point_move = 0
+		var left := floorf(_target.global_position.x - CELL_HALF) - _screen_point()
+		global_position.x = left + _view_width() / 2.0
 	_clamp_to_bounds()
 	reset_physics_interpolation()
 
@@ -63,7 +102,10 @@ func snap_to_target() -> void:
 func _physics_process(_delta: float) -> void:
 	if _target == null:
 		return
-	_update_horizontal()
+	if rom_horizontal_scroll:
+		_update_rom_horizontal()
+	else:
+		_update_horizontal()
 	_update_vertical()
 	_clamp_to_bounds()
 	if _shake_frames > 0:
@@ -97,6 +139,51 @@ func _update_horizontal() -> void:
 		needed = target_x - (zone_center - deadzone_half_width)
 	# When the dead zone itself slides, follow it smoothly as well.
 	global_position.x += clampf(needed, -max_scroll_x_per_frame, max_scroll_x_per_frame)
+
+
+func _update_rom_horizontal() -> void:
+	# Player side first ($00:CE4C): the point slides after a scroll that went
+	# the way the capybara faced.
+	var facing_right := _raw_facing() > 0
+	if _point_move != 0:
+		var stop := SCROLL_POINT_MIN if _point_move < 0 else SCROLL_POINT_MAX
+		if scroll_point != stop:
+			scroll_point += 2 * _point_move
+		_point_move = 0
+	# Then the screen ($00:F6DB): push the box.
+	var view_w := _view_width()
+	var left := global_position.x - view_w / 2.0
+	var shift := _screen_point() - scroll_point
+	var s := floorf(_target.global_position.x - CELL_HALF) - left - shift
+	var delta := 0.0
+	if s >= scroll_point:
+		delta = maxf(0.0, s - (scroll_point + SCROLL_BOX))
+	else:
+		delta = minf(0.0, s - (scroll_point - SCROLL_BOX))
+	if delta == 0.0:
+		return
+	# $00:F8AB: scrolling the way it faces, the point has room to slide.
+	var settle := SCROLL_POINT_RIGHT if facing_right else SCROLL_POINT_LEFT
+	var slide := -1 if scroll_point >= settle else 1
+	if (slide < 0) == (delta > 0) and facing_right == (delta > 0):
+		delta += 1.0 if slide < 0 else -1.0
+		_point_move = slide
+	global_position.x += delta
+
+
+## The scroll point on this screen: the original's 256 px screen is centered.
+func _screen_point() -> float:
+	return scroll_point + (_view_width() - ROM_SCREEN_WIDTH) / 2.0
+
+
+func _view_width() -> float:
+	return get_viewport_rect().size.x / zoom.x
+
+
+## The facing itself, flips of a spin included (the original reads $76).
+func _raw_facing() -> int:
+	var value = _target.get(&"facing")
+	return value if value is int else 1
 
 
 func _update_vertical() -> void:

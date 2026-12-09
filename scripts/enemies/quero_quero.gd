@@ -117,6 +117,7 @@ func stomp() -> void:
 	var walker: BareJabuti = BareJabutiScene.instantiate()
 	get_parent().add_child(walker)
 	walker.global_position = global_position
+	walker.reset_physics_interpolation()
 	walker.make_blue(direction, x_speed)
 	walker.mark_spawned_now()
 	walker.block_player_contact(8)

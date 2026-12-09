@@ -276,6 +276,7 @@ func _throw() -> bool:
 	var ahead := 8.0 if direction > 0 else -16.0
 	nut.setup(global_position + Vector2(ahead, -16.0), ThrownNut.SPEED * direction)
 	get_parent().add_child(nut)
+	nut.reset_physics_interpolation()
 	nut.advance()
 	thrown += 1
 	return true

@@ -329,6 +329,7 @@ func turn_into_coin(direction_hint: int) -> void:
 	coin.kind = PowerItem.Kind.COIN
 	coin.position = position
 	get_parent().add_child(coin)
+	coin.reset_physics_interpolation()
 	coin.pop_out(direction_hint)
 	queue_free()
 

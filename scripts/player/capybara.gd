@@ -968,6 +968,7 @@ func _try_shoot(input: PlayerInput) -> void:
 	ember.shooter = self
 	ember.position = global_position + Vector2(direction * 4.0, -20.0)
 	get_parent().add_child(ember)
+	ember.reset_physics_interpolation()
 	ember.advance()  # Extended sprites run after the player in the same frame.
 	_shoot_pose = SHOOT_POSE_FRAMES
 
