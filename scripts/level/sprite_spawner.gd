@@ -5,9 +5,17 @@ extends Node2D
 ## - every other frame, the sprites placed in the 16 px column just outside
 ##   the screen edge the camera last moved toward appear (48 px past the left
 ##   edge, 32 px past the right edge);
-## - a sprite that gets more than 64 px past the left edge or 48 px past the
-##   right edge disappears and can appear again later; a defeated one is gone
-##   for good.
+## - a sprite whose 16 px cell gets more than 64 px past the left edge or
+##   48 px past the right edge disappears. A living one (status 8 and up:
+##   walking, stunned, kicked) can appear again later; a defeated one (status
+##   below 8: falling dead, squashed) is gone for good
+##   (OffScrEraseSprite $01:AC80, SpriteLoadStatus $1938);
+## - a sprite that turns into another (a kite carrier into the blue walker)
+##   hands its entry on, so the original loads again;
+## - sprites the level did not place (shell-less jabutis, dropped items) are
+##   erased the same way and never come back (SpriteLoadIndex $161A = $FF);
+## - a sprite held in the mount's mouth (status 7) and the key ($167A bit 2)
+##   are never erased.
 ## The screen is wider than the original's 256 px; the margins are measured
 ## from this screen's edges.
 ##
@@ -18,6 +26,9 @@ const LOAD_LEFT := 0x30
 const LOAD_RIGHT := 0x20
 const ERASE_LEFT := 0x40
 const ERASE_RIGHT := 0x30
+## The original measures from the left of the sprite's 16 px cell; positions
+## here are the cell's bottom center.
+const CELL_HALF := 8.0
 
 var factory: Callable
 
@@ -80,11 +91,15 @@ func tick(view: Rect2) -> void:
 			entry.state = 2  # Defeated (or replaced by what it became).
 			continue
 		var node: Node2D = entry.node
-		var x := node.global_position.x
-		if x < view.position.x - ERASE_LEFT or x > view.end.x + ERASE_RIGHT:
+		# Held in a mouth (status 7): its own code, which erases it, does not run.
+		if node.process_mode == Node.PROCESS_MODE_DISABLED:
+			continue
+		if _is_off_screen(node, view):
 			node.queue_free()
 			entry.node = null
-			entry.state = 0
+			entry.state = 2 if _is_defeated(node) else 0
+	if not _entries.is_empty():
+		_erase_strays(view)
 	var moved := 0.0 if is_nan(_last_left) else view.position.x - _last_left
 	_last_left = view.position.x
 	if moved != 0.0:
@@ -100,6 +115,33 @@ func tick(view: Rect2) -> void:
 			_spawn(entry)
 
 
+func _is_off_screen(node: Node2D, view: Rect2) -> bool:
+	if node is GoldKey:
+		return false  # The key runs off screen too ($167A bit 2, sprite $80).
+	var x := node.global_position.x - CELL_HALF
+	return x < view.position.x - ERASE_LEFT or x > view.end.x + ERASE_RIGHT
+
+
+## Status below 8 in the original (dying, squashed): never loaded again.
+func _is_defeated(node: Node) -> bool:
+	var bug := node as PillBug
+	return bug != null and bug.mode == PillBug.Mode.DEAD
+
+
+## Erases enemies the level did not place once they leave the screen.
+func _erase_strays(view: Rect2) -> void:
+	var tracked := {}
+	for entry in _entries:
+		if entry.node != null:
+			tracked[entry.node] = true
+	for node in get_tree().get_nodes_in_group(&"enemies"):
+		var bug := node as PillBug
+		if bug == null or tracked.has(bug) or bug.is_queued_for_deletion() or bug.mode == PillBug.Mode.CARRIED:
+			continue
+		if bug.process_mode != Node.PROCESS_MODE_DISABLED and _is_off_screen(bug, view):
+			bug.queue_free()
+
+
 func _spawn(entry: Dictionary) -> void:
 	if not factory.is_valid():
 		return
@@ -107,5 +149,16 @@ func _spawn(entry: Dictionary) -> void:
 	if node == null:
 		entry.state = 2  # Not in the game yet.
 		return
+	# With physics interpolation on, a new node would be drawn for one frame
+	# somewhere between the level origin and its spot.
+	node.reset_physics_interpolation()
 	entry.node = node
 	entry.state = 1
+	if node is PillBug:
+		(node as PillBug).replaced.connect(_on_replaced.bind(entry))
+
+
+## The sprite became another one in its slot: track that one instead.
+func _on_replaced(by: PillBug, entry: Dictionary) -> void:
+	entry.node = by
+	by.replaced.connect(_on_replaced.bind(entry))

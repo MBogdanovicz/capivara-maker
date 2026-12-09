@@ -39,6 +39,7 @@ and docs in English (CLAUDE.md).
 | `scripts/player/climbing.gd`, `scripts/level/vine_sprout.gd`, `hidden_guava.gd`, `scripts/ui/message_box.gd` | Climbing (`capybara.climb`), growing vine, invisible guava, message box; hidden 1-up points and message blocks live in `ascii_level.gd` (tests in `tests/vine_tests.gd`) |
 | `scripts/enemies/jumping_bromeliad.gd`, `fire_lily.gd`, `lily_spark.gd` | Pipe plant, fire-spitting lily and its sparks (winged jabuti lives in `jabuti.gd`) |
 | `scripts/enemies/macaco.gd`, `thrown_nut.gd` | Pitching/charging enemy (own player contact via `has_own_player_contact`/`touch_capybara`) and its nut; tests in `tests/monkey_tests.gd` |
+| `scripts/player/block_overlap.gd` | The capybara inside a block that turned solid around it: original point rules, blocks lose collision meanwhile (`AsciiLevel.set_ghosts`); bounce slots (4 at once) live in `ascii_level.gd` |
 | `scripts/level/sprite_spawner.gd` | Loads/erases level sprites at the screen edges (reference level) |
 | `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
 | `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |

@@ -102,6 +102,7 @@ func _spit() -> void:
 		var spark := LilySpark.new()
 		spark.setup(start, SPARK_X[i], SPARK_Y[i], i)
 		get_parent().add_child(spark)
+		spark.reset_physics_interpolation()
 
 
 ## Placeholder art: a flat lily pad with an orange bud that glows before it

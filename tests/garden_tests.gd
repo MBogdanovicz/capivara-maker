@@ -73,6 +73,9 @@ func test_winged_jabuti_hops_and_loses_wings() -> void:
 	await t._frames(30)
 	t._check(not low.winged and low.mode == PillBug.Mode.WALK and low.is_on_floor() and low.x_speed == -8.0,
 		"stomped, it loses its wings and walks on")
+	high.bump_from_below(high.global_position.x - 20.0)
+	await t._frames(2)
+	t._check(not high.winged and high.mode == PillBug.Mode.STUNNED, "bumped into its shell, it is a plain jabuti ($02:9497)")
 
 
 ## ROM $02:E0CD: out at -64, +2 per frame to -16, then +1 every 4th frame up

@@ -105,6 +105,8 @@ func turns_on_contact() -> bool:
 ## A kite carrier turns into the blue shell-less walker, going on in the
 ## direction it flew with its flying speed until it lands (ROM: sprite number
 ## set to $02, Y speed 0, X speed kept; confirmed by Marcelo in the original).
+## Same slot, so the walker keeps the level's load entry: erased off screen
+## alive, the kite carrier loads again.
 func stomp() -> void:
 	if not carries_kite:
 		fall_off()
@@ -117,11 +119,27 @@ func stomp() -> void:
 	var walker: BareJabuti = BareJabutiScene.instantiate()
 	get_parent().add_child(walker)
 	walker.global_position = global_position
+	walker.reset_physics_interpolation()
 	walker.make_blue(direction, x_speed)
 	walker.mark_spawned_now()
 	walker.block_player_contact(8)
+	replaced.emit(walker)
 	mode = Mode.DEAD
 	queue_free()
+
+
+## The kite spin, a quake or a bumped block kill it at once: it can't be
+## stunned ($1662 bit 7), so it stays status 2, flipped, hopping 8 away from
+## the capybara and falling off the screen; no kite comes out (ROM
+## $02:9404-94BD; the kite only drops on a stomp, $01:A95D).
+func bump_from_below(player_x: float, hop: float = BUMP_HOP_SPEED) -> void:
+	if mode == Mode.DEAD:
+		return
+	mode = Mode.DEAD
+	_dead_frames = 0
+	x_speed = BUMP_SIDE_SPEED * (-1 if player_x >= global_position.x else 1)
+	y_speed = -hop
+	collision_mask = 0
 
 
 ## Falls straight down off the screen.

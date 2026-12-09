@@ -187,8 +187,12 @@ func apply_gravity(input: PlayerInput, capybara: Capybara, in_air: bool) -> bool
 	return true
 
 
+## Never while carrying, spin jumping or riding (ROM `$00:D7EE`): on the
+## anteater a running jump only floats and falls, so no dive, no quake and no
+## belly slide; thrown off by a hit while the take-off window still runs, the
+## capybara takes off as soon as it falls.
 func _can_take_off(capybara: Capybara) -> bool:
-	return capybara.carried == null and not capybara.is_spinning
+	return capybara.carried == null and not capybara.is_spinning and capybara.mount == null
 
 
 ## Entering flight (ROM `$00:D813-D822`): ends the duck and the P-jump state,

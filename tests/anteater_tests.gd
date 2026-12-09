@@ -42,6 +42,8 @@ func run_all() -> void:
 	await test_hops_on_triangle()
 	await test_air_dismount_keeps_speed()
 	await test_spring_off_triangle()
+	await test_no_flight_while_riding()
+	await test_hit_while_riding_takes_off()
 
 
 func _anteater_at(x: float) -> Anteater:
@@ -475,3 +477,51 @@ func test_spring_off_triangle() -> void:
 		top = minf(top, p.global_position.y)
 	t._input.direction = 0
 	t._check(6 * 16 - top > 64.0, "high up (%.0f px)" % (6 * 16 - top))
+
+
+## A running jump at P-speed on the anteater with the kite.
+func _p_speed_jump_riding() -> Anteater:
+	var air := "#" + ".".repeat(78) + "#"
+	await t._setup(PackedStringArray([air, air, air, air, air, air, "#S" + ".".repeat(77) + "#", "#".repeat(80)]))
+	var p := t._player
+	p.set_power(Capybara.Power.KITE)
+	var a := await _ride(40.0)
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._wait_for(func() -> bool: return p.is_p_speed(), 200)
+	t._input.jump_held = true
+	await t._press_jump()
+	return a
+
+
+## ROM $00:D7EE: no flight while riding, so a running jump only falls (no
+## dive, no quake) and lands without the belly slide.
+func test_no_flight_while_riding() -> void:
+	var a := await _p_speed_jump_riding()
+	var p := t._player
+	var flew := false
+	var landed := await t._wait_for(func() -> bool:
+		flew = flew or p.kite.is_flying()
+		return p.is_on_floor(), 600)
+	await t._frames(2)
+	t._input.direction = 0
+	t._input.run_held = false
+	t._input.jump_held = false
+	t._check(landed and not flew, "riding, a running jump never takes off (landed %s, flew %s)" % [landed, flew])
+	t._check(p.mount != null and not p.slide.is_sliding(), "it lands still riding, without a belly slide")
+
+
+## Knocked off during that fall, the take-off window is still open (it stays
+## at 1 while floating, ROM `$00:D8F6`), so the capybara takes off as soon
+## as it falls again.
+func test_hit_while_riding_takes_off() -> void:
+	var a := await _p_speed_jump_riding()
+	var p := t._player
+	await t._wait_for(func() -> bool: return p.y_speed > 0.0, 400)
+	t._check(not p.kite.is_flying(), "riding, it floats down without flying")
+	a.hit()
+	var flew := await t._wait_for(func() -> bool: return p.kite.is_flying(), 60)
+	t._input.direction = 0
+	t._input.run_held = false
+	t._input.jump_held = false
+	t._check(p.mount == null and flew, "thrown off by a hit mid-jump, it flies with the kite")

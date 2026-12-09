@@ -184,6 +184,7 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 		return
 	level_cleared = true
 	_goal_timer = GOAL_FRAMES
+	GoalCoin.convert_all(get_tree(), _enemies, _view_rect())
 	var walk := PlayerInput.new()
 	walk.direction = 1
 	_player.scripted_input = walk
@@ -411,4 +412,5 @@ func _spawn_enemies() -> void:
 		var bug: PillBug = scene.instantiate()
 		_enemies.add_child(bug)
 		bug.global_position = spawn
+		bug.reset_physics_interpolation()
 		bug.face_toward(_player.global_position.x)  # Spawns facing the player (ROM $01:8575).

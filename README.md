@@ -81,7 +81,7 @@ scripts/autoload/        GameSettings: input bindings and language
 scripts/player/          Movement code, tunable physics constants and embers
 scripts/items/           Power-up items, coin pops and block debris
 scripts/enemies/         Enemies
-scripts/camera/          Dead-zone platformer camera
+scripts/camera/          Platformer camera (original scroll box, optional dead zone)
 scripts/level/           Text-map level builder (blocks), world freeze and the test room
 scripts/ui/              Debug HUD
 locale/                  Translations (gettext .po files)

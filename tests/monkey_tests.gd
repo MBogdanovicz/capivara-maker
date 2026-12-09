@@ -21,6 +21,7 @@ func run_all() -> void:
 	await test_five_embers_kill()
 	await test_charger_jumps_at_walls_and_breaks_spinners()
 	await test_kite_spin_knocks_nut_away()
+	await test_walker_turns_but_monkey_does_not()
 
 
 func _monkey(x: float, dir: int) -> Macaco:
@@ -181,3 +182,15 @@ func test_kite_spin_knocks_nut_away() -> void:
 	p.kite.hit_things(p, 1)
 	await t._frames(1)
 	t._check(not is_instance_valid(nut) or nut.is_queued_for_deletion(), "the kite's spin knocks a nut away")
+
+
+## ROM $01:A56D: touching sprites turn away from each other unless $1686
+## bit 4 is set: the monkey ($11) keeps its way, the walker turns.
+func test_walker_turns_but_monkey_does_not() -> void:
+	await t._setup(t._flat_map(40))
+	var monkey := _monkey(260.0, -1)
+	var bug := t._spawn_bug(Vector2(200.0, GROUND), 1)
+	await t._wait_for(func() -> bool: return bug.direction == -1, 120)
+	t._check(bug.direction == -1 and monkey.direction == -1, "the walker turns back; the monkey keeps facing left (monkey %d)" % monkey.direction)
+	monkey.queue_free()
+	bug.queue_free()

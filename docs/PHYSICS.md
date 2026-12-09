@@ -192,12 +192,21 @@ Result over a one-tile hole (10 px with no support under the feet):
 - Walk (1.25 px/frame): always falls in, even with jump held.
 
 ### Camera
-`DeadzoneCamera` keeps the capybara inside a dead zone that sits behind the
-screen center in the facing direction (look-ahead). After turning around, the
-zone slides to the other side at 1 px/frame. Vertically, the camera scrolls up
-slowly (2 px/frame) only when the capybara stands on higher ground or goes far
-above the zone, and scrolls down quickly (6 px/frame) when it falls below the
-zone, so ordinary jumps do not move the camera.
+Horizontally the camera is the original's (`DeadzoneCamera.rom_horizontal_scroll`,
+on by default; off = the old dead zone with look-ahead). Values are on the
+original's 256 px screen, centered on the wider one; player X is the left of
+its 16 px cell.
+
+| What | Value | Source |
+|---|---|---|
+| Scroll point | $80 at the start; the box is the point -12 / +12 px; the camera moves only when the player pushes past it, by that much, so turning around or walking back inside it moves nothing | ROM `$00:A7B9`, UpdateScreenPosition `$00:F6DB` |
+| Point slide | a scroll the way the player faces (facing right with the point at $60 or more, or left with it below $90) adds 1 px to the scroll; next frame the point slides 2 px against the motion (never past $20 / $D0), stopping when it hits $60 / $90; facing right it rests at $5E | ROM `$00:F8AB`, `$00:CE4C`, tables `$00:F6B3-F6CF` |
+
+The facing read is the raw one, spin and climbing flips included (`$76`).
+Vertically, the camera scrolls up slowly (2 px/frame) only when the capybara
+stands on higher ground or goes far above the zone, and scrolls down quickly
+(6 px/frame) when it falls below the zone, so ordinary jumps do not move the
+camera.
 
 ## Spin jump
 A separate button. It uses the spin jump table (74, 76, 78, 80, 82, 85, 87, 90,
@@ -226,6 +235,7 @@ spin goes on while carrying it.
 | Jumping from a duck keeps the duck; a spin jump ends it | ROM `$00:D630`, `$00:CF1E` |
 | No embers while ducking; carried objects are held as when small | ROM `$00:D085`, `$01:A10B` |
 | Standing up with the head point (24 px up) at least 8 px into a block, on the ground: pushed 1 px left per frame, speed cleared, no jump | ROM `$00:ED17-ED24`, `$00:EA0D`, `$00:D614` |
+| Block at the head point | hit every frame it holds the big head point, whatever the speed: standing up in a 1-block gap hits the block above; a spinner that stops around the head is hit again; a ducked spin jump unducks with the big head point inside the block above: next frame it moves up, is pushed down by the head's depth (feet 7 px into the floor) and bonked, but the landing reads the feet's depth from before the push ($90 PlayerYPosInBlock, set once at the start of DoPlayerCollision), so it does not land; the frame after it lands unless that move (Y speed = gravity, 3 held) carries the Y subpixel over a pixel (feet 8 px in): only then it falls through ("spin jump through the floor", lethal over thick ground). Depends on the subpixel (`y_sub`, $13DC): about 3 times in 16. Falling, it passes through blocks until its body is clear, at least one block below | ROM `$00:EC86` -> `$00:F127`, `$00:ED3B`, `$00:CF4E`, `$00:EE57` |
 
 ## Enemy interaction (pill bug)
 Enemies collide with blocks with a 12 x 14 box: the original's sprite top
@@ -305,7 +315,7 @@ slot parity (ROM `$01:A40D`): centers less than 16 px apart sideways and
 
 | Pair | Result | Source |
 |---|---|---|
-| Two walkers, or a walker and a stunned enemy on the ground | turn away from each other | `$01:A56D` |
+| Two walkers, or a walker and a stunned enemy on the ground | turn away from each other; one with `$1686` bit 4 (the monkey, the winged jabuti) keeps its way | `$01:A56D` |
 | Anything and a carried enemy; two thrown/sliding ones | both die, bouncing apart at 16 | `$01:A685` |
 | A thrown/sliding one (kicked shell, or a stunned enemy in the air) and a walker or a stunned enemy on the ground | the one hit dies (y -48, x 16 in the thrown one's direction); the thrown one goes on. Reading `$01:A5C4` literally the lower slot would die, but the original never does that (checked in play), so that reading is wrong | `$01:A5C4`, `$01:A625`, `$01:A642` |
 | A stunned pill bug in the air and anything | both die | `$01:A4E9`, `$01:A561` |
@@ -339,7 +349,8 @@ shell-less `$1656`=70 (enters shells, squashed by a stomp).
 | Stomp on a sliding shell | stops it (stunned, keeps its speed, which halves on the ground); a jabuti inside slides out | ROM `$01:AA01-AA0B` |
 | Stunned shell landing | bounce by falling speed / 4: 0,0,0,-8 x6,-9..-14,-24 | ROM `$01:97AF` (no offset) |
 | Stunned shell at a wall | X divided by 4, no turn, no block hit (sprites below `$0D`) | ROM `$01:95E0-95F0` |
-| Bumped walking jabuti | hides in its shell upside down, timer 255 (about 502 frames) | ROM `$02:9443`, `$02:9480` |
+| Bumped walking jabuti | hides in its shell upside down, timer 255 (about 502 frames); a winged one loses its wings for good (sprite $09 -> $04, SpriteToSpawn) | ROM `$02:9443`, `$02:9480`, `$02:9497` |
+| Bumped / kite-spun lapwing | can't be stunned (`$1662` bit 7): dies at once, flipped, hopping 8 away; no kite comes out | ROM `$02:9404-94BD` |
 | Timer runs out (3) | a shell-less jabuti hops out at -48 and walks away from the capybara; the shell stays empty (also in the hands) | ROM `$01:96E1-9745` |
 | Entering a shell | both on the ground, at least 8 px apart, facing the shell, shell empty: hop -32, 24 frames; if it then overlaps the shell (not moving up) it disappears into it and 16 frames later the shell walks again, facing the capybara | ROM `$01:A6D9-A777`, `$01:8A9B-8AD9`, `$01:9664-969B` |
 | Shell upside down | the shell-less jabuti flips it first: shell hops at -32 (no enemy contact for 32 frames), the jabuti stands still for 32 frames | ROM `$01:A741-A759`, `$01:8A88` |
@@ -420,8 +431,15 @@ coming-out actions 4-7.
 ### Sprite loading (reference level)
 Every other frame, the column at camera -$30 (scrolling left) or camera +256
 +$20 (scrolling right) loads its sprites (ROM `$02:A7FC`). A sprite more than
-$40 left or $30 right of the screen is erased and can load again, unless it
-was killed (SubOffscreen0).
+$40 left or $30 right of the screen (measured from the left of its 16 px cell)
+is erased. It can load again only if it was alive (status 8 and up: walking,
+stunned, kicked); a dying one is gone for good (`$01:AC80`, load status
+`$1938`). A sprite that turns into another keeps its entry (the original
+changes the sprite number in the same slot, `$01:A998`): the blue walker a
+stomped kite carrier becomes, erased off screen, lets the carrier load again. Sprites the level did not place are erased for good. A sprite held
+in the mount's mouth and the key (`$167A` bit 2) are never erased. New sprites
+reset physics interpolation, or they flash for a frame between the level
+origin and their spot.
 
 ## Vines, hidden points and message blocks
 
@@ -430,6 +448,7 @@ was killed (SubOffscreen0).
 | Vine block | bumped, it lets out a vine that rises 1 px/frame with no gravity; after 30 frames it stops at a solid block or the top of the level; every 16 px it leaves a vine tile | ROM `$01:C183` (sprite $79, timer $3E, checks below $20) |
 | Climbing, start | not carrying; body and head on a vine; up or down held (in the air either; on the ground up) | ROM `$00:CD39` |
 | Climbing | 16 (1 px/frame) up/down/sideways, no gravity; up needs the head on the vine, sideways and down need the body on it, else it lets go; up wins over down; a new jump press leaves at -80 (spin does nothing: only the jump button is read); landing ends it | ROM `$00:DB17`, `$00:EF60` |
+| Climbing, facing | moving on the vine flips the facing every 8 frames (animation timer $1496 gets bit 3, flip when its low 3 bits are 0); shows after jumping off | ROM `$00:DC16`, timers `$00:C508` |
 | Hidden 1-up points | tiles $6F-$72, seen only by the center point (8 px above the feet small or ducking, 14 big); point n is next: count up; the last one touched: nothing; any other: start over; all four: a 1-up from the capybara, popping at -64, collectable after 16 frames | ROM `$00:F28C`, `$00:E830`/`$00:E89C`, `$03:C2D9` |
 | Hidden guava | touching an invisible spot (12 x 10, 3 px above its feet) pops a guava 15 px higher at -64, walking the way the capybara moves; collectable after 32 frames | ROM `$03:C30F` (sprite $C7) |
 | Kite placed in a level | stays put while it touches a block; with nothing around it, it swings down from there; collectable at once | ROM InitPowerUp ($C2 = 1), `$01:C6ED` |
@@ -460,6 +479,7 @@ and art are original.
 | Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's; the anteater takes the rider's X speed and keeps it until it lands (then hops in place) | ROM `$01:ED9E-EDCB`, `$00:D656`, `$01:ECE1` |
 | Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |
 | Riding blocks | no spin jump, embers, kite spin, wall run, climbing or picking up | ROM `$00:D06E`, `$00:D087`, `$00:EAFE`, `$00:CD51`, `$01:AA61` |
+| Kite while riding | no take-off: a P-speed jump climbs at the take-off speed while the window runs and jump is held, then floats down (no dive, quake or belly slide); knocked off by a hit, the window is still open, so it takes off as soon as it falls | ROM `$00:D7EE`, `$00:D8E7-D91B` |
 | Hit | enemy box top at most 13 px below the body box (20x30 from 2 px left, 8 px down); sliding shells only toward it; stunned never; each enemy every other frame; 32 frames of grace after mounting | ROM `$01:F622-F70E` |
 | After a hit | rider -64, no X speed, 48 frames blinking; anteater runs away at 24 | ROM `$01:F70E-F74B` (`$01:F726`) |
 | Projectile on the rider | hits the anteater instead | ROM `$02:A46E` |
@@ -483,6 +503,7 @@ and art are original.
 | Key vs kite spin, quake, bumped block | ignored (tweaker $166E bit 5) | ROM `$02:93BE`, `$02:94DC` |
 | Landing on a solid sprite | counts as ground: ends a spin jump or a flight | ROM `$00:EE1D` |
 | Key landing | it keeps the subpixel Y it sank into the floor, so a small bounce can touch down a frame early and the bounces die out | ROM sprite Y fraction $14EC |
+| Key in a wall | let go with its middle inside a block (e.g. spat by the anteater facing a wall): it uses the original's points instead of the body; standing still it checks one side point per frame (right on even, left on odd; 2 and 14 px into its cell, 8 px up) and a block there pushes it 4 px away, so inside a wall it shakes and stays; its bottom point in a block lands it on that block's top | ROM `$190F` bit 7, `$01:91BE`, `$01:9278`, SpriteObjClipping set 0 |
 | Key jump | the key handles the capybara's contact in its own turn after its move: standing on a falling key, the capybara falls with it and can jump off | ROM `$01:AAB7` from the key's routine |
 | Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |
 | Keyhole with the key in the anteater's mouth | the riding capybara's own box opens it | ROM `$01:E1DB-E1F1` (`YoshiHasKey`, `$01:F15D`) |
@@ -602,6 +623,8 @@ center, just like the original.
 | Item / sprite gravity, max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
 | Spinner block spin time | 255 frames | ROM `$02:8875` |
 | Spinner block break | big + spin jump landing on it: the block breaks, the capybara hops up at 48 and keeps spinning (no landing that frame) | ROM `$00:EE5C-EE76`, `$02:876F` |
+| Bounce slots | 4, shared by every hit block (a bump holds one 8 frames, a spinner until it stops); with all taken a hit reuses one, cycling 3, 2, 1, 0 (a run of hits stops the oldest first): a spinner thrown out turns solid at once, a bump thrown out keeps its invisible solid tile; a spinner is solid (invisible) during its 8 bounce frames | ROM `$02:87A4-87B6` (`$18CD`), `$02:9082`, `$02:9090` |
+| Inside a block | when a block turns solid around the body, points instead of the body: side point (6 px left or right of the middle, on the side of its cell the middle is in; 6 and 10/17 px above the feet) pushes 1 px a frame the other way unless the middle is 10 / 5 px into its cell, and stops a speed into it; head point (16 / 24 px up): a spinner is hit, another block pushes it down to just below it in the air (15 - depth px) or 1 px left on the ground when less than 9 px in; feet less than 8 px in land on top, deeper keep falling. With four spinners going, a fifth stops one around the capybara: re-hit, bounce block solid, pushed down into the next one, about a block a frame ("turn block zip"); inside a whole block it shakes 1 px each way | ROM `$00:EC4E`, `$00:EA0D`, `$00:E90A-E912`, `$00:ED0A-ED3B`, `$00:EE11`, `$00:E832`/`$00:E89E` |
 | Block quake (hit from below or spin break) | touches items 4-5 frames after the hit, box 24 x 24 from 4 px left of / above the block; enemies on top of a broken block are bumped too | ROM `$02:8731`, `$02:9398`, `$02:9663` |
 | Item on a hit block | hops at -64, turns away from the capybara (X speed -8 if the capybara is at or right of it, +8 otherwise); the guava keeps walking at 16, the pepper does not move sideways | ROM `$02:94A2-94BE`, `$01:C3CD` |
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
@@ -615,7 +638,8 @@ Rules:
 - A **surprise block** holds a coin, a guava (`G`), or a power item (`P`): a guava
   when the capybara is small, a pepper otherwise. Once emptied it becomes a used block.
 - A **spinner block** hit from below spins for 255 frames and lets everything
-  through, then becomes solid again. Only a big capybara landing on it with a
+  through, then becomes solid again. Only four blocks bounce or spin at once:
+  a fifth hit stops the oldest spinner. Only a big capybara landing on it with a
   spin jump breaks it with a small hop, so a stack is broken one hop at a time.
 - A bumped block also curls up enemies standing on it and collects a coin tile
   right above it.
@@ -631,6 +655,7 @@ Rules:
 | Midway restart point | same entrance height, on the screen given by the level's entrance table | ROM `$05:D9F0` (`$05:F400` high nibble) |
 | Level time | one second = 41 frames ($28, then below 0); stops while the world is frozen; at 0 the capybara dies | ROM `$00:8E1A-8E6A` |
 | Goal tape | moves 1 px/frame, turns every 124 frames, starts going up; the goal counts when the player is in the tape's 16 px column and not below the tape's start height; touching box 48 x 32 from (-32, -8) breaks the tape | ROM `$01:C09E-C12C`, clipping $1E at `$03:B58A` |
+| Goal: enemies to coins | living sprites on screen (not the key or power-ups, `$1686` bit 5) become 16 frames of smoke fixed on the screen, then a coin rising from -48, +2 a frame, collected by itself at 32; living sprites off screen, embers, nuts and sparks are erased (simplified: no points, no power-up for a carried sprite) | ROM `$00:FA80` TriggerGoalTape, `$00:FBCB` LvlEndSprCoins |
 | After the goal | the capybara walks right for 256 frames, then the level restarts (simplified: no bonus count or fade) | ROM `$01:C0F1` (EndLevelTimer) |
 | Level sides | the capybara cannot leave the level to the left or right | Approximation of the screen edges |
 

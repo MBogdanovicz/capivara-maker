@@ -137,6 +137,11 @@ var reserve := ReserveBox.new()
 ## Going into or out of a pipe.
 var pipe := PipeTravel.new()
 var climb := Climbing.new()
+## Falling through blocks after a ducked spin jump in a one-block gap.
+var phasing := false
+## The original's Y subpixel ($13DC), kept from every move: whole pixels
+## here are floats, but this glitch depends on it.
+var y_sub := 0
 var wall_run := WallRun.new()
 var slide := SlopeSlide.new()
 ## The anteater being ridden (the original's $187A), or null.
@@ -188,6 +193,8 @@ var _body_big: bool = false
 ## Standing up is blocked by a ceiling (ROM `$77` bit 3 from the head point):
 ## no jump, pushed sideways every frame.
 var _stuck_in_ceiling: bool = false
+## Feet height where phasing started.
+var _phase_from_y := 0.0
 
 @onready var _shape: CollisionShape2D = $CollisionShape2D
 
@@ -259,8 +266,11 @@ func step(input: PlayerInput) -> void:
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
 	EnemyContact.check(self, input)
+	_hit_block_at_head()
+	_update_phasing()
 
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	BlockOverlap.step(self, level, on_floor)
 	if wall_run.is_running():
 		wall_run.step(self, level)
 	else:
@@ -274,6 +284,7 @@ func step(input: PlayerInput) -> void:
 		_leave_ledge(on_floor)
 		_land_inside_ledge()
 		_move_y_speed = y_speed
+		y_sub = (y_sub + int(y_speed)) & 15
 		move_and_slide()
 		_resolve_collisions()
 		_collect_coin_tiles()
@@ -331,6 +342,8 @@ func reset_state() -> void:
 	kite.reset()
 	pipe.cancel(self)
 	climb.active = false
+	phasing = false
+	collision_mask = 1
 	wall_run.type = 0
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
@@ -642,7 +655,8 @@ func _try_jump(on_floor: bool) -> bool:
 		if is_ducking:
 			is_ducking = false
 			_apply_body_size()
-	y_speed = -physics.jump_speed_for(whole, is_spinning)
+			_start_phasing(-physics.jump_speed_for(whole, true))
+	y_speed = 0.0 if phasing else -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
 	jumped.emit()
@@ -880,6 +894,56 @@ func _solid_at(level: AsciiLevel, point: Vector2) -> bool:
 	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
 
 
+## The original hits whatever block holds the head point (24 px above the
+## feet when big and not ducking) every frame, whatever the speed (ROM
+## `$00:EC86` IP3 -> `$00:F127`). Rising into a block, the body stops just
+## below it, so this only matters with the head already inside: standing up
+## in a one-block gap hits the block above, and a spinner that stops spinning
+## around the head is hit again. Runs before the move, so a spinner that came
+## back this frame is open again before the body touches it.
+func _hit_block_at_head() -> void:
+	if not is_big() or is_ducking or mount != null:
+		return
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return
+	var cell := level.cell_at(global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5))
+	if level.is_hittable(cell):
+		level.hit_from_below(cell, self)
+
+
+## The original's "spin jump through the floor": a big capybara ducked in a
+## one-block gap spin jumps with its head point in the block above; it falls
+## through the floor only when the Y subpixel carries the move after the
+## bonk over a pixel (about 3 in 16; details in docs/PHYSICS.md, $00:ED28).
+func _start_phasing(jump_speed: float) -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null or not is_big() or not _solid_at(level, global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5)):
+		return
+	var gravity := int(physics.gravity_held)
+	var sub := (y_sub + int(jump_speed) + gravity) & 15
+	if sub + gravity >= 16:
+		phasing = true
+		_phase_from_y = global_position.y
+		collision_mask = 0
+
+
+func _update_phasing() -> void:
+	if not phasing:
+		return
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	var size := body_size()
+	if global_position.y < _phase_from_y + AsciiLevel.TILE_SIZE:
+		return  # Still in the floor it started on.
+	if level != null:
+		var half := size.x / 2.0
+		for p in [Vector2(-half, -0.5), Vector2(half, -0.5), Vector2(0, -size.y / 2.0), Vector2(-half, 0.5 - size.y), Vector2(half, 0.5 - size.y)]:
+			if _solid_at(level, global_position + p):
+				return
+	phasing = false
+	collision_mask = 1
+
+
 ## The head hit a ceiling while rising: tell the level which block was hit. Like
 ## the original, the block above the middle of the head counts; the edge only
 ## counts when nothing is above the middle.
@@ -968,6 +1032,7 @@ func _try_shoot(input: PlayerInput) -> void:
 	ember.shooter = self
 	ember.position = global_position + Vector2(direction * 4.0, -20.0)
 	get_parent().add_child(ember)
+	ember.reset_physics_interpolation()
 	ember.advance()  # Extended sprites run after the player in the same frame.
 	_shoot_pose = SHOOT_POSE_FRAMES
 

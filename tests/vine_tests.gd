@@ -16,6 +16,7 @@ func _init(runner: PhysicsTests) -> void:
 func run_all() -> void:
 	await test_vine_grows_up_to_ceiling()
 	await test_climbing()
+	await test_climbing_flips_facing()
 	await test_hidden_points_in_order()
 	await test_hidden_guava_pops_up()
 	await test_placed_kite_rests()
@@ -80,6 +81,32 @@ func test_climbing() -> void:
 	t._check(p.climb.active and not p.is_spinning, "spin does not leave the vine")
 	await t._press_jump()
 	t._check(not p.climb.active and p.y_speed < -60.0, "a jump leaves the vine (y %.0f)" % p.y_speed)
+
+
+## ROM $00:DC16: moving on the vine flips the facing every 8 frames; hanging
+## still keeps it.
+func test_climbing_flips_facing() -> void:
+	await _room(["#..........#", "#....w.....#", "#....w.....#", "#....w.....#",
+		"#....w.....#", "#....w.....#", "#....w.....#", "#S...w.....#", "############"])
+	var p := t._player
+	p.global_position = Vector2(88, 128)
+	await t._frames(3)
+	t._input.up_held = true
+	await t._wait_for(func() -> bool: return p.climb.active, 5)
+	var flips := 0
+	var last := p.facing
+	for i in 32:
+		await t._frames(1)
+		if p.facing != last:
+			flips += 1
+			last = p.facing
+	t._check(flips == 4, "climbing up flips the facing every 8 frames (%d flips in 32)" % flips)
+	t._input.up_held = false
+	await t._frames(1)
+	last = p.facing
+	await t._frames(20)
+	t._check(p.facing == last, "hanging still keeps the facing")
+	t._input.up_held = false
 
 
 func _one_ups() -> int:

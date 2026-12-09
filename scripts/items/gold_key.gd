@@ -24,6 +24,16 @@ const PUSH_DOWN_SPEED := 16.0
 ## `$01:97AF` with no offset: lower than the round walker's).
 const KEY_LANDING_BOUNCE: Array[int] = [0, 0, 0, -8, -8, -8, -8, -8, -8, -9, -10, -11, -12, -13, -14, -24, -24, -24, -24]
 
+## Side push of a sprite that must not get stuck in walls (`$190F` bit 7,
+## ROM `$01:91BE`, table `$01:9284`).
+const WALL_PUSH := 4.0
+## Side points: 2 and 14 px into its 16 px cell, 8 px above its feet
+## (SpriteObjClippingX/Y, set 0).
+const SIDE_POINT := Vector2(6, -8)
+
+## Inside a wall (let go there, e.g. spat by the anteater facing it): the
+## original's point checks run instead of the physics body.
+var in_wall := false
 ## Subpixels it sank into the floor when it last landed (0-15).
 var _frac := 0.0
 
@@ -68,13 +78,16 @@ func _physics_process(delta: float) -> void:
 ## frame early, before the speed reaches the -8 bounce again. Without this
 ## the key would bounce at -8 forever.
 func _process_stunned() -> void:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level != null and _update_in_wall(level):
+		_wall_step(level)
+		return
 	var start_y := global_position.y
 	var speed := y_speed
 	super._process_stunned()
 	if is_on_floor() and speed > 0.0:
 		_frac = fmod((start_y + speed / PlayerPhysics.SUBPIXELS_PER_PIXEL - global_position.y) * 16.0, 16.0)
 		return
-	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null or is_on_floor() or y_speed <= 0.0 or _frac <= 0.0:
 		return
 	var bottom := global_position.y + _frac / 16.0
@@ -85,6 +98,47 @@ func _process_stunned() -> void:
 	_frac = (bottom - top) * 16.0
 	x_speed = signf(x_speed) * floorf(absf(x_speed) / 2.0)
 	y_speed = KEY_LANDING_BOUNCE[mini(int(y_speed) >> 2, KEY_LANDING_BOUNCE.size() - 1)]
+
+
+## Enters the wall mode when its middle is inside a solid block (the body
+## would be thrown out of it), leaves it once neither side point is in one.
+func _update_in_wall(level: AsciiLevel) -> bool:
+	if not in_wall:
+		in_wall = _solid(level, global_position + Vector2(0, SIDE_POINT.y))
+	elif not _solid(level, global_position + SIDE_POINT) and not _solid(level, global_position + Vector2(-SIDE_POINT.x, SIDE_POINT.y)):
+		in_wall = false
+	collision_mask = 0 if in_wall else 1
+	return in_wall
+
+
+## One frame by the original's sprite-block rules (ROM `$01:9140`): move and
+## fall; the bottom point in a block lands it on that block's top; standing
+## still, one side point is checked per frame (right on even frames, left on
+## odd, `$01:9278`) and a block there pushes it 4 px the other way. Inside a
+## wall both sides keep finding blocks, so it shakes from side to side.
+func _wall_step(level: AsciiLevel) -> void:
+	global_position += Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+	y_speed = minf(y_speed + gravity, max_fall_speed)
+	if y_speed >= 0.0 and level.is_block(global_position):
+		var landing := maxi(int(y_speed), 0)
+		global_position.y = float(level.cell_at(global_position).y * AsciiLevel.TILE_SIZE)
+		x_speed = signf(x_speed) * floorf(absf(x_speed) / 2.0)
+		y_speed = KEY_LANDING_BOUNCE[mini(landing >> 2, KEY_LANDING_BOUNCE.size() - 1)]
+	var right: bool
+	if x_speed == 0.0:
+		right = Engine.get_physics_frames() % 2 == 0
+	else:
+		right = x_speed > 0.0
+	var point := global_position + Vector2(SIDE_POINT.x if right else -SIDE_POINT.x, SIDE_POINT.y)
+	if _solid(level, point):
+		global_position.x += -WALL_PUSH if right else WALL_PUSH
+		if x_speed != 0.0:
+			x_speed = floorf(floorf(-x_speed / 2.0) / 2.0)
+
+
+func _solid(level: AsciiLevel, point: Vector2) -> bool:
+	var tile := level.tile_at(level.cell_at(point))
+	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
 
 
 func get_contact_rect() -> Rect2:

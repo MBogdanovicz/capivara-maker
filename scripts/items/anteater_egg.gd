@@ -90,6 +90,7 @@ func _hatch() -> void:
 		var anteater := Anteater.new()
 		parent.add_child(anteater)
 		anteater.global_position = global_position
+		anteater.reset_physics_interpolation()
 		anteater.facing = 1
 		anteater.hatch(capybara)
 	else:
@@ -97,6 +98,7 @@ func _hatch() -> void:
 		item.kind = PowerItem.Kind.ONE_UP
 		parent.add_child(item)
 		item.global_position = global_position
+		item.reset_physics_interpolation()
 	queue_free()
 
 

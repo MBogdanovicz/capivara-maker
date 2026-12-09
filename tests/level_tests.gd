@@ -19,6 +19,12 @@ func run_all() -> void:
 	await test_decoration_is_not_solid_and_pipe_is()
 	await test_goal_tape_moves_up_first_and_ends_level()
 	await test_low_jump_lands_on_top_of_ledge()
+	await test_camera_box_and_scroll_point()
+	await test_thrown_up_bug_hits_block()
+	await test_goal_turns_enemies_into_coins()
+	await test_fifth_hit_stops_first_spinner()
+	await test_turn_block_zip_pushes_down()
+	await test_inside_block_is_pushed_out_slowly()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -122,3 +128,145 @@ func test_low_jump_lands_on_top_of_ledge() -> void:
 		await t._frames(60)
 		var y := t._player.global_position.y
 		t._check(absf(y - 3 * TILE) < 0.5, "a low jump (held %d frames) lands on the ledge top (feet %.1f, top %d)" % [hold, y, 3 * TILE])
+
+
+## ROM $00:F6DB/$00:F8AB/$00:CE4C: turning inside the 24 px box moves nothing;
+## walking right pushes the box and the scroll point slides to $5E; walking
+## back left inside the box moves nothing.
+func test_camera_box_and_scroll_point() -> void:
+	await t._setup(t._flat_map(200))
+	var p := t._player
+	var camera := DeadzoneCamera.new()
+	t._level.add_child(camera)
+	camera.set_target(p)
+	camera.snap_to_target()
+	await t._frames(2)
+	var x := camera.global_position.x
+	t._input.direction = -1
+	await t._frames(2)
+	t._input.direction = 1
+	await t._frames(2)
+	t._input.direction = 0
+	await t._frames(30)
+	var moved := camera.global_position.x - x
+	t._check(moved == 0.0 and camera.scroll_point == 0x80, "turning in place does not move the camera (moved %.1f)" % moved)
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._frames(120)
+	var left := camera.global_position.x - camera.get_viewport_rect().size.x / 2.0
+	var shift := (camera.get_viewport_rect().size.x - 256.0) / 2.0
+	var s := floorf(p.global_position.x - 8.0) - left - shift
+	# The camera here runs before the capybara's move (up to 3 px a frame).
+	var settled := camera.scroll_point == 0x5E and s >= 0x5E + 12 and s <= 0x5E + 12 + 4
+	t._check(settled, "running right slides the point to $5E (point %X, player at %.0f)" % [camera.scroll_point, s])
+	t._input.run_held = false
+	t._input.direction = 0
+	await t._frames(60)
+	x = camera.global_position.x
+	t._input.direction = -1
+	await t._frames(12)
+	t._input.direction = 0
+	await t._frames(30)
+	t._check(camera.global_position.x == x, "walking back inside the box does not move the camera (moved %.1f)" % (camera.global_position.x - x))
+	camera.queue_free()
+
+
+## ROM $01:959D-95D6: a stunned sprite that hits a ceiling hits the block there.
+func test_thrown_up_bug_hits_block() -> void:
+	await t._setup(t._block_room("?"))
+	var bug := t._spawn_bug(Vector2(4.5 * TILE, 6 * TILE), 0)
+	bug.mode = PillBug.Mode.STUNNED
+	bug.stun_timer = 200
+	await t._frames(3)
+	bug.release(&"up", 1, 0.0, true, bug.global_position.x)
+	await t._frames(20)
+	t._check(not t._level.is_hittable(Vector2i(4, 2)), "a bug thrown up into a surprise block hits it")
+	bug.queue_free()
+
+
+## ROM $00:FA80, $00:FBCB: at the goal, living enemies on screen turn into
+## coins collected by themselves (16 frames of smoke, then a coin rising from
+## -48 that slows by 2 until 32); off-screen ones are erased; the key stays.
+func test_goal_turns_enemies_into_coins() -> void:
+	await t._setup(t._flat_map(60))
+	var near := t._spawn_bug(Vector2(150, 80), 0)
+	var far := t._spawn_bug(Vector2(800, 80), 0)
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(180, 80)
+	await t._frames(2)
+	var coins := t._player.coins
+	var made := GoalCoin.convert_all(t.get_tree(), t._level, Rect2(0, 0, 384, 216))
+	await t._frames(1)
+	t._check(made == 1 and not is_instance_valid(near) and not is_instance_valid(far) and is_instance_valid(key),
+		"the enemy on screen turns into a coin, the one off screen is erased, the key stays")
+	await t._frames(16 + 37)
+	t._check(t._player.coins == coins, "the coin is not counted while it rises")
+	await t._frames(4)
+	t._check(t._player.coins == coins + 1, "then it is collected by itself (%d)" % (t._player.coins - coins))
+	key.queue_free()
+
+
+## Only four blocks bounce or spin at a time (ROM bounce sprite slots): a
+## fifth spinner hit stops the first one, which turns solid at once.
+func test_fifth_hit_stops_first_spinner() -> void:
+	var rows := _map("#S.........#")
+	rows[1] = "#..TTTTT...#"
+	await t._setup(rows)
+	for x in range(3, 7):
+		t._level.hit_from_below(Vector2i(x, 1), t._player)
+	await t._frames(20)
+	t._check(t._level.tile_at(Vector2i(3, 1)) == AsciiLevel.SPINNING, "four spinners spin together")
+	t._level.hit_from_below(Vector2i(7, 1), t._player)
+	t._check(t._level.tile_at(Vector2i(3, 1)) == AsciiLevel.SPINNER, "a fifth stops the first one")
+	t._check(t._level.tile_at(Vector2i(4, 1)) != AsciiLevel.SPINNER, "the others keep spinning")
+	t._level.hit_from_below(Vector2i(3, 1), t._player)
+	t._check(t._level.tile_at(Vector2i(4, 1)) == AsciiLevel.SPINNER, "the next hit stops the second one")
+	await t._frames(AsciiLevel.SPIN_FRAMES + 5)
+	for x in range(3, 8):
+		t._check(t._level.tile_at(Vector2i(x, 1)) == AsciiLevel.SPINNER, "all stop in time (%d)" % x)
+
+
+## The turn block zip: a big capybara inside a column of spinning spinners
+## when a fifth hit stops the top one. Its head point hits it again, the
+## bouncing block is solid and pushes it down to just below it, into the next
+## one, and so on, about a block per frame (ROM `$00:ED28`, `$02:87B6`).
+func test_turn_block_zip_pushes_down() -> void:
+	var rows := PackedStringArray(["#..........#", "#....T.....#", "#....T.....#", "#....T.....#", "#....T.TT..#", "#S.........#", "############"])
+	await t._setup(rows)
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(80)
+	for y in [1, 2, 3, 4]:
+		t._level.hit_from_below(Vector2i(5, y), p)
+	await t._frames(12)
+	p.global_position = Vector2(5 * TILE + 8, 3 * TILE)
+	p.y_speed = 0.0
+	await t._frames(1)
+	t._level.hit_from_below(Vector2i(7, 4), p)
+	var y0 := p.global_position.y
+	await t._frames(3)
+	t._check(p.global_position.y - y0 > 2.5 * TILE, "it zips down about a block per frame (%.0f px in 3 frames)" % (p.global_position.y - y0))
+
+
+## Inside a block a side point pushes the capybara 1 px per frame toward the
+## side of the cell its middle is in, never all at once (ROM `$00:EA0D`).
+func test_inside_block_is_pushed_out_slowly() -> void:
+	var rows := _map("#S.........#")
+	rows[4] = "#....TTTTT.#"
+	await t._setup(rows)
+	var p := t._player
+	t._level.hit_from_below(Vector2i(5, 4), p)
+	await t._frames(10)
+	p.global_position = Vector2(5 * TILE + 12, 5 * TILE)
+	await t._frames(1)
+	for x in range(6, 10):
+		t._level.hit_from_below(Vector2i(x, 4), p)
+	t._check(t._level.tile_at(Vector2i(5, 4)) == AsciiLevel.SPINNER, "the spinner it stands in stops")
+	var biggest := 0.0
+	var x := p.global_position.x
+	for i in 20:
+		await t._frames(1)
+		biggest = maxf(biggest, absf(p.global_position.x - x))
+		x = p.global_position.x
+	t._check(biggest <= 1.0 and absf(p.global_position.y - 5 * TILE) < 0.5, "pushed 1 px at a time (largest step %.1f)" % biggest)
