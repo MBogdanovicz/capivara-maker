@@ -30,6 +30,7 @@ func run_all() -> void:
 	await test_grab_with_jump()
 	await test_spin_lands_on_key()
 	await test_kite_spin_skips_key()
+	await test_key_let_go_in_wall_shakes()
 
 
 func _key_at(x: float) -> GoldKey:
@@ -236,3 +237,21 @@ func test_kite_spin_skips_key() -> void:
 		moved = maxf(moved, absf(key.x_speed) + absf(key.y_speed))
 	t._input.run_held = false
 	t._check(moved < 1.0 and p.carried == null, "the kite spin leaves the key alone (%.0f)" % moved)
+
+
+## ROM $01:91BE/$01:9278 ($190F bit 7): a key let go inside a wall checks one
+## side point per frame and is pushed 4 px away from a block there, so deep in
+## a wall it shakes from side to side and stays.
+func test_key_let_go_in_wall_shakes() -> void:
+	await t._setup(PackedStringArray(["#..............#", "#.......#####..#", "#.......#####..#", "#S......#####..#", "################"]))
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(10.5 * 16, 3 * 16 - 4)  # Two blocks into the wall, in the air.
+	var xs := {}
+	for i in 40:
+		await t._frames(1)
+		xs[key.global_position.x] = true
+	var inside := key.global_position.x > 8 * 16 and key.global_position.x < 13 * 16
+	t._check(key.in_wall and inside and xs.size() >= 2, "it stays in the wall, shaking (%d x positions, x %.1f)" % [xs.size(), key.global_position.x])
+	t._check(key.global_position.y == 3 * 16 or key.global_position.y == 2 * 16, "it rests on a block row inside the wall (y %.1f)" % key.global_position.y)
+	key.queue_free()

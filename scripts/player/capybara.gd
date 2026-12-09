@@ -259,6 +259,7 @@ func step(input: PlayerInput) -> void:
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
 	EnemyContact.check(self, input)
+	_hit_block_at_head()
 
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if wall_run.is_running():
@@ -878,6 +879,24 @@ func _stand_up_push() -> int:
 func _solid_at(level: AsciiLevel, point: Vector2) -> bool:
 	var tile := level.tile_at(level.cell_at(point))
 	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
+
+
+## The original hits whatever block holds the head point (24 px above the
+## feet when big and not ducking) every frame, whatever the speed (ROM
+## `$00:EC86` IP3 -> `$00:F127`). Rising into a block, the body stops just
+## below it, so this only matters with the head already inside: standing up
+## in a one-block gap hits the block above, and a spinner that stops spinning
+## around the head is hit again. Runs before the move, so a spinner that came
+## back this frame is open again before the body touches it.
+func _hit_block_at_head() -> void:
+	if not is_big() or is_ducking or mount != null:
+		return
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return
+	var cell := level.cell_at(global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5))
+	if level.is_hittable(cell):
+		level.hit_from_below(cell, self)
 
 
 ## The head hit a ceiling while rising: tell the level which block was hit. Like

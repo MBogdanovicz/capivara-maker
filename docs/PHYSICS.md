@@ -235,6 +235,7 @@ spin goes on while carrying it.
 | Jumping from a duck keeps the duck; a spin jump ends it | ROM `$00:D630`, `$00:CF1E` |
 | No embers while ducking; carried objects are held as when small | ROM `$00:D085`, `$01:A10B` |
 | Standing up with the head point (24 px up) at least 8 px into a block, on the ground: pushed 1 px left per frame, speed cleared, no jump | ROM `$00:ED17-ED24`, `$00:EA0D`, `$00:D614` |
+| Block at the head point | hit every frame it holds the big head point, whatever the speed: standing up in a 1-block gap hits the block above; a spinner that stops around the head is hit again; a ducked spin jump unducks (big head bonks at once) and lands spinning on the floor, breaking a spinner floor | ROM `$00:EC86` -> `$00:F127`, `$00:ED3B`, `$00:CF4E`, `$00:EE57` |
 
 ## Enemy interaction (pill bug)
 Enemies collide with blocks with a 12 x 14 box: the original's sprite top
@@ -501,6 +502,7 @@ and art are original.
 | Key vs kite spin, quake, bumped block | ignored (tweaker $166E bit 5) | ROM `$02:93BE`, `$02:94DC` |
 | Landing on a solid sprite | counts as ground: ends a spin jump or a flight | ROM `$00:EE1D` |
 | Key landing | it keeps the subpixel Y it sank into the floor, so a small bounce can touch down a frame early and the bounces die out | ROM sprite Y fraction $14EC |
+| Key in a wall | let go with its middle inside a block (e.g. spat by the anteater facing a wall): it uses the original's points instead of the body; standing still it checks one side point per frame (right on even, left on odd; 2 and 14 px into its cell, 8 px up) and a block there pushes it 4 px away, so inside a wall it shakes and stays; its bottom point in a block lands it on that block's top | ROM `$190F` bit 7, `$01:91BE`, `$01:9278`, SpriteObjClipping set 0 |
 | Key jump | the key handles the capybara's contact in its own turn after its move: standing on a falling key, the capybara falls with it and can jump off | ROM `$01:AAB7` from the key's routine |
 | Carrying through a pipe | what the capybara holds goes in and comes out with it | reference game |
 | Keyhole with the key in the anteater's mouth | the riding capybara's own box opens it | ROM `$01:E1DB-E1F1` (`YoshiHasKey`, `$01:F15D`) |

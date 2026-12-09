@@ -28,6 +28,8 @@ func run_all() -> void:
 	await test_spin_jump_grabs_item_rising()
 	await test_spin_facing_alternates()
 	await test_stunned_bug_settles_in_tunnel()
+	await test_standing_up_under_blocks_hits_them()
+	await test_ducked_spin_breaks_spinner_floor()
 
 
 func test_big_duck_uses_small_body() -> void:
@@ -177,3 +179,49 @@ func test_stunned_bug_settles_in_tunnel() -> void:
 	bug.y_speed = -20.0
 	await t._frames(90)
 	t._check(bug.is_on_floor() and bug.y_speed == 0.0, "a stunned bug stops bouncing in a one-tile tunnel (y speed %.0f)" % bug.y_speed)
+
+
+## ROM $00:EC86 -> $00:F127: the block at the head point is hit every frame,
+## whatever the speed. Standing up in a one-block gap under a surprise block
+## hits it; under a spinner it spins, and when it stops around the head it is
+## hit again.
+func test_standing_up_under_blocks_hits_them() -> void:
+	await t._setup(PackedStringArray(["#............#", "#............#", "#..BB?TBBBB..#", "#............#", "##############"]))
+	var p := t._player
+	p.global_position = Vector2(5.5 * AsciiLevel.TILE_SIZE, 4 * AsciiLevel.TILE_SIZE)
+	t._input.down_held = true
+	await t._frames(1)
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(2)
+	t._check(t._level.is_hittable(Vector2i(5, 2)), "ducking under a surprise block does not hit it")
+	t._input.down_held = false
+	await t._frames(2)
+	t._check(not t._level.is_hittable(Vector2i(5, 2)), "standing up with the head in it hits it")
+	p.global_position = Vector2(6.5 * AsciiLevel.TILE_SIZE, 4 * AsciiLevel.TILE_SIZE)
+	await t._frames(2)
+	t._check(t._level.tile_at(Vector2i(6, 2)) != AsciiLevel.SPINNER, "standing in a spinner sets it spinning")
+	await t._frames(AsciiLevel.SPIN_FRAMES + 30)
+	t._check(t._level.tile_at(Vector2i(6, 2)) != AsciiLevel.SPINNER and p.global_position.y == 4.0 * AsciiLevel.TILE_SIZE,
+		"when it stops around the head it is hit again (tile %s)" % t._level.tile_at(Vector2i(6, 2)))
+
+
+## A spin jump clears ducking ($00:CEB1 area: SpinJumpFlag -> STZ $73), so in
+## a one-block gap the big head bonks at once and the spin lands on the floor
+## right away: a spinner floor breaks ($00:EE57) and the capybara falls through.
+func test_ducked_spin_breaks_spinner_floor() -> void:
+	var rows := ["#............#", "#............#", "#..BBBBBBBB..#", "#.....S......#", "####TTTTTT####", "#............#", "##############"]
+	await t._setup(PackedStringArray(rows))
+	var p := t._player
+	t._input.down_held = true
+	await t._frames(1)
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(3)
+	t._input.spin_pressed = true
+	t._input.spin_held = true
+	await t._frames(1)
+	t._input.spin_pressed = false
+	await t._frames(30)
+	t._input.spin_held = false
+	t._input.down_held = false
+	var y := p.global_position.y
+	t._check(y > 5 * AsciiLevel.TILE_SIZE, "a ducked spin jump in the gap breaks the spinner floor and falls through (y %.1f)" % y)
