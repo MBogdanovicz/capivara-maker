@@ -139,6 +139,9 @@ var pipe := PipeTravel.new()
 var climb := Climbing.new()
 ## Falling through blocks after a ducked spin jump in a one-block gap.
 var phasing := false
+## The original's Y subpixel ($13DA), kept from every move: whole pixels
+## here are floats, but this glitch depends on it.
+var y_sub := 0
 var wall_run := WallRun.new()
 var slide := SlopeSlide.new()
 ## The anteater being ridden (the original's $187A), or null.
@@ -280,6 +283,7 @@ func step(input: PlayerInput) -> void:
 		_leave_ledge(on_floor)
 		_land_inside_ledge()
 		_move_y_speed = y_speed
+		y_sub = (y_sub + int(y_speed)) & 15
 		move_and_slide()
 		_resolve_collisions()
 		_collect_coin_tiles()
@@ -650,7 +654,7 @@ func _try_jump(on_floor: bool) -> bool:
 		if is_ducking:
 			is_ducking = false
 			_apply_body_size()
-			_start_phasing()
+			_start_phasing(-physics.jump_speed_for(whole, true))
 	y_speed = 0.0 if phasing else -physics.jump_speed_for(whole, is_spinning)
 	_jump_buffer_timer = 0
 	_coyote_timer = 0
@@ -907,15 +911,17 @@ func _hit_block_at_head() -> void:
 		level.hit_from_below(cell, self)
 
 
-## A big capybara ducked in a one-block gap that spin jumps unducks with its
-## head point inside the block above: in the air the original pushes it down
-## out of that block and bonks it, and it ends up falling through the floor
-## (the reference game's "spin jump through the floor" glitch, lethal over
-## solid ground). Here it simply passes through blocks until its body is
-## clear of them.
-func _start_phasing() -> void:
+## The original's "spin jump through the floor": a big capybara ducked in a
+## one-block gap spin jumps with its head point in the block above; it falls
+## through the floor only when the Y subpixel carries the move after the
+## bonk over a pixel (about 3 in 16; details in docs/PHYSICS.md, $00:ED28).
+func _start_phasing(jump_speed: float) -> void:
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
-	if level != null and is_big() and _solid_at(level, global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5)):
+	if level == null or not is_big() or not _solid_at(level, global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5)):
+		return
+	var gravity := int(physics.gravity_held)
+	var sub := (y_sub + int(jump_speed) + gravity) & 15
+	if sub + gravity >= 16:
 		phasing = true
 		_phase_from_y = global_position.y
 		collision_mask = 0

@@ -31,6 +31,7 @@ func run_all() -> void:
 	await test_standing_up_under_blocks_hits_them()
 	await test_ducked_spin_breaks_spinner_floor()
 	await test_ducked_spin_falls_through_solid_floor()
+	await test_ducked_spin_usually_lands_back()
 
 
 func test_big_duck_uses_small_body() -> void:
@@ -239,6 +240,7 @@ func test_ducked_spin_falls_through_solid_floor() -> void:
 	await t._frames(1)
 	p.set_power(Capybara.Power.BIG)
 	await t._frames(3)
+	p.y_sub = 5  # (5 - 74 + 3) & 15 = 14: with gravity 3 the next move crosses a pixel.
 	t._input.spin_pressed = true
 	t._input.spin_held = true
 	await t._frames(1)
@@ -248,3 +250,26 @@ func test_ducked_spin_falls_through_solid_floor() -> void:
 	t._input.down_held = false
 	var y := p.global_position.y
 	t._check(absf(y - 8 * AsciiLevel.TILE_SIZE) < 0.5 and not p.phasing, "it falls through the solid floor and lands on the ground below (y %.1f)" % y)
+
+
+## With most subpixels the original lands back on the floor the frame after
+## the bonk, and the capybara ducks again.
+func test_ducked_spin_usually_lands_back() -> void:
+	var air := "#............#"
+	var rows := [air, air, "#..BBBBBBBB..#", "#.....S......#", "##############", air, air, air, "##############"]
+	await t._setup(PackedStringArray(rows))
+	var p := t._player
+	t._input.down_held = true
+	await t._frames(1)
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(3)
+	p.y_sub = 0  # (0 - 71) & 15 = 9; 9 + 3 < 16: lands.
+	t._input.spin_pressed = true
+	t._input.spin_held = true
+	await t._frames(1)
+	t._input.spin_pressed = false
+	await t._frames(30)
+	t._input.spin_held = false
+	var y := p.global_position.y
+	t._check(absf(y - 4 * AsciiLevel.TILE_SIZE) < 0.5 and p.is_ducking and not p.phasing, "with this subpixel it lands back and ducks (y %.1f)" % y)
+	t._input.down_held = false
