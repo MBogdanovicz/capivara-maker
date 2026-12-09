@@ -22,6 +22,9 @@ func run_all() -> void:
 	await test_camera_box_and_scroll_point()
 	await test_thrown_up_bug_hits_block()
 	await test_goal_turns_enemies_into_coins()
+	await test_fifth_hit_stops_first_spinner()
+	await test_turn_block_zip_pushes_down()
+	await test_inside_block_is_pushed_out_slowly()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -202,3 +205,68 @@ func test_goal_turns_enemies_into_coins() -> void:
 	await t._frames(4)
 	t._check(t._player.coins == coins + 1, "then it is collected by itself (%d)" % (t._player.coins - coins))
 	key.queue_free()
+
+
+## Only four blocks bounce or spin at a time (ROM bounce sprite slots): a
+## fifth spinner hit stops the first one, which turns solid at once.
+func test_fifth_hit_stops_first_spinner() -> void:
+	var rows := _map("#S.........#")
+	rows[1] = "#..TTTTT...#"
+	await t._setup(rows)
+	for x in range(3, 7):
+		t._level.hit_from_below(Vector2i(x, 1), t._player)
+	await t._frames(20)
+	t._check(t._level.tile_at(Vector2i(3, 1)) == AsciiLevel.SPINNING, "four spinners spin together")
+	t._level.hit_from_below(Vector2i(7, 1), t._player)
+	t._check(t._level.tile_at(Vector2i(3, 1)) == AsciiLevel.SPINNER, "a fifth stops the first one")
+	t._check(t._level.tile_at(Vector2i(4, 1)) != AsciiLevel.SPINNER, "the others keep spinning")
+	t._level.hit_from_below(Vector2i(3, 1), t._player)
+	t._check(t._level.tile_at(Vector2i(4, 1)) == AsciiLevel.SPINNER, "the next hit stops the second one")
+	await t._frames(AsciiLevel.SPIN_FRAMES + 5)
+	for x in range(3, 8):
+		t._check(t._level.tile_at(Vector2i(x, 1)) == AsciiLevel.SPINNER, "all stop in time (%d)" % x)
+
+
+## The turn block zip: a big capybara inside a column of spinning spinners
+## when a fifth hit stops the top one. Its head point hits it again, the
+## bouncing block is solid and pushes it down to just below it, into the next
+## one, and so on, about a block per frame (ROM `$00:ED28`, `$02:87B6`).
+func test_turn_block_zip_pushes_down() -> void:
+	var rows := PackedStringArray(["#..........#", "#....T.....#", "#....T.....#", "#....T.....#", "#....T.TT..#", "#S.........#", "############"])
+	await t._setup(rows)
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	await t._frames(80)
+	for y in [1, 2, 3, 4]:
+		t._level.hit_from_below(Vector2i(5, y), p)
+	await t._frames(12)
+	p.global_position = Vector2(5 * TILE + 8, 3 * TILE)
+	p.y_speed = 0.0
+	await t._frames(1)
+	t._level.hit_from_below(Vector2i(7, 4), p)
+	var y0 := p.global_position.y
+	await t._frames(3)
+	t._check(p.global_position.y - y0 > 2.5 * TILE, "it zips down about a block per frame (%.0f px in 3 frames)" % (p.global_position.y - y0))
+
+
+## Inside a block a side point pushes the capybara 1 px per frame toward the
+## side of the cell its middle is in, never all at once (ROM `$00:EA0D`).
+func test_inside_block_is_pushed_out_slowly() -> void:
+	var rows := _map("#S.........#")
+	rows[4] = "#....TTTTT.#"
+	await t._setup(rows)
+	var p := t._player
+	t._level.hit_from_below(Vector2i(5, 4), p)
+	await t._frames(10)
+	p.global_position = Vector2(5 * TILE + 12, 5 * TILE)
+	await t._frames(1)
+	for x in range(6, 10):
+		t._level.hit_from_below(Vector2i(x, 4), p)
+	t._check(t._level.tile_at(Vector2i(5, 4)) == AsciiLevel.SPINNER, "the spinner it stands in stops")
+	var biggest := 0.0
+	var x := p.global_position.x
+	for i in 20:
+		await t._frames(1)
+		biggest = maxf(biggest, absf(p.global_position.x - x))
+		x = p.global_position.x
+	t._check(biggest <= 1.0 and absf(p.global_position.y - 5 * TILE) < 0.5, "pushed 1 px at a time (largest step %.1f)" % biggest)

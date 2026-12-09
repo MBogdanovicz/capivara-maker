@@ -479,6 +479,7 @@ and art are original.
 | Getting off | spin button: -96 in the air; on the ground -64, spin jump, 16 subpx/frame away; rider feet 4 px above the anteater's; the anteater takes the rider's X speed and keeps it until it lands (then hops in place) | ROM `$01:ED9E-EDCB`, `$00:D656`, `$01:ECE1` |
 | Stomps while riding | like a spin jump (spiky tops bounce, others vanish) with the plain stomp bounce; enemies never hurt the rider | ROM `$01:A8D3`, `$01:A91F`, `$01:AA45`, `$01:A8FE` |
 | Riding blocks | no spin jump, embers, kite spin, wall run, climbing or picking up | ROM `$00:D06E`, `$00:D087`, `$00:EAFE`, `$00:CD51`, `$01:AA61` |
+| Kite while riding | no take-off: a P-speed jump climbs at the take-off speed while the window runs and jump is held, then floats down (no dive, quake or belly slide); knocked off by a hit, the window is still open, so it takes off as soon as it falls | ROM `$00:D7EE`, `$00:D8E7-D91B` |
 | Hit | enemy box top at most 13 px below the body box (20x30 from 2 px left, 8 px down); sliding shells only toward it; stunned never; each enemy every other frame; 32 frames of grace after mounting | ROM `$01:F622-F70E` |
 | After a hit | rider -64, no X speed, 48 frames blinking; anteater runs away at 24 | ROM `$01:F70E-F74B` (`$01:F726`) |
 | Projectile on the rider | hits the anteater instead | ROM `$02:A46E` |
@@ -622,6 +623,8 @@ center, just like the original.
 | Item / sprite gravity, max fall | 3 / 64 | ROM `$01:9030`, `$01:902E` |
 | Spinner block spin time | 255 frames | ROM `$02:8875` |
 | Spinner block break | big + spin jump landing on it: the block breaks, the capybara hops up at 48 and keeps spinning (no landing that frame) | ROM `$00:EE5C-EE76`, `$02:876F` |
+| Bounce slots | 4, shared by every hit block (a bump holds one 8 frames, a spinner until it stops); with all taken a hit reuses one, cycling 3, 2, 1, 0 (a run of hits stops the oldest first): a spinner thrown out turns solid at once, a bump thrown out keeps its invisible solid tile; a spinner is solid (invisible) during its 8 bounce frames | ROM `$02:87A4-87B6` (`$18CD`), `$02:9082`, `$02:9090` |
+| Inside a block | when a block turns solid around the body, points instead of the body: side point (6 px left or right of the middle, on the side of its cell the middle is in; 6 and 10/17 px above the feet) pushes 1 px a frame the other way unless the middle is 10 / 5 px into its cell, and stops a speed into it; head point (16 / 24 px up): a spinner is hit, another block pushes it down to just below it in the air (15 - depth px) or 1 px left on the ground when less than 9 px in; feet less than 8 px in land on top, deeper keep falling. With four spinners going, a fifth stops one around the capybara: re-hit, bounce block solid, pushed down into the next one, about a block a frame ("turn block zip"); inside a whole block it shakes 1 px each way | ROM `$00:EC4E`, `$00:EA0D`, `$00:E90A-E912`, `$00:ED0A-ED3B`, `$00:EE11`, `$00:E832`/`$00:E89E` |
 | Block quake (hit from below or spin break) | touches items 4-5 frames after the hit, box 24 x 24 from 4 px left of / above the block; enemies on top of a broken block are bumped too | ROM `$02:8731`, `$02:9398`, `$02:9663` |
 | Item on a hit block | hops at -64, turns away from the capybara (X speed -8 if the capybara is at or right of it, +8 otherwise); the guava keeps walking at 16, the pepper does not move sideways | ROM `$02:94A2-94BE`, `$01:C3CD` |
 | Head bonk | vertical speed set to 0 | ROM `$00:ED3B` |
@@ -635,7 +638,8 @@ Rules:
 - A **surprise block** holds a coin, a guava (`G`), or a power item (`P`): a guava
   when the capybara is small, a pepper otherwise. Once emptied it becomes a used block.
 - A **spinner block** hit from below spins for 255 frames and lets everything
-  through, then becomes solid again. Only a big capybara landing on it with a
+  through, then becomes solid again. Only four blocks bounce or spin at once:
+  a fifth hit stops the oldest spinner. Only a big capybara landing on it with a
   spin jump breaks it with a small hop, so a stack is broken one hop at a time.
 - A bumped block also curls up enemies standing on it and collects a coin tile
   right above it.

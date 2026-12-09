@@ -270,6 +270,7 @@ func step(input: PlayerInput) -> void:
 	_update_phasing()
 
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	BlockOverlap.step(self, level, on_floor)
 	if wall_run.is_running():
 		wall_run.step(self, level)
 	else:

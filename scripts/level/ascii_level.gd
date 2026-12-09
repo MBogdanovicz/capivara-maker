@@ -96,6 +96,12 @@ const PASSABLE: Array[Vector2i] = [
 	TRIANGLE_R, TRIANGLE_L, VINE, SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT
 ]
 const SOURCE_ID := 0
+## Solid cells the capybara is inside of keep their look but lose their
+## collision (this alternative tile) while the original's point rules push it
+## out (BlockOverlap).
+const GHOST_ALT := 1
+const BOUNCE_SLOTS := 4
+const NO_SLOT := Vector2i(-9999, -9999)
 
 ## Frames a spinner block keeps spinning after a hit (ROM $02:8875, 0xFF).
 const SPIN_FRAMES := 255
@@ -144,6 +150,15 @@ var _messages: Dictionary = {}
 var _contents: Dictionary = {}
 ## cell -> frames left before a spinning spinner becomes solid again.
 var _spin_timers: Dictionary = {}
+## The original's four bounce sprite slots, shared by every hit block: a bump
+## holds its slot for 8 frames and a spinner until it stops spinning. A hit
+## with every slot taken reuses one, cycling through them (ROM `$02:87A4`
+## with the index `$18CD`), and a spinner thrown out of its slot turns solid
+## at once (`$02:87B6`): with four spinners going, a fifth stops the first
+## (the "turn block zip"). A bump thrown out keeps its invisible solid tile.
+var _slots: Array[Vector2i] = []
+var _slot_index := 0
+var _ghosts: Array[Vector2i] = []
 ## Block quakes that bump items on top of a hit or broken block: cell -> frames
 ## left (ROM quake sprite, timer $18F8 = 6 at $02:8731).
 var _quakes: Dictionary = {}
@@ -176,6 +191,11 @@ func build(map_rows: PackedStringArray) -> void:
 	_messages.clear()
 	_spin_timers.clear()
 	_bumps.clear()
+	_ghosts.clear()
+	_slots.clear()
+	_slots.resize(BOUNCE_SLOTS)
+	_slots.fill(NO_SLOT)
+	_slot_index = 0
 	_ensure_effects()
 	for child in _effects.get_children():
 		child.queue_free()
@@ -287,6 +307,9 @@ func _physics_process(_delta: float) -> void:
 		if _spin_timers[cell] <= 0:
 			_spin_timers.erase(cell)
 			set_cell(cell, SOURCE_ID, SPINNER)
+	for i in _slots.size():
+		if not _bumps.has(_slots[i]) and not _spin_timers.has(_slots[i]):
+			_slots[i] = NO_SLOT
 	if not _bumps.is_empty():
 		queue_redraw()
 
@@ -443,13 +466,36 @@ func _add_surprise(cell: Vector2i, content: Content) -> void:
 
 
 func _start_bump(cell: Vector2i, after: Vector2i) -> void:
+	_take_slot(cell)
 	_bumps[cell] = {"frame": 0, "after": after, "look": tile_at(cell)}
-	if after == SPINNING:
-		erase_cell(cell)  # A spinner lets things through as soon as it is hit.
-	else:
-		set_cell(cell, SOURCE_ID, HIDDEN_SOLID)
+	# Every bouncing block is an invisible solid one until the bounce ends, a
+	# spinner too (ROM `$02:9082` InvisSldFromBncSpr; it lets things through
+	# from the last bounce frame, `$02:9090`).
+	set_cell(cell, SOURCE_ID, HIDDEN_SOLID)
 	update_internals()
 	queue_redraw()
+
+
+## Puts a new bump in a free bounce slot (the highest one, ROM `$02:87A4`),
+## or else throws out the slot after the last one reused.
+func _take_slot(cell: Vector2i) -> void:
+	if _slots.size() != BOUNCE_SLOTS:
+		_slots.resize(BOUNCE_SLOTS)
+		_slots.fill(NO_SLOT)
+	for i in range(BOUNCE_SLOTS - 1, -1, -1):
+		if _slots[i] == NO_SLOT:
+			_slots[i] = cell
+			return
+	_slot_index -= 1
+	if _slot_index < 0:
+		_slot_index = BOUNCE_SLOTS - 1
+	var old := _slots[_slot_index]
+	_bumps.erase(old)
+	if _spin_timers.has(old):
+		_spin_timers.erase(old)
+		set_cell(old, SOURCE_ID, SPINNER)
+		update_internals()
+	_slots[_slot_index] = cell
 
 
 func _release_content(cell: Vector2i, hitter: Capybara) -> void:
@@ -524,6 +570,24 @@ func triangle_surface(cell: Vector2i, x: float) -> float:
 	var in_block := int(floor(x)) - cell.x * TILE_SIZE
 	var height := TILE_SIZE - 1 - in_block if triangle_side(_cell_center(cell)) > 0 else in_block
 	return cell.y * TILE_SIZE + height
+
+
+## Turns off the collision of exactly these cells (see GHOST_ALT); cells that
+## changed tile since keep their new one.
+func set_ghosts(cells: Array[Vector2i]) -> void:
+	if cells.is_empty() and _ghosts.is_empty():
+		return
+	for cell in _ghosts:
+		if cell not in cells and get_cell_alternative_tile(cell) == GHOST_ALT:
+			set_cell(cell, SOURCE_ID, tile_at(cell))
+	var changed := cells != _ghosts
+	for cell in cells:
+		if get_cell_alternative_tile(cell) != GHOST_ALT:
+			set_cell(cell, SOURCE_ID, tile_at(cell), GHOST_ALT)
+			changed = true
+	_ghosts = cells.duplicate()
+	if changed:
+		update_internals()
 
 
 func is_solid(point: Vector2) -> bool:
@@ -704,6 +768,8 @@ static func create_tile_set() -> TileSet:
 		data.set_collision_polygon_points(0, 0, top_slab if coords in ONE_WAY_TILES else full_square)
 		if coords in ONE_WAY_TILES:
 			data.set_collision_polygon_one_way(0, 0, true)
+		else:
+			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
 	return tiles
 
 
