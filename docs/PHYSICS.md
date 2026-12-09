@@ -314,7 +314,7 @@ slot parity (ROM `$01:A40D`): centers less than 16 px apart sideways and
 
 | Pair | Result | Source |
 |---|---|---|
-| Two walkers, or a walker and a stunned enemy on the ground | turn away from each other | `$01:A56D` |
+| Two walkers, or a walker and a stunned enemy on the ground | turn away from each other; one with `$1686` bit 4 (the monkey, the winged jabuti) keeps its way | `$01:A56D` |
 | Anything and a carried enemy; two thrown/sliding ones | both die, bouncing apart at 16 | `$01:A685` |
 | A thrown/sliding one (kicked shell, or a stunned enemy in the air) and a walker or a stunned enemy on the ground | the one hit dies (y -48, x 16 in the thrown one's direction); the thrown one goes on. Reading `$01:A5C4` literally the lower slot would die, but the original never does that (checked in play), so that reading is wrong | `$01:A5C4`, `$01:A625`, `$01:A642` |
 | A stunned pill bug in the air and anything | both die | `$01:A4E9`, `$01:A561` |
@@ -348,7 +348,8 @@ shell-less `$1656`=70 (enters shells, squashed by a stomp).
 | Stomp on a sliding shell | stops it (stunned, keeps its speed, which halves on the ground); a jabuti inside slides out | ROM `$01:AA01-AA0B` |
 | Stunned shell landing | bounce by falling speed / 4: 0,0,0,-8 x6,-9..-14,-24 | ROM `$01:97AF` (no offset) |
 | Stunned shell at a wall | X divided by 4, no turn, no block hit (sprites below `$0D`) | ROM `$01:95E0-95F0` |
-| Bumped walking jabuti | hides in its shell upside down, timer 255 (about 502 frames) | ROM `$02:9443`, `$02:9480` |
+| Bumped walking jabuti | hides in its shell upside down, timer 255 (about 502 frames); a winged one loses its wings for good (sprite $09 -> $04, SpriteToSpawn) | ROM `$02:9443`, `$02:9480`, `$02:9497` |
+| Bumped / kite-spun lapwing | can't be stunned (`$1662` bit 7): dies at once, flipped, hopping 8 away; no kite comes out | ROM `$02:9404-94BD` |
 | Timer runs out (3) | a shell-less jabuti hops out at -48 and walks away from the capybara; the shell stays empty (also in the hands) | ROM `$01:96E1-9745` |
 | Entering a shell | both on the ground, at least 8 px apart, facing the shell, shell empty: hop -32, 24 frames; if it then overlaps the shell (not moving up) it disappears into it and 16 frames later the shell walks again, facing the capybara | ROM `$01:A6D9-A777`, `$01:8A9B-8AD9`, `$01:9664-969B` |
 | Shell upside down | the shell-less jabuti flips it first: shell hops at -32 (no enemy contact for 32 frames), the jabuti stands still for 32 frames | ROM `$01:A741-A759`, `$01:8A88` |
@@ -648,6 +649,7 @@ Rules:
 | Midway restart point | same entrance height, on the screen given by the level's entrance table | ROM `$05:D9F0` (`$05:F400` high nibble) |
 | Level time | one second = 41 frames ($28, then below 0); stops while the world is frozen; at 0 the capybara dies | ROM `$00:8E1A-8E6A` |
 | Goal tape | moves 1 px/frame, turns every 124 frames, starts going up; the goal counts when the player is in the tape's 16 px column and not below the tape's start height; touching box 48 x 32 from (-32, -8) breaks the tape | ROM `$01:C09E-C12C`, clipping $1E at `$03:B58A` |
+| Goal: enemies to coins | living sprites on screen (not the key or power-ups, `$1686` bit 5) become 16 frames of smoke fixed on the screen, then a coin rising from -48, +2 a frame, collected by itself at 32; living sprites off screen, embers, nuts and sparks are erased (simplified: no points, no power-up for a carried sprite) | ROM `$00:FA80` TriggerGoalTape, `$00:FBCB` LvlEndSprCoins |
 | After the goal | the capybara walks right for 256 frames, then the level restarts (simplified: no bonus count or fade) | ROM `$01:C0F1` (EndLevelTimer) |
 | Level sides | the capybara cannot leave the level to the left or right | Approximation of the screen edges |
 

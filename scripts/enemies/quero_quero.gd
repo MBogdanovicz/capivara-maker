@@ -128,6 +128,20 @@ func stomp() -> void:
 	queue_free()
 
 
+## The kite spin, a quake or a bumped block kill it at once: it can't be
+## stunned ($1662 bit 7), so it stays status 2, flipped, hopping 8 away from
+## the capybara and falling off the screen; no kite comes out (ROM
+## $02:9404-94BD; the kite only drops on a stomp, $01:A95D).
+func bump_from_below(player_x: float, hop: float = BUMP_HOP_SPEED) -> void:
+	if mode == Mode.DEAD:
+		return
+	mode = Mode.DEAD
+	_dead_frames = 0
+	x_speed = BUMP_SIDE_SPEED * (-1 if player_x >= global_position.x else 1)
+	y_speed = -hop
+	collision_mask = 0
+
+
 ## Falls straight down off the screen.
 func fall_off() -> void:
 	mode = Mode.DEAD

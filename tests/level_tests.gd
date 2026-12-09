@@ -20,6 +20,8 @@ func run_all() -> void:
 	await test_goal_tape_moves_up_first_and_ends_level()
 	await test_low_jump_lands_on_top_of_ledge()
 	await test_camera_box_and_scroll_point()
+	await test_thrown_up_bug_hits_block()
+	await test_goal_turns_enemies_into_coins()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -164,3 +166,39 @@ func test_camera_box_and_scroll_point() -> void:
 	await t._frames(30)
 	t._check(camera.global_position.x == x, "walking back inside the box does not move the camera (moved %.1f)" % (camera.global_position.x - x))
 	camera.queue_free()
+
+
+## ROM $01:959D-95D6: a stunned sprite that hits a ceiling hits the block there.
+func test_thrown_up_bug_hits_block() -> void:
+	await t._setup(t._block_room("?"))
+	var bug := t._spawn_bug(Vector2(4.5 * TILE, 6 * TILE), 0)
+	bug.mode = PillBug.Mode.STUNNED
+	bug.stun_timer = 200
+	await t._frames(3)
+	bug.release(&"up", 1, 0.0, true, bug.global_position.x)
+	await t._frames(20)
+	t._check(not t._level.is_hittable(Vector2i(4, 2)), "a bug thrown up into a surprise block hits it")
+	bug.queue_free()
+
+
+## ROM $00:FA80, $00:FBCB: at the goal, living enemies on screen turn into
+## coins collected by themselves (16 frames of smoke, then a coin rising from
+## -48 that slows by 2 until 32); off-screen ones are erased; the key stays.
+func test_goal_turns_enemies_into_coins() -> void:
+	await t._setup(t._flat_map(60))
+	var near := t._spawn_bug(Vector2(150, 80), 0)
+	var far := t._spawn_bug(Vector2(800, 80), 0)
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(180, 80)
+	await t._frames(2)
+	var coins := t._player.coins
+	var made := GoalCoin.convert_all(t.get_tree(), t._level, Rect2(0, 0, 384, 216))
+	await t._frames(1)
+	t._check(made == 1 and not is_instance_valid(near) and not is_instance_valid(far) and is_instance_valid(key),
+		"the enemy on screen turns into a coin, the one off screen is erased, the key stays")
+	await t._frames(16 + 37)
+	t._check(t._player.coins == coins, "the coin is not counted while it rises")
+	await t._frames(4)
+	t._check(t._player.coins == coins + 1, "then it is collected by itself (%d)" % (t._player.coins - coins))
+	key.queue_free()

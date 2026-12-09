@@ -158,7 +158,8 @@ func _process_stunned() -> void:
 	elif is_on_ceiling():
 		y_speed = 16.0
 		if not is_on_wall():
-			_hit_block_at(global_position + Vector2(0, -SIZE.y - 2.0))
+			# Well inside the block: the body stops a hair below it.
+			_hit_block_at(global_position + Vector2(0, -SIZE.y - 4.0))
 	if is_on_wall():
 		_stunned_hits_wall()
 
@@ -421,7 +422,8 @@ func _check_sprite_contacts() -> void:
 ##   slot instead, but the original never lets a thrown shell lose, so that
 ##   reading was wrong.)
 ## - otherwise a shell-less jabuti may jump into an empty shell ($01:A6D9),
-##   and the two turn away from each other ($01:A56D).
+##   and the two turn away from each other ($01:A56D), each one only if its
+##   `$1686` bit 4 is clear (faces_on_touch).
 func _sprite_contact(other: PillBug) -> void:
 	if mode == Mode.CARRIED or other.mode == Mode.CARRIED:
 		_knock_out_both(other)
@@ -444,9 +446,13 @@ func _sprite_contact(other: PillBug) -> void:
 		other._try_enter_shell(self)
 		if is_entering() or other.is_entering():
 			return
-		var other_on_right := 1 if other.global_position.x >= global_position.x else 0
-		direction = -1 if other_on_right == 1 else 1
-		other.direction = -direction
+		# Each turns away unless its $1686 bit 4 is set ("don't turn when
+		# touched", e.g. the monkey): ROM $01:A56D-A5C3.
+		var away := -1 if other.global_position.x >= global_position.x else 1
+		if faces_on_touch():
+			direction = away
+		if other.faces_on_touch():
+			other.direction = -away
 
 
 ## Both die and bounce apart (ROM $01:A685-A6D6): the lower slot goes against

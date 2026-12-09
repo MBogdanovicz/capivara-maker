@@ -184,6 +184,7 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 		return
 	level_cleared = true
 	_goal_timer = GOAL_FRAMES
+	GoalCoin.convert_all(get_tree(), _enemies, _view_rect())
 	var walk := PlayerInput.new()
 	walk.direction = 1
 	_player.scripted_input = walk

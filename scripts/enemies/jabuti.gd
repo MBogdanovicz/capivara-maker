@@ -121,6 +121,15 @@ func _push_out_occupant(sliding: bool) -> void:
 		bare.x_speed = bare.walk_speed * away
 
 
+## A shell is always a plain jabuti's: a winged one knocked into its shell
+## (bumped from below, $02:9497) becomes sprite $04 (SpriteToSpawn, `$1686`
+## bit 6), so whoever gets back in walks without wings.
+func _lose_wings() -> void:
+	if winged:
+		winged = false
+		low_hop = false
+
+
 ## Kicked by touching it (ROM $01:AA94-AAB1): it slides away from the
 ## capybara at the kick speed, keeping whatever is inside.
 func kick(toward: int) -> void:
@@ -145,12 +154,14 @@ func _release_hop(_carrier_on_floor: bool) -> float:
 ## than 32. On the ground it is pushed down at 16; a wall reverses it and the
 ## block there is hit.
 func _process_stunned() -> void:
+	_lose_wings()
 	super._process_stunned()
 	if is_on_floor() and y_speed == 0.0:
 		_bounced = false
 
 
 func _process_kicked() -> void:
+	_lose_wings()
 	var held := caught
 	caught = false
 	if not held and x_speed > -KICKED_MIN_SPEED and x_speed < KICKED_MIN_SPEED:

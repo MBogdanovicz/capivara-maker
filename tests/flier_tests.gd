@@ -69,6 +69,14 @@ func test_stomped_plain_flier_falls() -> void:
 	var items := t._level.get_tree().get_nodes_in_group(&"items").size()
 	t._check(items == 0, "and drops nothing")
 	bird.queue_free()
+	var carrier := _bird(0x73, Vector2(200, 5 * TILE), 12)
+	await t._frames(2)
+	carrier.bump_from_below(150.0, 80.0)
+	var dead := carrier.mode == PillBug.Mode.DEAD and carrier.y_speed == -80.0 and carrier.x_speed == 8.0
+	await t._frames(2)
+	items = t._level.get_tree().get_nodes_in_group(&"items").size()
+	t._check(dead and items == 0, "the kite spin kills a flier at once, hopping away; no kite comes out")
+	carrier.queue_free()
 
 
 func test_stomped_kite_carrier_drops_kite_and_turns_blue() -> void:
