@@ -1,0 +1,372 @@
+class_name EditorPanel
+extends Control
+## The level editor's interface: the tool bar, the block and sprite palette,
+## the status line and the open/save windows. Built in code; every text is a
+## message id (docs/LOCALIZATION.md).
+
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS }
+
+const FONT_SIZE := 8
+const PALETTE_WIDTH := 110
+const MESSAGE_FRAMES := 180
+const TOOLS := [
+	[&"EDITOR_TOOL_BLOCKS", LevelEditor.Tool.BLOCKS],
+	[&"EDITOR_TOOL_SPRITES", LevelEditor.Tool.SPRITES],
+	[&"EDITOR_TOOL_ENTRANCE", LevelEditor.Tool.ENTRANCE],
+]
+
+var editor: LevelEditor
+
+var _tool_buttons: Array[Button] = []
+var _eraser: Button
+var _undo: Button
+var _redo: Button
+var _palette: ItemList
+var _palette_box: PanelContainer
+var _shown_tool := -1
+var _extra_row: HBoxContainer
+var _extra: SpinBox
+var _status: Label
+var _message_frames := 0
+var _open_window: PopupPanel
+var _open_list: ItemList
+var _save_window: PopupPanel
+var _save_name: LineEdit
+var _confirm: ConfirmationDialog
+var _after_confirm: Callable
+## What the palette lists now: block ids or sprite types.
+var _palette_ids: Array[StringName] = []
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_IGNORE
+	theme = _make_theme()
+	_build_tool_bar()
+	_build_palette()
+	_build_status()
+	_build_windows()
+	editor.changed.connect(_refresh)
+	GameSettings.locale_changed.connect(func(_locale: String) -> void: _fill_palette())
+	_fill_palette()
+	_refresh()
+
+
+func _physics_process(_delta: float) -> void:
+	if _message_frames > 0:
+		_message_frames -= 1
+		if _message_frames == 0:
+			_refresh()
+
+
+## Shows a message in the status line for a few seconds.
+func show_message(text: String) -> void:
+	_status.text = text
+	_message_frames = MESSAGE_FRAMES
+
+
+# --- Building ------------------------------------------------------------------
+
+func _build_tool_bar() -> void:
+	var bar := PanelContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_TOP_WIDE)
+	add_child(bar)
+	var row := HBoxContainer.new()
+	bar.add_child(row)
+	var file := MenuButton.new()
+	file.text = &"EDITOR_MENU_FILE"
+	var popup := file.get_popup()
+	popup.add_item(&"EDITOR_NEW", FileItem.NEW)
+	popup.add_item(&"EDITOR_OPEN", FileItem.OPEN)
+	popup.add_item(&"EDITOR_SAVE", FileItem.SAVE)
+	popup.add_item(&"EDITOR_SAVE_AS", FileItem.SAVE_AS)
+	popup.id_pressed.connect(_on_file_item)
+	row.add_child(file)
+	var group := ButtonGroup.new()
+	for entry: Array in TOOLS:
+		var button := _button(row, entry[0], func() -> void: editor.select_tool(entry[1]))
+		button.tooltip_text = String(entry[0]) + "_TIP"
+		button.toggle_mode = true
+		button.button_group = group
+		_tool_buttons.append(button)
+	_eraser = _button(row, &"EDITOR_ERASER", _on_eraser_pressed)
+	_eraser.toggle_mode = true
+	_eraser.tooltip_text = &"EDITOR_ERASER_TIP"
+	_undo = _button(row, &"EDITOR_UNDO", editor.undo)
+	_redo = _button(row, &"EDITOR_REDO", editor.redo)
+	var spacer := Control.new()
+	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(spacer)
+	_button(row, &"EDITOR_PLAY", editor.play).tooltip_text = &"EDITOR_PLAY_TIP"
+
+
+func _build_palette() -> void:
+	_palette_box = PanelContainer.new()
+	_palette_box.anchor_bottom = 1.0
+	_palette_box.offset_top = 16
+	_palette_box.offset_bottom = -11
+	_palette_box.offset_right = PALETTE_WIDTH
+	add_child(_palette_box)
+	var column := VBoxContainer.new()
+	_palette_box.add_child(column)
+	_palette = ItemList.new()
+	_palette.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_palette.fixed_icon_size = Vector2i(12, 12)
+	_palette.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_palette.item_selected.connect(_on_palette_selected)
+	column.add_child(_palette)
+	_extra_row = HBoxContainer.new()
+	column.add_child(_extra_row)
+	var label := Label.new()
+	label.text = &"EDITOR_EXTRA"
+	_extra_row.add_child(label)
+	_extra = SpinBox.new()
+	_extra.max_value = 255
+	_extra.tooltip_text = &"EDITOR_EXTRA_TIP"
+	_extra.value_changed.connect(func(value: float) -> void: editor.sprite_extra = int(value))
+	_extra_row.add_child(_extra)
+
+
+func _build_status() -> void:
+	var bar := PanelContainer.new()
+	bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+	bar.offset_top = -11
+	add_child(bar)
+	_status = Label.new()
+	_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	bar.add_child(_status)
+
+
+func _build_windows() -> void:
+	_open_window = PopupPanel.new()
+	add_child(_open_window)
+	var column := VBoxContainer.new()
+	_open_window.add_child(column)
+	var title := Label.new()
+	title.text = &"EDITOR_OPEN_TITLE"
+	column.add_child(title)
+	_open_list = ItemList.new()
+	_open_list.custom_minimum_size = Vector2(160, 100)
+	_open_list.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_open_list.item_activated.connect(func(_index: int) -> void: _open_selected())
+	column.add_child(_open_list)
+	_button(column, &"EDITOR_OPEN", _open_selected)
+
+	_save_window = PopupPanel.new()
+	add_child(_save_window)
+	var save_column := VBoxContainer.new()
+	_save_window.add_child(save_column)
+	var save_title := Label.new()
+	save_title.text = &"EDITOR_SAVE_TITLE"
+	save_column.add_child(save_title)
+	_save_name = LineEdit.new()
+	_save_name.custom_minimum_size = Vector2(160, 0)
+	_save_name.text_submitted.connect(func(_text: String) -> void: _save_named())
+	save_column.add_child(_save_name)
+	_button(save_column, &"EDITOR_SAVE", _save_named)
+
+	_confirm = ConfirmationDialog.new()
+	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
+	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
+	add_child(_confirm)
+
+
+func _button(parent: Control, text: StringName, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+static func _make_theme() -> Theme:
+	var theme := Theme.new()
+	theme.default_font_size = FONT_SIZE
+	var panel := StyleBoxFlat.new()
+	panel.bg_color = Color(0.1, 0.1, 0.14, 0.88)
+	panel.set_content_margin_all(1)
+	theme.set_stylebox(&"panel", &"PanelContainer", panel)
+	theme.set_stylebox(&"panel", &"PopupPanel", panel)
+	for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed", &"disabled"]:
+		var box := StyleBoxFlat.new()
+		box.bg_color = {
+			&"normal": Color(0.22, 0.22, 0.3), &"hover": Color(0.3, 0.3, 0.42), &"pressed": Color(0.45, 0.35, 0.2),
+			&"hover_pressed": Color(0.55, 0.42, 0.22), &"disabled": Color(0.16, 0.16, 0.2),
+		}[state]
+		box.set_content_margin_all(2)
+		box.content_margin_top = 1
+		box.content_margin_bottom = 1
+		for type: StringName in [&"Button", &"MenuButton"]:
+			theme.set_stylebox(state, type, box)
+	theme.set_constant(&"separation", &"HBoxContainer", 2)
+	theme.set_constant(&"separation", &"VBoxContainer", 2)
+	theme.set_constant(&"v_separation", &"ItemList", 0)
+	return theme
+
+
+# --- Updating ------------------------------------------------------------------
+
+func _fill_palette() -> void:
+	_palette.clear()
+	_palette_ids.clear()
+	var sprites := editor.tool == LevelEditor.Tool.SPRITES
+	var atlas := editor.tile_texture().get_image()
+	var ids: Array = SpriteIds.TYPES.keys() if sprites else _palette_blocks()
+	for id: StringName in ids:
+		var key := EditorOverlay.sprite_name_key(id) if sprites else EditorOverlay.block_name_key(id)
+		var index := _palette.add_item(tr(key), _sprite_icon(id) if sprites else _block_icon(id, atlas))
+		_palette.set_item_tooltip(index, tr(key))
+		_palette_ids.append(id)
+	var selected := editor.sprite_type if sprites else editor.block
+	var current := _palette_ids.find(selected)
+	if current >= 0:
+		_palette.select(current)
+		_palette.ensure_current_is_visible()
+
+
+## The block's tile, with a dot for what a surprise block holds.
+static func _block_icon(block: StringName, atlas: Image) -> Texture2D:
+	var look := AsciiLevel.look_of(block)
+	var tile := RoomData.TILE
+	var image := Image.create_empty(tile, tile, false, Image.FORMAT_RGBA8)
+	if look != Vector2i(-1, -1):
+		image.blit_rect(atlas, Rect2i(look * tile, Vector2i(tile, tile)), Vector2i.ZERO)
+	else:
+		image.fill(Color(1, 1, 1, 0.25))
+	var holds: Variant = AsciiLevel.SURPRISE_BLOCKS.get(block, AsciiLevel.DISGUISED_BLOCKS.get(block))
+	if holds != null:
+		image.fill_rect(Rect2i(10, 1, 5, 5), EditorOverlay.CONTENT_COLORS[holds])
+	return ImageTexture.create_from_image(image)
+
+
+## A square in the sprite's marker color.
+static func _sprite_icon(type: StringName) -> Texture2D:
+	var image := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
+	image.fill(Color.BLACK)
+	image.fill_rect(Rect2i(1, 1, 10, 10), EditorOverlay.SPRITE_COLORS.get(type, Color.MAGENTA))
+	return ImageTexture.create_from_image(image)
+
+
+## Blocks in palette order (the bottom half of a big coin comes with the top).
+static func _palette_blocks() -> Array:
+	var blocks: Array = []
+	for block: StringName in BlockIds.LEGEND.values():
+		blocks.append(block)
+	blocks.append(&"base:message_2")
+	return blocks
+
+
+func _refresh() -> void:
+	for i in _tool_buttons.size():
+		_tool_buttons[i].set_pressed_no_signal(i == editor.tool)
+	_eraser.set_pressed_no_signal(editor.erasing)
+	_undo.disabled = not editor.history.can_undo()
+	_redo.disabled = not editor.history.can_redo()
+	if editor.tool != _shown_tool:
+		_shown_tool = editor.tool
+		_fill_palette()
+	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
+	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and SpriteIds.TYPES[editor.sprite_type] != ""
+	_extra.set_value_no_signal(editor.sprite_extra)
+	if _extra_row.visible:
+		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
+	if _message_frames == 0:
+		_status.text = _status_text()
+
+
+func _status_text() -> String:
+	var cell := editor.hover_cell
+	var title := EditorSession.file_name if EditorSession.file_name != "" else tr(&"EDITOR_UNTITLED")
+	if EditorSession.dirty:
+		title += "*"
+	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
+		return title
+	var what := ""
+	var sprite := editor.sprite_index_at(cell)
+	if sprite >= 0:
+		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
+	elif editor.room.block_at(cell) != BlockIds.EMPTY:
+		what = tr(EditorOverlay.block_name_key(editor.room.block_at(cell)))
+	return tr(&"EDITOR_STATUS") % [title, cell.x, cell.y, cell.x / 16, what]
+
+
+# --- Actions -------------------------------------------------------------------
+
+func _on_eraser_pressed() -> void:
+	editor.erasing = _eraser.button_pressed
+	editor.changed.emit()
+
+
+func _on_palette_selected(index: int) -> void:
+	if editor.tool == LevelEditor.Tool.SPRITES:
+		editor.select_sprite(_palette_ids[index])
+	else:
+		editor.select_block(_palette_ids[index])
+
+
+func _on_file_item(id: int) -> void:
+	match id:
+		FileItem.NEW:
+			_unless_unsaved(editor.new_level)
+		FileItem.OPEN:
+			_unless_unsaved(_show_open)
+		FileItem.SAVE:
+			if EditorSession.file_name != "":
+				_save(EditorSession.file_name)
+			else:
+				_show_save()
+		FileItem.SAVE_AS:
+			_show_save()
+
+
+## Runs `action` now, or after the player agrees to lose unsaved changes.
+func _unless_unsaved(action: Callable) -> void:
+	if not EditorSession.dirty:
+		action.call()
+		return
+	_after_confirm = action
+	_confirm.popup_centered()
+
+
+func _show_open() -> void:
+	_open_list.clear()
+	_open_list.add_item(tr(&"EDITOR_TEST_ROOM"))
+	_open_list.set_item_metadata(0, "")
+	for level_name in EditorSession.saved_levels():
+		var index := _open_list.add_item(level_name)
+		_open_list.set_item_metadata(index, level_name)
+	_open_list.select(0)
+	_open_window.popup_centered()
+
+
+func _open_selected() -> void:
+	var selected := _open_list.get_selected_items()
+	if selected.is_empty():
+		return
+	_open_window.hide()
+	var errors := editor.open_level(_open_list.get_item_metadata(selected[0]))
+	if not errors.is_empty():
+		show_message(tr(&"EDITOR_OPEN_FAILED") % errors[0])
+
+
+func _show_save() -> void:
+	_save_name.text = EditorSession.file_name
+	_save_window.popup_centered()
+	_save_name.grab_focus()
+
+
+func _save_named() -> void:
+	var level_name := EditorSession.clean_name(_save_name.text)
+	if level_name == "":
+		return
+	_save_window.hide()
+	_save(level_name)
+
+
+func _save(level_name: String) -> void:
+	if editor.save_level(level_name) == OK:
+		show_message(tr(&"EDITOR_SAVED") % level_name)
+	else:
+		show_message(tr(&"EDITOR_SAVE_FAILED") % level_name)

@@ -45,7 +45,7 @@ msgid "POWER_KITE"
 msgstr "kite"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reserve: Q  Reset: R  Debug: F3"
+msgstr "Move: arrows/WASD  Jump: Z  Spin: C  Run/carry/spit: X  Reserve: Q  Reset: R  Debug: F3  Editor: F2"
 
 msgid "STATE_IDLE"
 msgstr "idle"
@@ -118,3 +118,231 @@ msgstr "With the kite, run until you reach full speed, then jump and hold the bu
 
 msgid "MESSAGE_CLOSE"
 msgstr "Press jump to continue"
+
+msgid "EDITOR_MENU_FILE"
+msgstr "File"
+
+msgid "EDITOR_NEW"
+msgstr "New level"
+
+msgid "EDITOR_OPEN"
+msgstr "Open"
+
+msgid "EDITOR_SAVE"
+msgstr "Save"
+
+msgid "EDITOR_SAVE_AS"
+msgstr "Save as..."
+
+msgid "EDITOR_TOOL_BLOCKS"
+msgstr "Blocks"
+
+msgid "EDITOR_TOOL_BLOCKS_TIP"
+msgstr "Paint blocks one at a time (Lunar Magic: direct Map16). Key 1"
+
+msgid "EDITOR_TOOL_SPRITES"
+msgstr "Sprites"
+
+msgid "EDITOR_TOOL_SPRITES_TIP"
+msgstr "Place enemies and items. Key 2"
+
+msgid "EDITOR_TOOL_ENTRANCE"
+msgstr "Start"
+
+msgid "EDITOR_TOOL_ENTRANCE_TIP"
+msgstr "Where the capybara starts (Lunar Magic: main entrance). Key 3"
+
+msgid "EDITOR_ERASER"
+msgstr "Eraser"
+
+msgid "EDITOR_ERASER_TIP"
+msgstr "Erase instead of painting (right mouse button also erases). Key E"
+
+msgid "EDITOR_UNDO"
+msgstr "Undo"
+
+msgid "EDITOR_REDO"
+msgstr "Redo"
+
+msgid "EDITOR_PLAY"
+msgstr "Play"
+
+msgid "EDITOR_PLAY_TIP"
+msgstr "Test the level (F2 goes back to the editor)"
+
+msgid "EDITOR_EXTRA"
+msgstr "Extra"
+
+msgid "EDITOR_EXTRA_TIP"
+msgstr "Picks a variant of the sprite (Lunar Magic: extra bits)"
+
+msgid "EDITOR_OPEN_TITLE"
+msgstr "Open a level"
+
+msgid "EDITOR_SAVE_TITLE"
+msgstr "Level name"
+
+msgid "EDITOR_DISCARD_CHANGES"
+msgstr "Discard the unsaved changes?"
+
+msgid "EDITOR_UNTITLED"
+msgstr "Untitled"
+
+msgid "EDITOR_STATUS"
+msgstr "%s   x %d  y %d  screen %d   %s"
+
+msgid "EDITOR_TEST_ROOM"
+msgstr "Test room (copy)"
+
+msgid "EDITOR_OPEN_FAILED"
+msgstr "Could not open the level: %s"
+
+msgid "EDITOR_SAVED"
+msgstr "Saved: %s"
+
+msgid "EDITOR_SAVE_FAILED"
+msgstr "Could not save: %s"
+
+msgid "BLOCK_GROUND"
+msgstr "Ground"
+
+msgid "BLOCK_BLOCK"
+msgstr "Solid block"
+
+msgid "BLOCK_ONE_WAY"
+msgstr "One-way platform"
+
+msgid "BLOCK_LEDGE"
+msgstr "Ledge top"
+
+msgid "BLOCK_SURPRISE_COIN"
+msgstr "Surprise block: coin"
+
+msgid "BLOCK_SURPRISE_GROW"
+msgstr "Surprise block: guava"
+
+msgid "BLOCK_SURPRISE_POWER"
+msgstr "Surprise block: power"
+
+msgid "BLOCK_SURPRISE_KITE"
+msgstr "Surprise block: kite"
+
+msgid "BLOCK_SURPRISE_EGG"
+msgstr "Surprise block: egg"
+
+msgid "BLOCK_SPINNER"
+msgstr "Spinner block"
+
+msgid "BLOCK_USED"
+msgstr "Used block"
+
+msgid "BLOCK_COIN"
+msgstr "Coin"
+
+msgid "BLOCK_PIPE"
+msgstr "Pipe"
+
+msgid "BLOCK_PIPE_DOOR_V"
+msgstr "Pipe entrance, vertical"
+
+msgid "BLOCK_PIPE_DOOR_H"
+msgstr "Pipe entrance, sideways"
+
+msgid "BLOCK_SPINNER_COIN"
+msgstr "Spinner with a coin"
+
+msgid "BLOCK_SPINNER_VINE"
+msgstr "Spinner with a vine"
+
+msgid "BLOCK_VINE"
+msgstr "Vine"
+
+msgid "BLOCK_TRIANGLE_RIGHT"
+msgstr "Wall-run ramp, wall right"
+
+msgid "BLOCK_TRIANGLE_LEFT"
+msgstr "Wall-run ramp, wall left"
+
+msgid "BLOCK_MESSAGE_1"
+msgstr "Message block 1"
+
+msgid "BLOCK_MESSAGE_2"
+msgstr "Message block 2"
+
+msgid "BLOCK_HIDDEN_POINT_1"
+msgstr "Hidden 1-up point 1"
+
+msgid "BLOCK_HIDDEN_POINT_2"
+msgstr "Hidden 1-up point 2"
+
+msgid "BLOCK_HIDDEN_POINT_3"
+msgstr "Hidden 1-up point 3"
+
+msgid "BLOCK_HIDDEN_POINT_4"
+msgstr "Hidden 1-up point 4"
+
+msgid "BLOCK_BIG_COIN_TOP"
+msgstr "Big coin"
+
+msgid "BLOCK_BIG_COIN_BOTTOM"
+msgstr "Big coin (bottom)"
+
+msgid "BLOCK_MIDWAY"
+msgstr "Midway tape"
+
+msgid "BLOCK_DIRT"
+msgstr "Dirt (background)"
+
+msgid "BLOCK_POST"
+msgstr "Post (background)"
+
+msgid "BLOCK_DOTTED"
+msgstr "Switch block outline"
+
+msgid "BLOCK_DIRT_FRONT"
+msgstr "Dirt, other shade"
+
+msgid "BLOCK_HILL_LEFT"
+msgstr "Hill side, left"
+
+msgid "BLOCK_HILL_RIGHT"
+msgstr "Hill side, right"
+
+msgid "SPRITE_PILL_BUG"
+msgstr "Pill bug"
+
+msgid "SPRITE_JABUTI"
+msgstr "Jabuti"
+
+msgid "SPRITE_JABUTI_WINGED"
+msgstr "Winged jabuti"
+
+msgid "SPRITE_QUERO_QUERO"
+msgstr "Lapwing"
+
+msgid "SPRITE_QUERO_QUERO_EXTRA"
+msgstr "0: dives from above, 1: takes off from the ground"
+
+msgid "SPRITE_BROMELIAD"
+msgstr "Jumping bromeliad"
+
+msgid "SPRITE_FIRE_LILY"
+msgstr "Fire lily"
+
+msgid "SPRITE_MACACO"
+msgstr "Capuchin"
+
+msgid "SPRITE_KITE"
+msgstr "Kite"
+
+msgid "SPRITE_GOLD_KEY"
+msgstr "Key"
+
+msgid "SPRITE_KEYHOLE"
+msgstr "Keyhole"
+
+msgid "SPRITE_HIDDEN_GUAVA"
+msgstr "Hidden guava"
+
+msgid "SPRITE_GOAL_TAPE"
+msgstr "Goal tape"

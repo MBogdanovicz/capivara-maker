@@ -42,8 +42,12 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
 
 ## Build order
 1. Level file format and loader (done: `scripts/data/`, `levels/`).
-2. Level editor MVP: grid, layer 1 objects and direct Map16 painting, sprites,
-   rooms and exits, header, save/load, playtest.
+2. Level editor MVP, in parts:
+   - 2a (done): direct Map16 painting, sprites with extra, entrance, undo/redo,
+     save/open (`user://levels/*.json`), playtest (F2 both ways).
+   - 2b: objects (resizable, kept as objects in the file).
+   - 2c: rooms and exits, level header (size, time), gameplay options.
+   - 2d: the gamepad-only interface.
 3. Blocks and graphics editor.
 4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
 5. Overworld editor.
@@ -59,3 +63,14 @@ midway entrance, screen exits and message texts. Block ids are in `BlockIds`
 `SpriteIds`; unknown ids, out-of-range sizes or damaged layers make the whole
 file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
 whenever the layout changes.
+
+## Level editor controls (2a)
+| Action | Mouse / keyboard | Touch |
+|---|---|---|
+| Paint | Left button (drag paints a line) | One finger |
+| Erase | Right button, or Eraser (E) + left | Eraser + one finger |
+| Move the view | Middle button or Space + left drag; arrows/WASD; stick | Two fingers |
+| Zoom | Wheel, + / - | Pinch |
+| Tools | 1 blocks, 2 sprites, 3 start | Tool bar |
+| Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
+| Playtest / back | F2 | Play button |

@@ -1,0 +1,19 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/editor/level_editor.gd" id="1_editor"]
+[ext_resource type="Script" path="res://scripts/level/ascii_level.gd" id="2_level"]
+[ext_resource type="Script" path="res://scripts/editor/editor_overlay.gd" id="3_overlay"]
+
+[node name="LevelEditor" type="Node2D"]
+physics_interpolation_mode = 2
+script = ExtResource("1_editor")
+
+[node name="Level" type="TileMapLayer" parent="."]
+script = ExtResource("2_level")
+
+[node name="Overlay" type="Node2D" parent="."]
+script = ExtResource("3_overlay")
+
+[node name="Camera" type="Camera2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]

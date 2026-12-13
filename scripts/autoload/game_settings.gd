@@ -26,6 +26,7 @@ var _default_bindings := {
 	&"reset_player": [_key(KEY_R), _joy_button(JOY_BUTTON_START)],
 	&"toggle_language": [_key(KEY_L), _joy_button(JOY_BUTTON_LEFT_SHOULDER)],
 	&"toggle_debug": [_key(KEY_F3)],
+	&"toggle_editor": [_key(KEY_F2)],
 }
 
 var _config := ConfigFile.new()

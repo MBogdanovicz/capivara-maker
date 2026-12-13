@@ -65,7 +65,7 @@ func _ready() -> void:
 	_level.message_requested.connect(_on_message_requested)
 	_message_box = MessageBox.new()
 	add_child(_message_box)
-	_level_data = _load_test_room()
+	_level_data = EditorSession.level if EditorSession.playtesting else _load_test_room()
 	_restart_level()
 
 
@@ -73,6 +73,10 @@ func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
 		_toggle_reference_level()
+	elif event.is_action_pressed(&"toggle_editor"):
+		# Back to the level editor (with the level being tested, if any).
+		EditorSession.playtesting = false
+		get_tree().change_scene_to_file.call_deferred(EditorSession.EDITOR_SCENE)
 
 
 func _physics_process(_delta: float) -> void:

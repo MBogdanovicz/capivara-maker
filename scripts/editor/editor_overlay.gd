@@ -1,0 +1,120 @@
+class_name EditorOverlay
+extends Node2D
+## Draws what the editor shows over the room: the grid, screen borders,
+## sprite markers, the entrance, what surprise blocks hold, the hidden points
+## and the cell under the pointer.
+
+const GRID := Color(1, 1, 1, 0.08)
+const SCREEN_LINE := Color(1, 1, 1, 0.3)
+const ROOM_EDGE := Color(1, 0.85, 0.2, 0.8)
+const CURSOR := Color(1, 1, 1, 0.9)
+const ERASE_CURSOR := Color(1, 0.3, 0.3, 0.9)
+const ENTRANCE := Color("#a8743f")
+const SCREEN_CELLS := 16
+const FONT_SIZE := 8
+## Dot colors for what a surprise block (or a disguised spinner) holds.
+const CONTENT_COLORS := {
+	AsciiLevel.Content.COIN: Color("#f4c542"),
+	AsciiLevel.Content.GROW: Color("#e8708a"),
+	AsciiLevel.Content.POWER: Color("#d9412b"),
+	AsciiLevel.Content.KITE: Color("#f2efe4"),
+	AsciiLevel.Content.EGG: Color("#5fbf5a"),
+	AsciiLevel.Content.VINE: Color("#2f8a3c"),
+}
+## Marker colors of the sprite types.
+const SPRITE_COLORS := {
+	&"base:pill_bug": Color("#8b6fb0"),
+	&"base:jabuti": Color("#4f9a4a"),
+	&"base:jabuti_winged": Color("#7cc46e"),
+	&"base:quero_quero": Color("#c9c3b5"),
+	&"base:bromeliad": Color("#d4506e"),
+	&"base:fire_lily": Color("#e7843a"),
+	&"base:macaco": Color("#8a5a32"),
+	&"base:kite": Color("#f2efe4"),
+	&"base:gold_key": Color("#f4c542"),
+	&"base:keyhole": Color("#333333"),
+	&"base:hidden_guava": Color("#e8708a", 0.5),
+	&"base:goal_tape": Color("#d9412b"),
+}
+
+var editor: LevelEditor
+
+
+func _ready() -> void:
+	z_index = 10
+
+
+func _draw() -> void:
+	if editor == null or editor.room == null:
+		return
+	var room := editor.room
+	var tile := RoomData.TILE
+	var view := editor.view_rect()
+	var first := Vector2i((view.position / tile).floor()).clamp(Vector2i.ZERO, Vector2i(room.width, room.height))
+	var last := Vector2i((view.end / tile).ceil()).clamp(Vector2i.ZERO, Vector2i(room.width, room.height))
+	var line := 1.0 / editor.current_zoom()
+	for x in range(first.x, last.x + 1):
+		draw_line(Vector2(x * tile, first.y * tile), Vector2(x * tile, last.y * tile), SCREEN_LINE if x % SCREEN_CELLS == 0 else GRID, line)
+	for y in range(first.y, last.y + 1):
+		draw_line(Vector2(first.x * tile, y * tile), Vector2(last.x * tile, y * tile), GRID, line)
+	draw_rect(Rect2(Vector2.ZERO, Vector2(room.width, room.height) * tile), ROOM_EDGE, false, line * 2.0)
+	_draw_block_marks(first, last)
+	for sprite in room.sprites:
+		_draw_sprite(sprite)
+	_draw_entrance(room.entrance)
+	_draw_cursor()
+
+
+func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
+	var font := ThemeDB.fallback_font
+	for y in range(first.y, last.y):
+		for x in range(first.x, last.x):
+			var cell := Vector2i(x, y)
+			var block := editor.room.block_at(cell)
+			if block == BlockIds.EMPTY:
+				continue
+			var holds: Variant = AsciiLevel.SURPRISE_BLOCKS.get(block, AsciiLevel.DISGUISED_BLOCKS.get(block))
+			var origin := Vector2(cell * RoomData.TILE)
+			if holds != null:
+				draw_circle(origin + Vector2(12, 4), 2.5, CONTENT_COLORS[holds])
+			elif String(block).begins_with("base:hidden_point_"):
+				draw_rect(Rect2(origin + Vector2(1, 1), Vector2(14, 14)), Color(1, 1, 1, 0.5), false, 1.0)
+				draw_string(font, origin + Vector2(5, 12), String(block).right(1), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
+
+
+func _draw_sprite(sprite: Dictionary) -> void:
+	var cell: Vector2i = sprite.cell
+	var rect := Rect2(Vector2(cell * RoomData.TILE) + Vector2(1, 1), Vector2(14, 14))
+	draw_rect(rect, SPRITE_COLORS.get(sprite.type, Color.MAGENTA))
+	draw_rect(rect, Color.BLACK, false, 1.0)
+	var label := tr(sprite_name_key(sprite.type)).left(2)
+	draw_string(ThemeDB.fallback_font, rect.position + Vector2(1, 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.BLACK)
+	if sprite.extra != 0:
+		draw_string(ThemeDB.fallback_font, rect.position + Vector2(8, 15), str(sprite.extra), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color.BLACK)
+
+
+func _draw_entrance(feet: Vector2) -> void:
+	var body := Rect2(feet - Vector2(6, 14), Vector2(12, 14))
+	draw_rect(body, ENTRANCE)
+	draw_rect(body, Color.BLACK, false, 1.0)
+	draw_circle(feet - Vector2(-3, 10), 1.5, Color.BLACK)
+
+
+func _draw_cursor() -> void:
+	var cell := editor.hover_cell
+	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
+		return
+	var rect := Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE)
+	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
+		var look := AsciiLevel.look_of(editor.block)
+		if look != Vector2i(-1, -1):
+			draw_texture_rect_region(editor.tile_texture(), rect, Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE), Color(1, 1, 1, 0.5))
+	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)
+
+
+static func sprite_name_key(type: StringName) -> StringName:
+	return StringName("SPRITE_" + String(type).trim_prefix("base:").to_upper())
+
+
+static func block_name_key(block: StringName) -> StringName:
+	return StringName("BLOCK_" + String(block).trim_prefix("base:").to_upper())

@@ -52,6 +52,15 @@ signal message_requested(index: int)
 
 enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
 
+## Surprise blocks and what they hold; blocks that look like spinners but
+## hold something.
+const SURPRISE_BLOCKS := {
+	&"base:surprise_coin": Content.COIN, &"base:surprise_grow": Content.GROW,
+	&"base:surprise_power": Content.POWER, &"base:surprise_kite": Content.KITE,
+	&"base:surprise_egg": Content.EGG,
+}
+const DISGUISED_BLOCKS := {&"base:spinner_coin": Content.COIN, &"base:spinner_vine": Content.VINE}
+
 const TILE_SIZE := 16
 const GROUND := Vector2i(0, 0)
 const BLOCK := Vector2i(1, 0)
@@ -89,6 +98,18 @@ const MESSAGE := Vector2i(24, 0)
 const TRIANGLE_R := Vector2i(25, 0)
 const TRIANGLE_L := Vector2i(26, 0)
 const ATLAS_SIZE := 27
+## Blocks drawn with one tile on this layer, and decoration blocks (Decor layer).
+const BLOCK_LOOKS := {
+	&"base:ground": GROUND, &"base:block": BLOCK, &"base:one_way": ONE_WAY, &"base:ledge": LEDGE,
+	&"base:spinner": SPINNER, &"base:used": USED, &"base:coin": COIN, &"base:pipe": PIPE,
+	&"base:pipe_door_v": PIPE_DOOR_V, &"base:pipe_door_h": PIPE_DOOR_H, &"base:vine": VINE,
+	&"base:triangle_right": TRIANGLE_R, &"base:triangle_left": TRIANGLE_L,
+	&"base:big_coin_top": BIG_COIN_TOP, &"base:big_coin_bottom": BIG_COIN_BOTTOM, &"base:midway": MIDWAY,
+}
+const DECOR_LOOKS := {
+	&"base:dirt": DIRT, &"base:post": POST, &"base:dotted": DOTTED,
+	&"base:dirt_front": DIRT_FRONT, &"base:hill_left": HILL_LEFT, &"base:hill_right": HILL_RIGHT,
+}
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
@@ -211,75 +232,46 @@ func load_room(room: RoomData) -> void:
 	queue_redraw()
 
 
+## Redraws one cell after an editor changed it to `block` (EMPTY clears it).
+func refresh_cell(cell: Vector2i, block: StringName) -> void:
+	erase_cell(cell)
+	_decor.erase_cell(cell)
+	_contents.erase(cell)
+	_hidden_points.erase(cell)
+	_messages.erase(cell)
+	if block != BlockIds.EMPTY:
+		_place_block(cell, block)
+	update_internals()
+
+
+## The tile a block is drawn with, or (-1, -1) for blocks with no look
+## (hidden points). Editors use it for their palettes.
+static func look_of(block: StringName) -> Vector2i:
+	if block in SURPRISE_BLOCKS:
+		return SURPRISE
+	if block in DISGUISED_BLOCKS:
+		return DISGUISED
+	if block in [&"base:message_1", &"base:message_2"]:
+		return MESSAGE
+	return BLOCK_LOOKS.get(block, DECOR_LOOKS.get(block, Vector2i(-1, -1)))
+
+
 func _place_block(cell: Vector2i, block: StringName) -> void:
-	match block:
-		&"base:ground":
-			set_cell(cell, SOURCE_ID, GROUND)
-		&"base:block":
-			set_cell(cell, SOURCE_ID, BLOCK)
-		&"base:one_way":
-			set_cell(cell, SOURCE_ID, ONE_WAY)
-		&"base:ledge":
-			set_cell(cell, SOURCE_ID, LEDGE)
-		&"base:surprise_coin":
-			_add_surprise(cell, Content.COIN)
-		&"base:surprise_grow":
-			_add_surprise(cell, Content.GROW)
-		&"base:surprise_power":
-			_add_surprise(cell, Content.POWER)
-		&"base:surprise_kite":
-			_add_surprise(cell, Content.KITE)
-		&"base:surprise_egg":
-			_add_surprise(cell, Content.EGG)
-		&"base:spinner":
-			set_cell(cell, SOURCE_ID, SPINNER)
-		&"base:used":
-			set_cell(cell, SOURCE_ID, USED)
-		&"base:coin":
-			set_cell(cell, SOURCE_ID, COIN)
-		&"base:pipe":
-			set_cell(cell, SOURCE_ID, PIPE)
-		&"base:pipe_door_v":
-			set_cell(cell, SOURCE_ID, PIPE_DOOR_V)
-		&"base:pipe_door_h":
-			set_cell(cell, SOURCE_ID, PIPE_DOOR_H)
-		&"base:spinner_coin":
-			set_cell(cell, SOURCE_ID, DISGUISED)
-			_contents[cell] = Content.COIN
-		&"base:spinner_vine":
-			set_cell(cell, SOURCE_ID, DISGUISED)
-			_contents[cell] = Content.VINE
-		&"base:vine":
-			set_cell(cell, SOURCE_ID, VINE)
-		&"base:triangle_right":
-			set_cell(cell, SOURCE_ID, TRIANGLE_R)
-		&"base:triangle_left":
-			set_cell(cell, SOURCE_ID, TRIANGLE_L)
-		&"base:message_1":
-			place_message_block(cell, 1)
-		&"base:message_2":
-			place_message_block(cell, 2)
-		&"base:hidden_point_1", &"base:hidden_point_2", &"base:hidden_point_3", &"base:hidden_point_4":
-			_hidden_points[cell] = String(block).right(1).to_int()
-		&"base:big_coin_top":
-			set_cell(cell, SOURCE_ID, BIG_COIN_TOP)
-		&"base:big_coin_bottom":
-			set_cell(cell, SOURCE_ID, BIG_COIN_BOTTOM)
-		&"base:midway":
-			set_cell(cell, SOURCE_ID, MIDWAY)
+	if block in SURPRISE_BLOCKS:
+		_add_surprise(cell, SURPRISE_BLOCKS[block])
+	elif block in DISGUISED_BLOCKS:
+		set_cell(cell, SOURCE_ID, DISGUISED)
+		_contents[cell] = DISGUISED_BLOCKS[block]
+	elif block == &"base:message_1" or block == &"base:message_2":
+		place_message_block(cell, String(block).right(1).to_int())
+	elif String(block).begins_with("base:hidden_point_"):
+		_hidden_points[cell] = String(block).right(1).to_int()
+	elif DECOR_LOOKS.has(block):
+		_decor.set_cell(cell, SOURCE_ID, DECOR_LOOKS[block])
+	elif BLOCK_LOOKS.has(block):
+		set_cell(cell, SOURCE_ID, BLOCK_LOOKS[block])
+		if block == &"base:midway":
 			midway_position = RoomData.feet_of(cell)
-		&"base:dirt":
-			_decor.set_cell(cell, SOURCE_ID, DIRT)
-		&"base:post":
-			_decor.set_cell(cell, SOURCE_ID, POST)
-		&"base:dotted":
-			_decor.set_cell(cell, SOURCE_ID, DOTTED)
-		&"base:dirt_front":
-			_decor.set_cell(cell, SOURCE_ID, DIRT_FRONT)
-		&"base:hill_left":
-			_decor.set_cell(cell, SOURCE_ID, HILL_LEFT)
-		&"base:hill_right":
-			_decor.set_cell(cell, SOURCE_ID, HILL_RIGHT)
 
 
 func _physics_process(_delta: float) -> void:

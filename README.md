@@ -30,6 +30,7 @@ movement is modeled on classic 16-bit platformer physics; see
 | Reset position | R | Start |
 | Switch language | L | LB |
 | Toggle debug HUD | F3 | |
+| Level editor / back from a playtest | F2 | |
 | Test-only reference level (see `dev/README.md`) | F4 | |
 
 Run in one direction while holding **Run** until the P-meter on the HUD is
@@ -83,6 +84,7 @@ scripts/items/           Power-up items, coin pops and block debris
 scripts/enemies/         Enemies
 scripts/camera/          Platformer camera (original scroll box, optional dead zone)
 scripts/data/            Level file format (LevelFormat), rooms, block and sprite ids
+scripts/editor/          Level editor (scene: scenes/editor/level_editor.tscn)
 scripts/level/           Room builder (blocks), sprite spawning, world freeze, level runner
 levels/                  The game's own level files (JSON, see docs/EDITORS.md)
 scripts/ui/              Debug HUD
@@ -120,7 +122,8 @@ Godot binary, e.g. `flatpak run org.godotengine.Godot`).
    jabuti. Next: more enemies, the reserve item box.
 3. **Editors** (in progress, plan in `docs/EDITORS.md`): level, blocks and
    graphics, sprites, overworld, bosses and music, all on one shared level
-   and pack format. Step 1, the level file format, is done.
+   and pack format. Done: the level file format and a first level editor
+   (F2).
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
 6. Polish and release: touch controls, Steam integration, store submissions.

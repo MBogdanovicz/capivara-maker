@@ -40,7 +40,7 @@ msgid "POWER_KITE"
 msgstr "pipa"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reserva: Q  Reiniciar: R  Debug: F3"
+msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reserva: Q  Reiniciar: R  Debug: F3  Editor: F2"
 
 msgid "STATE_IDLE"
 msgstr "parada"
@@ -113,3 +113,231 @@ msgstr "Com a pipa, corra até a velocidade máxima, pule e segure o botão para
 
 msgid "MESSAGE_CLOSE"
 msgstr "Aperte pulo para continuar"
+
+msgid "EDITOR_MENU_FILE"
+msgstr "Arquivo"
+
+msgid "EDITOR_NEW"
+msgstr "Nova fase"
+
+msgid "EDITOR_OPEN"
+msgstr "Abrir"
+
+msgid "EDITOR_SAVE"
+msgstr "Salvar"
+
+msgid "EDITOR_SAVE_AS"
+msgstr "Salvar como..."
+
+msgid "EDITOR_TOOL_BLOCKS"
+msgstr "Blocos"
+
+msgid "EDITOR_TOOL_BLOCKS_TIP"
+msgstr "Pinta blocos um a um (Lunar Magic: Map16 direto). Tecla 1"
+
+msgid "EDITOR_TOOL_SPRITES"
+msgstr "Sprites"
+
+msgid "EDITOR_TOOL_SPRITES_TIP"
+msgstr "Coloca inimigos e itens. Tecla 2"
+
+msgid "EDITOR_TOOL_ENTRANCE"
+msgstr "Início"
+
+msgid "EDITOR_TOOL_ENTRANCE_TIP"
+msgstr "Onde a capivara começa (Lunar Magic: entrada principal). Tecla 3"
+
+msgid "EDITOR_ERASER"
+msgstr "Borracha"
+
+msgid "EDITOR_ERASER_TIP"
+msgstr "Apaga em vez de pintar (o botão direito do mouse também apaga). Tecla E"
+
+msgid "EDITOR_UNDO"
+msgstr "Desfazer"
+
+msgid "EDITOR_REDO"
+msgstr "Refazer"
+
+msgid "EDITOR_PLAY"
+msgstr "Jogar"
+
+msgid "EDITOR_PLAY_TIP"
+msgstr "Testa a fase (F2 volta para o editor)"
+
+msgid "EDITOR_EXTRA"
+msgstr "Extra"
+
+msgid "EDITOR_EXTRA_TIP"
+msgstr "Escolhe uma variação do sprite (Lunar Magic: extra bits)"
+
+msgid "EDITOR_OPEN_TITLE"
+msgstr "Abrir uma fase"
+
+msgid "EDITOR_SAVE_TITLE"
+msgstr "Nome da fase"
+
+msgid "EDITOR_DISCARD_CHANGES"
+msgstr "Descartar as alterações não salvas?"
+
+msgid "EDITOR_UNTITLED"
+msgstr "Sem nome"
+
+msgid "EDITOR_STATUS"
+msgstr "%s   x %d  y %d  tela %d   %s"
+
+msgid "EDITOR_TEST_ROOM"
+msgstr "Sala de teste (cópia)"
+
+msgid "EDITOR_OPEN_FAILED"
+msgstr "Não deu para abrir a fase: %s"
+
+msgid "EDITOR_SAVED"
+msgstr "Salva: %s"
+
+msgid "EDITOR_SAVE_FAILED"
+msgstr "Não deu para salvar: %s"
+
+msgid "BLOCK_GROUND"
+msgstr "Chão"
+
+msgid "BLOCK_BLOCK"
+msgstr "Bloco sólido"
+
+msgid "BLOCK_ONE_WAY"
+msgstr "Plataforma vazada"
+
+msgid "BLOCK_LEDGE"
+msgstr "Topo de morro"
+
+msgid "BLOCK_SURPRISE_COIN"
+msgstr "Bloco surpresa: moeda"
+
+msgid "BLOCK_SURPRISE_GROW"
+msgstr "Bloco surpresa: goiaba"
+
+msgid "BLOCK_SURPRISE_POWER"
+msgstr "Bloco surpresa: poder"
+
+msgid "BLOCK_SURPRISE_KITE"
+msgstr "Bloco surpresa: pipa"
+
+msgid "BLOCK_SURPRISE_EGG"
+msgstr "Bloco surpresa: ovo"
+
+msgid "BLOCK_SPINNER"
+msgstr "Bloco giratório"
+
+msgid "BLOCK_USED"
+msgstr "Bloco usado"
+
+msgid "BLOCK_COIN"
+msgstr "Moeda"
+
+msgid "BLOCK_PIPE"
+msgstr "Cano"
+
+msgid "BLOCK_PIPE_DOOR_V"
+msgstr "Entrada de cano, vertical"
+
+msgid "BLOCK_PIPE_DOOR_H"
+msgstr "Entrada de cano, lateral"
+
+msgid "BLOCK_SPINNER_COIN"
+msgstr "Giratório com moeda"
+
+msgid "BLOCK_SPINNER_VINE"
+msgstr "Giratório com cipó"
+
+msgid "BLOCK_VINE"
+msgstr "Cipó"
+
+msgid "BLOCK_TRIANGLE_RIGHT"
+msgstr "Rampa de parede, parede à direita"
+
+msgid "BLOCK_TRIANGLE_LEFT"
+msgstr "Rampa de parede, parede à esquerda"
+
+msgid "BLOCK_MESSAGE_1"
+msgstr "Bloco de mensagem 1"
+
+msgid "BLOCK_MESSAGE_2"
+msgstr "Bloco de mensagem 2"
+
+msgid "BLOCK_HIDDEN_POINT_1"
+msgstr "Ponto secreto de vida 1"
+
+msgid "BLOCK_HIDDEN_POINT_2"
+msgstr "Ponto secreto de vida 2"
+
+msgid "BLOCK_HIDDEN_POINT_3"
+msgstr "Ponto secreto de vida 3"
+
+msgid "BLOCK_HIDDEN_POINT_4"
+msgstr "Ponto secreto de vida 4"
+
+msgid "BLOCK_BIG_COIN_TOP"
+msgstr "Moeda grande"
+
+msgid "BLOCK_BIG_COIN_BOTTOM"
+msgstr "Moeda grande (baixo)"
+
+msgid "BLOCK_MIDWAY"
+msgstr "Fita do meio"
+
+msgid "BLOCK_DIRT"
+msgstr "Terra (fundo)"
+
+msgid "BLOCK_POST"
+msgstr "Poste (fundo)"
+
+msgid "BLOCK_DOTTED"
+msgstr "Contorno de bloco de botão"
+
+msgid "BLOCK_DIRT_FRONT"
+msgstr "Terra, outro tom"
+
+msgid "BLOCK_HILL_LEFT"
+msgstr "Lado do morro, esquerdo"
+
+msgid "BLOCK_HILL_RIGHT"
+msgstr "Lado do morro, direito"
+
+msgid "SPRITE_PILL_BUG"
+msgstr "Tatuzinho"
+
+msgid "SPRITE_JABUTI"
+msgstr "Jabuti"
+
+msgid "SPRITE_JABUTI_WINGED"
+msgstr "Jabuti com asas"
+
+msgid "SPRITE_QUERO_QUERO"
+msgstr "Quero-quero"
+
+msgid "SPRITE_QUERO_QUERO_EXTRA"
+msgstr "0: mergulha do alto, 1: decola do chão"
+
+msgid "SPRITE_BROMELIAD"
+msgstr "Bromélia saltadora"
+
+msgid "SPRITE_FIRE_LILY"
+msgstr "Lírio de fogo"
+
+msgid "SPRITE_MACACO"
+msgstr "Macaco-prego"
+
+msgid "SPRITE_KITE"
+msgstr "Pipa"
+
+msgid "SPRITE_GOLD_KEY"
+msgstr "Chave"
+
+msgid "SPRITE_KEYHOLE"
+msgstr "Fechadura"
+
+msgid "SPRITE_HIDDEN_GUAVA"
+msgstr "Goiaba escondida"
+
+msgid "SPRITE_GOAL_TAPE"
+msgstr "Fita de chegada"
