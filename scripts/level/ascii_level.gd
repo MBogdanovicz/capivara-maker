@@ -1,7 +1,8 @@
 class_name AsciiLevel
 extends TileMapLayer
-## Builds a level from a text map and runs its interactive blocks. Used for the
-## physics test room until the level editor (roadmap phase 3) exists.
+## Builds a room from its data (RoomData, read from a level file by
+## LevelFormat) and runs its interactive blocks. Tests still describe rooms as
+## text maps; each character stands for a block id (BlockIds.LEGEND).
 ##
 ## Legend:
 ##   `#`  solid ground
@@ -127,12 +128,6 @@ const PowerItemScript := preload("res://scripts/items/power_item.gd")
 @export var rows: PackedStringArray = []
 
 var spawn_position := Vector2.ZERO
-## Feet positions of enemies marked with `E`.
-var enemy_spawns: Array[Vector2] = []
-## Kind of each enemy in enemy_spawns: &"pill_bug" or &"jabuti".
-var enemy_kinds: Array[StringName] = []
-## Feet positions of goal tapes marked with `F`.
-var goal_spawns: Array[Vector2] = []
 ## Where the capybara restarts after touching the midway tape (feet under the
 ## tape cell), or Vector2.ZERO when the map has no tape.
 var midway_position := Vector2.ZERO
@@ -179,11 +174,15 @@ func _ready() -> void:
 		build(rows)
 
 
+## Builds the room from a text map (legend in BlockIds). Tests use this.
 func build(map_rows: PackedStringArray) -> void:
+	load_room(RoomData.from_ascii(map_rows))
+
+
+## Builds the playable room from its data: blocks and the capybara's entrance.
+## Sprites are placed by whoever runs the level (SpriteSpawner).
+func load_room(room: RoomData) -> void:
 	clear()
-	enemy_spawns.clear()
-	enemy_kinds.clear()
-	goal_spawns.clear()
 	midway_position = Vector2.ZERO
 	_contents.clear()
 	_hidden_points.clear()
@@ -201,88 +200,86 @@ func build(map_rows: PackedStringArray) -> void:
 		child.queue_free()
 	_decor.tile_set = tile_set
 	_decor.clear()
-	var width := 0
-	for y in map_rows.size():
-		var row := map_rows[y]
-		width = maxi(width, row.length())
-		for x in row.length():
-			var cell := Vector2i(x, y)
-			match row[x]:
-				"#":
-					set_cell(cell, SOURCE_ID, GROUND)
-				"B":
-					set_cell(cell, SOURCE_ID, BLOCK)
-				"=":
-					set_cell(cell, SOURCE_ID, ONE_WAY)
-				"_":
-					set_cell(cell, SOURCE_ID, LEDGE)
-				"?":
-					_add_surprise(cell, Content.COIN)
-				"G":
-					_add_surprise(cell, Content.GROW)
-				"P":
-					_add_surprise(cell, Content.POWER)
-				"K":
-					_add_surprise(cell, Content.KITE)
-				"A":
-					_add_surprise(cell, Content.EGG)
-				"T":
-					set_cell(cell, SOURCE_ID, SPINNER)
-				"U":
-					set_cell(cell, SOURCE_ID, USED)
-				"o":
-					set_cell(cell, SOURCE_ID, COIN)
-				"p":
-					set_cell(cell, SOURCE_ID, PIPE)
-				"v":
-					set_cell(cell, SOURCE_ID, PIPE_DOOR_V)
-				"h":
-					set_cell(cell, SOURCE_ID, PIPE_DOOR_H)
-				"t":
-					set_cell(cell, SOURCE_ID, DISGUISED)
-					_contents[cell] = Content.COIN
-				"V":
-					set_cell(cell, SOURCE_ID, DISGUISED)
-					_contents[cell] = Content.VINE
-				"w":
-					set_cell(cell, SOURCE_ID, VINE)
-				"/":
-					set_cell(cell, SOURCE_ID, TRIANGLE_R)
-				"\\":
-					set_cell(cell, SOURCE_ID, TRIANGLE_L)
-				"I":
-					place_message_block(cell, 1)
-				"1", "2", "3", "4":
-					_hidden_points[cell] = row[x].to_int()
-				"D":
-					set_cell(cell, SOURCE_ID, BIG_COIN_TOP)
-					set_cell(cell + Vector2i.DOWN, SOURCE_ID, BIG_COIN_BOTTOM)
-				"M":
-					set_cell(cell, SOURCE_ID, MIDWAY)
-					midway_position = Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE)
-				",":
-					_decor.set_cell(cell, SOURCE_ID, DIRT)
-				"|":
-					_decor.set_cell(cell, SOURCE_ID, POST)
-				":":
-					_decor.set_cell(cell, SOURCE_ID, DOTTED)
-				";":
-					_decor.set_cell(cell, SOURCE_ID, DIRT_FRONT)
-				"(":
-					_decor.set_cell(cell, SOURCE_ID, HILL_LEFT)
-				")":
-					_decor.set_cell(cell, SOURCE_ID, HILL_RIGHT)
-				"F":
-					goal_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
-				"E", "J":
-					enemy_spawns.append(Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE))
-					enemy_kinds.append(&"jabuti" if row[x] == "J" else &"pill_bug")
-				"S":
-					# Feet at the bottom of the spawn cell.
-					spawn_position = Vector2(x * TILE_SIZE + TILE_SIZE / 2.0, (y + 1) * TILE_SIZE)
-	bounds = Rect2(Vector2.ZERO, Vector2(width, map_rows.size()) * TILE_SIZE)
+	spawn_position = room.entrance
+	for y in room.height:
+		for x in room.width:
+			var block := room.block_at(Vector2i(x, y))
+			if block != BlockIds.EMPTY:
+				_place_block(Vector2i(x, y), block)
+	bounds = Rect2(Vector2.ZERO, Vector2(room.width, room.height) * TILE_SIZE)
 	update_internals()
 	queue_redraw()
+
+
+func _place_block(cell: Vector2i, block: StringName) -> void:
+	match block:
+		&"base:ground":
+			set_cell(cell, SOURCE_ID, GROUND)
+		&"base:block":
+			set_cell(cell, SOURCE_ID, BLOCK)
+		&"base:one_way":
+			set_cell(cell, SOURCE_ID, ONE_WAY)
+		&"base:ledge":
+			set_cell(cell, SOURCE_ID, LEDGE)
+		&"base:surprise_coin":
+			_add_surprise(cell, Content.COIN)
+		&"base:surprise_grow":
+			_add_surprise(cell, Content.GROW)
+		&"base:surprise_power":
+			_add_surprise(cell, Content.POWER)
+		&"base:surprise_kite":
+			_add_surprise(cell, Content.KITE)
+		&"base:surprise_egg":
+			_add_surprise(cell, Content.EGG)
+		&"base:spinner":
+			set_cell(cell, SOURCE_ID, SPINNER)
+		&"base:used":
+			set_cell(cell, SOURCE_ID, USED)
+		&"base:coin":
+			set_cell(cell, SOURCE_ID, COIN)
+		&"base:pipe":
+			set_cell(cell, SOURCE_ID, PIPE)
+		&"base:pipe_door_v":
+			set_cell(cell, SOURCE_ID, PIPE_DOOR_V)
+		&"base:pipe_door_h":
+			set_cell(cell, SOURCE_ID, PIPE_DOOR_H)
+		&"base:spinner_coin":
+			set_cell(cell, SOURCE_ID, DISGUISED)
+			_contents[cell] = Content.COIN
+		&"base:spinner_vine":
+			set_cell(cell, SOURCE_ID, DISGUISED)
+			_contents[cell] = Content.VINE
+		&"base:vine":
+			set_cell(cell, SOURCE_ID, VINE)
+		&"base:triangle_right":
+			set_cell(cell, SOURCE_ID, TRIANGLE_R)
+		&"base:triangle_left":
+			set_cell(cell, SOURCE_ID, TRIANGLE_L)
+		&"base:message_1":
+			place_message_block(cell, 1)
+		&"base:message_2":
+			place_message_block(cell, 2)
+		&"base:hidden_point_1", &"base:hidden_point_2", &"base:hidden_point_3", &"base:hidden_point_4":
+			_hidden_points[cell] = String(block).right(1).to_int()
+		&"base:big_coin_top":
+			set_cell(cell, SOURCE_ID, BIG_COIN_TOP)
+		&"base:big_coin_bottom":
+			set_cell(cell, SOURCE_ID, BIG_COIN_BOTTOM)
+		&"base:midway":
+			set_cell(cell, SOURCE_ID, MIDWAY)
+			midway_position = RoomData.feet_of(cell)
+		&"base:dirt":
+			_decor.set_cell(cell, SOURCE_ID, DIRT)
+		&"base:post":
+			_decor.set_cell(cell, SOURCE_ID, POST)
+		&"base:dotted":
+			_decor.set_cell(cell, SOURCE_ID, DOTTED)
+		&"base:dirt_front":
+			_decor.set_cell(cell, SOURCE_ID, DIRT_FRONT)
+		&"base:hill_left":
+			_decor.set_cell(cell, SOURCE_ID, HILL_LEFT)
+		&"base:hill_right":
+			_decor.set_cell(cell, SOURCE_ID, HILL_RIGHT)
 
 
 func _physics_process(_delta: float) -> void:

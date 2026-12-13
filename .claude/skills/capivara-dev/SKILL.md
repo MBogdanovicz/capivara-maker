@@ -40,13 +40,14 @@ and docs in English (CLAUDE.md).
 | `scripts/enemies/jumping_bromeliad.gd`, `fire_lily.gd`, `lily_spark.gd` | Pipe plant, fire-spitting lily and its sparks (winged jabuti lives in `jabuti.gd`) |
 | `scripts/enemies/macaco.gd`, `thrown_nut.gd` | Pitching/charging enemy (own player contact via `has_own_player_contact`/`touch_capybara`) and its nut; tests in `tests/monkey_tests.gd` |
 | `scripts/player/block_overlap.gd` | The capybara inside a block that turned solid around it: original point rules, blocks lose collision meanwhile (`AsciiLevel.set_ghosts`); bounce slots (4 at once) live in `ascii_level.gd` |
-| `scripts/level/sprite_spawner.gd` | Loads/erases level sprites at the screen edges (reference level) |
+| `scripts/level/sprite_spawner.gd`, `sprite_factory.gd` | Loads/erases level sprites at the screen edges; the factory turns a placed sprite (`type`, `cell`, `extra`) into its node |
+| `scripts/data/` (`level_format.gd`, `level_data.gd`, `room_data.gd`, `block_ids.gd`, `sprite_ids.gd`) | Level file format (validated JSON, `levels/*.json`), rooms, block/sprite ids; a new block or sprite type needs its id here plus a case in `AsciiLevel._place_block` / `SpriteFactory.make`. Editor plan: `docs/EDITORS.md` |
 | `scripts/items/coin_pop.gd`, `block_debris.gd` | Visual effects |
-| `scripts/level/ascii_level.gd` | Text map -> tiles (legend in its header), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |
+| `scripts/level/ascii_level.gd` | RoomData -> tiles (`load_room`; tests' text maps via `build`, legend in its header and `BlockIds`), blocks: `hit_from_below`, `break_block`, `collect_coins`; spawned objects go under its `Effects` child |
 | `scripts/level/goal_tape.gd` | Goal tape (reached signal) |
 | `dev/`, `tools/rom/dump_level.py` | Test-only reference level from the ROM (git-ignored `dev/levels/`, F4 in game); delete after the comparison |
 | `scripts/level/world_clock.gd` | `WorldClock.freeze_frames`: every moving object returns early while frozen |
-| `scripts/level/physics_test_room.gd` | Main scene map, respawn, lives |
+| `scripts/level/physics_test_room.gd` | Level runner (main scene): plays a LevelData (`levels/test_room.json`, F4 reference level), rooms/pipe exits, respawn, lives |
 | `scripts/ui/debug_hud.gd` | HUD (all text through `tr()`) |
 | `tests/physics_tests.gd` | Headless test runner and helpers; more tests in `tests/*_tests.gd` (level pieces: `level_tests.gd`) |
 

@@ -1,0 +1,88 @@
+class_name SpriteFactory
+extends RefCounted
+## Turns a placed sprite ({type, cell, extra, position}, see SpriteIds and
+## SpriteSpawner) into its node under `parent`. Goal tapes are not made here:
+## the level places them when the room starts.
+
+const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
+const JabutiScene := preload("res://scenes/enemies/jabuti.tscn")
+
+var parent: Node2D
+var player: Capybara
+## Called with each keyhole made, to hook up its `opened` signal.
+var on_keyhole: Callable
+
+
+func _init(sprite_parent: Node2D, capybara: Capybara) -> void:
+	parent = sprite_parent
+	player = capybara
+
+
+## The node, or null for a type this factory does not make.
+func make(entry: Dictionary) -> Node2D:
+	var feet: Vector2 = entry.position
+	var cell: Vector2i = entry.cell
+	var node: Node2D = null
+	match entry.type:
+		&"base:pill_bug", &"base:jabuti":
+			var bug: PillBug = (JabutiScene if entry.type == &"base:jabuti" else PillBugScene).instantiate()
+			parent.add_child(bug)
+			bug.global_position = feet
+			bug.face_toward(player.global_position.x)  # Spawns facing the player (ROM $01:8575).
+			node = bug
+		&"base:jabuti_winged":
+			var jabuti: Jabuti = JabutiScene.instantiate()
+			jabuti.make_winged(cell.y)
+			parent.add_child(jabuti)
+			jabuti.global_position = feet
+			jabuti.face_toward(player.global_position.x)
+			node = jabuti
+		&"base:quero_quero":
+			var bird := QueroQuero.new()
+			# The original's sprite numbers: $73 takes off, $71/$72 dive.
+			bird.setup_from_sprite(0x73 if entry.extra == 1 else 0x71, cell.x)
+			parent.add_child(bird)
+			bird.global_position = feet
+			bird.start(player.global_position.x)
+			node = bird
+		&"base:bromeliad":
+			var plant := JumpingBromeliad.new()
+			parent.add_child(plant)
+			plant.place(feet)
+			node = plant
+		&"base:fire_lily":
+			var lily := FireLily.new()
+			parent.add_child(lily)
+			lily.global_position = feet
+			node = lily
+		&"base:macaco":
+			var monkey := Macaco.new()
+			monkey.setup_pitcher(cell.x)
+			parent.add_child(monkey)
+			monkey.global_position = feet
+			monkey.face_toward(player.global_position.x)
+			node = monkey
+		&"base:kite":
+			var kite := PowerItem.new()
+			kite.kind = PowerItem.Kind.KITE
+			parent.add_child(kite)
+			kite.rest_kite(feet)
+			node = kite
+		&"base:gold_key":
+			var key := GoldKey.new()
+			parent.add_child(key)
+			key.global_position = feet
+			node = key
+		&"base:keyhole":
+			var keyhole := Keyhole.new()
+			parent.add_child(keyhole)
+			keyhole.global_position = feet
+			if on_keyhole.is_valid():
+				on_keyhole.call(keyhole)
+			node = keyhole
+		&"base:hidden_guava":
+			var hidden := HiddenGuava.new()
+			parent.add_child(hidden)
+			hidden.global_position = feet
+			node = hidden
+	return node

@@ -4,6 +4,15 @@ extends CanvasLayer
 ## Every user-facing string goes through tr() so it is localized.
 
 const LOG_LINES := 8
+const STATE_KEYS := {
+	Capybara.State.IDLE: &"STATE_IDLE",
+	Capybara.State.WALK: &"STATE_WALK",
+	Capybara.State.RUN: &"STATE_RUN",
+	Capybara.State.SPRINT: &"STATE_SPRINT",
+	Capybara.State.SKID: &"STATE_SKID",
+	Capybara.State.JUMP: &"STATE_JUMP",
+	Capybara.State.SPIN: &"STATE_SPIN",
+}
 
 @export var player_path: NodePath
 
@@ -100,23 +109,7 @@ func _process(_delta: float) -> void:
 
 
 static func _state_key(state: Capybara.State) -> StringName:
-	match state:
-		Capybara.State.IDLE:
-			return &"STATE_IDLE"
-		Capybara.State.WALK:
-			return &"STATE_WALK"
-		Capybara.State.RUN:
-			return &"STATE_RUN"
-		Capybara.State.SPRINT:
-			return &"STATE_SPRINT"
-		Capybara.State.SKID:
-			return &"STATE_SKID"
-		Capybara.State.JUMP:
-			return &"STATE_JUMP"
-		Capybara.State.SPIN:
-			return &"STATE_SPIN"
-		_:
-			return &"STATE_FALL"
+	return STATE_KEYS.get(state, &"STATE_FALL")
 
 
 static func _item_key(item: int) -> StringName:

@@ -20,7 +20,8 @@ extends Node2D
 ## from this screen's edges.
 ##
 ## `factory` turns an entry into a node (or null for sprites the game does not
-## have yet): func(number: int, feet: Vector2, tile_x: int) -> Node2D.
+## have yet): func(entry: Dictionary) -> Node2D, where the entry has the
+## placed sprite's `type`, `cell` and `extra` plus its feet `position`.
 
 const LOAD_LEFT := 0x30
 const LOAD_RIGHT := 0x20
@@ -32,7 +33,7 @@ const CELL_HALF := 8.0
 
 var factory: Callable
 
-## Each entry: {number, position, tile_x, state, node}; state 0 waiting,
+## Each entry: {type, cell, extra, position, tile_x, state, node}; state 0 waiting,
 ## 1 in play, 2 gone for good.
 var _entries: Array[Dictionary] = []
 var _last_left := NAN
@@ -40,14 +41,17 @@ var _last_left := NAN
 var _dir := 1
 
 
+## `sprites` are a room's placed sprites ({type, cell, extra}, RoomData).
 func setup(sprites: Array[Dictionary]) -> void:
 	clear()
 	for sprite in sprites:
-		var feet: Vector2 = sprite.position
+		var cell: Vector2i = sprite.cell
 		_entries.append({
-			"number": sprite.number,
-			"position": feet,
-			"tile_x": int(feet.x / AsciiLevel.TILE_SIZE),
+			"type": sprite.type,
+			"cell": cell,
+			"extra": sprite.extra,
+			"position": RoomData.feet_of(cell),
+			"tile_x": cell.x,
 			"state": 0,
 			"node": null,
 		})
@@ -145,7 +149,7 @@ func _erase_strays(view: Rect2) -> void:
 func _spawn(entry: Dictionary) -> void:
 	if not factory.is_valid():
 		return
-	var node: Node2D = factory.call(entry.number, entry.position, entry.tile_x)
+	var node: Node2D = factory.call(entry)
 	if node == null:
 		entry.state = 2  # Not in the game yet.
 		return

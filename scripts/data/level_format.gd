@@ -1,0 +1,319 @@
+class_name LevelFormat
+extends RefCounted
+## Reads and writes levels as versioned JSON.
+##
+## Levels are shared between players, so this format never holds code and
+## never goes through Godot resources (.tres/.res can carry scripts). Every
+## field is checked on load: a level that fails any check does not load at all,
+## and the reasons are listed in `errors`.
+##
+## Layout (version 1):
+## {
+##   "format": "capivara-level", "version": 1,
+##   "name": "...", "author": "...", "start_room": "main", "options": {...},
+##   "rooms": [{
+##     "id": "main", "width": 133, "height": 32, "time": 300,
+##     "palette": ["", "base:ground", ...],   (index 0 = empty space)
+##     "layer1": [run, index, run, index, ...], (row by row, run-length)
+##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
+##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
+##     "midway": {"x": 0.0, "y": 0.0},
+##     "exits": [{"screen": 3, "room": "bonus", "type": 4, "x": 0.0, "y": 0.0}],
+##     "messages": ["..."]
+##   }]
+## }
+
+const FORMAT := "capivara-level"
+const VERSION := 1
+
+const MAX_ROOMS := 64
+const MAX_WIDTH := 4096
+const MAX_HEIGHT := 1024
+const MAX_CELLS := 1 << 20
+const MAX_PALETTE := 1024
+const MAX_SPRITES := 4096
+const MAX_MESSAGES := 16
+const MAX_TEXT := 1000
+const MAX_ENTRANCE_TYPE := 4
+
+
+static func save_file(level: LevelData, path: String) -> Error:
+	var file := FileAccess.open(path, FileAccess.WRITE)
+	if file == null:
+		return FileAccess.get_open_error()
+	file.store_string(to_json(level))
+	return OK
+
+
+static func load_file(path: String, errors: Array[String]) -> LevelData:
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		errors.append("cannot open %s" % path)
+		return null
+	return from_json(file.get_as_text(), errors)
+
+
+static func to_json(level: LevelData) -> String:
+	return JSON.stringify(to_dict(level), "\t", false)
+
+
+static func from_json(text: String, errors: Array[String]) -> LevelData:
+	var json := JSON.new()
+	if json.parse(text) != OK:
+		errors.append("not valid JSON (line %d): %s" % [json.get_error_line(), json.get_error_message()])
+		return null
+	return from_dict(json.data, errors)
+
+
+static func to_dict(level: LevelData) -> Dictionary:
+	var rooms: Array = []
+	for id: String in level.rooms:
+		rooms.append(_room_to_dict(level.rooms[id]))
+	return {
+		"format": FORMAT,
+		"version": VERSION,
+		"name": level.name,
+		"author": level.author,
+		"start_room": level.start_room,
+		"options": level.options,
+		"rooms": rooms,
+	}
+
+
+static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
+	var start := errors.size()
+	if not data is Dictionary:
+		errors.append("the file is not a level")
+		return null
+	var d: Dictionary = data
+	if d.get("format") != FORMAT:
+		errors.append("the file is not a level")
+		return null
+	var version := _int(d.get("version"), -1)
+	if version < 1 or version > VERSION:
+		errors.append("level format version %d is not supported (newest: %d)" % [version, VERSION])
+		return null
+	var level := LevelData.new()
+	level.name = _text(d.get("name", ""), "name", errors)
+	level.author = _text(d.get("author", ""), "author", errors)
+	level.options = _options(d.get("options", {}), errors)
+	var rooms: Variant = d.get("rooms")
+	if not rooms is Array or (rooms as Array).is_empty() or (rooms as Array).size() > MAX_ROOMS:
+		errors.append("a level needs 1 to %d rooms" % MAX_ROOMS)
+		return null
+	for room_data: Variant in rooms:
+		var room := _room_from_dict(room_data, errors)
+		if room == null:
+			continue
+		if level.rooms.has(room.id):
+			errors.append("room '%s' appears twice" % room.id)
+			continue
+		level.rooms[room.id] = room
+	level.start_room = str(d.get("start_room", ""))
+	if not level.rooms.has(level.start_room):
+		errors.append("the start room '%s' does not exist" % level.start_room)
+	for room: RoomData in level.rooms.values():
+		for screen: int in room.exits:
+			if not level.rooms.has(room.exits[screen].room):
+				errors.append("room '%s': an exit leads to the missing room '%s'" % [room.id, room.exits[screen].room])
+	return level if errors.size() == start else null
+
+
+static func _room_to_dict(room: RoomData) -> Dictionary:
+	var sprites: Array = []
+	for sprite in room.sprites:
+		var cell: Vector2i = sprite.cell
+		sprites.append({"type": String(sprite.type), "x": cell.x, "y": cell.y, "extra": sprite.extra})
+	var exits: Array = []
+	for screen: int in room.exits:
+		var target: Dictionary = room.exits[screen]
+		var position: Vector2 = target.position
+		exits.append({"screen": screen, "room": target.room, "type": target.type, "x": position.x, "y": position.y})
+	var palette: Array = []
+	for block in room.palette:
+		palette.append(String(block))
+	return {
+		"id": room.id,
+		"width": room.width,
+		"height": room.height,
+		"time": room.time,
+		"palette": palette,
+		"layer1": _encode_runs(room.layer1),
+		"sprites": sprites,
+		"entrance": {"x": room.entrance.x, "y": room.entrance.y, "type": room.entrance_type},
+		"midway": {"x": room.midway.x, "y": room.midway.y},
+		"exits": exits,
+		"messages": Array(room.messages),
+	}
+
+
+static func _room_from_dict(data: Variant, errors: Array[String]) -> RoomData:
+	if not data is Dictionary:
+		errors.append("a room is not an object")
+		return null
+	var d: Dictionary = data
+	var room := RoomData.new()
+	room.id = str(d.get("id", ""))
+	if room.id == "" or room.id.length() > 64:
+		errors.append("a room has no valid id")
+		return null
+	var where := "room '%s': " % room.id
+	var width := _int(d.get("width"), 0)
+	var height := _int(d.get("height"), 0)
+	if width < 1 or height < 1 or width > MAX_WIDTH or height > MAX_HEIGHT or width * height > MAX_CELLS:
+		errors.append(where + "size %d x %d is out of range" % [width, height])
+		return null
+	room.resize(width, height)
+	room.time = clampi(_int(d.get("time", 0), 0), 0, 999)
+	if not _read_palette(room, d.get("palette"), where, errors):
+		return null
+	var cells: Variant = _decode_runs(d.get("layer1"), width * height, room.palette.size())
+	if cells == null:
+		errors.append(where + "layer 1 is damaged")
+		return null
+	room.layer1 = cells
+	_read_sprites(room, d.get("sprites", []), where, errors)
+	var entrance: Variant = d.get("entrance", {})
+	if entrance is Dictionary:
+		room.entrance = _point(entrance)
+		room.entrance_type = clampi(_int(entrance.get("type", 0), 0), 0, MAX_ENTRANCE_TYPE)
+	var midway: Variant = d.get("midway", {})
+	if midway is Dictionary:
+		room.midway = _point(midway)
+	_read_exits(room, d.get("exits", []), where, errors)
+	var messages: Variant = d.get("messages", [])
+	if messages is Array and (messages as Array).size() <= MAX_MESSAGES:
+		for text: Variant in messages:
+			room.messages.append(_text(text, where + "message", errors))
+	else:
+		errors.append(where + "too many messages")
+	return room
+
+
+static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String]) -> bool:
+	if not data is Array or (data as Array).is_empty() or (data as Array).size() > MAX_PALETTE:
+		errors.append(where + "the block palette is missing or too long")
+		return false
+	room.palette.clear()
+	for entry: Variant in data:
+		var block := StringName(str(entry))
+		if not entry is String or not BlockIds.is_known(block):
+			errors.append(where + "unknown block '%s'" % str(entry))
+			return false
+		room.palette.append(block)
+	if room.palette[0] != BlockIds.EMPTY:
+		errors.append(where + "the palette must start with empty space")
+		return false
+	return true
+
+
+static func _read_sprites(room: RoomData, data: Variant, where: String, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > MAX_SPRITES:
+		errors.append(where + "too many sprites")
+		return
+	for entry: Variant in data:
+		if not entry is Dictionary:
+			errors.append(where + "a sprite is not an object")
+			continue
+		var type := StringName(str(entry.get("type", "")))
+		var cell := Vector2i(_int(entry.get("x"), -1), _int(entry.get("y"), -1))
+		if not SpriteIds.is_known(type):
+			errors.append(where + "unknown sprite '%s'" % type)
+		elif cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
+			errors.append(where + "sprite '%s' is outside the room" % type)
+		else:
+			room.add_sprite(type, cell, clampi(_int(entry.get("extra", 0), 0), 0, 255))
+
+
+static func _read_exits(room: RoomData, data: Variant, where: String, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > MAX_WIDTH:
+		errors.append(where + "too many exits")
+		return
+	for entry: Variant in data:
+		if not entry is Dictionary:
+			errors.append(where + "an exit is not an object")
+			continue
+		var screen := _int(entry.get("screen"), -1)
+		if screen < 0 or screen * 16 >= room.width:
+			errors.append(where + "an exit is on a screen outside the room")
+			continue
+		room.exits[screen] = {
+			"room": str(entry.get("room", "")),
+			"position": _point(entry),
+			"type": clampi(_int(entry.get("type", 0), 0), 0, MAX_ENTRANCE_TYPE),
+		}
+
+
+## Row-by-row cells as [run, index, run, index, ...].
+static func _encode_runs(cells: PackedInt32Array) -> Array:
+	var runs: Array = []
+	var i := 0
+	while i < cells.size():
+		var value := cells[i]
+		var run := 1
+		while i + run < cells.size() and cells[i + run] == value:
+			run += 1
+		runs.append(run)
+		runs.append(value)
+		i += run
+	return runs
+
+
+## The cells, or null when the runs are malformed, too long or too short, or
+## point past the palette.
+static func _decode_runs(data: Variant, count: int, palette_size: int) -> Variant:
+	if not data is Array or (data as Array).size() % 2 != 0:
+		return null
+	var runs: Array = data
+	var cells := PackedInt32Array()
+	cells.resize(count)
+	var at := 0
+	for i in range(0, runs.size(), 2):
+		var run := _int(runs[i], 0)
+		var value := _int(runs[i + 1], -1)
+		if run < 1 or at + run > count or value < 0 or value >= palette_size:
+			return null
+		for j in run:
+			cells[at + j] = value
+		at += run
+	return cells if at == count else null
+
+
+static func _options(data: Variant, errors: Array[String]) -> Dictionary:
+	var options := {}
+	if not data is Dictionary:
+		errors.append("options are not an object")
+		return options
+	for key: Variant in data:
+		var value: Variant = data[key]
+		if key is String and (key as String).length() <= 64 and (value is bool or value is float or value is int):
+			# JSON has no integers: whole numbers come back as int.
+			var whole := _int(value, 0)
+			options[key] = whole if value is float and whole == value else value
+		else:
+			errors.append("option '%s' is not valid" % str(key))
+	return options
+
+
+## Whole numbers only (JSON numbers arrive as floats).
+static func _int(value: Variant, fallback: int) -> int:
+	if value is int:
+		return value
+	if value is float and is_finite(value) and value == floorf(value) and absf(value) < 1e9:
+		return int(value)
+	return fallback
+
+
+static func _point(d: Dictionary) -> Vector2:
+	var x: Variant = d.get("x", 0.0)
+	var y: Variant = d.get("y", 0.0)
+	if (x is float or x is int) and (y is float or y is int) and is_finite(float(x)) and is_finite(float(y)):
+		return Vector2(clampf(x, -1e6, 1e6), clampf(y, -1e6, 1e6))
+	return Vector2.ZERO
+
+
+static func _text(value: Variant, what: String, errors: Array[String]) -> String:
+	if not value is String or (value as String).length() > MAX_TEXT:
+		errors.append("%s is not valid text" % what)
+		return ""
+	return value

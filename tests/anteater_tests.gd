@@ -497,7 +497,7 @@ func _p_speed_jump_riding() -> Anteater:
 ## ROM $00:D7EE: no flight while riding, so a running jump only falls (no
 ## dive, no quake) and lands without the belly slide.
 func test_no_flight_while_riding() -> void:
-	var a := await _p_speed_jump_riding()
+	await _p_speed_jump_riding()
 	var p := t._player
 	var flew := false
 	var landed := await t._wait_for(func() -> bool:

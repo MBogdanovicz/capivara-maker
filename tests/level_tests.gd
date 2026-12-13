@@ -94,10 +94,11 @@ func test_decoration_is_not_solid_and_pipe_is() -> void:
 ## The tape starts going up at 1 px per frame (ROM $01:C0A5); crossing its
 ## column above its start height ends the level.
 func test_goal_tape_moves_up_first_and_ends_level() -> void:
-	await t._setup(_map("#S........F........#"))
+	var rows := _map("#S........F........#")
+	await t._setup(rows)
 	var tape := GoalTape.new()
 	t._level.add_child(tape)
-	tape.setup(t._level.goal_spawns[0])
+	tape.setup(RoomData.feet_of(RoomData.from_ascii(rows).sprites[0].cell))
 	var start_y := tape.sprite_position.y
 	var result := [-1]
 	tape.reached.connect(func(broke: bool) -> void: result[0] = 1 if broke else 0)

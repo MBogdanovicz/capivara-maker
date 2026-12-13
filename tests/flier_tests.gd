@@ -131,15 +131,15 @@ func test_spawner_loads_at_screen_edge() -> void:
 	var made: Array[int] = []
 	var spawner := SpriteSpawner.new()
 	t._level.add_child(spawner)
-	spawner.factory = func(number: int, feet: Vector2, _tile_x: int) -> Node2D:
-		made.append(number)
+	spawner.factory = func(entry: Dictionary) -> Node2D:
+		made.append(entry.extra)
 		var node := Node2D.new()
 		t._level.add_child(node)
-		node.global_position = feet
+		node.global_position = entry.position
 		return node
 	var list: Array[Dictionary] = [
-		{"number": 1, "position": Vector2(5.5 * TILE, 80)},
-		{"number": 2, "position": Vector2(30.5 * TILE, 80)},
+		{"type": &"base:pill_bug", "cell": Vector2i(5, 4), "extra": 1},
+		{"type": &"base:pill_bug", "cell": Vector2i(30, 4), "extra": 2},
 	]
 	spawner.setup(list)
 	var view := Rect2(0, 0, 256, 224)
@@ -172,14 +172,14 @@ func test_spawner_keeps_defeated_sprites_gone() -> void:
 	var made: Array[PillBug] = []
 	var spawner := SpriteSpawner.new()
 	t._level.add_child(spawner)
-	spawner.factory = func(_number: int, feet: Vector2, _tile_x: int) -> Node2D:
+	spawner.factory = func(entry: Dictionary) -> Node2D:
 		var bug: PillBug = PillBugScene.instantiate()
 		t._level.add_child(bug)
-		bug.global_position = feet
+		bug.global_position = entry.position
 		bug.process_mode = Node.PROCESS_MODE_DISABLED  # Stays put.
 		made.append(bug)
 		return bug
-	var list: Array[Dictionary] = [{"number": 0x0F, "position": Vector2(10.5 * TILE, 80)}]
+	var list: Array[Dictionary] = [{"type": &"base:pill_bug", "cell": Vector2i(10, 4), "extra": 0}]
 	spawner.setup(list)
 	var view := Rect2(0, 0, 256, 224)
 	spawner.load_screen(view)
@@ -219,14 +219,14 @@ func test_spawner_follows_replaced_sprite() -> void:
 	var made: Array[PillBug] = []
 	var spawner := SpriteSpawner.new()
 	t._level.add_child(spawner)
-	spawner.factory = func(_number: int, feet: Vector2, _tile_x: int) -> Node2D:
+	spawner.factory = func(entry: Dictionary) -> Node2D:
 		var bug: PillBug = PillBugScene.instantiate()
 		t._level.add_child(bug)
-		bug.global_position = feet
+		bug.global_position = entry.position
 		bug.set_physics_process(false)
 		made.append(bug)
 		return bug
-	var list: Array[Dictionary] = [{"number": 0x73, "position": Vector2(10.5 * TILE, 80)}]
+	var list: Array[Dictionary] = [{"type": &"base:quero_quero", "cell": Vector2i(10, 4), "extra": 1}]
 	spawner.setup(list)
 	var view := Rect2(0, 0, 256, 224)
 	spawner.load_screen(view)
