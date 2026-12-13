@@ -346,3 +346,33 @@ msgstr "Anteater egg (in a block)"
 
 msgid "CONTENT_VINE"
 msgstr "Vine (in a block)"
+
+msgid "EDITOR_TOOL_SELECT"
+msgstr "Select"
+
+msgid "EDITOR_TOOL_SELECT_TIP"
+msgstr "Drag a box to select; drag the selection to move it. Key 4"
+
+msgid "EDITOR_COPY"
+msgstr "Copy"
+
+msgid "EDITOR_COPY_TIP"
+msgstr "Copy the selection. Ctrl+C"
+
+msgid "EDITOR_CUT"
+msgstr "Cut"
+
+msgid "EDITOR_CUT_TIP"
+msgstr "Copy and erase the selection. Ctrl+X"
+
+msgid "EDITOR_DELETE"
+msgstr "Erase"
+
+msgid "EDITOR_DELETE_TIP"
+msgstr "Erase everything in the selection. Delete"
+
+msgid "EDITOR_PASTE"
+msgstr "Paste"
+
+msgid "EDITOR_PASTE_TIP"
+msgstr "Paste: the copy follows the pointer until you click. Ctrl+V, Esc cancels"

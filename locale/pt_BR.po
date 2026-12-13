@@ -341,3 +341,33 @@ msgstr "Ovo de tamanduá (no bloco)"
 
 msgid "CONTENT_VINE"
 msgstr "Cipó (no bloco)"
+
+msgid "EDITOR_TOOL_SELECT"
+msgstr "Selecionar"
+
+msgid "EDITOR_TOOL_SELECT_TIP"
+msgstr "Arraste um retângulo para selecionar; arraste a seleção para mover. Tecla 4"
+
+msgid "EDITOR_COPY"
+msgstr "Copiar"
+
+msgid "EDITOR_COPY_TIP"
+msgstr "Copia a seleção. Ctrl+C"
+
+msgid "EDITOR_CUT"
+msgstr "Recortar"
+
+msgid "EDITOR_CUT_TIP"
+msgstr "Copia e apaga a seleção. Ctrl+X"
+
+msgid "EDITOR_DELETE"
+msgstr "Apagar"
+
+msgid "EDITOR_DELETE_TIP"
+msgstr "Apaga tudo o que está na seleção. Delete"
+
+msgid "EDITOR_PASTE"
+msgstr "Colar"
+
+msgid "EDITOR_PASTE_TIP"
+msgstr "Colar: a cópia segue o cursor até você clicar. Ctrl+V, Esc cancela"

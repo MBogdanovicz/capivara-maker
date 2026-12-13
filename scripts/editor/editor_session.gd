@@ -21,6 +21,8 @@ static var zoom := 1.0
 static var playtesting := false
 ## Unsaved changes.
 static var dirty := false
+## What the select tool copied (EditSelection clip), kept across levels.
+static var clipboard: Dictionary = {}
 
 
 static func path_for(level_name: String) -> String:

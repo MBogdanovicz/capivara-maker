@@ -19,6 +19,7 @@ func run_all() -> void:
 	_test_items_messages_flip(editor)
 	_test_pipe_is_dragged_out(editor)
 	_test_hidden_points_are_numbered(editor)
+	_test_select_copy_move_delete(editor)
 	_test_stroke_fills_gaps(editor)
 	_test_big_coin_is_two_cells(editor)
 	_test_sprites_and_entrance(editor)
@@ -110,6 +111,43 @@ func _test_hidden_points_are_numbered(editor: LevelEditor) -> void:
 	for x in 5:
 		numbers.append(editor.room.prop(Vector2i(40 + x, 5), "number", 0))
 	t._check(numbers == [1, 2, 3, 4, 0] and notices.size() == 1, "hidden points are numbered 1 to 4 in order, no fifth (%s)" % [numbers])
+
+
+func _test_select_copy_move_delete(editor: LevelEditor) -> void:
+	editor.select_block(&"base:block")
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(50, 5))
+	editor.stroke_to(Vector2i(52, 5))
+	editor.end_stroke()
+	editor.select_sprite(&"base:pill_bug")
+	editor.paint(Vector2i(51, 6))
+	editor.select_tool(LevelEditor.Tool.SELECT)
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(50, 5))
+	editor.stroke_to(Vector2i(52, 6))
+	editor.end_stroke()
+	t._check(editor.selection == Rect2i(50, 5, 3, 2), "dragging with the select tool selects a box (%s)" % editor.selection)
+	editor.copy_selection()
+	editor.paste_at(Vector2i(60, 5))
+	var pasted := editor.room.block_at(Vector2i(62, 5)) == &"base:block" and editor.sprite_index_at(Vector2i(61, 6)) >= 0
+	t._check(pasted and editor.selection == Rect2i(60, 5, 3, 2), "paste puts blocks and sprites at the new spot and selects them")
+	editor.undo()
+	t._check(editor.room.block_at(Vector2i(62, 5)) == BlockIds.EMPTY and editor.sprite_index_at(Vector2i(61, 6)) < 0, "one undo takes the whole paste back")
+	editor.select_rect(Rect2i(50, 5, 3, 2))
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(51, 5))
+	editor.stroke_to(Vector2i(51, 8))
+	editor.end_stroke()
+	var moved := editor.room.block_at(Vector2i(50, 8)) == &"base:block" and editor.sprite_index_at(Vector2i(51, 9)) >= 0
+	t._check(moved and editor.room.block_at(Vector2i(50, 5)) == BlockIds.EMPTY, "dragging the selection moves what is in it")
+	editor.undo()
+	t._check(editor.room.block_at(Vector2i(50, 5)) == &"base:block" and editor.room.block_at(Vector2i(50, 8)) == BlockIds.EMPTY, "undo puts it back")
+	editor.select_rect(Rect2i(50, 5, 3, 2))
+	editor.delete_selection()
+	t._check(editor.room.block_at(Vector2i(52, 5)) == BlockIds.EMPTY and editor.sprite_index_at(Vector2i(51, 6)) < 0, "erase clears the whole selection")
+	editor.undo()
+	t._check(editor.room.block_at(Vector2i(52, 5)) == &"base:block", "and undo brings it back")
+	editor.select_tool(LevelEditor.Tool.BLOCKS)
 
 
 func _test_stroke_fills_gaps(editor: LevelEditor) -> void:

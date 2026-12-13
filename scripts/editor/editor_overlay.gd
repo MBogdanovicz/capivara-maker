@@ -10,6 +10,7 @@ const ROOM_EDGE := Color(1, 0.85, 0.2, 0.8)
 const CURSOR := Color(1, 1, 1, 0.9)
 const ERASE_CURSOR := Color(1, 0.3, 0.3, 0.9)
 const ENTRANCE := Color("#a8743f")
+const SELECTION := Color(0.3, 0.8, 1.0, 0.9)
 const SCREEN_CELLS := 16
 const FONT_SIZE := 8
 ## Dot colors for what a surprise block (or a disguised spinner) holds.
@@ -62,6 +63,7 @@ func _draw() -> void:
 	for sprite in room.sprites:
 		_draw_sprite(sprite)
 	_draw_entrance(room.entrance)
+	_draw_selection()
 	_draw_cursor()
 
 
@@ -115,11 +117,35 @@ func _draw_entrance(feet: Vector2) -> void:
 	draw_circle(feet - Vector2(-3, 10), 1.5, Color.BLACK)
 
 
+func _draw_selection() -> void:
+	var tile := RoomData.TILE
+	var line := 1.0 / editor.current_zoom()
+	var rect := editor.selection_preview()
+	if rect.has_area():
+		var area := Rect2(Vector2(rect.position * tile), Vector2(rect.size * tile))
+		draw_rect(area, Color(0.3, 0.8, 1.0, 0.15))
+		draw_rect(area, SELECTION, false, line * 2.0)
+	if not editor.pasting or editor.hover_cell == LevelEditor.NO_CELL:
+		return
+	var clip: Dictionary = EditorSession.clipboard
+	var at := editor.hover_cell
+	for entry: Array in clip.blocks:
+		var look := AsciiLevel.look_of(entry[1], entry[2])
+		if look != Vector2i(-1, -1):
+			var cell_rect := Rect2(Vector2((entry[0] + at) * tile), Vector2.ONE * tile)
+			draw_texture_rect_region(editor.tile_texture(), cell_rect, Rect2(look * tile, Vector2.ONE * tile), Color(1, 1, 1, 0.5))
+	for sprite: Dictionary in clip.sprites:
+		draw_rect(Rect2(Vector2((sprite.cell + at) * tile) + Vector2(1, 1), Vector2(14, 14)), SPRITE_COLORS.get(sprite.type, Color.MAGENTA) * Color(1, 1, 1, 0.5))
+	draw_rect(Rect2(Vector2(at * tile), Vector2(clip.size * tile)), SELECTION, false, line * 2.0)
+
+
 func _draw_cursor() -> void:
 	var cell := editor.hover_cell
 	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
 		return
 	var rect := Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE)
+	if editor.tool == LevelEditor.Tool.SELECT:
+		return
 	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
 		var look := AsciiLevel.look_of(editor.block, {"flip": editor.brush_flip})
 		if editor.block == &"base:pipe":

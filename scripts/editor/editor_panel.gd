@@ -10,6 +10,7 @@ const FONT_SIZE := 8
 const PALETTE_WIDTH := 110
 const MESSAGE_FRAMES := 180
 const TOOLS := [
+	[&"EDITOR_TOOL_SELECT", LevelEditor.Tool.SELECT],
 	[&"EDITOR_TOOL_BLOCKS", LevelEditor.Tool.BLOCKS],
 	[&"EDITOR_TOOL_SPRITES", LevelEditor.Tool.SPRITES],
 	[&"EDITOR_TOOL_ENTRANCE", LevelEditor.Tool.ENTRANCE],
@@ -27,6 +28,9 @@ var _undo: Button
 var _redo: Button
 var _palette: ItemList
 var _palette_box: PanelContainer
+## The select tool's buttons, shown where the palette is.
+var _actions: VBoxContainer
+var _paste: Button
 var _shown_tool := -1
 var _extra_row: HBoxContainer
 var _extra: SpinBox
@@ -126,6 +130,14 @@ func _build_palette() -> void:
 	_palette.item_selected.connect(_on_palette_selected)
 	_palette.gui_input.connect(_on_palette_input)
 	column.add_child(_palette)
+	_actions = VBoxContainer.new()
+	_actions.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	column.add_child(_actions)
+	_button(_actions, &"EDITOR_COPY", editor.copy_selection).tooltip_text = &"EDITOR_COPY_TIP"
+	_button(_actions, &"EDITOR_CUT", editor.cut_selection).tooltip_text = &"EDITOR_CUT_TIP"
+	_button(_actions, &"EDITOR_DELETE", editor.delete_selection).tooltip_text = &"EDITOR_DELETE_TIP"
+	_paste = _button(column, &"EDITOR_PASTE", editor.start_paste)
+	_paste.tooltip_text = &"EDITOR_PASTE_TIP"
 	_extra_row = HBoxContainer.new()
 	column.add_child(_extra_row)
 	var label := Label.new()
@@ -301,7 +313,7 @@ static func _palette_blocks() -> Array:
 
 func _refresh() -> void:
 	for i in _tool_buttons.size():
-		_tool_buttons[i].set_pressed_no_signal(i == editor.tool)
+		_tool_buttons[i].set_pressed_no_signal(TOOLS[i][1] == editor.tool)
 	_eraser.set_pressed_no_signal(editor.erasing)
 	_flip.set_pressed_no_signal(editor.brush_flip)
 	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.block in BlockIds.FLIPPABLE
@@ -311,6 +323,14 @@ func _refresh() -> void:
 		_shown_tool = editor.tool
 		_fill_palette()
 	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
+	var selecting := editor.tool == LevelEditor.Tool.SELECT
+	_palette.visible = not selecting
+	_actions.visible = selecting
+	_paste.visible = selecting
+	var has_selection := editor.selection.has_area()
+	for button: Button in _actions.get_children():
+		button.disabled = not has_selection
+	_paste.disabled = EditSelection.is_empty(EditorSession.clipboard)
 	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"" and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
 	_extra.set_value_no_signal(editor.sprite_extra)
 	if _extra_row.visible:

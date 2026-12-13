@@ -15,7 +15,7 @@ signal message_requested(cell: Vector2i)
 ## Something the player should be told (a message id).
 signal notice(text: StringName)
 
-enum Tool { BLOCKS, SPRITES, ENTRANCE }
+enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT }
 
 ## A new level: 20 screens wide, as tall as the original's horizontal levels.
 const NEW_WIDTH := 320
@@ -40,6 +40,10 @@ var item: StringName = &""
 var brush_flip := false
 var hover_cell := NO_CELL
 var history := EditHistory.new()
+## Select tool: the selected cells (empty size = none).
+var selection := Rect2i()
+## True while the clipboard follows the pointer, waiting to be placed.
+var pasting := false
 
 var _stroke: Array = []
 var _stroke_active := false
@@ -48,6 +52,9 @@ var _last_cell := NO_CELL
 var _pipe_from := NO_CELL
 var _pipe_to := NO_CELL
 var _message_cell := NO_CELL
+var _select_from := NO_CELL
+var _move_from := NO_CELL
+var _select_to := NO_CELL
 var _dragging_view := false
 var _touches: Dictionary = {}
 var _pinch_distance := 0.0
@@ -153,6 +160,10 @@ func _edit(data: LevelData, room_id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	if tool != Tool.SELECT:
+		pasting = false
+		selection = Rect2i()
+	_overlay.queue_redraw()
 	changed.emit()
 
 
@@ -187,6 +198,8 @@ func begin_stroke(erase: bool) -> void:
 	_stroke_erase = erase or erasing
 	_last_cell = NO_CELL
 	_pipe_from = NO_CELL
+	_select_from = NO_CELL
+	_move_from = NO_CELL
 
 
 ## Applies the current tool at `cell`; strokes fill the cells between two
@@ -194,7 +207,9 @@ func begin_stroke(erase: bool) -> void:
 func stroke_to(cell: Vector2i) -> void:
 	if not _stroke_active:
 		return
-	if _drawing_pipe():
+	if tool == Tool.SELECT:
+		_select_stroke(cell)
+	elif _drawing_pipe():
 		if _pipe_from == NO_CELL:
 			_pipe_from = cell
 		_pipe_to = cell
@@ -213,6 +228,8 @@ func end_stroke() -> void:
 	if not _stroke_active:
 		return
 	var pipe := pipe_preview()
+	if tool == Tool.SELECT:
+		_end_select_stroke()
 	_stroke_active = false
 	_pipe_from = NO_CELL
 	if not pipe.is_empty():
@@ -277,11 +294,13 @@ func set_message(cell: Vector2i, text: String) -> void:
 
 func undo() -> void:
 	_cancel_stroke()
+	selection = Rect2i()
 	_apply_step(history.take_undo(), false)
 
 
 func redo() -> void:
 	_cancel_stroke()
+	selection = Rect2i()
 	_apply_step(history.take_redo(), true)
 
 
@@ -292,6 +311,140 @@ func _cancel_stroke() -> void:
 		_stroke_active = false
 		_pipe_from = NO_CELL
 		_message_cell = NO_CELL
+
+
+# --- Select tool -----------------------------------------------------------------
+
+## Press outside the selection: drag a new one. Press inside: drag it to move
+## it. While pasting, the press places the clipboard. Right button or eraser:
+## drop the selection.
+func _select_stroke(cell: Vector2i) -> void:
+	_select_to = cell
+	if _last_cell != NO_CELL:
+		_overlay.queue_redraw()
+		return
+	if _stroke_erase:
+		pasting = false
+		selection = Rect2i()
+	elif pasting:
+		_paste_at(cell)
+	elif selection.has_area() and selection.has_point(cell):
+		_move_from = cell
+	else:
+		_select_from = cell
+		selection = Rect2i()
+	_overlay.queue_redraw()
+
+
+func _end_select_stroke() -> void:
+	if _move_from != NO_CELL and _select_to != _move_from:
+		_move_selection(_select_to - _move_from)
+	elif _select_from != NO_CELL:
+		selection = selection_preview()
+	_select_from = NO_CELL
+	_move_from = NO_CELL
+	_overlay.queue_redraw()
+
+
+## The selection as it is being dragged out or moved.
+func selection_preview() -> Rect2i:
+	if _stroke_active and _select_from != NO_CELL:
+		var rect := Rect2i(_select_from, Vector2i.ZERO).expand(_select_to)
+		rect.size += Vector2i.ONE
+		return rect.intersection(Rect2i(0, 0, room.width, room.height))
+	if _stroke_active and _move_from != NO_CELL:
+		return Rect2i(selection.position + _select_to - _move_from, selection.size)
+	return selection
+
+
+## Selects a rectangle of cells (the select tool's drag, for tests too).
+func select_rect(rect: Rect2i) -> void:
+	selection = rect.intersection(Rect2i(0, 0, room.width, room.height))
+	pasting = false
+	select_tool(Tool.SELECT)
+
+
+func copy_selection() -> void:
+	if selection.has_area():
+		EditorSession.clipboard = EditSelection.capture(room, selection)
+		changed.emit()
+
+
+func cut_selection() -> void:
+	copy_selection()
+	delete_selection()
+
+
+func delete_selection() -> void:
+	if not selection.has_area():
+		return
+	_stroke = []
+	_clear_region(selection)
+	history.push(_stroke)
+	_stroke = []
+	changed.emit()
+
+
+## The clipboard follows the pointer until a press places it.
+func start_paste() -> void:
+	if EditSelection.is_empty(EditorSession.clipboard):
+		return
+	pasting = true
+	select_tool(Tool.SELECT)
+	_overlay.queue_redraw()
+
+
+## Places the clipboard with its top-left corner at `cell` (one undo step).
+func paste_at(cell: Vector2i) -> void:
+	start_paste()
+	if pasting:
+		_stroke = []
+		_paste_at(cell)
+		history.push(_stroke)
+		_stroke = []
+		changed.emit()
+
+
+func _paste_at(cell: Vector2i) -> void:
+	var clip: Dictionary = EditorSession.clipboard
+	_place_clip(clip, cell)
+	selection = Rect2i(cell, clip.size).intersection(Rect2i(0, 0, room.width, room.height))
+	pasting = false
+
+
+func _move_selection(offset: Vector2i) -> void:
+	var clip := EditSelection.capture(room, selection)
+	_clear_region(selection)
+	_place_clip(clip, selection.position + offset)
+	selection = Rect2i(selection.position + offset, selection.size).intersection(Rect2i(0, 0, room.width, room.height))
+
+
+func _clear_region(rect: Rect2i) -> void:
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			var cell := Vector2i(x, y)
+			if room.block_at(cell) != BlockIds.EMPTY:
+				_set_block(cell, BlockIds.EMPTY, {})
+	var objects := EditSelection.objects_outside(room, rect)
+	if objects.size() != room.objects.size():
+		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
+	var sprites := EditSelection.sprites_outside(room, rect)
+	if sprites.size() != room.sprites.size():
+		_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": sprites})
+
+
+## Writes a clip's blocks (empty cells of the clip leave the room's as they
+## are), objects and sprites with its top-left corner at `at`.
+func _place_clip(clip: Dictionary, at: Vector2i) -> void:
+	for entry: Array in clip.blocks:
+		var cell: Vector2i = entry[0] + at
+		if cell.x >= 0 and cell.y >= 0 and cell.x < room.width and cell.y < room.height:
+			if room.block_at(cell) != entry[1] or room.props.get(cell, {}) != entry[2]:
+				_set_block(cell, entry[1], entry[2])
+	if not clip.objects.is_empty():
+		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": EditSelection.objects_with(room, clip, at)})
+	if not clip.sprites.is_empty():
+		_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": EditSelection.sprites_with(room, clip, at)})
 
 
 func _drawing_pipe() -> bool:
@@ -580,6 +733,21 @@ func _key_input(event: InputEventKey) -> void:
 			select_tool(Tool.SPRITES)
 		KEY_3:
 			select_tool(Tool.ENTRANCE)
+		KEY_4:
+			select_tool(Tool.SELECT)
+		KEY_C when ctrl:
+			copy_selection()
+		KEY_X when ctrl:
+			cut_selection()
+		KEY_V when ctrl:
+			start_paste()
+		KEY_DELETE, KEY_BACKSPACE:
+			delete_selection()
+		KEY_ESCAPE:
+			pasting = false
+			selection = Rect2i()
+			_overlay.queue_redraw()
+			changed.emit()
 		KEY_E:
 			erasing = not erasing
 			changed.emit()

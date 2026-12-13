@@ -340,3 +340,33 @@ msgstr ""
 
 msgid "CONTENT_VINE"
 msgstr ""
+
+msgid "EDITOR_TOOL_SELECT"
+msgstr ""
+
+msgid "EDITOR_TOOL_SELECT_TIP"
+msgstr ""
+
+msgid "EDITOR_COPY"
+msgstr ""
+
+msgid "EDITOR_COPY_TIP"
+msgstr ""
+
+msgid "EDITOR_CUT"
+msgstr ""
+
+msgid "EDITOR_CUT_TIP"
+msgstr ""
+
+msgid "EDITOR_DELETE"
+msgstr ""
+
+msgid "EDITOR_DELETE_TIP"
+msgstr ""
+
+msgid "EDITOR_PASTE"
+msgstr ""
+
+msgid "EDITOR_PASTE_TIP"
+msgstr ""
