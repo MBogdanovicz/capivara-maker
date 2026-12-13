@@ -215,21 +215,6 @@ msgstr "One-way platform"
 msgid "BLOCK_LEDGE"
 msgstr "Ledge top"
 
-msgid "BLOCK_SURPRISE_COIN"
-msgstr "Surprise block: coin"
-
-msgid "BLOCK_SURPRISE_GROW"
-msgstr "Surprise block: guava"
-
-msgid "BLOCK_SURPRISE_POWER"
-msgstr "Surprise block: power"
-
-msgid "BLOCK_SURPRISE_KITE"
-msgstr "Surprise block: kite"
-
-msgid "BLOCK_SURPRISE_EGG"
-msgstr "Surprise block: egg"
-
 msgid "BLOCK_SPINNER"
 msgstr "Spinner block"
 
@@ -240,7 +225,7 @@ msgid "BLOCK_COIN"
 msgstr "Coin"
 
 msgid "BLOCK_PIPE"
-msgstr "Pipe"
+msgstr "Pipe (drag to size)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Pipe entrance, vertical"
@@ -248,38 +233,8 @@ msgstr "Pipe entrance, vertical"
 msgid "BLOCK_PIPE_DOOR_H"
 msgstr "Pipe entrance, sideways"
 
-msgid "BLOCK_SPINNER_COIN"
-msgstr "Spinner with a coin"
-
-msgid "BLOCK_SPINNER_VINE"
-msgstr "Spinner with a vine"
-
 msgid "BLOCK_VINE"
 msgstr "Vine"
-
-msgid "BLOCK_TRIANGLE_RIGHT"
-msgstr "Wall-run ramp, wall right"
-
-msgid "BLOCK_TRIANGLE_LEFT"
-msgstr "Wall-run ramp, wall left"
-
-msgid "BLOCK_MESSAGE_1"
-msgstr "Message block 1"
-
-msgid "BLOCK_MESSAGE_2"
-msgstr "Message block 2"
-
-msgid "BLOCK_HIDDEN_POINT_1"
-msgstr "Hidden 1-up point 1"
-
-msgid "BLOCK_HIDDEN_POINT_2"
-msgstr "Hidden 1-up point 2"
-
-msgid "BLOCK_HIDDEN_POINT_3"
-msgstr "Hidden 1-up point 3"
-
-msgid "BLOCK_HIDDEN_POINT_4"
-msgstr "Hidden 1-up point 4"
 
 msgid "BLOCK_BIG_COIN_TOP"
 msgstr "Big coin"
@@ -301,12 +256,6 @@ msgstr "Switch block outline"
 
 msgid "BLOCK_DIRT_FRONT"
 msgstr "Dirt, other shade"
-
-msgid "BLOCK_HILL_LEFT"
-msgstr "Hill side, left"
-
-msgid "BLOCK_HILL_RIGHT"
-msgstr "Hill side, right"
 
 msgid "SPRITE_PILL_BUG"
 msgstr "Pill bug"
@@ -346,3 +295,54 @@ msgstr "Hidden guava"
 
 msgid "SPRITE_GOAL_TAPE"
 msgstr "Goal tape"
+
+msgid "EDITOR_FLIP"
+msgstr "Flip"
+
+msgid "EDITOR_FLIP_TIP"
+msgstr "Mirror ramps and hill sides. Key R"
+
+msgid "EDITOR_MESSAGE_TITLE"
+msgstr "Message text"
+
+msgid "EDITOR_OK"
+msgstr "OK"
+
+msgid "EDITOR_HIDDEN_POINTS_FULL"
+msgstr "A level has at most 4 hidden 1-up points"
+
+msgid "EDITOR_ITEM_NEEDS_BLOCK"
+msgstr "Items go inside a surprise block or a spinner block"
+
+msgid "BLOCK_SURPRISE"
+msgstr "Surprise block"
+
+msgid "BLOCK_TRIANGLE"
+msgstr "Wall-run ramp"
+
+msgid "BLOCK_MESSAGE"
+msgstr "Message block"
+
+msgid "BLOCK_HIDDEN_POINT"
+msgstr "Hidden 1-up point"
+
+msgid "BLOCK_HILL_SIDE"
+msgstr "Hill side"
+
+msgid "CONTENT_COIN"
+msgstr "Coin (in a block)"
+
+msgid "CONTENT_GUAVA"
+msgstr "Guava (in a block)"
+
+msgid "CONTENT_PEPPER"
+msgstr "Pepper (in a block)"
+
+msgid "CONTENT_KITE"
+msgstr "Kite (in a block)"
+
+msgid "CONTENT_EGG"
+msgstr "Anteater egg (in a block)"
+
+msgid "CONTENT_VINE"
+msgstr "Vine (in a block)"

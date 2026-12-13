@@ -209,21 +209,6 @@ msgstr ""
 msgid "BLOCK_LEDGE"
 msgstr ""
 
-msgid "BLOCK_SURPRISE_COIN"
-msgstr ""
-
-msgid "BLOCK_SURPRISE_GROW"
-msgstr ""
-
-msgid "BLOCK_SURPRISE_POWER"
-msgstr ""
-
-msgid "BLOCK_SURPRISE_KITE"
-msgstr ""
-
-msgid "BLOCK_SURPRISE_EGG"
-msgstr ""
-
 msgid "BLOCK_SPINNER"
 msgstr ""
 
@@ -242,37 +227,7 @@ msgstr ""
 msgid "BLOCK_PIPE_DOOR_H"
 msgstr ""
 
-msgid "BLOCK_SPINNER_COIN"
-msgstr ""
-
-msgid "BLOCK_SPINNER_VINE"
-msgstr ""
-
 msgid "BLOCK_VINE"
-msgstr ""
-
-msgid "BLOCK_TRIANGLE_RIGHT"
-msgstr ""
-
-msgid "BLOCK_TRIANGLE_LEFT"
-msgstr ""
-
-msgid "BLOCK_MESSAGE_1"
-msgstr ""
-
-msgid "BLOCK_MESSAGE_2"
-msgstr ""
-
-msgid "BLOCK_HIDDEN_POINT_1"
-msgstr ""
-
-msgid "BLOCK_HIDDEN_POINT_2"
-msgstr ""
-
-msgid "BLOCK_HIDDEN_POINT_3"
-msgstr ""
-
-msgid "BLOCK_HIDDEN_POINT_4"
 msgstr ""
 
 msgid "BLOCK_BIG_COIN_TOP"
@@ -294,12 +249,6 @@ msgid "BLOCK_DOTTED"
 msgstr ""
 
 msgid "BLOCK_DIRT_FRONT"
-msgstr ""
-
-msgid "BLOCK_HILL_LEFT"
-msgstr ""
-
-msgid "BLOCK_HILL_RIGHT"
 msgstr ""
 
 msgid "SPRITE_PILL_BUG"
@@ -339,4 +288,55 @@ msgid "SPRITE_HIDDEN_GUAVA"
 msgstr ""
 
 msgid "SPRITE_GOAL_TAPE"
+msgstr ""
+
+msgid "EDITOR_FLIP"
+msgstr ""
+
+msgid "EDITOR_FLIP_TIP"
+msgstr ""
+
+msgid "EDITOR_MESSAGE_TITLE"
+msgstr ""
+
+msgid "EDITOR_OK"
+msgstr ""
+
+msgid "EDITOR_HIDDEN_POINTS_FULL"
+msgstr ""
+
+msgid "EDITOR_ITEM_NEEDS_BLOCK"
+msgstr ""
+
+msgid "BLOCK_SURPRISE"
+msgstr ""
+
+msgid "BLOCK_TRIANGLE"
+msgstr ""
+
+msgid "BLOCK_MESSAGE"
+msgstr ""
+
+msgid "BLOCK_HIDDEN_POINT"
+msgstr ""
+
+msgid "BLOCK_HILL_SIDE"
+msgstr ""
+
+msgid "CONTENT_COIN"
+msgstr ""
+
+msgid "CONTENT_GUAVA"
+msgstr ""
+
+msgid "CONTENT_PEPPER"
+msgstr ""
+
+msgid "CONTENT_KITE"
+msgstr ""
+
+msgid "CONTENT_EGG"
+msgstr ""
+
+msgid "CONTENT_VINE"
 msgstr ""

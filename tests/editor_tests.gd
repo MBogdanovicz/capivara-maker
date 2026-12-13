@@ -16,6 +16,9 @@ func _init(runner: PhysicsTests) -> void:
 func run_all() -> void:
 	var editor := await _open_editor()
 	_test_paint_undo_redo(editor)
+	_test_items_messages_flip(editor)
+	_test_pipe_is_dragged_out(editor)
+	_test_hidden_points_are_numbered(editor)
 	_test_stroke_fills_gaps(editor)
 	_test_big_coin_is_two_cells(editor)
 	_test_sprites_and_entrance(editor)
@@ -39,17 +42,74 @@ func _tile(editor: LevelEditor, cell: Vector2i) -> Vector2i:
 
 func _test_paint_undo_redo(editor: LevelEditor) -> void:
 	var cell := Vector2i(5, 10)
-	editor.select_block(&"base:surprise_grow")
+	editor.select_block(&"base:surprise")
 	editor.paint(cell)
 	var level: AsciiLevel = editor.get_node("Level")
-	var painted: bool = editor.room.block_at(cell) == &"base:surprise_grow" and _tile(editor, cell) == AsciiLevel.SURPRISE
-	t._check(painted and level.content_at(cell) == AsciiLevel.Content.GROW, "painting puts the block in the room and on screen")
+	var painted: bool = editor.room.block_at(cell) == &"base:surprise" and _tile(editor, cell) == AsciiLevel.SURPRISE
+	t._check(painted and level.content_at(cell) == AsciiLevel.Content.COIN, "a surprise block holds a coin until given something else")
 	editor.undo()
 	t._check(editor.room.block_at(cell) == BlockIds.EMPTY and _tile(editor, cell) == Vector2i(-1, -1), "undo takes it away")
 	editor.redo()
-	t._check(editor.room.block_at(cell) == &"base:surprise_grow" and level.content_at(cell) == AsciiLevel.Content.GROW, "redo puts it back")
+	t._check(editor.room.block_at(cell) == &"base:surprise" and _tile(editor, cell) == AsciiLevel.SURPRISE, "redo puts it back")
 	editor.paint(cell, true)
 	t._check(editor.room.block_at(cell) == BlockIds.EMPTY and EditorSession.dirty, "erasing clears it and marks the level changed")
+
+
+func _test_items_messages_flip(editor: LevelEditor) -> void:
+	var level: AsciiLevel = editor.get_node("Level")
+	var cell := Vector2i(6, 10)
+	editor.select_block(&"base:spinner")
+	editor.paint(cell)
+	editor.select_item(&"base:kite")
+	editor.paint(cell)
+	t._check(editor.room.prop(cell, "content") == &"base:kite" and level.content_at(cell) == AsciiLevel.Content.KITE, "an item dropped on a spinner goes inside")
+	t._check(_tile(editor, cell) == AsciiLevel.DISGUISED, "and the spinner bumps like a surprise block")
+	editor.select_item(&"base:guava")
+	editor.paint(Vector2i(6, 11))
+	t._check(editor.room.block_at(Vector2i(6, 11)) == BlockIds.EMPTY and editor.room.sprites.size() == 0, "an item needs a block to go in")
+	editor.undo()
+	t._check(level.content_at(cell) == AsciiLevel.Content.NONE and _tile(editor, cell) == AsciiLevel.SPINNER, "undo empties the spinner again")
+	var asked: Array[Vector2i] = []
+	editor.message_requested.connect(func(at: Vector2i) -> void: asked.append(at))
+	editor.select_block(&"base:message")
+	editor.paint(Vector2i(8, 10))
+	t._check(asked == [Vector2i(8, 10)], "placing a message block asks for its text")
+	editor.set_message(Vector2i(8, 10), "Olá!")
+	t._check(editor.room.prop(Vector2i(8, 10), "text") == "Olá!", "the text is kept in the block")
+	editor.paint(Vector2i(8, 10))
+	t._check(asked.size() == 2 and editor.room.prop(Vector2i(8, 10), "text") == "Olá!", "clicking it again edits the same text")
+	editor.select_block(&"base:triangle")
+	editor.toggle_flip()
+	editor.paint(Vector2i(9, 10))
+	editor.toggle_flip()
+	t._check(_tile(editor, Vector2i(9, 10)) == AsciiLevel.TRIANGLE_L, "a flipped ramp has its wall on the left")
+
+
+func _test_pipe_is_dragged_out(editor: LevelEditor) -> void:
+	editor.select_block(&"base:pipe")
+	editor.drag(Vector2i(20, 10), Vector2i(20, 13))
+	var pipe: Dictionary = editor.room.objects[-1] if not editor.room.objects.is_empty() else {}
+	t._check(pipe.get("dir") == 0 and pipe.get("length") == 4, "dragging down from the mouth makes a pipe facing up (%s)" % pipe)
+	var mouth := _tile(editor, Vector2i(21, 10)) == AsciiLevel.PIPE_DOOR_V
+	t._check(mouth and _tile(editor, Vector2i(21, 13)) == AsciiLevel.PIPE, "two cells wide, the mouth enterable")
+	editor.drag(Vector2i(30, 10), Vector2i(27, 10))
+	t._check(editor.room.objects[-1].dir == 1 and _tile(editor, Vector2i(30, 11)) == AsciiLevel.PIPE_DOOR_H, "dragging left makes a pipe facing right")
+	editor.paint(Vector2i(21, 12), true)
+	t._check(editor.room.objects.size() == 1 and _tile(editor, Vector2i(20, 10)) == Vector2i(-1, -1), "erasing any part removes the pipe")
+	editor.undo()
+	t._check(editor.room.objects.size() == 2 and _tile(editor, Vector2i(20, 12)) == AsciiLevel.PIPE, "undo brings it back")
+
+
+func _test_hidden_points_are_numbered(editor: LevelEditor) -> void:
+	var notices: Array[StringName] = []
+	editor.notice.connect(func(text: StringName) -> void: notices.append(text))
+	editor.select_block(&"base:hidden_point")
+	for x in 5:
+		editor.paint(Vector2i(40 + x, 5))
+	var numbers: Array = []
+	for x in 5:
+		numbers.append(editor.room.prop(Vector2i(40 + x, 5), "number", 0))
+	t._check(numbers == [1, 2, 3, 4, 0] and notices.size() == 1, "hidden points are numbered 1 to 4 in order, no fifth (%s)" % [numbers])
 
 
 func _test_stroke_fills_gaps(editor: LevelEditor) -> void:

@@ -6,7 +6,7 @@ extends RefCounted
 const TILE := AsciiLevel.TILE_SIZE
 
 var t: PhysicsTests
-var _message := 0
+var _message := ""
 
 
 func _init(runner: PhysicsTests) -> void:
@@ -173,15 +173,16 @@ func test_placed_kite_rests() -> void:
 	t._check(air.global_position.y > 24.0, "a kite in the air swings down")
 
 
-func _on_message(index: int) -> void:
-	_message = index
+func _on_message(text: String) -> void:
+	_message = text
 
 
 ## A message block bumps like a block and then asks for its message.
 func test_message_block() -> void:
 	await _room(["#..........#", "#....I.....#", "#..........#", "#S.........#", "############"])
-	_message = 0
+	_message = ""
+	t._level.refresh_cell(Vector2i(5, 1), &"base:message", {"text": "Hi"})
 	t._level.message_requested.connect(_on_message)
 	t._level.hit_from_below(Vector2i(5, 1), t._player)
 	await t._frames(AsciiLevel.BUMP_FRAMES + 1)
-	t._check(_message == 1 and t._level.tile_at(Vector2i(5, 1)) == AsciiLevel.MESSAGE, "after its bump it shows message 1 and stays")
+	t._check(_message == "Hi" and t._level.tile_at(Vector2i(5, 1)) == AsciiLevel.MESSAGE, "after its bump it shows its text and stays")

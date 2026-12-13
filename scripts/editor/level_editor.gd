@@ -10,6 +10,10 @@ extends Node2D
 ## Shortcuts are listed in docs/EDITORS.md.
 
 signal changed
+## The message block at `cell` was placed or clicked: ask for its text.
+signal message_requested(cell: Vector2i)
+## Something the player should be told (a message id).
+signal notice(text: StringName)
 
 enum Tool { BLOCKS, SPRITES, ENTRANCE }
 
@@ -30,6 +34,10 @@ var erasing := false
 var block: StringName = &"base:ground"
 var sprite_type: StringName = &"base:pill_bug"
 var sprite_extra := 0
+## The item the sprite tool puts in blocks ("" = it places sprites).
+var item: StringName = &""
+## Mirror what the brush paints (ramps, hill sides).
+var brush_flip := false
 var hover_cell := NO_CELL
 var history := EditHistory.new()
 
@@ -37,6 +45,9 @@ var _stroke: Array = []
 var _stroke_active := false
 var _stroke_erase := false
 var _last_cell := NO_CELL
+var _pipe_from := NO_CELL
+var _pipe_to := NO_CELL
+var _message_cell := NO_CELL
 var _dragging_view := false
 var _touches: Dictionary = {}
 var _pinch_distance := 0.0
@@ -153,7 +164,21 @@ func select_block(id: StringName) -> void:
 func select_sprite(type: StringName) -> void:
 	sprite_type = type
 	sprite_extra = 0
+	item = &""
 	select_tool(Tool.SPRITES)
+
+
+## An item (BlockIds.CONTENTS) to put in surprise and spinner blocks.
+func select_item(content: StringName) -> void:
+	item = content
+	select_tool(Tool.SPRITES)
+
+
+## Mirrors the brush (ramps, hill sides); painting over a placed one mirrors it.
+func toggle_flip() -> void:
+	brush_flip = not brush_flip
+	_overlay.queue_redraw()
+	changed.emit()
 
 
 func begin_stroke(erase: bool) -> void:
@@ -161,14 +186,20 @@ func begin_stroke(erase: bool) -> void:
 	_stroke_active = true
 	_stroke_erase = erase or erasing
 	_last_cell = NO_CELL
+	_pipe_from = NO_CELL
 
 
 ## Applies the current tool at `cell`; strokes fill the cells between two
-## calls so fast drags leave no gaps.
+## calls so fast drags leave no gaps. A pipe is dragged out from its mouth.
 func stroke_to(cell: Vector2i) -> void:
 	if not _stroke_active:
 		return
-	if _last_cell == NO_CELL or tool == Tool.ENTRANCE:
+	if _drawing_pipe():
+		if _pipe_from == NO_CELL:
+			_pipe_from = cell
+		_pipe_to = cell
+		_overlay.queue_redraw()
+	elif _last_cell == NO_CELL or tool == Tool.ENTRANCE:
 		_apply_at(cell)
 	else:
 		var steps := maxi(absi(cell.x - _last_cell.x), absi(cell.y - _last_cell.y))
@@ -181,10 +212,20 @@ func stroke_to(cell: Vector2i) -> void:
 func end_stroke() -> void:
 	if not _stroke_active:
 		return
+	var pipe := pipe_preview()
 	_stroke_active = false
+	_pipe_from = NO_CELL
+	if not pipe.is_empty():
+		var objects := room.objects.duplicate(true)
+		objects.append(pipe)
+		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
 	history.push(_stroke)
 	_stroke = []
 	changed.emit()
+	if _message_cell != NO_CELL:
+		var cell := _message_cell
+		_message_cell = NO_CELL
+		message_requested.emit(cell)
 
 
 ## Paints (or erases) one cell as a whole stroke.
@@ -192,6 +233,46 @@ func paint(cell: Vector2i, erase := false) -> void:
 	begin_stroke(erase)
 	stroke_to(cell)
 	end_stroke()
+
+
+## Drags a pipe from `from` (its mouth) to `to` as one stroke.
+func drag(from: Vector2i, to: Vector2i) -> void:
+	begin_stroke(false)
+	stroke_to(from)
+	stroke_to(to)
+	end_stroke()
+
+
+## The pipe being dragged out (or {} when none): it faces away from the drag.
+func pipe_preview() -> Dictionary:
+	if not _stroke_active or _pipe_from == NO_CELL:
+		return {}
+	var delta := _pipe_to - _pipe_from
+	var dir := 0
+	var length := 2
+	if delta != Vector2i.ZERO:
+		if absi(delta.y) >= absi(delta.x):
+			dir = 0 if delta.y > 0 else 2
+			length = absi(delta.y) + 1
+		else:
+			dir = 3 if delta.x > 0 else 1
+			length = absi(delta.x) + 1
+	var pipe := {"type": &"base:pipe", "cell": _pipe_from, "dir": dir, "length": length}
+	for cell: Vector2i in RoomData.object_cells(pipe):
+		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
+			return {}
+	return pipe
+
+
+## Sets the text of the message block at `cell` (one undo step).
+func set_message(cell: Vector2i, text: String) -> void:
+	if room.block_at(cell) != &"base:message" or room.prop(cell, "text", "") == text:
+		return
+	_stroke = []
+	_record({"kind": "block", "cell": cell, "before": [&"base:message", room.props.get(cell, {})], "after": [&"base:message", {"text": text}]})
+	history.push(_stroke)
+	_stroke = []
+	changed.emit()
 
 
 func undo() -> void:
@@ -209,6 +290,12 @@ func _cancel_stroke() -> void:
 		_apply_step(_stroke, false)
 		_stroke = []
 		_stroke_active = false
+		_pipe_from = NO_CELL
+		_message_cell = NO_CELL
+
+
+func _drawing_pipe() -> bool:
+	return tool == Tool.BLOCKS and block == &"base:pipe" and not _stroke_erase
 
 
 func _apply_at(cell: Vector2i) -> void:
@@ -216,30 +303,89 @@ func _apply_at(cell: Vector2i) -> void:
 		return
 	match tool:
 		Tool.BLOCKS:
-			_paint_block(cell, BlockIds.EMPTY if _stroke_erase else block)
+			if _stroke_erase:
+				_erase_block(cell)
+			else:
+				_paint_block(cell)
 		Tool.SPRITES:
-			_paint_sprite(cell)
+			if item != &"" and not _stroke_erase:
+				_put_item(cell)
+			else:
+				_paint_sprite(cell)
 		Tool.ENTRANCE:
 			if not _stroke_erase:
 				_record({"kind": "entrance", "before": room.entrance, "after": RoomData.feet_of(cell)})
 
 
-func _paint_block(cell: Vector2i, id: StringName) -> void:
+func _paint_block(cell: Vector2i) -> void:
 	var before := room.block_at(cell)
-	if before == id:
+	var props := {}
+	match block:
+		&"base:triangle", &"base:hill_side":
+			if brush_flip:
+				props = {"flip": true}
+		&"base:surprise", &"base:spinner":
+			if before in BlockIds.CONTAINERS:
+				props = room.props.get(cell, {})  # Keeps what it holds.
+		&"base:message":
+			if before == &"base:message":
+				_message_cell = cell  # Clicking a message block edits its text.
+				return
+			props = {"text": ""}
+			_message_cell = cell
+		&"base:hidden_point":
+			if before == &"base:hidden_point":
+				return
+			var number := room.next_hidden_number()
+			if number == 0:
+				notice.emit(&"EDITOR_HIDDEN_POINTS_FULL")
+				return
+			props = {"number": number}
+	if before == block and room.props.get(cell, {}) == props:
 		return
 	# A big coin is two cells: painting or erasing one half does both.
-	if id == &"base:big_coin_top" and cell.y + 1 < room.height:
-		_set_block(cell + Vector2i.DOWN, &"base:big_coin_bottom")
-	elif before == &"base:big_coin_top" and room.block_at(cell + Vector2i.DOWN) == &"base:big_coin_bottom":
-		_set_block(cell + Vector2i.DOWN, BlockIds.EMPTY)
+	if block == &"base:big_coin_top" and cell.y + 1 < room.height:
+		_set_block(cell + Vector2i.DOWN, &"base:big_coin_bottom", {})
+	_unpair_big_coin(cell, before)
+	_set_block(cell, block, props)
+
+
+func _erase_block(cell: Vector2i) -> void:
+	var object := room.object_at(cell)
+	if object >= 0:
+		var objects := room.objects.duplicate(true)
+		objects.remove_at(object)
+		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
+		return
+	var before := room.block_at(cell)
+	if before == BlockIds.EMPTY:
+		return
+	_unpair_big_coin(cell, before)
+	_set_block(cell, BlockIds.EMPTY, {})
+
+
+func _unpair_big_coin(cell: Vector2i, before: StringName) -> void:
+	if before == &"base:big_coin_top" and room.block_at(cell + Vector2i.DOWN) == &"base:big_coin_bottom":
+		_set_block(cell + Vector2i.DOWN, BlockIds.EMPTY, {})
 	elif before == &"base:big_coin_bottom" and room.block_at(cell + Vector2i.UP) == &"base:big_coin_top":
-		_set_block(cell + Vector2i.UP, BlockIds.EMPTY)
-	_set_block(cell, id)
+		_set_block(cell + Vector2i.UP, BlockIds.EMPTY, {})
 
 
-func _set_block(cell: Vector2i, id: StringName) -> void:
-	_record({"kind": "block", "cell": cell, "before": room.block_at(cell), "after": id})
+func _set_block(cell: Vector2i, id: StringName, props: Dictionary) -> void:
+	_record({"kind": "block", "cell": cell, "before": [room.block_at(cell), room.props.get(cell, {})], "after": [id, props]})
+
+
+## Puts the selected item in the surprise or spinner block at `cell`.
+func _put_item(cell: Vector2i) -> void:
+	var at := room.block_at(cell)
+	if not at in BlockIds.CONTAINERS:
+		notice.emit(&"EDITOR_ITEM_NEEDS_BLOCK")
+		return
+	var props: Dictionary = room.props.get(cell, {}).duplicate()
+	if props.get("content") == item:
+		return
+	props.content = item
+	_set_block(cell, at, props)
 
 
 func _paint_sprite(cell: Vector2i) -> void:
@@ -289,13 +435,34 @@ func _apply(change: Dictionary, forward: bool) -> void:
 	var value: Variant = change.after if forward else change.before
 	match change.kind:
 		"block":
-			room.set_block(change.cell, value)
-			_level.refresh_cell(change.cell, value)
+			room.set_block(change.cell, value[0])
+			room.set_props(change.cell, value[1])
+			_redraw_cells([change.cell])
+		"objects":
+			var cells: Array = []
+			for object: Dictionary in change.before + change.after:
+				cells.append_array(RoomData.object_cells(object).keys())
+			room.objects.assign((value as Array).duplicate(true))
+			_redraw_cells(cells)
 		"sprites":
 			room.sprites.assign((value as Array).duplicate(true))
 		"entrance":
 			room.entrance = value
 	_overlay.queue_redraw()
+
+
+## Draws `cells` again from the room: their blocks, then the objects on them.
+func _redraw_cells(cells: Array) -> void:
+	var wanted := {}
+	for cell: Vector2i in cells:
+		wanted[cell] = true
+		_level.refresh_cell(cell, room.block_at(cell), room.props.get(cell, {}), false)
+	for object in room.objects:
+		var covered := RoomData.object_cells(object)
+		for cell: Vector2i in covered:
+			if wanted.has(cell):
+				_level.refresh_cell(cell, covered[cell], {}, false)
+	_level.update_internals()
 
 
 # --- Input ---------------------------------------------------------------------
@@ -346,12 +513,18 @@ func _mouse_button(event: InputEventMouseButton) -> void:
 				_zoom_at(0.8, event.position)
 
 
-func _mouse_motion(event: InputEventMouseMotion) -> void:
-	var cell := cell_at_screen(event.position)
+## Moves the pointer highlight to the cell under `screen_point`.
+func hover_at(screen_point: Vector2) -> void:
+	var cell := cell_at_screen(screen_point)
 	if cell != hover_cell:
 		hover_cell = cell
 		_overlay.queue_redraw()
 		changed.emit()
+
+
+func _mouse_motion(event: InputEventMouseMotion) -> void:
+	hover_at(event.position)
+	var cell := hover_cell
 	if _dragging_view:
 		_camera.position -= event.relative / _camera.zoom.x
 		_clamp_camera()
@@ -410,6 +583,8 @@ func _key_input(event: InputEventKey) -> void:
 		KEY_E:
 			erasing = not erasing
 			changed.emit()
+		KEY_R:
+			toggle_flip()
 		KEY_EQUAL, KEY_KP_ADD:
 			_zoom_at(1.25, get_viewport_rect().size / 2.0)
 		KEY_MINUS, KEY_KP_SUBTRACT:

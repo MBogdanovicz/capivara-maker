@@ -19,6 +19,10 @@ var editor: LevelEditor
 
 var _tool_buttons: Array[Button] = []
 var _eraser: Button
+var _flip: Button
+var _message_window: PopupPanel
+var _message_text: TextEdit
+var _message_cell := Vector2i.ZERO
 var _undo: Button
 var _redo: Button
 var _palette: ItemList
@@ -47,6 +51,8 @@ func _ready() -> void:
 	_build_status()
 	_build_windows()
 	editor.changed.connect(_refresh)
+	editor.notice.connect(func(text: StringName) -> void: show_message(tr(text)))
+	editor.message_requested.connect(_show_message_editor)
 	GameSettings.locale_changed.connect(func(_locale: String) -> void: _fill_palette())
 	_fill_palette()
 	_refresh()
@@ -92,6 +98,9 @@ func _build_tool_bar() -> void:
 	_eraser = _button(row, &"EDITOR_ERASER", _on_eraser_pressed)
 	_eraser.toggle_mode = true
 	_eraser.tooltip_text = &"EDITOR_ERASER_TIP"
+	_flip = _button(row, &"EDITOR_FLIP", editor.toggle_flip)
+	_flip.toggle_mode = true
+	_flip.tooltip_text = &"EDITOR_FLIP_TIP"
 	_undo = _button(row, &"EDITOR_UNDO", editor.undo)
 	_redo = _button(row, &"EDITOR_REDO", editor.redo)
 	var spacer := Control.new()
@@ -115,6 +124,7 @@ func _build_palette() -> void:
 	_palette.fixed_icon_size = Vector2i(12, 12)
 	_palette.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_palette.item_selected.connect(_on_palette_selected)
+	_palette.gui_input.connect(_on_palette_input)
 	column.add_child(_palette)
 	_extra_row = HBoxContainer.new()
 	column.add_child(_extra_row)
@@ -166,6 +176,19 @@ func _build_windows() -> void:
 	save_column.add_child(_save_name)
 	_button(save_column, &"EDITOR_SAVE", _save_named)
 
+	_message_window = PopupPanel.new()
+	add_child(_message_window)
+	var message_column := VBoxContainer.new()
+	_message_window.add_child(message_column)
+	var message_title := Label.new()
+	message_title.text = &"EDITOR_MESSAGE_TITLE"
+	message_column.add_child(message_title)
+	_message_text = TextEdit.new()
+	_message_text.custom_minimum_size = Vector2(200, 70)
+	_message_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
+	message_column.add_child(_message_text)
+	_button(message_column, &"EDITOR_OK", _save_message)
+
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
 	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
@@ -213,31 +236,48 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var atlas := editor.tile_texture().get_image()
-	var ids: Array = SpriteIds.TYPES.keys() if sprites else _palette_blocks()
+	var ids: Array = BlockIds.CONTENTS + SpriteIds.TYPES.keys() if sprites else _palette_blocks()
 	for id: StringName in ids:
-		var key := EditorOverlay.sprite_name_key(id) if sprites else EditorOverlay.block_name_key(id)
-		var index := _palette.add_item(tr(key), _sprite_icon(id) if sprites else _block_icon(id, atlas))
+		var key := EditorOverlay.block_name_key(id)
+		var icon: Texture2D
+		if sprites and _palette_ids.size() < BlockIds.CONTENTS.size():
+			key = EditorOverlay.item_name_key(id)
+			icon = _dot_icon(EditorOverlay.content_color(id))
+		elif sprites:
+			key = EditorOverlay.sprite_name_key(id)
+			icon = _sprite_icon(id)
+		else:
+			icon = _block_icon(id, atlas)
+		var index := _palette.add_item(tr(key), icon)
 		_palette.set_item_tooltip(index, tr(key))
 		_palette_ids.append(id)
-	var selected := editor.sprite_type if sprites else editor.block
-	var current := _palette_ids.find(selected)
+	var current := _palette_ids.find(editor.block)
+	if sprites:
+		current = BlockIds.CONTENTS.find(editor.item) if editor.item != &"" else _palette_ids.find(editor.sprite_type, BlockIds.CONTENTS.size())
 	if current >= 0:
 		_palette.select(current)
 		_palette.ensure_current_is_visible()
 
 
-## The block's tile, with a dot for what a surprise block holds.
+## An item: a dot in its color.
+static func _dot_icon(color: Color) -> Texture2D:
+	var image := Image.create_empty(12, 12, false, Image.FORMAT_RGBA8)
+	for y in 12:
+		for x in 12:
+			if Vector2(x - 5.5, y - 5.5).length() < 5.0:
+				image.set_pixel(x, y, color)
+	return ImageTexture.create_from_image(image)
+
+
+## The block's tile.
 static func _block_icon(block: StringName, atlas: Image) -> Texture2D:
-	var look := AsciiLevel.look_of(block)
+	var look := AsciiLevel.PIPE_DOOR_V if block == &"base:pipe" else AsciiLevel.look_of(block)
 	var tile := RoomData.TILE
 	var image := Image.create_empty(tile, tile, false, Image.FORMAT_RGBA8)
 	if look != Vector2i(-1, -1):
 		image.blit_rect(atlas, Rect2i(look * tile, Vector2i(tile, tile)), Vector2i.ZERO)
 	else:
 		image.fill(Color(1, 1, 1, 0.25))
-	var holds: Variant = AsciiLevel.SURPRISE_BLOCKS.get(block, AsciiLevel.DISGUISED_BLOCKS.get(block))
-	if holds != null:
-		image.fill_rect(Rect2i(10, 1, 5, 5), EditorOverlay.CONTENT_COLORS[holds])
 	return ImageTexture.create_from_image(image)
 
 
@@ -249,12 +289,13 @@ static func _sprite_icon(type: StringName) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-## Blocks in palette order (the bottom half of a big coin comes with the top).
+## Blocks in palette order: every block but the pipe pieces (the pipe is
+## dragged out whole) and the bottom half of a big coin (comes with the top).
 static func _palette_blocks() -> Array:
 	var blocks: Array = []
-	for block: StringName in BlockIds.LEGEND.values():
-		blocks.append(block)
-	blocks.append(&"base:message_2")
+	for block: StringName in BlockIds.BLOCKS:
+		if not block in [&"base:pipe_door_v", &"base:pipe_door_h", &"base:big_coin_bottom"]:
+			blocks.append(block)
 	return blocks
 
 
@@ -262,13 +303,15 @@ func _refresh() -> void:
 	for i in _tool_buttons.size():
 		_tool_buttons[i].set_pressed_no_signal(i == editor.tool)
 	_eraser.set_pressed_no_signal(editor.erasing)
+	_flip.set_pressed_no_signal(editor.brush_flip)
+	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.block in BlockIds.FLIPPABLE
 	_undo.disabled = not editor.history.can_undo()
 	_redo.disabled = not editor.history.can_redo()
 	if editor.tool != _shown_tool:
 		_shown_tool = editor.tool
 		_fill_palette()
 	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
-	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and SpriteIds.TYPES[editor.sprite_type] != ""
+	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"" and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
 	_extra.set_value_no_signal(editor.sprite_extra)
 	if _extra_row.visible:
 		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
@@ -294,13 +337,25 @@ func _status_text() -> String:
 
 # --- Actions -------------------------------------------------------------------
 
+## Dragging a palette entry onto the room places it where it is let go.
+func _on_palette_input(event: InputEvent) -> void:
+	var inside := Rect2(Vector2.ZERO, _palette_box.size).has_point(_palette_box.get_local_mouse_position())
+	if event is InputEventMouseMotion and (event as InputEventMouseMotion).button_mask & MOUSE_BUTTON_MASK_LEFT:
+		editor.hover_at(get_viewport().get_mouse_position() if not inside else Vector2(-1e6, -1e6))
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed and not inside:
+		editor.paint(editor.cell_at_screen(get_viewport().get_mouse_position()))
+
+
 func _on_eraser_pressed() -> void:
 	editor.erasing = _eraser.button_pressed
 	editor.changed.emit()
 
 
 func _on_palette_selected(index: int) -> void:
-	if editor.tool == LevelEditor.Tool.SPRITES:
+	if editor.tool == LevelEditor.Tool.SPRITES and index < BlockIds.CONTENTS.size():
+		editor.select_item(_palette_ids[index])
+	elif editor.tool == LevelEditor.Tool.SPRITES:
 		editor.select_sprite(_palette_ids[index])
 	else:
 		editor.select_block(_palette_ids[index])
@@ -328,6 +383,18 @@ func _unless_unsaved(action: Callable) -> void:
 		return
 	_after_confirm = action
 	_confirm.popup_centered()
+
+
+func _show_message_editor(cell: Vector2i) -> void:
+	_message_cell = cell
+	_message_text.text = editor.room.prop(cell, "text", "")
+	_message_window.popup_centered()
+	_message_text.grab_focus()
+
+
+func _save_message() -> void:
+	_message_window.hide()
+	editor.set_message(_message_cell, _message_text.text.left(LevelFormat.MAX_TEXT))
 
 
 func _show_open() -> void:

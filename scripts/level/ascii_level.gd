@@ -47,19 +47,16 @@ extends TileMapLayer
 
 ## The capybara touched the midway tape.
 signal midway_reached
-## A message block was hit (after its bump): show message `index` (1 or 2).
-signal message_requested(index: int)
+## A message block was hit (after its bump): show its text.
+signal message_requested(text: String)
 
 enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
 
-## Surprise blocks and what they hold; blocks that look like spinners but
-## hold something.
-const SURPRISE_BLOCKS := {
-	&"base:surprise_coin": Content.COIN, &"base:surprise_grow": Content.GROW,
-	&"base:surprise_power": Content.POWER, &"base:surprise_kite": Content.KITE,
-	&"base:surprise_egg": Content.EGG,
+## What a block's `content` property (BlockIds.CONTENTS) puts in it.
+const CONTENTS := {
+	&"base:coin": Content.COIN, &"base:guava": Content.GROW, &"base:pepper": Content.POWER,
+	&"base:kite": Content.KITE, &"base:egg": Content.EGG, &"base:vine": Content.VINE,
 }
-const DISGUISED_BLOCKS := {&"base:spinner_coin": Content.COIN, &"base:spinner_vine": Content.VINE}
 
 const TILE_SIZE := 16
 const GROUND := Vector2i(0, 0)
@@ -103,12 +100,13 @@ const BLOCK_LOOKS := {
 	&"base:ground": GROUND, &"base:block": BLOCK, &"base:one_way": ONE_WAY, &"base:ledge": LEDGE,
 	&"base:spinner": SPINNER, &"base:used": USED, &"base:coin": COIN, &"base:pipe": PIPE,
 	&"base:pipe_door_v": PIPE_DOOR_V, &"base:pipe_door_h": PIPE_DOOR_H, &"base:vine": VINE,
-	&"base:triangle_right": TRIANGLE_R, &"base:triangle_left": TRIANGLE_L,
+	&"base:triangle": TRIANGLE_R,
 	&"base:big_coin_top": BIG_COIN_TOP, &"base:big_coin_bottom": BIG_COIN_BOTTOM, &"base:midway": MIDWAY,
 }
+const DECOR_TILES: Array[Vector2i] = [DIRT, POST, DOTTED, DIRT_FRONT, HILL_LEFT, HILL_RIGHT]
 const DECOR_LOOKS := {
 	&"base:dirt": DIRT, &"base:post": POST, &"base:dotted": DOTTED,
-	&"base:dirt_front": DIRT_FRONT, &"base:hill_left": HILL_LEFT, &"base:hill_right": HILL_RIGHT,
+	&"base:dirt_front": DIRT_FRONT, &"base:hill_side": HILL_LEFT,
 }
 ## Tiles that are solid from above only.
 const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
@@ -226,52 +224,72 @@ func load_room(room: RoomData) -> void:
 		for x in room.width:
 			var block := room.block_at(Vector2i(x, y))
 			if block != BlockIds.EMPTY:
-				_place_block(Vector2i(x, y), block)
+				_place_block(Vector2i(x, y), block, room.props.get(Vector2i(x, y), {}))
+	for object in room.objects:
+		var cells := RoomData.object_cells(object)
+		for cell: Vector2i in cells:
+			refresh_cell(cell, cells[cell], {}, false)
 	bounds = Rect2(Vector2.ZERO, Vector2(room.width, room.height) * TILE_SIZE)
 	update_internals()
 	queue_redraw()
 
 
-## Redraws one cell after an editor changed it to `block` (EMPTY clears it).
-func refresh_cell(cell: Vector2i, block: StringName) -> void:
+## Redraws one cell after an editor changed it to `block` with `props`
+## (EMPTY clears it).
+func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, update := true) -> void:
 	erase_cell(cell)
 	_decor.erase_cell(cell)
 	_contents.erase(cell)
 	_hidden_points.erase(cell)
 	_messages.erase(cell)
 	if block != BlockIds.EMPTY:
-		_place_block(cell, block)
-	update_internals()
+		_place_block(cell, block, props)
+	if update:
+		update_internals()
 
 
-## The tile a block is drawn with, or (-1, -1) for blocks with no look
-## (hidden points). Editors use it for their palettes.
-static func look_of(block: StringName) -> Vector2i:
-	if block in SURPRISE_BLOCKS:
-		return SURPRISE
-	if block in DISGUISED_BLOCKS:
-		return DISGUISED
-	if block in [&"base:message_1", &"base:message_2"]:
-		return MESSAGE
+## The tile a block with `props` is drawn with, or (-1, -1) for blocks with
+## no look (hidden points). Editors use it for their palettes.
+static func look_of(block: StringName, props: Dictionary = {}) -> Vector2i:
+	var flip: bool = props.get("flip", false)
+	match block:
+		&"base:surprise":
+			return SURPRISE
+		&"base:spinner":
+			return SPINNER
+		&"base:message":
+			return MESSAGE
+		&"base:triangle":
+			return TRIANGLE_L if flip else TRIANGLE_R
+		&"base:hill_side":
+			return HILL_RIGHT if flip else HILL_LEFT
 	return BLOCK_LOOKS.get(block, DECOR_LOOKS.get(block, Vector2i(-1, -1)))
 
 
-func _place_block(cell: Vector2i, block: StringName) -> void:
-	if block in SURPRISE_BLOCKS:
-		_add_surprise(cell, SURPRISE_BLOCKS[block])
-	elif block in DISGUISED_BLOCKS:
-		set_cell(cell, SOURCE_ID, DISGUISED)
-		_contents[cell] = DISGUISED_BLOCKS[block]
-	elif block == &"base:message_1" or block == &"base:message_2":
-		place_message_block(cell, String(block).right(1).to_int())
-	elif String(block).begins_with("base:hidden_point_"):
-		_hidden_points[cell] = String(block).right(1).to_int()
-	elif DECOR_LOOKS.has(block):
-		_decor.set_cell(cell, SOURCE_ID, DECOR_LOOKS[block])
-	elif BLOCK_LOOKS.has(block):
-		set_cell(cell, SOURCE_ID, BLOCK_LOOKS[block])
-		if block == &"base:midway":
-			midway_position = RoomData.feet_of(cell)
+func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
+	var content: Content = CONTENTS.get(props.get("content", &""), Content.NONE)
+	match block:
+		&"base:surprise":
+			_add_surprise(cell, content if content != Content.NONE else Content.COIN)
+		&"base:spinner":
+			# With an item it bumps like a surprise block (the original's
+			# turn blocks with an item, tiles $117-$11D).
+			set_cell(cell, SOURCE_ID, SPINNER if content == Content.NONE else DISGUISED)
+			if content != Content.NONE:
+				_contents[cell] = content
+		&"base:message":
+			set_cell(cell, SOURCE_ID, MESSAGE)
+			_messages[cell] = props.get("text", "")
+		&"base:hidden_point":
+			_hidden_points[cell] = props.get("number", 1)
+		_:
+			var look := look_of(block, props)
+			if look in DECOR_TILES:
+				_decor.set_cell(cell, SOURCE_ID, look)
+			elif look != Vector2i(-1, -1):
+				set_cell(cell, SOURCE_ID, look)
+				if block == &"base:midway":
+					midway_position = RoomData.feet_of(cell)
 
 
 func _physics_process(_delta: float) -> void:
@@ -284,7 +302,7 @@ func _physics_process(_delta: float) -> void:
 			_bumps.erase(cell)
 			set_cell(cell, SOURCE_ID, bump.after)
 			if bump.after == MESSAGE:
-				message_requested.emit(_messages.get(cell, 1))
+				message_requested.emit(_messages.get(cell, ""))
 	for cell: Vector2i in _quakes.keys():
 		_quakes[cell] -= 1
 		if _quakes[cell] <= 0:
@@ -520,11 +538,6 @@ func add_effect(node: Node2D) -> void:
 	_effects.add_child(node)
 
 
-## A message block (the original's info box sprite $B9, which acts as a solid
-## block): `index` picks the level's message.
-func place_message_block(cell: Vector2i, index: int) -> void:
-	set_cell(cell, SOURCE_ID, MESSAGE)
-	_messages[cell] = index
 
 
 ## A growing vine left a vine tile here (ROM Map16TileGenerate 3).

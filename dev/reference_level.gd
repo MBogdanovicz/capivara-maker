@@ -125,7 +125,6 @@ func to_room(room_id: String) -> RoomData:
 	room.entrance = entrance
 	room.entrance_type = entrance_type
 	room.midway = midway
-	room.messages = PackedStringArray(MESSAGES)
 	for screen: int in exits:
 		var target: Dictionary = exits[screen]
 		room.exits[screen] = {"room": "%03X" % target.level, "position": target.position, "type": target.type}
@@ -133,7 +132,8 @@ func to_room(room_id: String) -> RoomData:
 		var cell := Vector2i(sprite.position / AsciiLevel.TILE_SIZE - Vector2(0.5, 1.0))
 		if sprite.number == 0xB9:
 			# A message box sprite that acts as a block; x picks the message ($03:8D80).
-			room.set_block(cell, &"base:message_1" if cell.x & 1 == 0 else &"base:message_2")
+			room.set_block(cell, &"base:message")
+			room.set_props(cell, {"text": MESSAGES[cell.x & 1]})
 		elif SPRITE_TYPES.has(sprite.number):
 			room.add_sprite(SPRITE_TYPES[sprite.number][0], cell, SPRITE_TYPES[sprite.number][1])
 		else:

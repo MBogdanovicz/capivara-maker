@@ -210,21 +210,6 @@ msgstr "Plataforma vazada"
 msgid "BLOCK_LEDGE"
 msgstr "Topo de morro"
 
-msgid "BLOCK_SURPRISE_COIN"
-msgstr "Bloco surpresa: moeda"
-
-msgid "BLOCK_SURPRISE_GROW"
-msgstr "Bloco surpresa: goiaba"
-
-msgid "BLOCK_SURPRISE_POWER"
-msgstr "Bloco surpresa: poder"
-
-msgid "BLOCK_SURPRISE_KITE"
-msgstr "Bloco surpresa: pipa"
-
-msgid "BLOCK_SURPRISE_EGG"
-msgstr "Bloco surpresa: ovo"
-
 msgid "BLOCK_SPINNER"
 msgstr "Bloco giratório"
 
@@ -235,7 +220,7 @@ msgid "BLOCK_COIN"
 msgstr "Moeda"
 
 msgid "BLOCK_PIPE"
-msgstr "Cano"
+msgstr "Cano (arraste para o tamanho)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Entrada de cano, vertical"
@@ -243,38 +228,8 @@ msgstr "Entrada de cano, vertical"
 msgid "BLOCK_PIPE_DOOR_H"
 msgstr "Entrada de cano, lateral"
 
-msgid "BLOCK_SPINNER_COIN"
-msgstr "Giratório com moeda"
-
-msgid "BLOCK_SPINNER_VINE"
-msgstr "Giratório com cipó"
-
 msgid "BLOCK_VINE"
 msgstr "Cipó"
-
-msgid "BLOCK_TRIANGLE_RIGHT"
-msgstr "Rampa de parede, parede à direita"
-
-msgid "BLOCK_TRIANGLE_LEFT"
-msgstr "Rampa de parede, parede à esquerda"
-
-msgid "BLOCK_MESSAGE_1"
-msgstr "Bloco de mensagem 1"
-
-msgid "BLOCK_MESSAGE_2"
-msgstr "Bloco de mensagem 2"
-
-msgid "BLOCK_HIDDEN_POINT_1"
-msgstr "Ponto secreto de vida 1"
-
-msgid "BLOCK_HIDDEN_POINT_2"
-msgstr "Ponto secreto de vida 2"
-
-msgid "BLOCK_HIDDEN_POINT_3"
-msgstr "Ponto secreto de vida 3"
-
-msgid "BLOCK_HIDDEN_POINT_4"
-msgstr "Ponto secreto de vida 4"
 
 msgid "BLOCK_BIG_COIN_TOP"
 msgstr "Moeda grande"
@@ -296,12 +251,6 @@ msgstr "Contorno de bloco de botão"
 
 msgid "BLOCK_DIRT_FRONT"
 msgstr "Terra, outro tom"
-
-msgid "BLOCK_HILL_LEFT"
-msgstr "Lado do morro, esquerdo"
-
-msgid "BLOCK_HILL_RIGHT"
-msgstr "Lado do morro, direito"
 
 msgid "SPRITE_PILL_BUG"
 msgstr "Tatuzinho"
@@ -341,3 +290,54 @@ msgstr "Goiaba escondida"
 
 msgid "SPRITE_GOAL_TAPE"
 msgstr "Fita de chegada"
+
+msgid "EDITOR_FLIP"
+msgstr "Inverter"
+
+msgid "EDITOR_FLIP_TIP"
+msgstr "Espelha rampas e lados de morro. Tecla R"
+
+msgid "EDITOR_MESSAGE_TITLE"
+msgstr "Texto da mensagem"
+
+msgid "EDITOR_OK"
+msgstr "OK"
+
+msgid "EDITOR_HIDDEN_POINTS_FULL"
+msgstr "Uma fase tem no máximo 4 pontos secretos de vida"
+
+msgid "EDITOR_ITEM_NEEDS_BLOCK"
+msgstr "Itens vão dentro de um bloco surpresa ou giratório"
+
+msgid "BLOCK_SURPRISE"
+msgstr "Bloco surpresa"
+
+msgid "BLOCK_TRIANGLE"
+msgstr "Rampa de parede"
+
+msgid "BLOCK_MESSAGE"
+msgstr "Bloco de mensagem"
+
+msgid "BLOCK_HIDDEN_POINT"
+msgstr "Ponto secreto de vida"
+
+msgid "BLOCK_HILL_SIDE"
+msgstr "Lado do morro"
+
+msgid "CONTENT_COIN"
+msgstr "Moeda (no bloco)"
+
+msgid "CONTENT_GUAVA"
+msgstr "Goiaba (no bloco)"
+
+msgid "CONTENT_PEPPER"
+msgstr "Pimenta (no bloco)"
+
+msgid "CONTENT_KITE"
+msgstr "Pipa (no bloco)"
+
+msgid "CONTENT_EGG"
+msgstr "Ovo de tamanduá (no bloco)"
+
+msgid "CONTENT_VINE"
+msgstr "Cipó (no bloco)"

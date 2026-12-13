@@ -290,9 +290,9 @@ func _start_position() -> Vector2:
 	return _room.entrance
 
 
-func _on_message_requested(index: int) -> void:
-	if index >= 1 and index <= _room.messages.size():
-		_message_box.open(StringName(_room.messages[index - 1]))
+func _on_message_requested(text: String) -> void:
+	if text != "":
+		_message_box.open(StringName(text))
 
 
 func _spawn_goals() -> void:

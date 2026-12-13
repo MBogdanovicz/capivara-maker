@@ -67,19 +67,34 @@ func _draw() -> void:
 
 func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 	var font := ThemeDB.fallback_font
+	var room := editor.room
+	for cell: Vector2i in room.props:
+		if cell.x < first.x or cell.y < first.y or cell.x >= last.x or cell.y >= last.y:
+			continue
+		var origin := Vector2(cell * RoomData.TILE)
+		var block := room.block_at(cell)
+		var content: StringName = room.prop(cell, "content", &"")
+		if content != &"":
+			draw_circle(origin + Vector2(12, 4), 2.5, content_color(content))
+		elif block == &"base:hidden_point":
+			draw_rect(Rect2(origin + Vector2(1, 1), Vector2(14, 14)), Color(1, 1, 1, 0.5), false, 1.0)
+			draw_string(font, origin + Vector2(5, 12), str(room.prop(cell, "number", 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
+		elif block == &"base:message" and room.prop(cell, "text", "") == "":
+			draw_string(font, origin + Vector2(5, 12), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.RED)
 	for y in range(first.y, last.y):
 		for x in range(first.x, last.x):
 			var cell := Vector2i(x, y)
-			var block := editor.room.block_at(cell)
-			if block == BlockIds.EMPTY:
-				continue
-			var holds: Variant = AsciiLevel.SURPRISE_BLOCKS.get(block, AsciiLevel.DISGUISED_BLOCKS.get(block))
-			var origin := Vector2(cell * RoomData.TILE)
-			if holds != null:
-				draw_circle(origin + Vector2(12, 4), 2.5, CONTENT_COLORS[holds])
-			elif String(block).begins_with("base:hidden_point_"):
-				draw_rect(Rect2(origin + Vector2(1, 1), Vector2(14, 14)), Color(1, 1, 1, 0.5), false, 1.0)
-				draw_string(font, origin + Vector2(5, 12), String(block).right(1), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
+			if room.block_at(cell) == &"base:surprise" and not room.props.has(cell):
+				draw_circle(Vector2(cell * RoomData.TILE) + Vector2(12, 4), 2.5, content_color(&"base:coin"))
+	var pipe := editor.pipe_preview()
+	if not pipe.is_empty():
+		for cell: Vector2i in RoomData.object_cells(pipe):
+			draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(0.3, 0.8, 0.4, 0.5))
+
+
+## The dot color of an item in a block.
+static func content_color(content: StringName) -> Color:
+	return CONTENT_COLORS.get(AsciiLevel.CONTENTS.get(content, AsciiLevel.Content.NONE), Color.MAGENTA)
 
 
 func _draw_sprite(sprite: Dictionary) -> void:
@@ -106,7 +121,9 @@ func _draw_cursor() -> void:
 		return
 	var rect := Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE)
 	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
-		var look := AsciiLevel.look_of(editor.block)
+		var look := AsciiLevel.look_of(editor.block, {"flip": editor.brush_flip})
+		if editor.block == &"base:pipe":
+			look = AsciiLevel.PIPE_DOOR_V
 		if look != Vector2i(-1, -1):
 			draw_texture_rect_region(editor.tile_texture(), rect, Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE), Color(1, 1, 1, 0.5))
 	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)
@@ -118,3 +135,7 @@ static func sprite_name_key(type: StringName) -> StringName:
 
 static func block_name_key(block: StringName) -> StringName:
 	return StringName("BLOCK_" + String(block).trim_prefix("base:").to_upper())
+
+
+static func item_name_key(content: StringName) -> StringName:
+	return StringName("CONTENT_" + String(content).trim_prefix("base:").to_upper())
