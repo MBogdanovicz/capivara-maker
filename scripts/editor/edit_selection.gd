@@ -3,7 +3,7 @@ extends RefCounted
 ## Copies part of a room for the editor's select tool. A clip holds
 ## everything in a rectangle of cells, relative to its top-left corner:
 ## {size: Vector2i, blocks: [[offset, id, props]], objects: [...],
-## sprites: [...]}. Objects belong to the rectangle their mouth (`cell`) is in.
+## sprites: [...]}. An object touching the rectangle comes whole.
 
 
 static func is_empty(clip: Dictionary) -> bool:
@@ -20,7 +20,7 @@ static func capture(room: RoomData, rect: Rect2i) -> Dictionary:
 				blocks.append([cell - rect.position, block, room.props.get(cell, {}).duplicate()])
 	var objects: Array = []
 	for object in room.objects:
-		if rect.has_point(object.cell):
+		if touches(object, rect):
 			var moved: Dictionary = object.duplicate()
 			moved.cell = object.cell - rect.position
 			objects.append(moved)
@@ -33,11 +33,19 @@ static func capture(room: RoomData, rect: Rect2i) -> Dictionary:
 	return {"size": rect.size, "blocks": blocks, "objects": objects, "sprites": sprites}
 
 
-## The room's objects without those whose mouth is in `rect`.
+## True when any cell of `object` is in `rect`.
+static func touches(object: Dictionary, rect: Rect2i) -> bool:
+	for cell: Vector2i in RoomData.object_cells(object):
+		if rect.has_point(cell):
+			return true
+	return false
+
+
+## The room's objects without those touching `rect`.
 static func objects_outside(room: RoomData, rect: Rect2i) -> Array:
 	var kept: Array = []
 	for object in room.objects:
-		if not rect.has_point(object.cell):
+		if not touches(object, rect):
 			kept.append(object.duplicate())
 	return kept
 

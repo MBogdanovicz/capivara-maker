@@ -147,6 +147,15 @@ func _test_select_copy_move_delete(editor: LevelEditor) -> void:
 	t._check(editor.room.block_at(Vector2i(52, 5)) == BlockIds.EMPTY and editor.sprite_index_at(Vector2i(51, 6)) < 0, "erase clears the whole selection")
 	editor.undo()
 	t._check(editor.room.block_at(Vector2i(52, 5)) == &"base:block", "and undo brings it back")
+	editor.select_block(&"base:pipe")
+	editor.drag(Vector2i(80, 10), Vector2i(80, 14))
+	editor.select_rect(Rect2i(81, 13, 1, 1))
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(81, 13))
+	editor.stroke_to(Vector2i(84, 13))
+	editor.end_stroke()
+	var pipe: Dictionary = editor.room.objects[-1]
+	t._check(pipe.cell == Vector2i(83, 10) and pipe.length == 5, "selecting one cell of a pipe moves the whole pipe (%s)" % pipe)
 	editor.select_tool(LevelEditor.Tool.BLOCKS)
 
 

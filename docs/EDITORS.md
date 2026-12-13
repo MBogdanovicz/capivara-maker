@@ -76,7 +76,7 @@ whenever the layout changes.
 | Move the view | Middle button or Space + left drag; arrows/WASD; stick | Two fingers |
 | Zoom | Wheel, + / - | Pinch |
 | Tools | 1 blocks, 2 sprites, 3 start, 4 select | Tool bar |
-| Select | Select tool: drag a box; drag inside it to move; Esc drops it | Same |
+| Select | Select tool: drag a box (a pipe touching it comes whole); drag inside it to move; Esc drops it | Same |
 | Copy / cut / paste / erase selection | Ctrl+C / Ctrl+X / Ctrl+V (follows the pointer until a click) / Delete | Buttons in the side panel |
 | Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
 | Mirror a ramp or hill side | R (Flip) | Flip button |
