@@ -40,7 +40,7 @@ msgid "POWER_KITE"
 msgstr "pipa"
 
 msgid "HUD_CONTROLS_HINT"
-msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reserva: Q  Reiniciar: R  Debug: F3"
+msgstr "Mover: setas/WASD  Pular: Z  Girar: C  Correr/segurar/cuspir: X  Reserva: Q  Reiniciar: R  Debug: F3  Editor: F2"
 
 msgid "STATE_IDLE"
 msgstr "parada"
@@ -113,3 +113,261 @@ msgstr "Com a pipa, corra até a velocidade máxima, pule e segure o botão para
 
 msgid "MESSAGE_CLOSE"
 msgstr "Aperte pulo para continuar"
+
+msgid "EDITOR_MENU_FILE"
+msgstr "Arquivo"
+
+msgid "EDITOR_NEW"
+msgstr "Nova fase"
+
+msgid "EDITOR_OPEN"
+msgstr "Abrir"
+
+msgid "EDITOR_SAVE"
+msgstr "Salvar"
+
+msgid "EDITOR_SAVE_AS"
+msgstr "Salvar como..."
+
+msgid "EDITOR_TOOL_BLOCKS"
+msgstr "Blocos"
+
+msgid "EDITOR_TOOL_BLOCKS_TIP"
+msgstr "Pinta blocos um a um (Lunar Magic: Map16 direto). Tecla 1"
+
+msgid "EDITOR_TOOL_SPRITES"
+msgstr "Sprites"
+
+msgid "EDITOR_TOOL_SPRITES_TIP"
+msgstr "Coloca inimigos e itens. Tecla 2"
+
+msgid "EDITOR_TOOL_ENTRANCE"
+msgstr "Início"
+
+msgid "EDITOR_TOOL_ENTRANCE_TIP"
+msgstr "Onde a capivara começa (Lunar Magic: entrada principal). Tecla 3"
+
+msgid "EDITOR_ERASER"
+msgstr "Borracha"
+
+msgid "EDITOR_ERASER_TIP"
+msgstr "Apaga em vez de pintar (o botão direito do mouse também apaga). Tecla E"
+
+msgid "EDITOR_UNDO"
+msgstr "Desfazer"
+
+msgid "EDITOR_REDO"
+msgstr "Refazer"
+
+msgid "EDITOR_PLAY"
+msgstr "Jogar"
+
+msgid "EDITOR_PLAY_TIP"
+msgstr "Testa a fase (F2 volta para o editor)"
+
+msgid "EDITOR_EXTRA"
+msgstr "Extra"
+
+msgid "EDITOR_EXTRA_TIP"
+msgstr "Escolhe uma variação do sprite (Lunar Magic: extra bits)"
+
+msgid "EDITOR_OPEN_TITLE"
+msgstr "Abrir uma fase"
+
+msgid "EDITOR_SAVE_TITLE"
+msgstr "Nome da fase"
+
+msgid "EDITOR_DISCARD_CHANGES"
+msgstr "Descartar as alterações não salvas?"
+
+msgid "EDITOR_UNTITLED"
+msgstr "Sem nome"
+
+msgid "EDITOR_STATUS"
+msgstr "%s   x %d  y %d  tela %d   %s"
+
+msgid "EDITOR_TEST_ROOM"
+msgstr "Sala de teste (cópia)"
+
+msgid "EDITOR_OPEN_FAILED"
+msgstr "Não deu para abrir a fase: %s"
+
+msgid "EDITOR_SAVED"
+msgstr "Salva: %s"
+
+msgid "EDITOR_SAVE_FAILED"
+msgstr "Não deu para salvar: %s"
+
+msgid "BLOCK_GROUND"
+msgstr "Chão"
+
+msgid "BLOCK_BLOCK"
+msgstr "Bloco sólido"
+
+msgid "BLOCK_ONE_WAY"
+msgstr "Plataforma vazada"
+
+msgid "BLOCK_LEDGE"
+msgstr "Topo de morro"
+
+msgid "BLOCK_SPINNER"
+msgstr "Bloco giratório"
+
+msgid "BLOCK_USED"
+msgstr "Bloco usado"
+
+msgid "BLOCK_COIN"
+msgstr "Moeda"
+
+msgid "BLOCK_PIPE"
+msgstr "Cano (arraste para o tamanho)"
+
+msgid "BLOCK_PIPE_DOOR_V"
+msgstr "Entrada de cano, vertical"
+
+msgid "BLOCK_PIPE_DOOR_H"
+msgstr "Entrada de cano, lateral"
+
+msgid "BLOCK_VINE"
+msgstr "Cipó"
+
+msgid "BLOCK_BIG_COIN_TOP"
+msgstr "Moeda grande"
+
+msgid "BLOCK_BIG_COIN_BOTTOM"
+msgstr "Moeda grande (baixo)"
+
+msgid "BLOCK_MIDWAY"
+msgstr "Fita do meio"
+
+msgid "BLOCK_DIRT"
+msgstr "Terra (fundo)"
+
+msgid "BLOCK_POST"
+msgstr "Poste (fundo)"
+
+msgid "BLOCK_DOTTED"
+msgstr "Contorno de bloco de botão"
+
+msgid "BLOCK_DIRT_FRONT"
+msgstr "Terra, outro tom"
+
+msgid "SPRITE_PILL_BUG"
+msgstr "Tatuzinho"
+
+msgid "SPRITE_JABUTI"
+msgstr "Jabuti"
+
+msgid "SPRITE_JABUTI_WINGED"
+msgstr "Jabuti com asas"
+
+msgid "SPRITE_QUERO_QUERO"
+msgstr "Quero-quero"
+
+msgid "SPRITE_QUERO_QUERO_EXTRA"
+msgstr "0: mergulha do alto, 1: decola do chão"
+
+msgid "SPRITE_BROMELIAD"
+msgstr "Bromélia saltadora"
+
+msgid "SPRITE_FIRE_LILY"
+msgstr "Lírio de fogo"
+
+msgid "SPRITE_MACACO"
+msgstr "Macaco-prego"
+
+msgid "SPRITE_KITE"
+msgstr "Pipa"
+
+msgid "SPRITE_GOLD_KEY"
+msgstr "Chave"
+
+msgid "SPRITE_KEYHOLE"
+msgstr "Fechadura"
+
+msgid "SPRITE_HIDDEN_GUAVA"
+msgstr "Goiaba escondida"
+
+msgid "SPRITE_GOAL_TAPE"
+msgstr "Fita de chegada"
+
+msgid "EDITOR_FLIP"
+msgstr "Inverter"
+
+msgid "EDITOR_FLIP_TIP"
+msgstr "Espelha rampas e lados de morro. Tecla R"
+
+msgid "EDITOR_MESSAGE_TITLE"
+msgstr "Texto da mensagem"
+
+msgid "EDITOR_OK"
+msgstr "OK"
+
+msgid "EDITOR_HIDDEN_POINTS_FULL"
+msgstr "Uma fase tem no máximo 4 pontos secretos de vida"
+
+msgid "EDITOR_ITEM_NEEDS_BLOCK"
+msgstr "Itens vão dentro de um bloco surpresa ou giratório"
+
+msgid "BLOCK_SURPRISE"
+msgstr "Bloco surpresa"
+
+msgid "BLOCK_TRIANGLE"
+msgstr "Rampa de parede"
+
+msgid "BLOCK_MESSAGE"
+msgstr "Bloco de mensagem"
+
+msgid "BLOCK_HIDDEN_POINT"
+msgstr "Ponto secreto de vida"
+
+msgid "BLOCK_HILL_SIDE"
+msgstr "Lado do morro"
+
+msgid "CONTENT_COIN"
+msgstr "Moeda (no bloco)"
+
+msgid "CONTENT_GUAVA"
+msgstr "Goiaba (no bloco)"
+
+msgid "CONTENT_PEPPER"
+msgstr "Pimenta (no bloco)"
+
+msgid "CONTENT_KITE"
+msgstr "Pipa (no bloco)"
+
+msgid "CONTENT_EGG"
+msgstr "Ovo de tamanduá (no bloco)"
+
+msgid "CONTENT_VINE"
+msgstr "Cipó (no bloco)"
+
+msgid "EDITOR_TOOL_SELECT"
+msgstr "Selecionar"
+
+msgid "EDITOR_TOOL_SELECT_TIP"
+msgstr "Arraste um retângulo para selecionar; arraste a seleção para mover. Tecla 4"
+
+msgid "EDITOR_COPY"
+msgstr "Copiar"
+
+msgid "EDITOR_COPY_TIP"
+msgstr "Copia a seleção. Ctrl+C"
+
+msgid "EDITOR_CUT"
+msgstr "Recortar"
+
+msgid "EDITOR_CUT_TIP"
+msgstr "Copia e apaga a seleção. Ctrl+X"
+
+msgid "EDITOR_DELETE"
+msgstr "Apagar"
+
+msgid "EDITOR_DELETE_TIP"
+msgstr "Apaga tudo o que está na seleção. Delete"
+
+msgid "EDITOR_PASTE"
+msgstr "Colar"
+
+msgid "EDITOR_PASTE_TIP"
+msgstr "Colar: a cópia segue o cursor até você clicar. Ctrl+V, Esc cancela"

@@ -42,20 +42,45 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
 
 ## Build order
 1. Level file format and loader (done: `scripts/data/`, `levels/`).
-2. Level editor MVP: grid, layer 1 objects and direct Map16 painting, sprites,
-   rooms and exits, header, save/load, playtest.
+2. Level editor MVP, in parts:
+   - 2a (done): direct Map16 painting, sprites with extra, entrance, undo/redo,
+     save/open (`user://levels/*.json`), playtest (F2 both ways).
+   - 2b: objects (resizable, kept as objects in the file).
+   - 2c: rooms and exits, level header (size, time), gameplay options.
+   - 2d: the gamepad-only interface.
 3. Blocks and graphics editor.
 4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
 5. Overworld editor.
 6. Boss editor.
 7. Music editor (can move earlier; it depends on nothing else).
 
-## Level format (version 1)
+## Level format (version 2)
 `LevelFormat` reads and writes JSON; its header documents the layout. A level
 has rooms (the original's sublevels); each room has a block palette, layer 1
-as run-length palette indices, sprites as `{type, x, y, extra}`, entrance,
-midway entrance, screen exits and message texts. Block ids are in `BlockIds`
+as run-length palette indices, block properties (item in a block, message
+text, flip, hidden point number), objects (pipes), sprites as
+`{type, x, y, extra}`, entrance, midway entrance and screen exits. One block
+id per kind of block: variations are properties (Marcelo, Dec 13: one message
+block, one surprise and one spinner block that take any item, one ramp that
+flips, one pipe that stretches). Version 1 files are converted on load. Block ids are in `BlockIds`
 (text maps used by tests map one character to one id), sprite types in
 `SpriteIds`; unknown ids, out-of-range sizes or damaged layers make the whole
 file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
 whenever the layout changes.
+
+## Level editor controls (2a)
+| Action | Mouse / keyboard | Touch |
+|---|---|---|
+| Paint | Left button (drag paints a line) | One finger |
+| Erase | Right button, or Eraser (E) + left | Eraser + one finger |
+| Move the view | Middle button or Space + left drag; arrows/WASD; stick | Two fingers |
+| Zoom | Wheel, + / - | Pinch |
+| Tools | 1 blocks, 2 sprites, 3 start, 4 select | Tool bar |
+| Select | Select tool: drag a box (a pipe touching it comes whole); drag inside it to move; Esc drops it | Same |
+| Copy / cut / paste / erase selection | Ctrl+C / Ctrl+X / Ctrl+V (follows the pointer until a click) / Delete | Buttons in the side panel |
+| Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
+| Mirror a ramp or hill side | R (Flip) | Flip button |
+| Pipe | Press at the mouth, drag to the length (it faces away from the drag) | Same |
+| Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
+| Message text | Asked when placing a message block; click it again to edit | Same |
+| Playtest / back | F2 | Play button |

@@ -7,7 +7,8 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 1):
+## Layout (version 2; version 1 files had a room "messages" list and one
+## block id per variation, and are converted on load):
 ## {
 ##   "format": "capivara-level", "version": 1,
 ##   "name": "...", "author": "...", "start_room": "main", "options": {...},
@@ -15,16 +16,17 @@ extends RefCounted
 ##     "id": "main", "width": 133, "height": 32, "time": 300,
 ##     "palette": ["", "base:ground", ...],   (index 0 = empty space)
 ##     "layer1": [run, index, run, index, ...], (row by row, run-length)
+##     "props": [{"x": 5, "y": 24, "content": "base:kite"}, {"x": 9, "y": 20, "text": "Hi"}],
+##     "objects": [{"type": "base:pipe", "x": 60, "y": 26, "dir": 0, "length": 3}],
 ##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
 ##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
 ##     "midway": {"x": 0.0, "y": 0.0},
-##     "exits": [{"screen": 3, "room": "bonus", "type": 4, "x": 0.0, "y": 0.0}],
-##     "messages": ["..."]
+##     "exits": [{"screen": 3, "room": "bonus", "type": 4, "x": 0.0, "y": 0.0}]
 ##   }]
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 1
+const VERSION := 2
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -33,6 +35,8 @@ const MAX_CELLS := 1 << 20
 const MAX_PALETTE := 1024
 const MAX_SPRITES := 4096
 const MAX_MESSAGES := 16
+const MAX_OBJECTS := 4096
+const MAX_LENGTH := 256
 const MAX_TEXT := 1000
 const MAX_ENTRANCE_TYPE := 4
 
@@ -102,7 +106,7 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 		errors.append("a level needs 1 to %d rooms" % MAX_ROOMS)
 		return null
 	for room_data: Variant in rooms:
-		var room := _room_from_dict(room_data, errors)
+		var room := _room_from_dict(room_data, version, errors)
 		if room == null:
 			continue
 		if level.rooms.has(room.id):
@@ -132,6 +136,17 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	var palette: Array = []
 	for block in room.palette:
 		palette.append(String(block))
+	var props: Array = []
+	for cell: Vector2i in room.props:
+		var entry := {"x": cell.x, "y": cell.y}
+		for key: String in room.props[cell]:
+			var value: Variant = room.props[cell][key]
+			entry[key] = String(value) if value is StringName else value
+		props.append(entry)
+	var objects: Array = []
+	for object in room.objects:
+		var cell: Vector2i = object.cell
+		objects.append({"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length})
 	return {
 		"id": room.id,
 		"width": room.width,
@@ -139,15 +154,16 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 		"time": room.time,
 		"palette": palette,
 		"layer1": _encode_runs(room.layer1),
+		"props": props,
+		"objects": objects,
 		"sprites": sprites,
 		"entrance": {"x": room.entrance.x, "y": room.entrance.y, "type": room.entrance_type},
 		"midway": {"x": room.midway.x, "y": room.midway.y},
 		"exits": exits,
-		"messages": Array(room.messages),
 	}
 
 
-static func _room_from_dict(data: Variant, errors: Array[String]) -> RoomData:
+static func _room_from_dict(data: Variant, version: int, errors: Array[String]) -> RoomData:
 	if not data is Dictionary:
 		errors.append("a room is not an object")
 		return null
@@ -172,6 +188,8 @@ static func _room_from_dict(data: Variant, errors: Array[String]) -> RoomData:
 		errors.append(where + "layer 1 is damaged")
 		return null
 	room.layer1 = cells
+	_read_props(room, d.get("props", []), where, errors)
+	_read_objects(room, d.get("objects", []), where, errors)
 	_read_sprites(room, d.get("sprites", []), where, errors)
 	var entrance: Variant = d.get("entrance", {})
 	if entrance is Dictionary:
@@ -181,13 +199,77 @@ static func _room_from_dict(data: Variant, errors: Array[String]) -> RoomData:
 	if midway is Dictionary:
 		room.midway = _point(midway)
 	_read_exits(room, d.get("exits", []), where, errors)
-	var messages: Variant = d.get("messages", [])
-	if messages is Array and (messages as Array).size() <= MAX_MESSAGES:
-		for text: Variant in messages:
-			room.messages.append(_text(text, where + "message", errors))
-	else:
-		errors.append(where + "too many messages")
+	if version == 1:
+		var texts := PackedStringArray()
+		var messages: Variant = d.get("messages", [])
+		if messages is Array and (messages as Array).size() <= MAX_MESSAGES:
+			for text: Variant in messages:
+				texts.append(_text(text, where + "message", errors))
+		else:
+			errors.append(where + "too many messages")
+		room.normalize(texts)
+	for block in room.palette:
+		if BlockIds.LEGACY.has(block):
+			errors.append(where + "old block '%s' in a version %d file" % [block, version])
 	return room
+
+
+static func _read_props(room: RoomData, data: Variant, where: String, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > room.width * room.height:
+		errors.append(where + "too many block properties")
+		return
+	for entry: Variant in data:
+		if not entry is Dictionary:
+			errors.append(where + "a block property is not an object")
+			continue
+		var cell := Vector2i(_int(entry.get("x"), -1), _int(entry.get("y"), -1))
+		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
+			errors.append(where + "a block property is outside the room")
+			continue
+		var values := {}
+		for key: Variant in entry:
+			var value: Variant = entry[key]
+			match key:
+				"x", "y":
+					pass
+				"content":
+					if not value is String or not StringName(value) in BlockIds.CONTENTS:
+						errors.append(where + "unknown block content '%s'" % str(value))
+					else:
+						values.content = StringName(value)
+				"text":
+					values.text = _text(value, where + "message", errors)
+				"flip":
+					values.flip = value == true
+				"number":
+					values.number = clampi(_int(value, 1), 1, BlockIds.HIDDEN_POINTS)
+				_:
+					errors.append(where + "unknown block property '%s'" % str(key))
+		room.set_props(cell, values)
+
+
+static func _read_objects(room: RoomData, data: Variant, where: String, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > MAX_OBJECTS:
+		errors.append(where + "too many objects")
+		return
+	for entry: Variant in data:
+		if not entry is Dictionary or entry.get("type") != "base:pipe":
+			errors.append(where + "unknown object")
+			continue
+		var object := {
+			"type": &"base:pipe",
+			"cell": Vector2i(_int(entry.get("x"), -1), _int(entry.get("y"), -1)),
+			"dir": _int(entry.get("dir"), -1),
+			"length": _int(entry.get("length"), 0),
+		}
+		var inside: bool = object.dir >= 0 and object.dir <= 3 and object.length >= 1 and object.length <= MAX_LENGTH
+		if inside:
+			for cell: Vector2i in RoomData.object_cells(object):
+				inside = inside and cell.x >= 0 and cell.y >= 0 and cell.x < room.width and cell.y < room.height
+		if inside:
+			room.objects.append(object)
+		else:
+			errors.append(where + "a pipe is outside the room or has a bad size")
 
 
 static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String]) -> bool:

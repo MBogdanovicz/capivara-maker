@@ -112,3 +112,261 @@ msgstr ""
 
 msgid "MESSAGE_CLOSE"
 msgstr ""
+
+msgid "EDITOR_MENU_FILE"
+msgstr ""
+
+msgid "EDITOR_NEW"
+msgstr ""
+
+msgid "EDITOR_OPEN"
+msgstr ""
+
+msgid "EDITOR_SAVE"
+msgstr ""
+
+msgid "EDITOR_SAVE_AS"
+msgstr ""
+
+msgid "EDITOR_TOOL_BLOCKS"
+msgstr ""
+
+msgid "EDITOR_TOOL_BLOCKS_TIP"
+msgstr ""
+
+msgid "EDITOR_TOOL_SPRITES"
+msgstr ""
+
+msgid "EDITOR_TOOL_SPRITES_TIP"
+msgstr ""
+
+msgid "EDITOR_TOOL_ENTRANCE"
+msgstr ""
+
+msgid "EDITOR_TOOL_ENTRANCE_TIP"
+msgstr ""
+
+msgid "EDITOR_ERASER"
+msgstr ""
+
+msgid "EDITOR_ERASER_TIP"
+msgstr ""
+
+msgid "EDITOR_UNDO"
+msgstr ""
+
+msgid "EDITOR_REDO"
+msgstr ""
+
+msgid "EDITOR_PLAY"
+msgstr ""
+
+msgid "EDITOR_PLAY_TIP"
+msgstr ""
+
+msgid "EDITOR_EXTRA"
+msgstr ""
+
+msgid "EDITOR_EXTRA_TIP"
+msgstr ""
+
+msgid "EDITOR_OPEN_TITLE"
+msgstr ""
+
+msgid "EDITOR_SAVE_TITLE"
+msgstr ""
+
+msgid "EDITOR_DISCARD_CHANGES"
+msgstr ""
+
+msgid "EDITOR_UNTITLED"
+msgstr ""
+
+msgid "EDITOR_STATUS"
+msgstr ""
+
+msgid "EDITOR_TEST_ROOM"
+msgstr ""
+
+msgid "EDITOR_OPEN_FAILED"
+msgstr ""
+
+msgid "EDITOR_SAVED"
+msgstr ""
+
+msgid "EDITOR_SAVE_FAILED"
+msgstr ""
+
+msgid "BLOCK_GROUND"
+msgstr ""
+
+msgid "BLOCK_BLOCK"
+msgstr ""
+
+msgid "BLOCK_ONE_WAY"
+msgstr ""
+
+msgid "BLOCK_LEDGE"
+msgstr ""
+
+msgid "BLOCK_SPINNER"
+msgstr ""
+
+msgid "BLOCK_USED"
+msgstr ""
+
+msgid "BLOCK_COIN"
+msgstr ""
+
+msgid "BLOCK_PIPE"
+msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_V"
+msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_H"
+msgstr ""
+
+msgid "BLOCK_VINE"
+msgstr ""
+
+msgid "BLOCK_BIG_COIN_TOP"
+msgstr ""
+
+msgid "BLOCK_BIG_COIN_BOTTOM"
+msgstr ""
+
+msgid "BLOCK_MIDWAY"
+msgstr ""
+
+msgid "BLOCK_DIRT"
+msgstr ""
+
+msgid "BLOCK_POST"
+msgstr ""
+
+msgid "BLOCK_DOTTED"
+msgstr ""
+
+msgid "BLOCK_DIRT_FRONT"
+msgstr ""
+
+msgid "SPRITE_PILL_BUG"
+msgstr ""
+
+msgid "SPRITE_JABUTI"
+msgstr ""
+
+msgid "SPRITE_JABUTI_WINGED"
+msgstr ""
+
+msgid "SPRITE_QUERO_QUERO"
+msgstr ""
+
+msgid "SPRITE_QUERO_QUERO_EXTRA"
+msgstr ""
+
+msgid "SPRITE_BROMELIAD"
+msgstr ""
+
+msgid "SPRITE_FIRE_LILY"
+msgstr ""
+
+msgid "SPRITE_MACACO"
+msgstr ""
+
+msgid "SPRITE_KITE"
+msgstr ""
+
+msgid "SPRITE_GOLD_KEY"
+msgstr ""
+
+msgid "SPRITE_KEYHOLE"
+msgstr ""
+
+msgid "SPRITE_HIDDEN_GUAVA"
+msgstr ""
+
+msgid "SPRITE_GOAL_TAPE"
+msgstr ""
+
+msgid "EDITOR_FLIP"
+msgstr ""
+
+msgid "EDITOR_FLIP_TIP"
+msgstr ""
+
+msgid "EDITOR_MESSAGE_TITLE"
+msgstr ""
+
+msgid "EDITOR_OK"
+msgstr ""
+
+msgid "EDITOR_HIDDEN_POINTS_FULL"
+msgstr ""
+
+msgid "EDITOR_ITEM_NEEDS_BLOCK"
+msgstr ""
+
+msgid "BLOCK_SURPRISE"
+msgstr ""
+
+msgid "BLOCK_TRIANGLE"
+msgstr ""
+
+msgid "BLOCK_MESSAGE"
+msgstr ""
+
+msgid "BLOCK_HIDDEN_POINT"
+msgstr ""
+
+msgid "BLOCK_HILL_SIDE"
+msgstr ""
+
+msgid "CONTENT_COIN"
+msgstr ""
+
+msgid "CONTENT_GUAVA"
+msgstr ""
+
+msgid "CONTENT_PEPPER"
+msgstr ""
+
+msgid "CONTENT_KITE"
+msgstr ""
+
+msgid "CONTENT_EGG"
+msgstr ""
+
+msgid "CONTENT_VINE"
+msgstr ""
+
+msgid "EDITOR_TOOL_SELECT"
+msgstr ""
+
+msgid "EDITOR_TOOL_SELECT_TIP"
+msgstr ""
+
+msgid "EDITOR_COPY"
+msgstr ""
+
+msgid "EDITOR_COPY_TIP"
+msgstr ""
+
+msgid "EDITOR_CUT"
+msgstr ""
+
+msgid "EDITOR_CUT_TIP"
+msgstr ""
+
+msgid "EDITOR_DELETE"
+msgstr ""
+
+msgid "EDITOR_DELETE_TIP"
+msgstr ""
+
+msgid "EDITOR_PASTE"
+msgstr ""
+
+msgid "EDITOR_PASTE_TIP"
+msgstr ""
