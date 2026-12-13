@@ -30,6 +30,8 @@ var _factory: SpriteFactory
 var _missing_sprites: Dictionary = {}
 ## The level being played and the room the capybara is in.
 var _level_data: LevelData
+## The capybara's own settings; each level's options apply to a copy (GameRules).
+var _base_physics: PlayerPhysics
 var _room: RoomData
 ## True while the test-only reference level is loaded (F4).
 var _playing_reference := false
@@ -58,6 +60,7 @@ func _ready() -> void:
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
 	_camera.set_target(_player)
+	_base_physics = _player.physics
 	_player.died.connect(_on_player_died)
 	_player.pipe.entered.connect(_on_pipe_entered)
 	_player.ground_pounded.connect(_camera.shake)
@@ -127,6 +130,7 @@ func _restart_level() -> void:
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
+	_player.physics = GameRules.physics_for(_level_data.options, _base_physics)
 	_reset_player()
 
 

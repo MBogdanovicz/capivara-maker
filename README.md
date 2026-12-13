@@ -123,7 +123,7 @@ Godot binary, e.g. `flatpak run org.godotengine.Godot`).
 3. **Editors** (in progress, plan in `docs/EDITORS.md`): level, blocks and
    graphics, sprites, overworld, bosses and music, all on one shared level
    and pack format. Done: the level file format and a first level editor
-   (F2).
+   (F2) with rooms, pipe exits, level settings and gameplay rules.
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
 6. Polish and release: touch controls, Steam integration, store submissions.

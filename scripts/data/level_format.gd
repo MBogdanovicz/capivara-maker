@@ -38,6 +38,8 @@ const MAX_MESSAGES := 16
 const MAX_OBJECTS := 4096
 const MAX_LENGTH := 256
 const MAX_TEXT := 1000
+## Longest level name the editor offers.
+const MAX_NAME := 64
 const MAX_ENTRANCE_TYPE := 4
 
 

@@ -46,7 +46,9 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
    - 2a (done): direct Map16 painting, sprites with extra, entrance, undo/redo,
      save/open (`user://levels/*.json`), playtest (F2 both ways).
    - 2b: objects (resizable, kept as objects in the file).
-   - 2c: rooms and exits, level header (size, time), gameplay options.
+   - 2c (done): rooms (File menu: room list, new, delete, start room), the
+     Exits tool, level settings (name; room time and size) and gameplay rules
+     (`GameRules`, applied by the game to a copy of `PlayerPhysics`).
    - 2d: the gamepad-only interface.
 3. Blocks and graphics editor.
 4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
@@ -68,14 +70,14 @@ flips, one pipe that stretches). Version 1 files are converted on load. Block id
 file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
 whenever the layout changes.
 
-## Level editor controls (2a)
+## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|
 | Paint | Left button (drag paints a line) | One finger |
 | Erase | Right button, or Eraser (E) + left | Eraser + one finger |
 | Move the view | Middle button or Space + left drag; arrows/WASD; stick | Two fingers |
 | Zoom | Wheel, + / - | Pinch |
-| Tools | 1 blocks, 2 sprites, 3 start, 4 select | Tool bar |
+| Tools | 1 blocks, 2 sprites, 3 start, 4 select, 5 exits | Tool bar |
 | Select | Select tool: drag a box (a pipe touching it comes whole); drag inside it to move; Esc drops it | Same |
 | Copy / cut / paste / erase selection | Ctrl+C / Ctrl+X / Ctrl+V (follows the pointer until a click) / Delete | Buttons in the side panel |
 | Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
@@ -83,4 +85,14 @@ whenever the layout changes.
 | Pipe | Press at the mouth, drag to the length (it faces away from the drag) | Same |
 | Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
 | Message text | Asked when placing a message block; click it again to edit | Same |
+| Rooms | Room menu (tool bar): switch, new, delete, start the level here | Same |
+| Link a pipe | Exits tool: press a pipe, then where it leads (a pipe, or any spot; switch rooms in between). A target pipe whose screen has no exit leads back. Right button removes a screen's exit; Esc cancels | Same |
+| Level settings / rules | File menu | Same |
 | Playtest / back | F2 | Play button |
+
+Exits follow the original: one exit per screen (256 px), shared by every pipe
+on it; the tag at the top of a screen names its target room, and arrivals are
+marked where the capybara comes out. Out of a pipe it starts inside the mouth
+(`RoomData.pipe_exit`) and walks out like the original's pipe exit. A taller
+room grows upward (its bottom rows stay), moving arrivals into it too. Every
+room and level change is one undo step (the level before and after).

@@ -4,7 +4,8 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES }
+enum RoomItem { NEW = 1000, DELETE, START }
 
 const FONT_SIZE := 8
 const PALETTE_WIDTH := 110
@@ -14,6 +15,7 @@ const TOOLS := [
 	[&"EDITOR_TOOL_BLOCKS", LevelEditor.Tool.BLOCKS],
 	[&"EDITOR_TOOL_SPRITES", LevelEditor.Tool.SPRITES],
 	[&"EDITOR_TOOL_ENTRANCE", LevelEditor.Tool.ENTRANCE],
+	[&"EDITOR_TOOL_EXITS", LevelEditor.Tool.EXITS],
 ]
 
 var editor: LevelEditor
@@ -44,6 +46,8 @@ var _confirm: ConfirmationDialog
 var _after_confirm: Callable
 ## What the palette lists now: block ids or sprite types.
 var _palette_ids: Array[StringName] = []
+var _room_menu: MenuButton
+var _windows: LevelWindows
 
 
 func _ready() -> void:
@@ -90,8 +94,17 @@ func _build_tool_bar() -> void:
 	popup.add_item(&"EDITOR_OPEN", FileItem.OPEN)
 	popup.add_item(&"EDITOR_SAVE", FileItem.SAVE)
 	popup.add_item(&"EDITOR_SAVE_AS", FileItem.SAVE_AS)
+	popup.add_separator()
+	popup.add_item(&"EDITOR_HEADER", FileItem.HEADER)
+	popup.add_item(&"EDITOR_RULES", FileItem.RULES)
 	popup.id_pressed.connect(_on_file_item)
 	row.add_child(file)
+	_room_menu = MenuButton.new()
+	_room_menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_room_menu.tooltip_text = &"EDITOR_ROOM_TIP"
+	_room_menu.about_to_popup.connect(_fill_room_menu)
+	_room_menu.get_popup().id_pressed.connect(_on_room_item)
+	row.add_child(_room_menu)
 	var group := ButtonGroup.new()
 	for entry: Array in TOOLS:
 		var button := _button(row, entry[0], func() -> void: editor.select_tool(entry[1]))
@@ -105,8 +118,11 @@ func _build_tool_bar() -> void:
 	_flip = _button(row, &"EDITOR_FLIP", editor.toggle_flip)
 	_flip.toggle_mode = true
 	_flip.tooltip_text = &"EDITOR_FLIP_TIP"
-	_undo = _button(row, &"EDITOR_UNDO", editor.undo)
-	_redo = _button(row, &"EDITOR_REDO", editor.redo)
+	# Arrows save room in the bar; the names are in the tooltips.
+	_undo = _button(row, &"↶", editor.undo)
+	_undo.tooltip_text = &"EDITOR_UNDO"
+	_redo = _button(row, &"↷", editor.redo)
+	_redo.tooltip_text = &"EDITOR_REDO"
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -200,6 +216,10 @@ func _build_windows() -> void:
 	_message_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	message_column.add_child(_message_text)
 	_button(message_column, &"EDITOR_OK", _save_message)
+
+	_windows = LevelWindows.new()
+	_windows.editor = editor
+	add_child(_windows)
 
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
@@ -312,6 +332,8 @@ static func _palette_blocks() -> Array:
 
 
 func _refresh() -> void:
+	if editor.room == null:
+		return
 	for i in _tool_buttons.size():
 		_tool_buttons[i].set_pressed_no_signal(TOOLS[i][1] == editor.tool)
 	_eraser.set_pressed_no_signal(editor.erasing)
@@ -322,7 +344,8 @@ func _refresh() -> void:
 	if editor.tool != _shown_tool:
 		_shown_tool = editor.tool
 		_fill_palette()
-	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
+	_palette_box.visible = editor.tool not in [LevelEditor.Tool.ENTRANCE, LevelEditor.Tool.EXITS]
+	_room_menu.text = tr(&"EDITOR_ROOM") % editor.room.id
 	var selecting := editor.tool == LevelEditor.Tool.SELECT
 	_palette.visible = not selecting
 	_actions.visible = selecting
@@ -344,6 +367,8 @@ func _status_text() -> String:
 	var title := EditorSession.file_name if EditorSession.file_name != "" else tr(&"EDITOR_UNTITLED")
 	if EditorSession.dirty:
 		title += "*"
+	if not editor.link_from.is_empty():
+		return tr(&"EDITOR_EXIT_LINKING") % [editor.link_from.room, editor.link_from.screen]
 	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
 		return title
 	var what := ""
@@ -394,6 +419,44 @@ func _on_file_item(id: int) -> void:
 				_show_save()
 		FileItem.SAVE_AS:
 			_show_save()
+		FileItem.HEADER:
+			_windows.show_header()
+		FileItem.RULES:
+			_windows.show_rules()
+
+
+## The room menu: the level's rooms (the start one marked), then new, remove
+## and "start here".
+func _fill_room_menu() -> void:
+	var popup := _room_menu.get_popup()
+	popup.clear()
+	var ids: Array = editor.level.rooms.keys()
+	for i in ids.size():
+		var label: String = tr(&"EDITOR_ROOM") % ids[i]
+		if ids[i] == editor.level.start_room:
+			label += " " + tr(&"EDITOR_START_MARK")
+		popup.add_radio_check_item(label, i)
+		popup.set_item_checked(i, ids[i] == editor.room.id)
+	popup.add_separator()
+	popup.add_item(tr(&"EDITOR_ROOM_NEW"), RoomItem.NEW)
+	popup.add_item(tr(&"EDITOR_ROOM_DELETE"), RoomItem.DELETE)
+	popup.set_item_disabled(popup.get_item_index(RoomItem.DELETE), ids.size() <= 1)
+	popup.add_item(tr(&"EDITOR_ROOM_START"), RoomItem.START)
+	popup.set_item_disabled(popup.get_item_index(RoomItem.START), editor.room.id == editor.level.start_room)
+
+
+func _on_room_item(id: int) -> void:
+	match id:
+		RoomItem.NEW:
+			editor.add_room()
+		RoomItem.DELETE:
+			_after_confirm = func() -> void: editor.remove_room()
+			_confirm.dialog_text = tr(&"EDITOR_ROOM_DELETE_CONFIRM") % editor.room.id
+			_confirm.popup_centered()
+		RoomItem.START:
+			editor.set_start_room()
+		_:
+			editor.show_room(editor.level.rooms.keys()[id])
 
 
 ## Runs `action` now, or after the player agrees to lose unsaved changes.
@@ -402,6 +465,7 @@ func _unless_unsaved(action: Callable) -> void:
 		action.call()
 		return
 	_after_confirm = action
+	_confirm.dialog_text = tr(&"EDITOR_DISCARD_CHANGES")
 	_confirm.popup_centered()
 
 

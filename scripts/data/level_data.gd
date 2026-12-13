@@ -25,3 +25,42 @@ func room(id: String) -> RoomData:
 
 func first_room() -> RoomData:
 	return room(start_room)
+
+
+## A room id no room uses yet: "2", "3", ...
+func new_room_id() -> String:
+	var n := rooms.size() + 1
+	while rooms.has(str(n)):
+		n += 1
+	return str(n)
+
+
+## Removes a room and the exits that lead to it; the start moves to another
+## room when it was this one. The last room cannot be removed.
+func remove_room(id: String) -> bool:
+	if rooms.size() <= 1 or not rooms.has(id):
+		return false
+	rooms.erase(id)
+	for other: RoomData in rooms.values():
+		for screen: int in other.exits.keys():
+			if other.exits[screen].room == id:
+				other.exits.erase(screen)
+	if start_room == id:
+		start_room = rooms.keys()[0]
+	return true
+
+
+## Gives room `id` a new size (RoomData.resized) and moves the arrival points
+## of the exits that lead into it along with its contents.
+func resize_room(id: String, new_width: int, new_height: int) -> void:
+	var old := room(id)
+	if old == null:
+		return
+	var copy := old.resized(new_width, new_height)
+	rooms[id] = copy
+	var offset := Vector2(0, (new_height - old.height) * RoomData.TILE)
+	for other: RoomData in rooms.values():
+		for screen: int in other.exits:
+			var target: Dictionary = other.exits[screen]
+			if target.room == id and target.position != Vector2.ZERO:
+				target.position = copy.clamp_point(target.position + offset)

@@ -15,7 +15,7 @@ signal message_requested(cell: Vector2i)
 ## Something the player should be told (a message id).
 signal notice(text: StringName)
 
-enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT }
+enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT, EXITS }
 
 ## A new level: 20 screens wide, as tall as the original's horizontal levels.
 const NEW_WIDTH := 320
@@ -44,6 +44,9 @@ var history := EditHistory.new()
 var selection := Rect2i()
 ## True while the clipboard follows the pointer, waiting to be placed.
 var pasting := false
+## The pipe being linked with the exits tool: {room, screen, exit (its own
+## RoomData.pipe_exit)}, or {} when none.
+var link_from: Dictionary = {}
 
 var _stroke: Array = []
 var _stroke_active := false
@@ -84,16 +87,20 @@ func _ready() -> void:
 
 ## A blank level: ground along the bottom and the entrance at the left.
 static func blank_level() -> LevelData:
+	var data := LevelData.new()
+	data.add_room(blank_room("main"))
+	return data
+
+
+static func blank_room(id: String) -> RoomData:
 	var new_room := RoomData.new()
-	new_room.id = "main"
+	new_room.id = id
 	new_room.resize(NEW_WIDTH, NEW_HEIGHT)
 	for y in range(NEW_HEIGHT - 2, NEW_HEIGHT):
 		for x in NEW_WIDTH:
 			new_room.set_block(Vector2i(x, y), &"base:ground")
 	new_room.entrance = RoomData.feet_of(Vector2i(2, NEW_HEIGHT - 3))
-	var data := LevelData.new()
-	data.add_room(new_room)
-	return data
+	return new_room
 
 
 func new_level() -> void:
@@ -150,7 +157,9 @@ func _edit(data: LevelData, room_id: String) -> void:
 	room = data.room(room_id) if data.rooms.has(room_id) else data.first_room()
 	EditorSession.level = data
 	EditorSession.dirty = false
+	EditorSession.room_id = room.id
 	history.clear()
+	link_from = {}
 	_level.load_room(room)
 	_overlay.queue_redraw()
 	changed.emit()
@@ -160,6 +169,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	link_from = {}
 	if tool != Tool.SELECT:
 		pasting = false
 		selection = Rect2i()
@@ -214,6 +224,9 @@ func stroke_to(cell: Vector2i) -> void:
 			_pipe_from = cell
 		_pipe_to = cell
 		_overlay.queue_redraw()
+	elif tool == Tool.EXITS:
+		if _last_cell == NO_CELL:
+			_exit_click(cell)
 	elif _last_cell == NO_CELL or tool == Tool.ENTRANCE:
 		_apply_at(cell)
 	else:
@@ -311,6 +324,152 @@ func _cancel_stroke() -> void:
 		_stroke_active = false
 		_pipe_from = NO_CELL
 		_message_cell = NO_CELL
+
+
+# --- Rooms, exits, header and rules ----------------------------------------------
+# These change the level as a whole: each change keeps the level before and
+# after (LevelFormat dictionaries), so undo also brings back removed rooms.
+
+## Shows another room of the level.
+func show_room(id: String) -> void:
+	if level.rooms.has(id) and id != room.id:
+		_cancel_stroke()
+		_show_room(id)
+
+
+## Adds a blank room and shows it.
+func add_room() -> void:
+	if level.rooms.size() >= LevelFormat.MAX_ROOMS:
+		notice.emit(&"EDITOR_TOO_MANY_ROOMS")
+		return
+	var id := level.new_room_id()
+	_change_level(func() -> void: level.add_room(blank_room(id)), id)
+
+
+## Removes the room shown (and the exits that lead to it); not the last one.
+func remove_room() -> bool:
+	if level.rooms.size() <= 1:
+		return false
+	var id := room.id
+	_change_level(func() -> void: level.remove_room(id))
+	return true
+
+
+## The level starts in the room shown.
+func set_start_room() -> void:
+	var id := room.id
+	if level.start_room != id:
+		_change_level(func() -> void: level.start_room = id)
+
+
+## Level name, and the shown room's time and size (in cells).
+func set_header(level_name: String, time: int, width: int, height: int) -> void:
+	var id := room.id
+	if level_name == level.name and time == room.time and width == room.width and height == room.height:
+		return
+	_change_level(func() -> void:
+		level.name = level_name
+		level.room(id).time = time
+		if width != level.room(id).width or height != level.room(id).height:
+			level.resize_room(id, width, height))
+
+
+func set_option(key: String, value: bool) -> void:
+	if GameRules.value(level.options, key) != value:
+		_change_level(func() -> void: level.options[key] = value)
+
+
+## Links an exit: the pipe on `from` (as in link_from) leads to `cell` of the
+## room shown. A pipe there is entered from its mouth, and when its own screen
+## has no exit yet it leads back (pipes on one screen share one exit, like the
+## original's screen exits). Any other cell: the capybara just appears there.
+func link_exit(from: Dictionary, cell: Vector2i) -> void:
+	var target := {"room": room.id, "position": RoomData.feet_of(cell), "type": 0}
+	var back_screen := -1
+	var index := room.object_at(cell)
+	if index >= 0:
+		var pipe: Dictionary = room.objects[index]
+		target.merge(RoomData.pipe_exit(pipe.cell, pipe.dir), true)
+		back_screen = RoomData.pipe_screen(pipe)
+		if room.exits.has(back_screen) or (from.room == room.id and from.screen == back_screen):
+			back_screen = -1
+	var id := room.id
+	_change_level(func() -> void:
+		level.room(from.room).exits[from.screen] = target
+		if back_screen >= 0:
+			level.room(id).exits[back_screen] = {"room": from.room, "position": from.exit.position, "type": from.exit.type})
+	link_from = {}
+
+
+## Removes the exit of a screen of the room shown.
+func remove_exit(screen: int) -> void:
+	var id := room.id
+	if room.exits.has(screen):
+		_change_level(func() -> void: level.room(id).exits.erase(screen))
+
+
+## Exits tool: press a pipe, then the place it leads to (in any room; switch
+## rooms in between). Right button or eraser: remove the exit of that screen.
+func _exit_click(cell: Vector2i) -> void:
+	var index := room.object_at(cell)
+	var pipe: Dictionary = room.objects[index] if index >= 0 else {}
+	if _stroke_erase:
+		link_from = {}
+		remove_exit(RoomData.pipe_screen(pipe) if index >= 0 else RoomData.screen_of(cell))
+	elif not link_from.is_empty():
+		link_exit(link_from, cell)
+	elif index < 0:
+		notice.emit(&"EDITOR_EXIT_PICK_PIPE")
+	else:
+		var screen := RoomData.pipe_screen(pipe)
+		link_from = {"room": room.id, "screen": screen, "exit": RoomData.pipe_exit(pipe.cell, pipe.dir)}
+		notice.emit(&"EDITOR_EXIT_SHARED" if room.exits.has(screen) else &"EDITOR_EXIT_PICK_TARGET")
+	_overlay.queue_redraw()
+
+
+## Runs `edit` on the level as one undo step, then shows `view` (or the same
+## room, or the start room when that one is gone).
+func _change_level(edit: Callable, view := "") -> void:
+	var own_step := not _stroke_active
+	if own_step:
+		_stroke = []
+	# Deep copies: the dictionaries share some values with the level.
+	var before := LevelFormat.to_dict(level).duplicate(true)
+	var shown := room.id
+	edit.call()
+	if view == "":
+		view = shown if level.rooms.has(shown) else level.start_room
+	_record({"kind": "level", "before": before, "after": LevelFormat.to_dict(level).duplicate(true), "view": [shown, view]})
+	if own_step:
+		history.push(_stroke)
+		_stroke = []
+		changed.emit()
+
+
+func _apply_level(data: Dictionary, view: String) -> void:
+	var errors: Array[String] = []
+	var restored := LevelFormat.from_dict(data.duplicate(true), errors)
+	if restored == null:
+		push_error("Level change did not apply: %s" % "; ".join(errors))
+		return
+	var same_room := view == room.id
+	level = restored
+	EditorSession.level = restored
+	room = null
+	_show_room(view if restored.rooms.has(view) else restored.start_room, not same_room)
+
+
+func _show_room(id: String, move_camera := true) -> void:
+	room = level.room(id)
+	EditorSession.room_id = id
+	selection = Rect2i()
+	pasting = false
+	_level.load_room(room)
+	if move_camera:
+		_camera.position = room.entrance - Vector2(0, 48)
+	_clamp_camera()
+	_overlay.queue_redraw()
+	changed.emit()
 
 
 # --- Select tool -----------------------------------------------------------------
@@ -566,6 +725,8 @@ func sprite_index_at(cell: Vector2i) -> int:
 
 
 func _record(change: Dictionary) -> void:
+	if not change.has("room"):
+		change.room = room.id
 	_apply(change, true)
 	_stroke.append(change)
 	EditorSession.dirty = true
@@ -586,6 +747,11 @@ func _apply_step(step: Array, forward: bool) -> void:
 
 func _apply(change: Dictionary, forward: bool) -> void:
 	var value: Variant = change.after if forward else change.before
+	if change.kind == "level":
+		_apply_level(value, change.view[1 if forward else 0])
+		return
+	if change.room != room.id:
+		_show_room(change.room)
 	match change.kind:
 		"block":
 			room.set_block(change.cell, value[0])
@@ -735,6 +901,8 @@ func _key_input(event: InputEventKey) -> void:
 			select_tool(Tool.ENTRANCE)
 		KEY_4:
 			select_tool(Tool.SELECT)
+		KEY_5:
+			select_tool(Tool.EXITS)
 		KEY_C when ctrl:
 			copy_selection()
 		KEY_X when ctrl:
@@ -744,6 +912,7 @@ func _key_input(event: InputEventKey) -> void:
 		KEY_DELETE, KEY_BACKSPACE:
 			delete_selection()
 		KEY_ESCAPE:
+			link_from = {}
 			pasting = false
 			selection = Rect2i()
 			_overlay.queue_redraw()
