@@ -1,0 +1,61 @@
+# Editors
+
+Plan and decisions for the creation tools (agreed with Marcelo, Dec 13 2026).
+The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
+
+## Goals
+- Maximum creator freedom, with Lunar Magic concepts and names (Map16, ExGFX,
+  objects, acts-like, extra bits, Tweaker), shown as friendly localized names
+  with the Lunar Magic term next to them.
+- Editors run inside the game: one UI for touch / mouse and keyboard, and a
+  second one that does everything with a gamepad (PCs with no keyboard).
+- Shared content never runs code: no scripting, no Godot resources in shared
+  files, every file validated on load.
+
+## Content model
+- A **pack** (like a ROM hack) holds levels, an overworld, graphics, blocks,
+  objects, sprites, power-ups, playable characters, bosses and music. A single
+  shared level is a pack with one level. Every record has a namespaced id
+  (`base:...` for the game's own content).
+- Packs have **global flags** (switch palaces, overworld events). A level
+  says which flags it reads; played on its own, the creator picks their start
+  state.
+- Any content (the game's own included) can be imported into an editor,
+  tweaked or rebuilt, and shared. Every record keeps its author and what it was
+  remixed from; authors can block remixes. A credits level after the last boss
+  lists everything borrowed.
+- Custom behavior comes in three layers: acts-like, Tweaker-style properties
+  of the built-in behaviors, and event/action rules. Bosses are sprites with
+  health and phases built from the same rules.
+- Playable characters replace the capybara per level; they start with the
+  original's physics values and the creator can change them.
+- Deviations from the original are gameplay options (pack default, per-level
+  override); the original's limits that glitches depend on are options too.
+- Graphics: indexed pixel art with palettes, drawn only in the built-in pixel
+  editor (no image import), with simple frame animation.
+- Music: SNES-quality sequencer (piano roll + tracker view, 8 channels,
+  sample instruments, our own S-DSP-like synth). Imports MIDI and AddMusicK
+  MML (`.txt` + `.brr` samples); the original's default instruments map to
+  ours. `.spc` files are not played (they hold the original's sound driver).
+  Shared music and samples rely on a report button and takedowns.
+- Creator text (names, messages) is one free text field in any language.
+
+## Build order
+1. Level file format and loader (done: `scripts/data/`, `levels/`).
+2. Level editor MVP: grid, layer 1 objects and direct Map16 painting, sprites,
+   rooms and exits, header, save/load, playtest.
+3. Blocks and graphics editor.
+4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
+5. Overworld editor.
+6. Boss editor.
+7. Music editor (can move earlier; it depends on nothing else).
+
+## Level format (version 1)
+`LevelFormat` reads and writes JSON; its header documents the layout. A level
+has rooms (the original's sublevels); each room has a block palette, layer 1
+as run-length palette indices, sprites as `{type, x, y, extra}`, entrance,
+midway entrance, screen exits and message texts. Block ids are in `BlockIds`
+(text maps used by tests map one character to one id), sprite types in
+`SpriteIds`; unknown ids, out-of-range sizes or damaged layers make the whole
+file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
+whenever the layout changes.

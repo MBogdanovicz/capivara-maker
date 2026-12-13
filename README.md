@@ -82,7 +82,9 @@ scripts/player/          Movement code, tunable physics constants and embers
 scripts/items/           Power-up items, coin pops and block debris
 scripts/enemies/         Enemies
 scripts/camera/          Platformer camera (original scroll box, optional dead zone)
-scripts/level/           Text-map level builder (blocks), world freeze and the test room
+scripts/data/            Level file format (LevelFormat), rooms, block and sprite ids
+scripts/level/           Room builder (blocks), sprite spawning, world freeze, level runner
+levels/                  The game's own level files (JSON, see docs/EDITORS.md)
 scripts/ui/              Debug HUD
 locale/                  Translations (gettext .po files)
 tests/                   Headless movement tests
@@ -116,7 +118,9 @@ Godot binary, e.g. `flatpak run org.godotengine.Godot`).
 2. **Core gameplay** (in progress): surprise and spinner blocks, coins,
    guava, pepper and kite forms (flight), ducking, the pill bug and the
    jabuti. Next: more enemies, the reserve item box.
-3. Level editor: grid editor, palette, local save/load, test play.
+3. **Editors** (in progress, plan in `docs/EDITORS.md`): level, blocks and
+   graphics, sprites, overworld, bosses and music, all on one shared level
+   and pack format. Step 1, the level file format, is done.
 4. Art and audio.
 5. Online sharing (Supabase): upload, browse, rate.
 6. Polish and release: touch controls, Steam integration, store submissions.

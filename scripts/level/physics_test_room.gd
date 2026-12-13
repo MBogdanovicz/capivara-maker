@@ -8,9 +8,8 @@ extends Node2D
 ## switches to the test-only reference level when its file exists (see
 ## dev/README.md).
 
-const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
-const JabutiScene := preload("res://scenes/enemies/jabuti.tscn")
-
+## The game's own test room (a level file made from the old text map).
+const TEST_ROOM_PATH := "res://levels/test_room.json"
 ## Frames in one second of level time: the counter restarts at $28 and the
 ## time drops when it goes below 0 (ROM $00:8E2D, $00:8D8A, $00:8E3D).
 const FRAMES_PER_SECOND := 0x28 + 1
@@ -18,44 +17,6 @@ const FRAMES_PER_SECOND := 0x28 + 1
 ## original walks the player to the right, counts the bonus and fades out
 ## (EndLevelTimer $1493 = $FF at $01:C0F1).
 const GOAL_FRAMES := 0x100
-## The reference level's two messages (original text).
-const MESSAGES: Array[StringName] = [&"MESSAGE_HINT_SECRET", &"MESSAGE_HINT_KITE"]
-
-## Text map of the room; see AsciiLevel for the legend.
-var map_rows := PackedStringArray([
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#..................................................................................................................................#",
-	"#............................................................................................................======................#",
-	"#..................................................................................................................................#",
-	"#....................................................................................................======........................#",
-	"#.......................................................BBBBBBBBBB.................................................................#",
-	"#......oooo..................................................................................======................................#",
-	"#............................................................................................................................B.....#",
-	"#.................................ooo.......................................................................................BB.....#",
-	"#....................................................BBB....BBB....BBB.....................................................BBB.....#",
-	"#.....?PKTTG..........o.o.o...............................................................................................BBBB.....#",
-	"#.................................TTT....................................................................................BBBBB.....#",
-	"#.................................TTT.............................................................=====.................BBBBBB.....#",
-	"#.................................TTT.........................................................................BBBBBBB..BBBBBBB.....#",
-	"#.S.....E...E.....E...........J...........J.......?.T.................J.............######..E...######......E.........BBBBBBBB.....#",
-	"##########################################################......############....####################################################",
-	"##########################################################......############....####################################################",
-	"##########################################################......############....####################################################",
-])
 
 ## Level time left in seconds; 0 = no limit. Read by the HUD.
 var time_left := 0
@@ -65,10 +26,13 @@ var level_cleared := false
 var _enemies: Node2D
 var _goals: Node2D
 var _spawner: SpriteSpawner
+var _factory: SpriteFactory
 var _missing_sprites: Dictionary = {}
-var _reference: ReferenceLevel = null
-## The reference level itself, while _reference may be one of its bonus rooms.
-var _main_reference: ReferenceLevel = null
+## The level being played and the room the capybara is in.
+var _level_data: LevelData
+var _room: RoomData
+## True while the test-only reference level is loaded (F4).
+var _playing_reference := false
 var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
@@ -89,6 +53,8 @@ func _ready() -> void:
 	add_child(_goals)
 	_spawner = SpriteSpawner.new()
 	_spawner.name = "Spawner"
+	_factory = SpriteFactory.new(_enemies, _player)
+	_factory.on_keyhole = func(keyhole: Keyhole) -> void: keyhole.opened.connect(_on_keyhole_opened)
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
 	_camera.set_target(_player)
@@ -99,6 +65,7 @@ func _ready() -> void:
 	_level.message_requested.connect(_on_message_requested)
 	_message_box = MessageBox.new()
 	add_child(_message_box)
+	_level_data = _load_test_room()
 	_restart_level()
 
 
@@ -125,15 +92,27 @@ func _physics_process(_delta: float) -> void:
 
 
 func _toggle_reference_level() -> void:
-	if _reference != null:
-		_reference = null
+	var data: LevelData = null
+	if _playing_reference:
+		data = _load_test_room()
 	elif ReferenceLevel.exists():
-		_reference = ReferenceLevel.load_file()
+		data = ReferenceLevel.load_level()
 	else:
 		push_warning("No reference level file: see dev/README.md")
 		return
-	_main_reference = _reference
+	if data == null:
+		return
+	_playing_reference = not _playing_reference
+	_level_data = data
 	_restart_level()
+
+
+func _load_test_room() -> LevelData:
+	var errors: Array[String] = []
+	var data := LevelFormat.load_file(TEST_ROOM_PATH, errors)
+	if data == null:
+		push_error("The test room does not load: %s" % "; ".join(errors))
+	return data
 
 
 ## Starts the level from its beginning: no checkpoint, full time.
@@ -145,10 +124,6 @@ func _restart_level() -> void:
 	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
 	_reset_player()
-
-
-func _current_rows() -> PackedStringArray:
-	return _reference.rows if _reference != null else map_rows
 
 
 ## The level's sides are walls, like the screen edges of the original.
@@ -215,39 +190,42 @@ func _on_player_died() -> void:
 ## Puts the capybara back at the start (or the midway point) and restores the
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
-	_reference = _main_reference
-	_level.build(_current_rows())
-	_place_message_blocks()
-	_camera.bounds = _level.bounds
-	if _midway_reached:
-		_level.erase_midway_tape()
-	time_left = _reference.time if _reference != null else 0
+	_enter_room(_level_data.first_room())
+	time_left = _room.time
 	_time_frames = FRAMES_PER_SECOND - 1
 	_player.reset_state()
 	_player.global_position = _start_position()
 	_player.reset_physics_interpolation()
 	_camera.snap_to_target()
-	_spawn_enemies()
+	_spawner.load_screen(_view_rect())
+
+
+## Builds `room` and its sprites (the capybara is placed by the caller).
+func _enter_room(room: RoomData) -> void:
+	_room = room
+	_level.load_room(room)
+	_camera.bounds = _level.bounds
+	if _midway_reached and room.id == _level_data.start_room:
+		_level.erase_midway_tape()
+	for child in _enemies.get_children():
+		child.queue_free()
 	_spawn_goals()
 	var sprites: Array[Dictionary] = []
-	if _reference != null:
-		sprites = _reference.sprites
+	for sprite in room.sprites:
+		if sprite.type != &"base:goal_tape":
+			sprites.append(sprite)
 	_spawner.setup(sprites)
-	_spawner.load_screen(_view_rect())
 
 
 ## Went into a pipe: the exit of the screen it is on (256 px wide, like the
 ## original's screen exits) says where to go; the level's time keeps running.
 func _on_pipe_entered(_action: int) -> void:
-	var target: Dictionary = {}
-	if _reference != null:
-		target = _reference.exits.get(int(_player.global_position.x / 256.0), {})
-	var room: ReferenceLevel = null
+	var target: Dictionary = _room.exits.get(int(_player.global_position.x / 256.0), {})
+	var room: RoomData = null
 	if not target.is_empty():
-		var path := ReferenceLevel.path_for(target.level)
-		room = _main_reference if path == ReferenceLevel.DEFAULT_PATH else ReferenceLevel.load_file(path)
+		room = _level_data.room(target.room)
 	if room == null:
-		push_warning("This pipe leads nowhere yet (no level file): see dev/README.md")
+		push_warning("This pipe leads nowhere yet")
 		_player.visible = true
 		return
 	var feet: Vector2 = target.position
@@ -255,7 +233,6 @@ func _on_pipe_entered(_action: int) -> void:
 	if feet == Vector2.ZERO:
 		feet = room.entrance
 		entrance_type = room.entrance_type
-	_reference = room
 	# What the capybara carries comes along (kept out of the sprites freed below).
 	var held := _player.carried
 	var held_offset := Vector2.ZERO
@@ -266,16 +243,11 @@ func _on_pipe_entered(_action: int) -> void:
 	var mount := _player.mount
 	if mount != null:
 		mount.get_parent().remove_child(mount)
-	_level.build(room.rows)
-	_place_message_blocks()
-	_camera.bounds = _level.bounds
-	if room == _main_reference and _midway_reached:
-		_level.erase_midway_tape()
+	_enter_room(room)
 	_player.global_position = feet
 	_player.reset_physics_interpolation()
 	_player.visible = true
 	_camera.snap_to_target()
-	_spawn_enemies()
 	if held != null and is_instance_valid(held):
 		_enemies.add_child(held)
 		held.global_position = feet + held_offset
@@ -284,8 +256,6 @@ func _on_pipe_entered(_action: int) -> void:
 		_level.add_effect(mount)
 		mount.global_position = feet
 		mount.reset_physics_interpolation()
-	_spawn_goals()
-	_spawner.setup(room.sprites)
 	_spawner.load_screen(_view_rect())
 	if entrance_type >= 1 and entrance_type <= 4:
 		_player.pipe.start_exit(_player, entrance_type)
@@ -297,120 +267,36 @@ func _view_rect() -> Rect2:
 	return Rect2(_camera.get_screen_center_position() - size / 2.0, size)
 
 
-## Makes the node for one of the reference level's sprites, or null when the
-## game does not have it yet (listed once in the console).
-func _make_sprite(number: int, feet: Vector2, tile_x: int) -> Node2D:
-	var node: Node2D = null
-	match number:
-		0x71, 0x72, 0x73:
-			var bird := QueroQuero.new()
-			bird.setup_from_sprite(number, tile_x)
-			_enemies.add_child(bird)
-			bird.global_position = feet
-			bird.start(_player.global_position.x)
-			node = bird
-		0x09:
-			var jabuti: Jabuti = JabutiScene.instantiate()
-			jabuti.make_winged(int(feet.y / AsciiLevel.TILE_SIZE) - 1)
-			_enemies.add_child(jabuti)
-			jabuti.global_position = feet
-			jabuti.face_toward(_player.global_position.x)
-			node = jabuti
-		0x4F:
-			var plant := JumpingBromeliad.new()
-			_enemies.add_child(plant)
-			plant.place(feet)
-			node = plant
-		0x99:
-			var lily := FireLily.new()
-			_enemies.add_child(lily)
-			lily.global_position = feet
-			node = lily
-		0x98:
-			var monkey := Macaco.new()
-			monkey.setup_pitcher(tile_x)
-			_enemies.add_child(monkey)
-			monkey.global_position = feet
-			monkey.face_toward(_player.global_position.x)
-			node = monkey
-		0x77:
-			var kite := PowerItem.new()
-			kite.kind = PowerItem.Kind.KITE
-			_enemies.add_child(kite)
-			kite.rest_kite(feet)
-			node = kite
-		0x80:
-			var key := GoldKey.new()
-			_enemies.add_child(key)
-			key.global_position = feet
-			node = key
-		0x0E:
-			var keyhole := Keyhole.new()
-			_enemies.add_child(keyhole)
-			keyhole.global_position = feet
-			keyhole.opened.connect(_on_keyhole_opened)
-			node = keyhole
-		0xC7:
-			var hidden := HiddenGuava.new()
-			_enemies.add_child(hidden)
-			hidden.global_position = feet
-			node = hidden
-		0x7B, 0xB9:
-			pass  # Placed with the level (goal tape, message blocks).
-		_:
-			if not _missing_sprites.has(number):
-				_missing_sprites[number] = true
-				print("Reference level: sprite %02X is not in the game yet" % number)
+## Makes the node for a placed sprite, or null when the game does not have
+## its type yet (listed once in the console).
+func _make_sprite(entry: Dictionary) -> Node2D:
+	var node := _factory.make(entry)
+	if node == null and not _missing_sprites.has(entry.type):
+		_missing_sprites[entry.type] = true
+		print("Sprite %s is not in the game yet" % entry.type)
 	return node
 
 
 func _start_position() -> Vector2:
-	if _reference != null:
-		return _reference.midway if _midway_reached else _reference.entrance
-	if _midway_reached and _level.midway_position != Vector2.ZERO:
-		return _level.midway_position
-	return _level.spawn_position
-
-
-## Message blocks are sprites in the original ($B9) but act as solid blocks,
-## so they are placed with the level. The x position picks the message
-## (ROM `$03:8D80`: x & $10).
-func _place_message_blocks() -> void:
-	if _reference == null:
-		return
-	for sprite in _reference.sprites:
-		if sprite.number == 0xB9:
-			var cell := _level.cell_at(sprite.position - Vector2(0, 1))
-			_level.place_message_block(cell, (cell.x & 1) + 1)
+	if _midway_reached:
+		if _room.midway != Vector2.ZERO:
+			return _room.midway
+		if _level.midway_position != Vector2.ZERO:
+			return _level.midway_position
+	return _room.entrance
 
 
 func _on_message_requested(index: int) -> void:
-	_message_box.open(MESSAGES[clampi(index, 1, MESSAGES.size()) - 1])
+	if index >= 1 and index <= _room.messages.size():
+		_message_box.open(StringName(_room.messages[index - 1]))
 
 
 func _spawn_goals() -> void:
 	for child in _goals.get_children():
 		child.queue_free()
-	var spots: Array[Vector2] = _level.goal_spawns.duplicate()
-	if _reference != null:
-		for sprite in _reference.sprites:
-			if sprite.number == 0x7B:
-				spots.append(sprite.position)
-	for spot in spots:
-		var tape := GoalTape.new()
-		_goals.add_child(tape)
-		tape.setup(spot)
-		tape.reached.connect(_on_goal_reached)
-
-
-func _spawn_enemies() -> void:
-	for child in _enemies.get_children():
-		child.queue_free()
-	for i in _level.enemy_spawns.size():
-		var spawn := _level.enemy_spawns[i]
-		var scene := JabutiScene if _level.enemy_kinds[i] == &"jabuti" else PillBugScene
-		var bug: PillBug = scene.instantiate()
-		_enemies.add_child(bug)
-		bug.global_position = spawn
-		bug.reset_physics_interpolation()
-		bug.face_toward(_player.global_position.x)  # Spawns facing the player (ROM $01:8575).
+	for sprite in _room.sprites:
+		if sprite.type == &"base:goal_tape":
+			var tape := GoalTape.new()
+			_goals.add_child(tape)
+			tape.setup(RoomData.feet_of(sprite.cell))
+			tape.reached.connect(_on_goal_reached)
