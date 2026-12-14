@@ -1238,11 +1238,27 @@ msgstr ""
 msgid "PLATFORM_PRESET_DIP"
 msgstr ""
 
-msgid "PLATFORM_PRESET_BOUNCE_ON_LEAVE"
-msgstr ""
 
 msgid "PLATFORM_HOME"
 msgstr ""
 
 msgid "PLATFORM_HOME_TIP"
+msgstr ""
+
+msgid "PLATFORM_PRESET_BOOST"
+msgstr ""
+
+msgid "PLATFORM_PRESET_BOOST_GOLD"
+msgstr ""
+
+msgid "PLATFORM_DIP"
+msgstr ""
+
+msgid "PLATFORM_DIP_TIP"
+msgstr ""
+
+msgid "PLATFORM_REARM"
+msgstr ""
+
+msgid "PLATFORM_REARM_TIP"
 msgstr ""

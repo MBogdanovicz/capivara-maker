@@ -1239,11 +1239,27 @@ msgstr "Atravessa blocos e some ao sair da sala por cima ou por baixo."
 msgid "PLATFORM_PRESET_DIP"
 msgstr "Afunda um pouco ao subir e volta"
 
-msgid "PLATFORM_PRESET_BOUNCE_ON_LEAVE"
-msgstr "Quica para cima ao sair e volta"
 
 msgid "PLATFORM_HOME"
 msgstr "Volta para o lugar"
 
 msgid "PLATFORM_HOME_TIP"
 msgstr "Com aceleração negativa ela retorna; ao chegar onde foi colocada, para ali e pode começar de novo."
+
+msgid "PLATFORM_PRESET_BOOST"
+msgstr "Pula para cima ao sair (boost)"
+
+msgid "PLATFORM_PRESET_BOOST_GOLD"
+msgstr "Pula ao sair, também no ar"
+
+msgid "PLATFORM_DIP"
+msgstr "Afundar"
+
+msgid "PLATFORM_DIP_TIP"
+msgstr "Pixels que ela afunda quando a capivara pisa com ela parada."
+
+msgid "PLATFORM_REARM"
+msgstr "Recomeça em movimento"
+
+msgid "PLATFORM_REARM_TIP"
+msgstr "Começa de novo sempre que a capivara pisa ou sai, mesmo em movimento (ex.: pular dela de novo no ar)."

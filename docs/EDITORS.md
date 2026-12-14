@@ -157,9 +157,12 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   starts (always, when stood on, while stood on, when left), direction,
   start speed, acceleration, top speed, delay, and solid from below (off
   like the original's, which is passable from below: $190F bit 0).
+  Also: comes back to its place, dip when landed on, restarts while moving.
+  The boost presets follow a community sprite's behavior (boost_platform.asm,
+  by Mandew; values only, nothing copied).
   Ready-made sets: the original's gray falling platform ($C4,
   `GreyFallingPlat`), sink then rise away, rise when left, move while
-  stood on. Solid like the original's platform sprites (`InvisBlkMainRt`
+  stood on, boost (jumps up when left; gold: also in the air). Solid like the original's platform sprites (`InvisBlkMainRt`
   $01:B457). It goes through blocks and erases itself outside the room.
   Next: templates. Not done yet: freeze input, spawning sprites, picking
   offsets on the map, platforms driven by block rules (paths, on/off).

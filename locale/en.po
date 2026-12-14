@@ -1244,11 +1244,27 @@ msgstr "It goes through blocks and disappears once it leaves the room above or b
 msgid "PLATFORM_PRESET_DIP"
 msgstr "Dips when stood on, then comes back"
 
-msgid "PLATFORM_PRESET_BOUNCE_ON_LEAVE"
-msgstr "Bounces up when left, then comes back"
 
 msgid "PLATFORM_HOME"
 msgstr "Comes back to its place"
 
 msgid "PLATFORM_HOME_TIP"
 msgstr "With a negative acceleration it turns back; once it reaches where it was placed it stops there and can start again."
+
+msgid "PLATFORM_PRESET_BOOST"
+msgstr "Jumps up when left (boost)"
+
+msgid "PLATFORM_PRESET_BOOST_GOLD"
+msgstr "Jumps up when left, also in the air"
+
+msgid "PLATFORM_DIP"
+msgstr "Dip"
+
+msgid "PLATFORM_DIP_TIP"
+msgstr "Pixels it sinks when landed on while resting."
+
+msgid "PLATFORM_REARM"
+msgstr "Restarts while moving"
+
+msgid "PLATFORM_REARM_TIP"
+msgstr "Starts again whenever it is stood on or left, even while moving (e.g. jump off it again in the air)."

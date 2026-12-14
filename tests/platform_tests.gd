@@ -30,6 +30,7 @@ func run_all() -> void:
 	await test_rises_when_left()
 	await test_sink_then_rise_leaves_room()
 	await test_dip_and_bounce_come_back()
+	await test_boost_platform()
 	test_props_data()
 	await test_editor_platform()
 
@@ -160,8 +161,8 @@ func test_sink_then_rise_leaves_room() -> void:
 	t._check(not is_instance_valid(instance_from_id(id)), "rises away and disappears above the room")
 
 
-## "Comes back": a dip when landed on and a bounce up when left both end in
-## the placed spot, ready to start again.
+## "Comes back": a dip when landed on ends in the placed spot, ready to
+## start again.
 func test_dip_and_bounce_come_back() -> void:
 	await t._setup(PackedStringArray(ROOM))
 	var platform := _platform(64, 96, MovingPlatform.PRESETS[&"dip"])
@@ -175,15 +176,47 @@ func test_dip_and_bounce_come_back() -> void:
 	t._check(absf(t._player.global_position.y - 97.0) < 0.5, "the capybara still stands on it")
 	await t._frames(30)
 	t._check(not platform.moving, "it does not dip again while stood on")
+
+
+
+## Boost platform (community sprite, behavior reference): rests 2 px above
+## its spot and dips 2 px when stood on; left, it rises at 40 for 20 frames,
+## then +2 a frame (max 48 falling) until it snaps back in place. The plain
+## one does not jump again in the air; the gold one does.
+func test_boost_platform() -> void:
 	await t._setup(PackedStringArray(ROOM))
-	platform = _platform(64, 96, MovingPlatform.PRESETS[&"bounce_on_leave"])
+	var p := t._player
+	var platform := _platform(64, 96, MovingPlatform.PRESETS[&"boost"])
+	t._check(platform.global_position.y == 94.0, "rests 2 px above its spot (%.0f)" % platform.global_position.y)
+	await _drop_on(platform, 80)
+	await t._frames(1)
+	t._check(platform.global_position.y == 96.0 and not platform.moving, "dips 2 px when stood on (%.0f)" % platform.global_position.y)
+	t._input.jump_held = true
+	t._input.jump_pressed = true
+	await t._wait_for(func() -> bool: return platform.moving, 10)
+	t._input.jump_pressed = false
+	await t._frames(20)
+	t._check(platform.global_position.y == 96.0 - 50.0 and platform.speed == 40, "20 frames at 40 (%.1f, %d)" % [platform.global_position.y, platform.speed])
+	await t._frames(1)
+	t._check(platform.speed == 38, "then 2 less a frame (%d)" % platform.speed)
+	t._input.jump_held = false
+	await t._wait_for(func() -> bool: return not platform.moving, 120)
+	t._check(platform.global_position.y == 94.0 and platform.speed == 0, "snaps back in place (%.0f)" % platform.global_position.y)
+	await t._setup(PackedStringArray(ROOM))
+	p = t._player
+	platform = _platform(64, 96, MovingPlatform.PRESETS[&"boost_gold"])
 	await _drop_on(platform, 80)
 	await t._press_jump()
-	var highest := platform.global_position.y
-	for i in 40:
-		await t._frames(1)
-		highest = minf(highest, platform.global_position.y)
-	t._check(highest < 92.0 and platform.global_position.y == 96.0, "bounces up (%.0f) and settles back (%.0f)" % [highest, platform.global_position.y])
+	await t._wait_for(func() -> bool: return platform.moving, 10)
+	await t._frames(26)
+	p.global_position = Vector2(80, platform.global_position.y - 2.0)
+	p.y_speed = 0.0
+	await t._wait_for(func() -> bool: return platform.stood, 10)
+	var speed_before := platform.speed
+	await t._press_jump()
+	await t._wait_for(func() -> bool: return not platform.stood, 10)
+	await t._frames(1)
+	t._check(platform.speed == 40 and speed_before != 40, "gold: jumps again when left in the air (%d -> %d)" % [speed_before, platform.speed])
 
 
 func test_props_data() -> void:

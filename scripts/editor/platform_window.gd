@@ -20,6 +20,8 @@ var _max_speed: SpinBox
 var _delay: SpinBox
 var _solid_below: CheckBox
 var _home: CheckBox
+var _dip: SpinBox
+var _rearm: CheckBox
 
 
 func _ready() -> void:
@@ -70,6 +72,16 @@ func _ready() -> void:
 	_home.tooltip_text = &"PLATFORM_HOME_TIP"
 	_home.toggled.connect(func(_on: bool) -> void: _edited())
 	column.add_child(_home)
+	var more := GridContainer.new()
+	more.columns = 4
+	column.add_child(more)
+	_dip = _spin(0, MovingPlatform.MAX_DIP)
+	_add(more, &"PLATFORM_DIP", _dip)
+	_rearm = CheckBox.new()
+	_rearm.text = &"PLATFORM_REARM"
+	_rearm.tooltip_text = &"PLATFORM_REARM_TIP"
+	_rearm.toggled.connect(func(_on: bool) -> void: _edited())
+	more.add_child(_rearm)
 	var ok := Button.new()
 	ok.text = &"EDITOR_OK"
 	ok.focus_mode = Control.FOCUS_NONE
@@ -98,6 +110,8 @@ func props() -> Dictionary:
 		"delay": int(_delay.value),
 		"solid_below": _solid_below.button_pressed,
 		"home": _home.button_pressed,
+		"dip": int(_dip.value),
+		"rearm": _rearm.button_pressed,
 	}
 
 
@@ -111,6 +125,8 @@ func _show(props_now: Dictionary) -> void:
 	_delay.set_value_no_signal(props_now.delay)
 	_solid_below.set_pressed_no_signal(props_now.solid_below)
 	_home.set_pressed_no_signal(props_now.home)
+	_dip.set_value_no_signal(props_now.dip)
+	_rearm.set_pressed_no_signal(props_now.rearm)
 	_preset.select(MovingPlatform.PRESETS.values().find(props_now) + 1)
 
 

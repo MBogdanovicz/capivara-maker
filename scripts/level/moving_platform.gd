@@ -36,14 +36,105 @@ const MAX_WIDTH := 16
 const MAX_SPEED := 127
 const MAX_ACCEL := 16
 const MAX_DELAY := 600
+const MAX_DIP := 8
 ## Ready-made property sets the editor offers.
 const PRESETS := {
-	&"falling": {"width": 4, "start": &"stood_on", "dir": &"down", "speed": 3, "accel": 2, "max_speed": 64, "delay": 24, "solid_below": false, "home": false},
-	&"sink_rise": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -1, "max_speed": 32, "delay": 0, "solid_below": false, "home": false},
-	&"rise_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 4, "accel": 1, "max_speed": 32, "delay": 0, "solid_below": false, "home": false},
-	&"dip": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -2, "max_speed": 32, "delay": 0, "solid_below": false, "home": true},
-	&"bounce_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 24, "accel": -2, "max_speed": 32, "delay": 0, "solid_below": false, "home": true},
-	&"carrier": {"width": 3, "start": &"while_on", "dir": &"right", "speed": 16, "accel": 0, "max_speed": 16, "delay": 0, "solid_below": false, "home": false},
+	&"falling": {
+		"width": 4,
+		"start": &"stood_on",
+		"dir": &"down",
+		"speed": 3,
+		"accel": 2,
+		"max_speed": 64,
+		"delay": 24,
+		"solid_below": false,
+		"home": false,
+		"dip": 0,
+		"rearm": false,
+	},
+	&"sink_rise": {
+		"width": 3,
+		"start": &"stood_on",
+		"dir": &"down",
+		"speed": 16,
+		"accel": -1,
+		"max_speed": 32,
+		"delay": 0,
+		"solid_below": false,
+		"home": false,
+		"dip": 0,
+		"rearm": false,
+	},
+	&"rise_on_leave": {
+		"width": 3,
+		"start": &"left",
+		"dir": &"up",
+		"speed": 4,
+		"accel": 1,
+		"max_speed": 32,
+		"delay": 0,
+		"solid_below": false,
+		"home": false,
+		"dip": 0,
+		"rearm": false,
+	},
+	&"dip": {
+		"width": 3,
+		"start": &"stood_on",
+		"dir": &"down",
+		"speed": 16,
+		"accel": -2,
+		"max_speed": 32,
+		"delay": 0,
+		"solid_below": false,
+		"home": true,
+		"dip": 0,
+		"rearm": false,
+	},
+	# Boost platform (community sprite, used as a behavior reference only):
+	# dips 2 px when stood on; left, it goes up at 40 for 20 frames, then
+	# +2 a frame (max 48 down) until it is back in place. Its speed changes
+	# after its move, so the delay here is one frame longer.
+	&"boost": {
+		"width": 3,
+		"start": &"left",
+		"dir": &"up",
+		"speed": 40,
+		"accel": -2,
+		"max_speed": 48,
+		"delay": 21,
+		"solid_below": false,
+		"home": true,
+		"dip": 2,
+		"rearm": false,
+	},
+	# The gold one jumps again whenever it is left, even in the air.
+	&"boost_gold": {
+		"width": 3,
+		"start": &"left",
+		"dir": &"up",
+		"speed": 40,
+		"accel": -2,
+		"max_speed": 48,
+		"delay": 21,
+		"solid_below": false,
+		"home": true,
+		"dip": 2,
+		"rearm": true,
+	},
+	&"carrier": {
+		"width": 3,
+		"start": &"while_on",
+		"dir": &"right",
+		"speed": 16,
+		"accel": 0,
+		"max_speed": 16,
+		"delay": 0,
+		"solid_below": false,
+		"home": false,
+		"dip": 0,
+		"rearm": false,
+	},
 }
 const TILE := 16
 ## Sprite clipping $33 (ROM `$03:B56C` tables): from 2 px above its top, 18 px tall.
@@ -64,6 +155,11 @@ var solid_below := false
 ## Comes back to where it was placed: once it gets back there (pulled by a
 ## negative acceleration) it stops, ready to start again.
 var home := false
+## Pixels it sinks when landed on while resting (it rests that much higher
+## than where it was placed).
+var dip := 0
+## Starts again whenever its start happens, even while moving.
+var rearm := false
 ## Moving now.
 var moving := false
 ## The capybara stood on it this frame.
@@ -76,6 +172,7 @@ var _sub := Vector2i.ZERO
 var _timer := 0
 var _was_stood := false
 var _home_sub := Vector2i.ZERO
+var _dipped := false
 
 
 static func default_props() -> Dictionary:
@@ -99,6 +196,8 @@ static func clean_props(data: Variant) -> Dictionary:
 	props.delay = clampi(_int(d.get("delay"), props.delay), 0, MAX_DELAY)
 	props.solid_below = d.get("solid_below", props.solid_below) == true
 	props.home = d.get("home", props.home) == true
+	props.dip = clampi(_int(d.get("dip"), props.dip), 0, MAX_DIP)
+	props.rearm = d.get("rearm", props.rearm) == true
 	return props
 
 
@@ -123,6 +222,8 @@ func setup(props: Dictionary) -> void:
 	delay = p.delay
 	solid_below = p.solid_below
 	home = p.home
+	dip = p.dip
+	rearm = p.rearm
 	moving = false
 	if start == &"always":
 		_begin()
@@ -131,7 +232,7 @@ func setup(props: Dictionary) -> void:
 ## Puts it with its left tile's bottom center at `feet` (where the editor
 ## placed it): its top is that cell's top.
 func place(feet: Vector2) -> void:
-	_sub = Vector2i(roundi(feet.x - TILE / 2.0), roundi(feet.y - TILE)) * 16
+	_sub = Vector2i(roundi(feet.x - TILE / 2.0), roundi(feet.y - TILE) - dip) * 16
 	_home_sub = _sub
 	global_position = Vector2(_sub / 16)
 	reset_physics_interpolation()
@@ -158,19 +259,26 @@ func step(capybara: Capybara) -> void:
 				speed += accel
 		var before := global_position
 		var way: Vector2i = DIR_VECTORS[dir]
-		var away := _away_from_home(way)
 		_sub += way * speed
-		if home and away != 0 and signi(_away_from_home(way)) != signi(away):
-			_sub = _home_sub  # Back in place: it rests until started again.
+		# Coming back (speed turned against its start) and back in place: it
+		# rests there until started again.
+		var start_sign := signi(_start_speed)
+		if home and signi(speed) == -start_sign and _away_from_home(way) * start_sign <= 0:
+			_sub = _home_sub
 			moving = false
+			_dipped = false
 			speed = 0
 		global_position = Vector2(floori(_sub.x / 16.0), floori(_sub.y / 16.0))
 		dx = global_position.x - before.x
 	stood = capybara != null and _touch(capybara, dx)
+	if stood and dip > 0 and not moving and not _dipped:
+		_dipped = true
+		_sub.y += dip * 16
+		global_position.y += dip
 	match start:
 		&"stood_on":
 			# A platform that comes back starts again only on a new landing.
-			if stood and not moving and not (home and _was_stood):
+			if stood and (not moving or rearm) and not (home and _was_stood):
 				_begin()
 		&"while_on":
 			if stood and not moving:
@@ -178,7 +286,7 @@ func step(capybara: Capybara) -> void:
 			elif not stood:
 				moving = false
 		&"left":
-			if _was_stood and not stood and not moving:
+			if _was_stood and not stood and (not moving or rearm):
 				_begin()
 	_was_stood = stood
 	_leave_room()
@@ -191,6 +299,7 @@ func _away_from_home(way: Vector2i) -> int:
 
 func _begin() -> void:
 	moving = true
+	_dipped = false
 	speed = _start_speed
 	_timer = delay
 
