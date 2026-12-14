@@ -570,10 +570,10 @@ msgid "BLOCKS_NAME"
 msgstr "Block name"
 
 msgid "BLOCKS_ACTS_LIKE"
-msgstr "Acts like"
+msgstr "Model"
 
 msgid "BLOCKS_ACTS_LIKE_TIP"
-msgstr "How the block behaves in the game (Lunar Magic: acts like)"
+msgstr "How the block behaves: a game block (Lunar Magic: acts like) or a ready-made behavior. Its rules show in Rules, to change"
 
 msgid "BLOCKS_FRAME_TIP"
 msgstr "Animation frame shown / number of frames"
@@ -1270,11 +1270,7 @@ msgstr "Restarts while moving"
 msgid "PLATFORM_REARM_TIP"
 msgstr "Starts again whenever it is stood on or left, even while moving (e.g. jump off it again in the air)."
 
-msgid "TEMPLATES_PICK"
-msgstr "Template…"
 
-msgid "TEMPLATES_TIP"
-msgstr "Gives this block a ready-made behavior (its look stays). You can change its rules afterwards."
 
 msgid "TEMPLATES_FULL"
 msgstr "No room for another block."

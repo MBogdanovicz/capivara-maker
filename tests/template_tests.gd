@@ -275,6 +275,13 @@ func test_presets() -> void:
 	var inherits: bool = all[&"level:9"].acts_like == &"base:ground" and not (all[&"level:9"].rules as Array).is_empty()
 	t._check(all.has(&"base:note_block") and all.has(&"base:wall_jump") and inherits, "built-ins are drawn blocks and lend their behavior")
 	t._check(not level.blocks.has(&"base:note_block"), "built-ins are not stored in the level")
+	# One Model menu: a base block (no rules), a built-in or a template (rules to edit).
+	level.blocks[&"level:8"] = BlockTests._art(&"base:dirt")
+	var as_note := BlockTemplates.apply_model(level, &"level:8", &"base:note_block") and not (level.blocks[&"level:8"].rules as Array).is_empty()
+	var as_coin := BlockTemplates.apply_model(level, &"level:8", &"base:coin") and (level.blocks[&"level:8"].rules as Array).is_empty()
+	t._check(as_note and as_coin and level.blocks[&"level:8"].acts_like == &"base:coin" and level.blocks[&"level:8"].model == &"base:coin",
+		"a model sets the behavior and the rules")
+	BlockTemplates.apply_model(level, &"level:8", &"template:conveyor_left")
 	var errors: Array[String] = []
 	room.set_block(Vector2i(1, 0), &"base:note_block")
 	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)

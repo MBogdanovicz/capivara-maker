@@ -565,10 +565,10 @@ msgid "BLOCKS_NAME"
 msgstr "Nome do bloco"
 
 msgid "BLOCKS_ACTS_LIKE"
-msgstr "Age como"
+msgstr "Modelo"
 
 msgid "BLOCKS_ACTS_LIKE_TIP"
-msgstr "Como o bloco se comporta no jogo (Lunar Magic: acts like)"
+msgstr "Como o bloco se comporta: um bloco do jogo (Lunar Magic: acts like) ou um comportamento pronto. As regras dele aparecem em Regras para mudar"
 
 msgid "BLOCKS_FRAME_TIP"
 msgstr "Quadro de animação mostrado / número de quadros"
@@ -1265,11 +1265,7 @@ msgstr "Recomeça em movimento"
 msgid "PLATFORM_REARM_TIP"
 msgstr "Começa de novo sempre que a capivara pisa ou sai, mesmo em movimento (ex.: pular dela de novo no ar)."
 
-msgid "TEMPLATES_PICK"
-msgstr "Modelo…"
 
-msgid "TEMPLATES_TIP"
-msgstr "Dá a este bloco um comportamento pronto (o desenho continua). Depois dá para mudar as regras."
 
 msgid "TEMPLATES_FULL"
 msgstr "Não cabe mais nenhum bloco."

@@ -36,7 +36,6 @@ var _used_ids: Array[StringName] = []
 var _pixel_hitbox: CheckBox
 var _rules_button: Button
 var _rules_window: RulesWindow
-var _templates: OptionButton
 ## Solidity for the capybara and for sprites (BlockArt.SOLIDITY).
 var _solid: Array[OptionButton] = []
 var _canvas: PixelCanvas
@@ -116,7 +115,7 @@ func _build_list(row: HBoxContainer) -> void:
 	_acts = OptionButton.new()
 	_acts.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_acts.focus_mode = Control.FOCUS_NONE
-	_acts.item_selected.connect(func(index: int) -> void: _change("acts_like", BlockArt.ACTS_LIKE[index]))
+	_acts.item_selected.connect(_use_model)
 	column.add_child(_acts)
 	_body.append(_acts)
 	# Solid for the capybara | for sprites, side by side in the narrow
@@ -164,17 +163,6 @@ func _build_list(row: HBoxContainer) -> void:
 	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_rules_button.tooltip_text = tr(&"RULES_TIP")  # Not auto-translated: the text has a count.
 	_body.append(_rules_button)
-	_templates = OptionButton.new()
-	_templates.focus_mode = Control.FOCUS_NONE
-	_templates.fit_to_longest_item = false
-	_templates.clip_text = true
-	_templates.tooltip_text = &"TEMPLATES_TIP"
-	_templates.add_item(&"TEMPLATES_PICK")
-	for template in BlockTemplates.NAMES:
-		_templates.add_item("TEMPLATE_" + String(template).to_upper())
-	_templates.item_selected.connect(_use_template)
-	column.add_child(_templates)
-	_body.append(_templates)
 	_rules_window = RulesWindow.new()
 	_rules_window.editor = editor
 	_rules_window.changed.connect(func(rules: Array) -> void: _change("rules", rules))
@@ -334,17 +322,19 @@ func _reload() -> void:
 	_shown_palette = _art.palette
 	_frame = clampi(_frame, 0, (_art.frames as Array).size() - 1)
 	_name.text = _art.name
-	_acts.select(BlockArt.ACTS_LIKE.find(_art.acts_like))
+	_acts.select(BlockTemplates.models().find(_art.get("model", _art.acts_like)))
 	_solid[0].select(BlockArt.SOLIDITY.find(_art.get("solid_player", &"acts_like")))
 	_solid[1].select(BlockArt.SOLIDITY.find(_art.get("solid_sprites", &"acts_like")))
 	_speed.set_value_no_signal(_art.speed)
 	_show_art()
 
 
+## The Model menu: the base blocks, then the templates (BlockTemplates).
 func _fill_acts() -> void:
 	_acts.clear()
-	for block in BlockArt.ACTS_LIKE:
-		_acts.add_item(EditorOverlay.block_label(null, block))
+	for model in BlockTemplates.models():
+		var template := String(model).trim_prefix("template:")
+		_acts.add_item(EditorOverlay.block_label(null, model) if template == String(model) else tr("TEMPLATE_" + template.to_upper()))
 
 
 ## The looks a hit surprise or item spinner block can take: the plain used
@@ -446,13 +436,13 @@ func _show_frame(frame: int) -> void:
 # --- Editing ------------------------------------------------------------------
 
 ## Fills the block with a ready-made behavior (one undo step).
-func _use_template(index: int) -> void:
-	_templates.select(0)
-	if index <= 0 or _art.is_empty():
+## A model gives the block its behavior and rules to edit (one undo step).
+func _use_model(index: int) -> void:
+	if _art.is_empty():
 		return
-	var template := BlockTemplates.NAMES[index - 1]
+	var model := BlockTemplates.models()[index]
 	var done := [false]
-	editor.edit_level(func() -> void: done[0] = BlockTemplates.apply(editor.level, _id, template))
+	editor.edit_level(func() -> void: done[0] = BlockTemplates.apply_model(editor.level, _id, model))
 	if not done[0]:
 		editor.notice.emit(&"TEMPLATES_FULL")
 	_reload()

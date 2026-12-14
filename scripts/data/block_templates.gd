@@ -36,6 +36,32 @@ const BOARD_LAUNCH := 80
 const BOARD_HIGH := 128
 
 
+## A drawn block's model (the blocks editor's one menu): a base block it
+## acts like, or a template. The built-in base blocks are their templates.
+static func models() -> Array[StringName]:
+	var all: Array[StringName] = BlockArt.ACTS_LIKE.duplicate()
+	for template in NAMES:
+		if not BlockPresets.id_of(template) in all:
+			all.append(StringName("template:" + String(template)))
+	return all
+
+
+## Gives drawn block `id` model `model` (models()): a base block's behavior
+## (no rules) or a template's (its rules, to edit). The block remembers it.
+static func apply_model(level: LevelData, id: StringName, model: StringName) -> bool:
+	if not level.blocks.has(id) or not model in models():
+		return false
+	var template := BlockPresets.of(model) if BlockPresets.is_builtin(model) else StringName(String(model).trim_prefix("template:"))
+	if template in NAMES and not apply(level, id, template):
+		return false
+	var art: Dictionary = level.blocks[id]
+	if not template in NAMES:
+		art.acts_like = model
+		art.rules = []
+	art.model = model
+	return true
+
+
 ## Applies template `template` to drawn block `id` of `level`. Returns false
 ## when it cannot (unknown template, or no room for the second block).
 static func apply(level: LevelData, id: StringName, template: StringName) -> bool:
@@ -172,6 +198,7 @@ static func _partner(level: LevelData, art: Dictionary, suffix: String) -> Strin
 static func _copy(art: Dictionary, copy_name: String) -> Dictionary:
 	var copy: Dictionary = art.duplicate(true)
 	copy.name = copy_name
+	copy.erase("model")
 	return copy
 
 

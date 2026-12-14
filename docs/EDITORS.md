@@ -203,7 +203,11 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   look plus template rules, added to the drawn atlas by
   AsciiLevel.use_level_art and never stored in the level. A drawn block can
   act like them (gets their solidity, and their rules when it has none),
-  the same way every base block is customized. Condition `carrying` takes a kind (anything, pill
+  the same way every base block is customized.
+  Acts-like and Template were merged into one Model menu (Marcelo):
+  BlockTemplates.models() = the base blocks, then the templates; picking
+  one sets acts-like and rules (base block: none) and is kept as the
+  block's optional "model". Condition `carrying` takes a kind (anything, pill
   bug, jabuti shell, key). The trampoline waits for a carryable
   springboard sprite; until then it is only a template (`scripts/data/block_presets.gd`, own looks, added to the level on
   first pick, marked "preset"). Top contact rules see a landing the frame

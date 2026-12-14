@@ -464,6 +464,8 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			"solid_player": String(block.get("solid_player", &"acts_like")),
 			"solid_sprites": String(block.get("solid_sprites", &"acts_like")),
 		}
+		if block.has("model"):
+			entry.model = String(block.model)
 		out.append(entry)
 	return out
 
@@ -546,6 +548,9 @@ static func _read_block(entry: Variant) -> Variant:
 	var block := {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
 		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules,
 		"solid_player": solid_player, "solid_sprites": solid_sprites}
+	var model := StringName(str(entry.get("model", "")))
+	if model in BlockTemplates.models():
+		block.model = model  # The blocks editor's Model menu (BlockTemplates).
 	return block
 
 
