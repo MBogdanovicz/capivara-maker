@@ -233,7 +233,7 @@ func _spit() -> void:
 	if bug == null:
 		return
 	var ducking := _owner.rider != null and _owner.rider.is_ducking
-	bug.collision_mask = 1
+	bug.collision_mask = AsciiLevel.SPRITE_MASK
 	bug.mode = PillBug.Mode.STUNNED
 	bug.stun_timer = 0
 	bug.direction = dir

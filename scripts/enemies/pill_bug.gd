@@ -94,7 +94,7 @@ func _ready() -> void:
 	slot = _next_slot
 	_next_slot = (_next_slot + 1) % 12
 	collision_layer = 4
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	floor_snap_length = 2.0
 
 
@@ -217,7 +217,7 @@ func _tick_stun() -> bool:
 	if stun_timer == 3 or stun_timer == 1:
 		stun_timer = 0
 		mode = Mode.WALK
-		collision_mask = 1
+		collision_mask = AsciiLevel.SPRITE_MASK
 		return true
 	if stun_timer != 0 and Engine.get_physics_frames() % 2 == 0:
 		stun_timer += 1
@@ -351,7 +351,7 @@ func pick_up() -> void:
 ## &"drop". It stays stunned and keeps its timer, except that a kick restarts
 ## the timer. Let go on the ground it also gets a -20 hop.
 func release(kind: StringName, facing: int, carrier_speed: float, carrier_on_floor: bool, carrier_x: float) -> void:
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	_grace = RELEASE_GRACE_FRAMES
 	mode = Mode.STUNNED
 	y_speed = _release_hop(carrier_on_floor)
@@ -386,7 +386,7 @@ func _start_kick() -> void:
 ## Kicked by touching it while it is stunned (ROM $01:AA8A-AAB1): it hops at
 ## -16 and flies away from the capybara at the kick speed.
 func kick(toward: int) -> void:
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	_grace = RELEASE_GRACE_FRAMES
 	mode = Mode.STUNNED
 	x_speed = kick_speed * toward

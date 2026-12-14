@@ -70,7 +70,7 @@ static func cells_inside(c: Capybara, level: AsciiLevel) -> Array[Vector2i]:
 		var last := level.cell_at(inner.end)
 		for y in range(first.y, last.y + 1):
 			for x in range(first.x, last.x + 1):
-				var tile := level.tile_at(Vector2i(x, y))
+				var tile := level.solid_tile(Vector2i(x, y))
 				if AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES and Vector2i(x, y) not in cells:
 					cells.append(Vector2i(x, y))
 	return cells

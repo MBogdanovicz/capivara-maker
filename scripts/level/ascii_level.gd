@@ -129,6 +129,16 @@ const PASSABLE: Array[Vector2i] = [
 	TRIANGLE_R, TRIANGLE_L, VINE, SPINNING, COIN, LAVA, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT
 ]
 const SOURCE_ID := 0
+## Collision bits. Tile physics layer 0 holds back everything (bit 1); a drawn
+## block that is solid for only one kind of thing (BlockArt solid_player /
+## solid_sprites) uses tile physics layer 1 (the capybara) or 2 (sprites).
+const PLAYER_ONLY_BIT := 8
+const SPRITE_ONLY_BIT := 16
+## collision_mask of the capybara and of sprites that collide with blocks.
+const PLAYER_MASK := 1 | PLAYER_ONLY_BIT
+const SPRITE_MASK := 1 | SPRITE_ONLY_BIT
+## Solidity kind -> the tile whose collision it has (see solid_tile()).
+const SOLID_LOOKS := {&"solid": BLOCK, &"top": ONE_WAY, &"none": Vector2i(-1, -1)}
 ## Atlas of the blocks drawn in the level (BlockArt), one row per block.
 const DRAWN_SOURCE_ID := 1
 ## Solid cells the capybara is inside of keep their look but lose their
@@ -216,6 +226,9 @@ var _drawn_cells: Dictionary = {}
 var _drawn_used: Dictionary = {}
 ## Drawn block id -> BlockArt.mask() for blocks with pixel_hitbox.
 var _drawn_masks: Dictionary = {}
+## Drawn block id -> [capybara tile, sprite tile] for solidity checks, when
+## they differ from its acts-like tile.
+var _drawn_solid: Dictionary = {}
 
 
 func _init() -> void:
@@ -291,6 +304,7 @@ func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> voi
 	_drawn_acts.clear()
 	_drawn_used.clear()
 	_drawn_masks.clear()
+	_drawn_solid.clear()
 	rules.load(blocks)
 	if blocks.is_empty():
 		return
@@ -315,11 +329,20 @@ func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> voi
 			source.set_tile_animation_frames_count(coords, frames)
 			for f in frames:
 				source.set_tile_animation_frame_duration(coords, f, block.speed / 60.0)
-		_set_up_collision(source, coords, look_of(block.acts_like))
-		if not source.has_alternative_tile(coords, GHOST_ALT):
-			source.create_alternative_tile(coords, GHOST_ALT)
+		var acts := look_of(block.acts_like)
+		var player := _solid_look(block.get("solid_player", &"acts_like"), acts)
+		var sprites := _solid_look(block.get("solid_sprites", &"acts_like"), acts)
+		if player != acts or sprites != acts:
+			_drawn_solid[ids[row]] = [player, sprites]
+		source.create_alternative_tile(coords, GHOST_ALT)
 		source.create_alternative_tile(coords, FLIP_ALT)
 		source.get_tile_data(coords, FLIP_ALT).flip_h = true
+		for alt: int in [0, FLIP_ALT]:
+			if player == sprites:
+				_set_up_collision(source, coords, player, alt)
+			else:
+				_set_up_collision(source, coords, player, alt, 1)
+				_set_up_collision(source, coords, sprites, alt, 2)
 		source.create_alternative_tile(coords, USED_ALT)
 		_set_up_collision(source, coords, USED, USED_ALT)
 		_drawn[ids[row]] = coords
@@ -525,6 +548,23 @@ func tile_at(cell: Vector2i) -> Vector2i:
 	return get_cell_atlas_coords(cell)
 
 
+## The tile whose collision holds back the capybara (`for_player`) or sprites
+## at `cell`: tile_at(), or BLOCK / ONE_WAY / none for a drawn block solid in
+## its own way for that kind of thing.
+func solid_tile(cell: Vector2i, for_player := true) -> Vector2i:
+	var tile := tile_at(cell)
+	if get_cell_source_id(cell) != DRAWN_SOURCE_ID or not _drawn_cells.has(cell):
+		return tile
+	var looks: Array = _drawn_solid.get(_drawn_cells[cell].get("id", &""), [])
+	if looks.is_empty() or _drawn_cells[cell].tile != tile:
+		return tile
+	return looks[0 if for_player else 1]
+
+
+static func _solid_look(kind: StringName, acts: Vector2i) -> Vector2i:
+	return SOLID_LOOKS.get(kind, acts)
+
+
 ## Shows `tile` at `cell` (GHOST_ALT: without collision), in the cell's drawn
 ## look while the tile is still the one the drawn block was placed as.
 func _show(cell: Vector2i, tile: Vector2i, ghost := false) -> void:
@@ -566,7 +606,7 @@ static func has_collision(tile: Vector2i) -> bool:
 ## The capybara's head hit the block at `cell` while rising. Returns true when
 ## the block reacted (bumped).
 func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
-	rules.fire(cell, &"below", hitter)
+	rules.bump(cell, hitter)
 	if not is_hittable(cell):
 		return false
 	match tile_at(cell):
@@ -654,7 +694,7 @@ func ledge_landing_y(feet: Vector2) -> float:
 	if depth <= 0.0 or depth >= LEDGE_LAND_DEPTH:
 		return feet.y
 	for dx in [-FOOT_POINT_X, FOOT_POINT_X]:
-		if tile_at(cell_at(Vector2(feet.x + dx, feet.y - 0.01))) in ONE_WAY_TILES:
+		if solid_tile(cell_at(Vector2(feet.x + dx, feet.y - 0.01))) in ONE_WAY_TILES:
 			return top
 	return feet.y
 
@@ -797,9 +837,10 @@ func is_vine(point: Vector2) -> bool:
 	return tile_at(cell_at(point)) == VINE
 
 
-## Any block a sprite can touch at `point`, one-way tops included.
-func is_block(point: Vector2) -> bool:
-	return has_collision(tile_at(cell_at(point)))
+## Any block a sprite (or the capybara) can touch at `point`, one-way tops
+## included.
+func is_block(point: Vector2, for_player := false) -> bool:
+	return has_collision(solid_tile(cell_at(point), for_player))
 
 
 ## The wall side of the triangle at `point`: 1 (wall on the right), -1 (on
@@ -839,8 +880,8 @@ func set_ghosts(cells: Array[Vector2i]) -> void:
 		update_internals()
 
 
-func is_solid(point: Vector2) -> bool:
-	var tile := tile_at(cell_at(point))
+func is_solid(point: Vector2, for_player := false) -> bool:
+	var tile := solid_tile(cell_at(point), for_player)
 	return has_collision(tile) and tile not in ONE_WAY_TILES
 
 
@@ -954,6 +995,12 @@ static func create_tile_set() -> TileSet:
 	var tiles := TileSet.new()
 	tiles.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	tiles.add_physics_layer()
+	tiles.add_physics_layer()
+	tiles.set_physics_layer_collision_layer(1, PLAYER_ONLY_BIT)
+	tiles.add_physics_layer()
+	tiles.set_physics_layer_collision_layer(2, SPRITE_ONLY_BIT)
+	for layer in 3:
+		tiles.set_physics_layer_collision_mask(layer, 0)
 
 	var image := Image.create_empty(TILE_SIZE * ATLAS_SIZE, TILE_SIZE, false, Image.FORMAT_RGBA8)
 	_paint_tile(image, GROUND, Color("#6b4f2f"), Color("#5fae4e"))
@@ -1011,12 +1058,14 @@ static func create_tile_set() -> TileSet:
 		var coords := Vector2i(x, 0)
 		source.create_tile(coords)
 		_set_up_collision(source, coords, coords)
+		if has_collision(coords) and coords not in ONE_WAY_TILES:
+			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
 	return tiles
 
 
 ## Gives the tile at `coords` (its `alternative`) the collision of the game's
-## tile `like`.
-static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i, alternative := 0) -> void:
+## tile `like`, on tile physics `layer` (see PLAYER_ONLY_BIT).
+static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i, alternative := 0, layer := 0) -> void:
 	if like in PASSABLE or like == Vector2i(-1, -1):
 		return  # No collision.
 	var half := TILE_SIZE / 2.0
@@ -1027,12 +1076,10 @@ static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, -half + 4), Vector2(-half, -half + 4)
 	])
 	var data := source.get_tile_data(coords, alternative)
-	data.add_collision_polygon(0)
-	data.set_collision_polygon_points(0, 0, top_slab if like in ONE_WAY_TILES else full_square)
+	data.add_collision_polygon(layer)
+	data.set_collision_polygon_points(layer, 0, top_slab if like in ONE_WAY_TILES else full_square)
 	if like in ONE_WAY_TILES:
-		data.set_collision_polygon_one_way(0, 0, true)
-	elif alternative == 0:
-		source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
+		data.set_collision_polygon_one_way(layer, 0, true)
 
 
 static func _paint_tile(image: Image, coords: Vector2i, fill: Color, top: Color) -> void:

@@ -376,7 +376,7 @@ func _center_supported() -> bool:
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null:
 		return true
-	return AsciiLevel.has_collision(level.tile_at(level.cell_at(global_position + Vector2(0, 1))))
+	return level.is_block(global_position + Vector2(0, 1))
 
 
 func _player_x() -> float:

@@ -107,7 +107,7 @@ func _update_in_wall(level: AsciiLevel) -> bool:
 		in_wall = _solid(level, global_position + Vector2(0, SIDE_POINT.y))
 	elif not _solid(level, global_position + SIDE_POINT) and not _solid(level, global_position + Vector2(-SIDE_POINT.x, SIDE_POINT.y)):
 		in_wall = false
-	collision_mask = 0 if in_wall else 1
+	collision_mask = 0 if in_wall else AsciiLevel.SPRITE_MASK
 	return in_wall
 
 
@@ -137,8 +137,7 @@ func _wall_step(level: AsciiLevel) -> void:
 
 
 func _solid(level: AsciiLevel, point: Vector2) -> bool:
-	var tile := level.tile_at(level.cell_at(point))
-	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
+	return level.is_solid(point)
 
 
 func get_contact_rect() -> Rect2:

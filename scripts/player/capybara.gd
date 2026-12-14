@@ -202,7 +202,7 @@ var _phase_from_y := 0.0
 func _ready() -> void:
 	add_to_group(&"player")
 	collision_layer = 2
-	collision_mask = 1
+	collision_mask = AsciiLevel.PLAYER_MASK
 	# No snapping: gravity pushes into the floor every frame, like the original,
 	# and a snap would pull the feet down a ledge they just walked off.
 	floor_snap_length = 0.0
@@ -343,7 +343,7 @@ func reset_state() -> void:
 	pipe.cancel(self)
 	climb.active = false
 	phasing = false
-	collision_mask = 1
+	collision_mask = AsciiLevel.PLAYER_MASK
 	wall_run.type = 0
 	if carried != null and is_instance_valid(carried):
 		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
@@ -741,14 +741,14 @@ func _rests_on_body_edge() -> bool:
 	var probe_y := global_position.y + 0.5
 	var half_feet := FEET_SIZE.x / 2.0 - 0.01
 	for dx in [-half_feet, half_feet]:
-		if AsciiLevel.has_collision(level.tile_at(level.cell_at(Vector2(global_position.x + dx, probe_y)))):
+		if AsciiLevel.has_collision(level.solid_tile(level.cell_at(Vector2(global_position.x + dx, probe_y)))):
 			return false
 	var half_body := body_size().x / 2.0
 	var ledge_y := global_position.y - FEET_SIZE.y + 0.5
 	var tile := float(AsciiLevel.TILE_SIZE)
 	for side in [-1.0, 1.0]:
 		var corner := Vector2(global_position.x + side * (half_body + 0.5), ledge_y)
-		if not AsciiLevel.has_collision(level.tile_at(level.cell_at(corner))):
+		if not AsciiLevel.has_collision(level.solid_tile(level.cell_at(corner))):
 			continue
 		# Move the body edge off the ledge's side face.
 		var face := floorf(corner.x / tile) * tile + (tile if side < 0.0 else 0.0)
@@ -890,8 +890,7 @@ func _stand_up_push() -> int:
 
 
 func _solid_at(level: AsciiLevel, point: Vector2) -> bool:
-	var tile := level.tile_at(level.cell_at(point))
-	return AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES
+	return level.is_solid(point, true)
 
 
 ## The original hits whatever block holds the head point (24 px above the
@@ -941,7 +940,7 @@ func _update_phasing() -> void:
 			if _solid_at(level, global_position + p):
 				return
 	phasing = false
-	collision_mask = 1
+	collision_mask = AsciiLevel.PLAYER_MASK
 
 
 ## The head hit a ceiling while rising: tell the level which block was hit. Like
@@ -957,7 +956,7 @@ func _bonk_blocks() -> void:
 			continue
 		var head_y := collision.get_position().y - 1.0
 		var cell := level.cell_at(Vector2(global_position.x, head_y))
-		if not AsciiLevel.has_collision(level.tile_at(cell)):
+		if not AsciiLevel.has_collision(level.solid_tile(cell)):
 			cell = level.cell_at(Vector2(collision.get_position().x, head_y))
 		level.hit_from_below(cell, self)
 		return

@@ -80,7 +80,7 @@ var _from_reserve: bool = false
 func _ready() -> void:
 	add_to_group(&"items")
 	collision_layer = 0
-	collision_mask = 1 if _emerge_timer == 0 and kind != Kind.KITE else 0
+	collision_mask = AsciiLevel.SPRITE_MASK if _emerge_timer == 0 and kind != Kind.KITE else 0
 	floor_snap_length = 2.0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -234,7 +234,7 @@ func _physics_process(_delta: float) -> void:
 		if _emerge_timer == 0:
 			global_position.y = _emerge_top
 			z_index = 0
-			collision_mask = 1
+			collision_mask = AsciiLevel.SPRITE_MASK
 	else:
 		_move()
 	_check_collect()

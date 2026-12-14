@@ -36,6 +36,8 @@ var _used_ids: Array[StringName] = []
 var _pixel_hitbox: CheckBox
 var _rules_button: Button
 var _rules_window: RulesWindow
+## Solidity for the capybara and for sprites (BlockArt.SOLIDITY).
+var _solid: Array[OptionButton] = []
 var _canvas: PixelCanvas
 var _preview: PixelCanvas
 var _frame_label: Label
@@ -116,6 +118,24 @@ func _build_list(row: HBoxContainer) -> void:
 	_acts.item_selected.connect(func(index: int) -> void: _change("acts_like", BlockArt.ACTS_LIKE[index]))
 	column.add_child(_acts)
 	_body.append(_acts)
+	var solid := GridContainer.new()
+	solid.columns = 2
+	column.add_child(solid)
+	for key: String in ["solid_player", "solid_sprites"]:
+		var label := Label.new()
+		label.text = "BLOCKS_" + key.to_upper()
+		label.tooltip_text = &"BLOCKS_SOLID_TIP"
+		label.mouse_filter = Control.MOUSE_FILTER_PASS
+		solid.add_child(label)
+		var options := OptionButton.new()
+		options.focus_mode = Control.FOCUS_NONE
+		options.tooltip_text = &"BLOCKS_SOLID_TIP"
+		for kind in BlockArt.SOLIDITY:
+			options.add_item("BLOCKS_SOLID_" + String(kind).to_upper())
+		options.item_selected.connect(func(index: int) -> void: _change(key, BlockArt.SOLIDITY[index]))
+		solid.add_child(options)
+		_solid.append(options)
+		_body.append(options)
 	_used_label = Label.new()
 	_used_label.text = &"BLOCKS_USED"
 	_used_label.tooltip_text = &"BLOCKS_USED_TIP"
@@ -298,6 +318,8 @@ func _reload() -> void:
 	_frame = clampi(_frame, 0, (_art.frames as Array).size() - 1)
 	_name.text = _art.name
 	_acts.select(BlockArt.ACTS_LIKE.find(_art.acts_like))
+	_solid[0].select(BlockArt.SOLIDITY.find(_art.get("solid_player", &"acts_like")))
+	_solid[1].select(BlockArt.SOLIDITY.find(_art.get("solid_sprites", &"acts_like")))
 	_speed.set_value_no_signal(_art.speed)
 	_show_art()
 
@@ -427,7 +449,7 @@ func _change(key: String, value: Variant) -> void:
 
 ## A teleport rule's spot: the windows step aside and the next click on the
 ## room (any room: the Room menu still works) sets it.
-func _pick_spot(index: int) -> void:
+func _pick_spot(index: int, action: int) -> void:
 	_rules_window.hide()
 	hide()
 	editor.notice.emit(&"RULES_PICK_NOTICE")
@@ -435,7 +457,7 @@ func _pick_spot(index: int) -> void:
 		show()
 		_reload()
 		_rules_window.open(_art.get("rules", []))
-		_rules_window.set_spot(index, room_id, cell)
+		_rules_window.set_spot(index, action, room_id, cell)
 
 
 func _add_frame() -> void:

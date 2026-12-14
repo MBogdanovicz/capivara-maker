@@ -162,7 +162,7 @@ func _settle(capybara: Capybara) -> void:
 	if level == null:
 		return
 	var cell := level.cell_at(capybara.global_position + Vector2(0, -0.5))
-	if AsciiLevel.has_collision(level.tile_at(cell)):
+	if AsciiLevel.has_collision(level.solid_tile(cell)):
 		capybara.global_position.y = cell.y * AsciiLevel.TILE_SIZE
 
 

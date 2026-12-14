@@ -530,7 +530,6 @@ msgstr ""
 msgid "BLOCK_SOIL"
 msgstr ""
 
-
 msgid "BLOCK_SPIKES"
 msgstr ""
 
@@ -672,21 +671,6 @@ msgstr ""
 msgid "RULES_DELETE"
 msgstr ""
 
-msgid "RULES_EVENT_TOP"
-msgstr ""
-
-msgid "RULES_EVENT_BELOW"
-msgstr ""
-
-msgid "RULES_EVENT_SIDE"
-msgstr ""
-
-msgid "RULES_EVENT_SPIN_TOP"
-msgstr ""
-
-msgid "RULES_EVENT_TOUCH"
-msgstr ""
-
 msgid "RULES_ACTION_TELEPORT"
 msgstr ""
 
@@ -730,4 +714,163 @@ msgid "RULES_COUNT_TIP"
 msgstr ""
 
 msgid "RULES_NOTHING"
+msgstr ""
+
+msgid "RULES_WHEN"
+msgstr ""
+
+msgid "RULES_IF"
+msgstr ""
+
+msgid "RULES_NOT"
+msgstr ""
+
+msgid "RULES_NOT_TIP"
+msgstr ""
+
+msgid "RULES_ADD_CONDITION"
+msgstr ""
+
+msgid "RULES_ADD_ACTION"
+msgstr ""
+
+msgid "RULES_DELETE_LINE"
+msgstr ""
+
+msgid "RULES_MOVE_UP"
+msgstr ""
+
+msgid "RULES_TRIGGER_TIP"
+msgstr ""
+
+msgid "RULES_TRIGGER_TOP"
+msgstr ""
+
+msgid "RULES_TRIGGER_BELOW"
+msgstr ""
+
+msgid "RULES_TRIGGER_SIDE"
+msgstr ""
+
+msgid "RULES_TRIGGER_BODY"
+msgstr ""
+
+msgid "RULES_TRIGGER_HEAD"
+msgstr ""
+
+msgid "RULES_TRIGGER_TOUCH"
+msgstr ""
+
+msgid "RULES_TIMING_START"
+msgstr ""
+
+msgid "RULES_TIMING_EVERY"
+msgstr ""
+
+msgid "RULES_TIMING_END"
+msgstr ""
+
+msgid "RULES_COND_FORM"
+msgstr ""
+
+msgid "RULES_COND_SPINNING"
+msgstr ""
+
+msgid "RULES_COND_RIDING"
+msgstr ""
+
+msgid "RULES_COND_CARRYING"
+msgstr ""
+
+msgid "RULES_COND_ON_GROUND"
+msgstr ""
+
+msgid "RULES_COND_INVULNERABLE"
+msgstr ""
+
+msgid "RULES_COND_MOVING_UP"
+msgstr ""
+
+msgid "RULES_COND_MOVING_DOWN"
+msgstr ""
+
+msgid "RULES_COND_FACING"
+msgstr ""
+
+msgid "RULES_COND_HELD"
+msgstr ""
+
+msgid "RULES_COND_PRESSED"
+msgstr ""
+
+msgid "RULES_COND_X_SPEED_ABOVE"
+msgstr ""
+
+msgid "RULES_COND_Y_SPEED_ABOVE"
+msgstr ""
+
+msgid "RULES_COND_RANDOM"
+msgstr ""
+
+msgid "RULES_SPEED_TIP"
+msgstr ""
+
+msgid "RULES_FORM_SMALL"
+msgstr ""
+
+msgid "RULES_FORM_BIG"
+msgstr ""
+
+msgid "RULES_FORM_PEPPER"
+msgstr ""
+
+msgid "RULES_FORM_KITE"
+msgstr ""
+
+msgid "RULES_FACING_LEFT"
+msgstr ""
+
+msgid "RULES_FACING_RIGHT"
+msgstr ""
+
+msgid "RULES_BUTTON_JUMP"
+msgstr ""
+
+msgid "RULES_BUTTON_SPIN"
+msgstr ""
+
+msgid "RULES_BUTTON_RUN"
+msgstr ""
+
+msgid "RULES_BUTTON_UP"
+msgstr ""
+
+msgid "RULES_BUTTON_DOWN"
+msgstr ""
+
+msgid "RULES_BUTTON_LEFT"
+msgstr ""
+
+msgid "RULES_BUTTON_RIGHT"
+msgstr ""
+
+msgid "BLOCKS_SOLID_PLAYER"
+msgstr ""
+
+msgid "BLOCKS_SOLID_SPRITES"
+msgstr ""
+
+msgid "BLOCKS_SOLID_TIP"
+msgstr ""
+
+msgid "BLOCKS_SOLID_ACTS_LIKE"
+msgstr ""
+
+msgid "BLOCKS_SOLID_SOLID"
+msgstr ""
+
+msgid "BLOCKS_SOLID_TOP"
+msgstr ""
+
+msgid "BLOCKS_SOLID_NONE"
 msgstr ""
