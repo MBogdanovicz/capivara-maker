@@ -21,7 +21,7 @@ var editor: LevelEditor
 var _id: StringName = &""
 var _art: Dictionary = {}
 var _frame := 0
-var _color := 1
+var _color := 0
 var _tool := Tool.PENCIL
 var _stroking := false
 var _ids: Array[StringName] = []
@@ -67,6 +67,7 @@ func _ready() -> void:
 
 ## Opens the editor on `id` (or the first drawn block).
 func open(id: StringName = &"") -> void:
+	_color = 0  # Starts on transparent: the line under the canvas tells who uses the palette.
 	show()
 	_id = id
 	_reload()
