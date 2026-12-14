@@ -207,6 +207,8 @@ var _drawn_acts: Dictionary = {}
 var _drawn_cells: Dictionary = {}
 ## Drawn block id -> atlas coords of the look it takes once used.
 var _drawn_used: Dictionary = {}
+## Drawn block id -> BlockArt.mask() for blocks with pixel_hitbox.
+var _drawn_masks: Dictionary = {}
 
 
 func _ready() -> void:
@@ -274,6 +276,7 @@ func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> 
 	_drawn.clear()
 	_drawn_acts.clear()
 	_drawn_used.clear()
+	_drawn_masks.clear()
 	if blocks.is_empty():
 		return
 	var ids: Array = blocks.keys()
@@ -307,6 +310,8 @@ func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> 
 		_drawn[ids[row]] = coords
 		_drawn_acts[ids[row]] = block.acts_like
 	for id: StringName in ids:
+		if blocks[id].get("pixel_hitbox", false):
+			_drawn_masks[id] = BlockArt.mask(blocks[id])
 		if _drawn.has(blocks[id].get("used", &"")):
 			_drawn_used[id] = _drawn[blocks[id].used]
 
@@ -380,6 +385,8 @@ func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
 		_dress(cell, _drawn[block], FLIP_ALT if props.get("flip", false) else 0)
 		if _drawn_cells.has(cell) and _drawn_used.has(block):
 			_drawn_cells[cell].used = _drawn_used[block]
+		if _drawn_cells.has(cell) and _drawn_masks.has(block):
+			_drawn_cells[cell].mask = _drawn_masks[block]
 		return
 	var content: Content = CONTENTS.get(props.get("content", &""), Content.NONE)
 	match block:
@@ -523,7 +530,7 @@ func collect_coins(rect: Rect2) -> int:
 	for y in range(first.y, last.y + 1):
 		for x in range(first.x, last.x + 1):
 			var cell := Vector2i(x, y)
-			if tile_at(cell) == COIN:
+			if tile_at(cell) == COIN and _touches_pixels(rect, cell):
 				erase_cell(cell)
 				count += 1
 	return count
@@ -535,7 +542,28 @@ func touches_tile(rect: Rect2, tile: Vector2i) -> bool:
 	var last := cell_at(rect.end - Vector2(0.01, 0.01))
 	for y in range(first.y, last.y + 1):
 		for x in range(first.x, last.x + 1):
-			if tile_at(Vector2i(x, y)) == tile:
+			if tile_at(Vector2i(x, y)) == tile and _touches_pixels(rect, Vector2i(x, y)):
+				return true
+	return false
+
+
+## False when the drawn block at `cell` limits its touch to its drawn pixels
+## (BlockArt pixel_hitbox) and `rect` misses them all.
+func _touches_pixels(rect: Rect2, cell: Vector2i) -> bool:
+	var drawn: Dictionary = _drawn_cells.get(cell, {})
+	if not drawn.has("mask") or get_cell_source_id(cell) != DRAWN_SOURCE_ID:
+		return true
+	var origin := Vector2(cell * TILE_SIZE)
+	var area := rect.intersection(Rect2(origin, Vector2.ONE * TILE_SIZE))
+	if not area.has_area() and not rect.intersects(Rect2(origin, Vector2.ONE * TILE_SIZE), true):
+		return false
+	var first := Vector2i((area.position - origin).floor()).clamp(Vector2i.ZERO, Vector2i.ONE * (TILE_SIZE - 1))
+	var last := Vector2i((area.end - origin).ceil()).clamp(Vector2i.ONE, Vector2i.ONE * TILE_SIZE)
+	var mask: PackedByteArray = drawn.mask
+	var flip: bool = get_cell_alternative_tile(cell) == FLIP_ALT
+	for y in range(first.y, maxi(last.y, first.y + 1)):
+		for x in range(first.x, maxi(last.x, first.x + 1)):
+			if mask[y * TILE_SIZE + (TILE_SIZE - 1 - x if flip else x)] == 1:
 				return true
 	return false
 

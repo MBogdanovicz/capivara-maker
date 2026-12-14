@@ -33,6 +33,7 @@ var _used_label: Label
 var _used: OptionButton
 ## Ids in _used's order ("" = the plain used block).
 var _used_ids: Array[StringName] = []
+var _pixel_hitbox: CheckBox
 var _canvas: PixelCanvas
 var _preview: PixelCanvas
 var _frame_label: Label
@@ -118,6 +119,13 @@ func _build_list(row: HBoxContainer) -> void:
 	_used.item_selected.connect(func(index: int) -> void: _change("used", _used_ids[index]))
 	column.add_child(_used)
 	_body.append(_used)
+	_pixel_hitbox = CheckBox.new()
+	_pixel_hitbox.text = &"BLOCKS_PIXEL_HITBOX"
+	_pixel_hitbox.tooltip_text = &"BLOCKS_PIXEL_HITBOX_TIP"
+	_pixel_hitbox.focus_mode = Control.FOCUS_NONE
+	_pixel_hitbox.toggled.connect(func(on: bool) -> void: _change("pixel_hitbox", on))
+	column.add_child(_pixel_hitbox)
+	_body.append(_pixel_hitbox)
 
 
 func _build_canvas(row: HBoxContainer) -> void:
@@ -291,6 +299,8 @@ func _fill_used() -> void:
 		_used_ids.append(id)
 	if shown:
 		_used.select(maxi(0, _used_ids.find(_art.get("used", &""))))
+	_pixel_hitbox.visible = not _art.is_empty() and _art.acts_like in BlockArt.TOUCH_EFFECTS
+	_pixel_hitbox.set_pressed_no_signal(_art.get("pixel_hitbox", false))
 
 
 func _show_art() -> void:

@@ -13,7 +13,9 @@ extends RefCounted
 ## frames: Array[PackedByteArray] (SIZE * SIZE pixels, row by row),
 ## speed: int (frames of the game per animation frame), used: StringName (the
 ## drawn block whose look a hit surprise or item spinner block takes; "" =
-## the plain used block)}. Ids: "level:N".
+## the plain used block), pixel_hitbox: bool (touch effects such as hurting,
+## killing or a coin only happen on the drawn pixels, like the custom blocks
+## of ROM hacks; the solid part still comes from acts-like)}. Ids: "level:N".
 
 const SIZE := 16
 const PALETTES := 8
@@ -30,6 +32,9 @@ const ACTS_LIKE: Array[StringName] = [
 	&"base:surprise", &"base:spinner", &"base:used", &"base:vine", &"base:triangle",
 	&"base:message", &"base:dirt", &"base:spikes", &"base:lava",
 ]
+
+## Blocks whose touch effect can be limited to the drawn pixels.
+const TOUCH_EFFECTS: Array[StringName] = [&"base:spikes", &"base:lava", &"base:coin"]
 
 ## Starting colors (original): earth, grass, stone, wood, gold, leaf, sky,
 ## greys. Each row is one palette.
@@ -75,7 +80,7 @@ static func blank_frame() -> PackedByteArray:
 
 ## A new block: one transparent frame, acting like a solid block.
 static func new_block(block_name: String) -> Dictionary:
-	return {"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()], "speed": DEFAULT_SPEED, "used": &""}
+	return {"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()], "speed": DEFAULT_SPEED, "used": &"", "pixel_hitbox": false}
 
 
 ## The block's frames side by side (SIZE * frames x SIZE).
@@ -90,6 +95,16 @@ static func render(block: Dictionary, palettes: Array[PackedColorArray]) -> Imag
 			if index > 0:
 				image.set_pixel(f * SIZE + i % SIZE, i / SIZE, colors[index - 1])
 	return image
+
+
+## 1 where any frame has a drawn pixel, row by row (pixel_hitbox).
+static func mask(block: Dictionary) -> PackedByteArray:
+	var out := blank_frame()
+	for frame: PackedByteArray in block.frames:
+		for i in frame.size():
+			if frame[i] > 0:
+				out[i] = 1
+	return out
 
 
 ## Pixels as a hex string, one digit per pixel (0 = transparent).

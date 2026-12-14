@@ -440,7 +440,7 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 		out.append({
 			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
 			"palette": block.palette, "speed": block.speed, "frames": frames,
-			"used": String(block.get("used", &"")),
+			"used": String(block.get("used", &"")), "pixel_hitbox": block.get("pixel_hitbox", false),
 		})
 	return out
 
@@ -502,7 +502,8 @@ static func _read_block(entry: Variant) -> Variant:
 		pixels.append(frame)
 	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
 	var used := StringName(str(entry.get("used", "")))
-	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used}
+	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
+		"pixel_hitbox": entry.get("pixel_hitbox", false) == true}
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

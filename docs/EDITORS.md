@@ -92,6 +92,12 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   acts-like tile with the drawn look (`AsciiLevel.use_drawn_blocks`); bumps,
   spins and ghosted cells keep the drawn look, a hit surprise block turns
   into the plain used block.
+- A surprise/spinner block can take another drawn block's look once used
+  ("When hit"). The canvas outlines the solid hitbox from acts-like. Like the
+  custom blocks of ROM hacks (Marcelo, Dec 14), spikes, lava and coins can
+  limit their touch effect to the drawn pixels ("Effect only on drawn
+  pixels", `pixel_hitbox`; any frame's pixels count); solidity stays per
+  acts-like.
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
   behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.

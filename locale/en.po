@@ -647,3 +647,9 @@ msgstr "The look the block takes once it gave its item (Lunar Magic: the used bl
 
 msgid "BLOCKS_USED_PLAIN"
 msgstr "Plain used block"
+
+msgid "BLOCKS_PIXEL_HITBOX"
+msgstr "Effect only on drawn pixels"
+
+msgid "BLOCKS_PIXEL_HITBOX_TIP"
+msgstr "Hurting, killing or the coin only happens when the capybara touches a drawn pixel, like the custom blocks of ROM hacks. The solid part still comes from Acts like"

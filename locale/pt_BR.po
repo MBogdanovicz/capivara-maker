@@ -642,3 +642,9 @@ msgstr "A aparência que o bloco ganha depois de soltar o item (Lunar Magic: o t
 
 msgid "BLOCKS_USED_PLAIN"
 msgstr "Bloco usado comum"
+
+msgid "BLOCKS_PIXEL_HITBOX"
+msgstr "Efeito só nos pixels desenhados"
+
+msgid "BLOCKS_PIXEL_HITBOX_TIP"
+msgstr "Ferir, matar ou pegar a moeda só acontece quando a capivara encosta num pixel desenhado, como nos blocos customizados das hacks. A parte sólida continua vindo do Age como"

@@ -19,6 +19,7 @@ func run_all() -> void:
 	await test_drawn_block_acts_like_its_block()
 	await test_spikes_hurt()
 	await test_lava_kills()
+	await test_pixel_hitbox()
 	await test_blocks_editor()
 
 
@@ -173,3 +174,26 @@ func test_blocks_editor() -> void:
 	editor.queue_free()
 	EditorSession.level = null
 	await t._frames(1)
+
+
+## Pixel hitbox: a coin drawn only in the right quarter of its cell is
+## collected only once the capybara's body reaches the drawing.
+func test_pixel_hitbox() -> void:
+	await t._setup(t._flat_map(12))
+	var art := _art(&"base:coin")
+	var frame := BlockArt.blank_frame()
+	for y in range(8, 16):
+		for x in range(12, 16):
+			frame[y * BlockArt.SIZE + x] = 1
+	art.frames = [frame]
+	art.pixel_hitbox = true
+	t._level.use_drawn_blocks({&"level:1": art}, BlockArt.default_palettes())
+	t._level.build(t._flat_map(12))
+	var cell := Vector2i(6, 4)
+	t._level.refresh_cell(cell, &"level:1")
+	t._player.global_position = Vector2(6 * 16, 5 * 16)
+	await t._frames(2)
+	t._check(t._level.tile_at(cell) == AsciiLevel.COIN, "touching the empty part of a pixel-hitbox block does nothing")
+	t._player.global_position = Vector2(6 * 16 + 9, 5 * 16)
+	await t._frames(2)
+	t._check(t._level.tile_at(cell) == Vector2i(-1, -1), "touching its drawn pixels does")

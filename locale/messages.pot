@@ -641,3 +641,9 @@ msgstr ""
 
 msgid "BLOCKS_USED_PLAIN"
 msgstr ""
+
+msgid "BLOCKS_PIXEL_HITBOX"
+msgstr ""
+
+msgid "BLOCKS_PIXEL_HITBOX_TIP"
+msgstr ""
