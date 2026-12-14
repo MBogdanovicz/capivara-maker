@@ -115,6 +115,8 @@ func _build_list(row: HBoxContainer) -> void:
 	_acts = OptionButton.new()
 	_acts.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_acts.focus_mode = Control.FOCUS_NONE
+	_acts.fit_to_longest_item = false  # Long model names would widen the column.
+	_acts.clip_text = true
 	_acts.item_selected.connect(_use_model)
 	column.add_child(_acts)
 	_body.append(_acts)
@@ -149,6 +151,8 @@ func _build_list(row: HBoxContainer) -> void:
 	_used = OptionButton.new()
 	_used.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_used.focus_mode = Control.FOCUS_NONE
+	_used.fit_to_longest_item = false
+	_used.clip_text = true
 	_used.item_selected.connect(func(index: int) -> void: _change("used", _used_ids[index]))
 	column.add_child(_used)
 	_body.append(_used)
