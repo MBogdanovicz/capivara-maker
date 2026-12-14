@@ -42,6 +42,8 @@ var _palette: SpinBox
 ## The palette the swatches show and edit (the block's, when one is shown).
 var _shown_palette := 0
 var _palette_users: Label
+## AsciiLevel.slot_users(), filled when first shown.
+var _slot_users: Dictionary = {}
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
@@ -326,12 +328,13 @@ func _show_art() -> void:
 ## that use it.
 func _show_palette() -> void:
 	_palette.set_value_no_signal(_shown_palette + 1)
-	var names: Array[String] = []
-	for block: StringName in BlockArt.BASE_USERS[_shown_palette]:
-		var label := EditorOverlay.block_label(null, block).get_slice(" (", 0)  # No drag hints.
-		if not label in names:
-			names.append(label)
-	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % (", ".join(names) if not names.is_empty() else "-")
+	if _slot_users.is_empty():
+		_slot_users = AsciiLevel.slot_users()
+	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % _users_text(BlockArt.BASE_USERS[_shown_palette])
+	if _color > 0:
+		_palette_users.text = tr(&"BLOCKS_COLOR_USERS") % _color_users(_color)  # The more useful line.
+	for index in range(1, _swatches.size()):
+		_swatches[index].tooltip_text = tr(&"BLOCKS_COLOR_USERS") % _color_users(index)
 	var colors := editor.level.palettes[_shown_palette]
 	for index in _swatches.size():
 		var color := Color(0, 0, 0, 0) if index == 0 else colors[index - 1]
@@ -350,6 +353,31 @@ func _show_palette() -> void:
 		var color := colors[_color - 1]
 		for i in 3:
 			_channels[i].set_value_no_signal(roundi(color[i] * CHANNEL_MAX))
+
+
+## Who uses color `index` of the shown palette: the game's blocks, then the
+## drawn blocks of this level that have a pixel in it.
+func _color_users(index: int) -> String:
+	var blocks: Array = _slot_users.get(Vector2i(_shown_palette, index - 1), []).duplicate()
+	for id in _ids:
+		var art: Dictionary = editor.level.blocks[id]
+		if art.palette != _shown_palette:
+			continue
+		for frame: PackedByteArray in art.frames:
+			if index in frame:
+				blocks.append(id)
+				break
+	return _users_text(blocks)
+
+
+## Block names (without the editor's drag hints), or "-".
+func _users_text(blocks: Array) -> String:
+	var names: Array[String] = []
+	for block: StringName in blocks:
+		var label := EditorOverlay.block_label(editor.level, block).get_slice(" (", 0)
+		if not label in names:
+			names.append(label)
+	return ", ".join(names) if not names.is_empty() else "-"
 
 
 func _show_frame(frame: int) -> void:

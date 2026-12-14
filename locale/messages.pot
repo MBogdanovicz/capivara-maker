@@ -650,3 +650,6 @@ msgstr ""
 
 msgid "BLOCKS_PALETTE_USERS"
 msgstr ""
+
+msgid "BLOCKS_COLOR_USERS"
+msgstr ""

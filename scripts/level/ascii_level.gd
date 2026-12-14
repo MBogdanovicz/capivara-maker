@@ -336,6 +336,35 @@ func drawn_region(id: StringName) -> Rect2:
 	return Rect2(_drawn[id] * TILE_SIZE, Vector2.ONE * TILE_SIZE)
 
 
+## Palette slot (Vector2i(palette, index)) -> the game's blocks drawn with
+## that color, for the blocks editor.
+static func slot_users() -> Dictionary:
+	var names := {
+		SURPRISE: &"base:surprise", SPINNER: &"base:spinner", SPINNING: &"base:spinner", DISGUISED: &"base:spinner",
+		MESSAGE: &"base:message", TRIANGLE_R: &"base:triangle", TRIANGLE_L: &"base:triangle",
+		HILL_LEFT: &"base:hill_side", HILL_RIGHT: &"base:hill_side", PIPE_DOOR_V: &"base:pipe",
+		PIPE_DOOR_H: &"base:pipe", PIPE_DOOR_DOWN: &"base:pipe", PIPE_DOOR_RIGHT: &"base:pipe",
+		POST: &"base:goal", MIDWAY: &"base:checkpoint", BIG_COIN_BOTTOM: &"base:big_coin_top",
+	}
+	for looks: Dictionary in [BLOCK_LOOKS, DECOR_LOOKS]:
+		for block: StringName in looks:
+			if not names.has(looks[block]):
+				names[looks[block]] = block
+	var slots := BlockArt.base_slots()
+	var image: Image = create_tile_set().get_meta(&"base_image")
+	var users := {}
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			var block: StringName = names.get(Vector2i(x / TILE_SIZE, 0), &"")
+			if color.a < 1.0 or not slots.has(color) or block == &"":
+				continue
+			var list: Array = users.get_or_add(slots[color], [])
+			if not block in list:
+				list.append(block)
+	return users
+
+
 ## Paints the game's own tiles with `palettes` (from the tile set's original
 ## image, kept as metadata by create_tile_set()).
 func _recolor(palettes: Array[PackedColorArray]) -> void:

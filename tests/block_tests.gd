@@ -212,6 +212,9 @@ func test_palettes_recolor_the_game_blocks() -> void:
 			var color := base.get_pixel(x, y)
 			all_mapped = all_mapped and (color.a < 1.0 or slots.has(color))
 	t._check(all_mapped, "every color of the game's blocks is a palette slot")
+	var users := AsciiLevel.slot_users()
+	var vine_slot: Vector2i = slots[Color("#3f8f3a")]
+	t._check(&"base:vine" in users.get(vine_slot, []), "the blocks editor can tell which slot colors the vine")
 	palettes[0][0] = Color.YELLOW
 	level.use_level_art({}, palettes)
 	var image := (level.tile_set.get_source(AsciiLevel.SOURCE_ID) as TileSetAtlasSource).texture.get_image()

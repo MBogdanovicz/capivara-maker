@@ -651,3 +651,6 @@ msgstr "Ferir, matar ou pegar a moeda só acontece quando a capivara encosta num
 
 msgid "BLOCKS_PALETTE_USERS"
 msgstr "Usada pelos blocos prontos: %s"
+
+msgid "BLOCKS_COLOR_USERS"
+msgstr "Esta cor é usada por: %s"

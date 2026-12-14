@@ -656,3 +656,6 @@ msgstr "Hurting, killing or the coin only happens when the capybara touches a dr
 
 msgid "BLOCKS_PALETTE_USERS"
 msgstr "Used by the game blocks: %s"
+
+msgid "BLOCKS_COLOR_USERS"
+msgstr "This color is used by: %s"
