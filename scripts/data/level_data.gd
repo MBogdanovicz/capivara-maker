@@ -17,6 +17,9 @@ var options: Dictionary = {}
 var palettes: Array[PackedColorArray] = BlockArt.default_palettes()
 ## Blocks drawn in the level: id ("level:N") -> BlockArt block.
 var blocks: Dictionary = {}
+## Level state the block rules read and change (LevelState.new_state()):
+## named switches (start on/off), counters (start value) and timers.
+var state: Dictionary = LevelState.new_state()
 
 
 func add_room(room: RoomData) -> void:

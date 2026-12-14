@@ -26,6 +26,7 @@ var editor: LevelEditor
 var _rules: Array = []
 var _rows: VBoxContainer
 var _add: Button
+var _state_window: StateWindow
 
 
 func _ready() -> void:
@@ -59,7 +60,11 @@ func _ready() -> void:
 	_add = _button(buttons, &"RULES_ADD", func() -> void:
 		_rules.append(BlockRules.new_rule())
 		_send())
+	_button(buttons, &"STATE_OPEN", func() -> void: _state_window.open()).tooltip_text = &"STATE_OPEN_TIP"
 	_button(buttons, &"BLOCKS_CLOSE", hide)
+	_state_window = StateWindow.new()
+	_state_window.editor = editor
+	add_child(_state_window)
 
 
 ## Shows `rules` (a copy is edited).
@@ -107,10 +112,26 @@ func _card(index: int) -> PanelContainer:
 	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS), KIND_WIDTH)
 	trigger.select(BlockRules.TRIGGERS.find(rule.trigger))
 	trigger.tooltip_text = tr(&"RULES_TRIGGER_TIP")  # Options are not auto-translated.
-	trigger.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.trigger = BlockRules.TRIGGERS[i]))
-	var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
-	timing.select(BlockRules.TIMINGS.find(rule.timing))
-	timing.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.timing = BlockRules.TIMINGS[i]))
+	trigger.item_selected.connect(func(i: int) -> void:
+		_edit(func() -> void:
+			rule.trigger = BlockRules.TRIGGERS[i]
+			rule.value = 60 if rule.trigger == &"every_n" else 0))
+	var set_value := func(v: int) -> void: _edit(func() -> void: rule.value = v)
+	match rule.trigger:
+		&"switch_changed":
+			_choice(top, _state_names("switches"), rule.value, set_value)
+		&"counter_changed":
+			_choice(top, _state_names("counters"), rule.value, set_value)
+		&"timer_ended":
+			_choice(top, _state_names("timers"), rule.value, set_value)
+		&"every_n":
+			_number(top, BlockRules.TRIGGER_RANGES[&"every_n"], rule.value, &"RULES_FRAMES_TIP", set_value)
+		&"room_loads":
+			pass
+		_:
+			var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
+			timing.select(BlockRules.TIMINGS.find(rule.timing))
+			timing.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.timing = BlockRules.TIMINGS[i]))
 	if index > 0:
 		_button(top, &"▲", func() -> void:
 			_rules.insert(index - 1, _rules.pop_at(index))
@@ -158,11 +179,23 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 			_choice(row, _labels("RULES_FACING_", [&"left", &"right"]), condition.value, set_value)
 		&"held", &"pressed":
 			_choice(row, _labels("RULES_BUTTON_", BlockRules.BUTTONS), condition.value, set_value)
+		&"switch_on":
+			_choice(row, _state_names("switches"), condition.value, set_value)
+		&"timer_running":
+			_choice(row, _state_names("timers"), condition.value, set_value)
+		&"counter_is":
+			_choice(row, _state_names("counters"), condition.value, set_value)
 		&"x_speed_above", &"y_speed_above", &"random":
 			var values: Vector2i = BlockRules.CONDITION_RANGES[condition.kind]
 			var tip := &"" if condition.kind == &"random" else &"RULES_SPEED_TIP"
 			_number(row, values, condition.value, tip, set_value)
 	_button(row, &"✕", func() -> void: _edit(func() -> void: rule.conditions.remove_at(c))).tooltip_text = &"RULES_DELETE_LINE"
+	if condition.kind == &"counter_is":
+		var compare := _line(lines, &"", "      ")
+		_choice(compare, _labels("RULES_COMPARE_", BlockRules.COMPARES), condition.op,
+			func(i: int) -> void: _edit(func() -> void: condition.op = i))
+		var span := Vector2i(-LevelState.COUNTER_LIMIT, LevelState.COUNTER_LIMIT)
+		_number(compare, span, condition.amount, &"", func(v: int) -> void: _edit(func() -> void: condition.amount = v))
 
 
 func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
@@ -195,6 +228,20 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 			_choice(row, _labels("RULES_PIPE_", PIPE_DIRS), action.value, set_value)
 		&"end_level":
 			_choice(row, _labels("RULES_EXIT_", [&"normal", &"secret"]), action.value, set_value)
+		&"switch":
+			_choice(row, _state_names("switches"), action.value, set_value)
+			_choice(row, _labels("RULES_SWITCH_", BlockRules.SWITCH_MODES), action.mode,
+				func(i: int) -> void: _edit(func() -> void: action.mode = i))
+		&"counter_set", &"counter_add":
+			_choice(row, _state_names("counters"), action.value, set_value)
+			var span := Vector2i(-LevelState.COUNTER_LIMIT, LevelState.COUNTER_LIMIT)
+			_number(row, span, action.amount, &"", func(v: int) -> void: _edit(func() -> void: action.amount = v))
+		&"timer_start":
+			_choice(row, _state_names("timers"), action.value, set_value)
+			_number(row, Vector2i(1, LevelState.MAX_TIMER_FRAMES), action.amount, &"RULES_FRAMES_TIP",
+				func(v: int) -> void: _edit(func() -> void: action.amount = v))
+		&"timer_stop":
+			_choice(row, _state_names("timers"), action.value, set_value)
 		&"message":
 			var text := LineEdit.new()
 			text.max_length = BlockRules.MAX_MESSAGE
@@ -259,19 +306,32 @@ func _turn_into_ids() -> Array[StringName]:
 	return ids
 
 
+## The level's switches, counters or timers by name ("#n" when unnamed), or
+## a hint when it has none yet.
+func _state_names(kind: String) -> Array:
+	var entries: Array = editor.level.state.get(kind, [])
+	if entries.is_empty():
+		return [tr(&"RULES_STATE_NONE")]
+	var names: Array = []
+	for i in entries.size():
+		names.append(entries[i].name if entries[i].name != "" else "#%d" % (i + 1))
+	return names
+
+
 ## Applies `change` to the edited copy and sends the new list.
 func _edit(change: Callable) -> void:
 	change.call()
 	_send()
 
 
-## A line of a card, starting with `word` ("When", "if") or an arrow.
-func _line(lines: VBoxContainer, word: StringName) -> HBoxContainer:
+## A line of a card, starting with `word` ("When", "if") or else `mark`
+## (an arrow for actions).
+func _line(lines: VBoxContainer, word: StringName, mark := "   →") -> HBoxContainer:
 	var row := HBoxContainer.new()
 	lines.add_child(row)
 	var label := Label.new()
 	if word == &"":
-		label.text = "   →"
+		label.text = mark
 		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	else:
 		label.text = word

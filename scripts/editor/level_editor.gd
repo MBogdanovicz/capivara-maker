@@ -486,10 +486,10 @@ func remove_drawn_block(id: StringName) -> void:
 		block = &"base:ground"
 
 
-## Changes one color of a level palette (every block using it changes).
-func set_palette_color(palette: int, index: int, color: Color) -> void:
-	if level.palettes[palette][index] != color:
-		_change_level(func() -> void: level.palettes[palette][index] = color)
+## Runs `edit` on the level as one undo step (palette colors, the level
+## state, ...).
+func edit_level(edit: Callable) -> void:
+	_change_level(edit)
 
 
 ## Where a block's look is drawn from: [texture, region], or [] when it has

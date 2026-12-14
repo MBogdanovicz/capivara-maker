@@ -397,6 +397,15 @@ func _dress(cell: Vector2i, coords: Vector2i, alternative: int) -> void:
 		_decor.set_cell(cell, DRAWN_SOURCE_ID, coords, alternative)
 
 
+## The cells where drawn block `id` is placed (and still shows).
+func cells_with(id: StringName) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for cell: Vector2i in _drawn_cells:
+		if _drawn_cells[cell].get("id", &"") == id:
+			cells.append(cell)
+	return cells
+
+
 ## The drawn block placed at `cell` while it still shows (not used up), or "".
 func drawn_id(cell: Vector2i) -> StringName:
 	return _drawn_cells.get(cell, {}).get("id", &"")
@@ -488,6 +497,7 @@ func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
 func _physics_process(_delta: float) -> void:
 	if WorldClock.is_frozen():
 		return
+	rules.tick()
 	for cell: Vector2i in _bumps.keys():
 		var bump: Dictionary = _bumps[cell]
 		bump.frame += 1

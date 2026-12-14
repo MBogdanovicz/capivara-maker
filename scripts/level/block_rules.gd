@@ -23,13 +23,25 @@ extends RefCounted
 ## Feet on top (standing on it, or inside a passable one), the head against
 ## it from below, a side point against it, the body center inside it, the
 ## head inside it, or any of those.
-const TRIGGERS: Array[StringName] = [&"top", &"below", &"side", &"body", &"head", &"touch"]
+const CONTACT_TRIGGERS: Array[StringName] = [&"top", &"below", &"side", &"body", &"head", &"touch"]
+## Triggers with no contact, run for every copy of the block in the room: a
+## switch changed, a counter changed, a timer ran out (rule value = which
+## one), the room was loaded, every N frames (value = N).
+const GLOBAL_TRIGGERS: Array[StringName] = [&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n"]
+const TRIGGERS: Array[StringName] = [
+	&"top", &"below", &"side", &"body", &"head", &"touch",
+	&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n",
+]
+const TRIGGER_RANGES := {
+	&"switch_changed": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_changed": Vector2i(0, LevelState.MAX_COUNTERS - 1),
+	&"timer_ended": Vector2i(0, LevelState.MAX_TIMERS - 1), &"every_n": Vector2i(1, 600),
+}
 ## When the contact starts, every frame while touching, when it ends.
 const TIMINGS: Array[StringName] = [&"start", &"every", &"end"]
 const CONDITIONS: Array[StringName] = [
 	&"form", &"spinning", &"riding", &"carrying", &"on_ground", &"invulnerable",
 	&"moving_up", &"moving_down", &"facing", &"held", &"pressed",
-	&"x_speed_above", &"y_speed_above", &"random",
+	&"x_speed_above", &"y_speed_above", &"random", &"switch_on", &"counter_is", &"timer_running",
 ]
 ## Value range of the conditions that take a value: form (Capybara.Power),
 ## facing (0 left, 1 right), held/pressed (BUTTONS), speeds in
@@ -38,12 +50,17 @@ const CONDITIONS: Array[StringName] = [
 const CONDITION_RANGES := {
 	&"form": Vector2i(0, 3), &"facing": Vector2i(0, 1), &"held": Vector2i(0, 6), &"pressed": Vector2i(0, 6),
 	&"x_speed_above": Vector2i(0, 127), &"y_speed_above": Vector2i(-128, 127), &"random": Vector2i(1, 99),
+	&"switch_on": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_is": Vector2i(0, LevelState.MAX_COUNTERS - 1),
+	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1),
 }
+## counter_is compares (`op`) the counter with `amount`: equal, less, more.
+const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
 const BUTTONS: Array[StringName] = [&"jump", &"spin", &"run", &"up", &"down", &"left", &"right"]
 const ACTIONS: Array[StringName] = [
 	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"no_gravity", &"stop",
 	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
+	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
 ]
 ## Actions on a cell (offset / search).
 const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter"]
@@ -56,7 +73,15 @@ const ACTION_RANGES := {
 	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"set_form": Vector2i(0, 3),
 	&"invulnerable": Vector2i(1, 255), &"coins": Vector2i(1, 99), &"lives": Vector2i(-9, 9),
 	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
+	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
+	&"counter_add": Vector2i(0, LevelState.MAX_COUNTERS - 1), &"timer_start": Vector2i(0, LevelState.MAX_TIMERS - 1),
+	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1),
 }
+## What a switch action does (`mode`): on, off, the other way.
+const SWITCH_MODES: Array[StringName] = [&"on", &"off", &"toggle"]
+## Events (switch/counter changes, timers) handled in one frame; the rest
+## wait for the next one, so blocks that set each other off cannot hang.
+const MAX_EVENTS := 64
 ## Sign of set_x/add_x: as written, away from the block, the way the
 ## capybara faces.
 const AIMS: Array[StringName] = [&"fixed", &"away", &"facing"]
@@ -82,6 +107,8 @@ const FEET_X := 3.0
 ## Version 4 rules ("event" + one action) -> trigger.
 const OLD_EVENTS := {&"top": &"top", &"below": &"below", &"side": &"side", &"spin_top": &"top", &"touch": &"touch"}
 
+## The level's switches, counters and timers.
+var state := LevelState.new()
 var _level: AsciiLevel
 ## Drawn block id -> its rules.
 var _rules: Dictionary = {}
@@ -92,6 +119,11 @@ var _was_held: Dictionary = {}
 var _held: Dictionary = {}
 ## Same random numbers on every play of the level.
 var _random := RandomNumberGenerator.new()
+## Global trigger -> ids of the blocks with rules for it.
+var _global: Dictionary = {}
+## [trigger, value] events waiting to run.
+var _events: Array = []
+var _frame := 0
 
 
 func _init(level: AsciiLevel) -> void:
@@ -101,7 +133,7 @@ func _init(level: AsciiLevel) -> void:
 # --- Data ---------------------------------------------------------------------
 
 static func new_rule() -> Dictionary:
-	return {"trigger": &"top", "timing": &"start", "conditions": [], "actions": [new_action()]}
+	return {"trigger": &"top", "timing": &"start", "value": 0, "conditions": [], "actions": [new_action()]}
 
 
 static func new_action(action := &"bounce") -> Dictionary:
@@ -116,31 +148,36 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = PipeTravel.DOWN
 		&"shake":
 			value = 16
-		&"end_level":
+		&"end_level", &"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop":
 			value = 0
 	return {
 		"action": action, "value": value, "room": "", "cell": Vector2i.ZERO, "target": &"",
-		"offset": Vector2i.ZERO, "search": 0, "aim": 0, "text": "",
+		"offset": Vector2i.ZERO, "search": 0, "aim": 0, "text": "", "mode": 0,
+		"amount": 60 if action == &"timer_start" else 1,
 	}
 
 
 static func new_condition(kind := &"spinning") -> Dictionary:
 	var values: Vector2i = CONDITION_RANGES.get(kind, Vector2i.ZERO)
-	return {"kind": kind, "value": 50 if kind == &"random" else values.x, "not": false}
+	return {"kind": kind, "value": 50 if kind == &"random" else values.x, "not": false, "op": 0, "amount": 0}
 
 
 ## A rule for the level file.
 static func to_data(rule: Dictionary) -> Dictionary:
 	var conditions: Array = []
 	for c: Dictionary in rule.conditions:
-		conditions.append({"kind": String(c.kind), "value": c.value, "not": c.not})
+		conditions.append({"kind": String(c.kind), "value": c.value, "not": c.not, "op": c.op, "amount": c.amount})
 	var actions: Array = []
 	for a: Dictionary in rule.actions:
 		actions.append({
 			"action": String(a.action), "value": a.value, "room": a.room, "x": a.cell.x, "y": a.cell.y,
 			"target": String(a.target), "dx": a.offset.x, "dy": a.offset.y, "search": a.search, "aim": a.aim, "text": a.text,
+			"mode": a.mode, "amount": a.amount,
 		})
-	return {"trigger": String(rule.trigger), "timing": String(rule.timing), "conditions": conditions, "actions": actions}
+	return {
+		"trigger": String(rule.trigger), "timing": String(rule.timing), "value": rule.value,
+		"conditions": conditions, "actions": actions,
+	}
 
 
 ## A rule from the level file (older one-action rules are converted), or {}
@@ -165,7 +202,14 @@ static func from_data(data: Variant) -> Dictionary:
 		return {}
 	rule.conditions = read_conditions
 	rule.actions = read_actions
+	var values: Vector2i = TRIGGER_RANGES.get(rule.trigger, Vector2i.ZERO)
+	rule.value = clampi(_number(data.get("value", 0)), values.x, values.y)
 	return rule
+
+
+## A whole number from a level file (0 when it is not a number).
+static func _number(value: Variant) -> int:
+	return int(value) if value is int or value is float else 0
 
 
 ## Each entry read by `reader` (a dictionary, {} when damaged), or null when
@@ -202,7 +246,11 @@ static func _condition_from_data(data: Variant) -> Dictionary:
 	if not kind in CONDITIONS or not (value is int or value is float):
 		return {}
 	var values: Vector2i = CONDITION_RANGES.get(kind, Vector2i.ZERO)
-	return {"kind": kind, "value": clampi(int(value), values.x, values.y), "not": data.get("not", false) == true}
+	return {
+		"kind": kind, "value": clampi(int(value), values.x, values.y), "not": data.get("not", false) == true,
+		"op": clampi(_number(data.get("op", 0)), 0, COMPARES.size() - 1),
+		"amount": clampi(_number(data.get("amount", 0)), -LevelState.COUNTER_LIMIT, LevelState.COUNTER_LIMIT),
+	}
 
 
 static func _action_from_data(data: Variant) -> Dictionary:
@@ -226,6 +274,9 @@ static func _action_from_data(data: Variant) -> Dictionary:
 	action.search = clampi(numbers.search, 0, SEARCHES.size() - 1)
 	action.aim = clampi(numbers.aim, 0, AIMS.size() - 1)
 	action.text = str(data.get("text", "")).left(MAX_MESSAGE)
+	action.mode = clampi(_number(data.get("mode", 0)), 0, SWITCH_MODES.size() - 1)
+	var most := LevelState.MAX_TIMER_FRAMES if action.action == &"timer_start" else LevelState.COUNTER_LIMIT
+	action.amount = clampi(_number(data.get("amount", action.amount)), -most, most)
 	if action.action == &"item" and not action.target in BlockIds.CONTENTS:
 		return {}
 	return action
@@ -240,10 +291,62 @@ func load(blocks: Dictionary) -> void:
 	_was_held.clear()
 	_held.clear()
 	_random.seed = 0
+	_global.clear()
+	_events.clear()
 	for id: StringName in blocks:
 		var rules: Array = blocks[id].get("rules", [])
 		if not rules.is_empty():
 			_rules[id] = rules
+		for rule: Dictionary in rules:
+			if rule.trigger in GLOBAL_TRIGGERS and not id in _global.get_or_add(rule.trigger, []):
+				_global[rule.trigger].append(id)
+
+
+## Back to the level's start state (a new try: start or after dying).
+func reset_state(defs: Dictionary) -> void:
+	state.reset(defs)
+	_events.clear()
+	_frame = 0
+
+
+## The room was built: runs the "room loads" rules.
+func room_loaded() -> void:
+	_events.append([&"room_loads", 0])
+	_run_events()
+
+
+## Once a frame (AsciiLevel, not while the world is frozen): timers count
+## down, "every N frames" rules run, then the events of the frame.
+func tick() -> void:
+	_frame += 1
+	for index in state.tick():
+		_events.append([&"timer_ended", index])
+	for id: StringName in _global.get(&"every_n", []):
+		for rule: Dictionary in _rules[id]:
+			if rule.trigger == &"every_n" and _frame % maxi(1, rule.value) == 0:
+				_run_on_cells(id, rule)
+	_run_events()
+
+
+func _run_events() -> void:
+	var budget := MAX_EVENTS
+	while not _events.is_empty() and budget > 0:
+		budget -= 1
+		var event: Array = _events.pop_front()
+		for id: StringName in _global.get(event[0], []):
+			for rule: Dictionary in _rules[id]:
+				if rule.trigger == event[0] and (event[0] == &"room_loads" or rule.value == event[1]):
+					_run_on_cells(id, rule)
+
+
+## Runs `rule` (a global trigger's) for every copy of block `id` in the room.
+func _run_on_cells(id: StringName, rule: Dictionary) -> void:
+	var c := _level.get_tree().get_first_node_in_group(&"player") as Capybara if _level.is_inside_tree() else null
+	if c == null:
+		return
+	for cell in _level.cells_with(id):
+		if _level.drawn_id(cell) == id and _passes(rule.conditions, c):
+			_run_all(rule.actions, cell, c)
 
 
 func has_rules() -> bool:
@@ -265,6 +368,7 @@ func check(c: Capybara, input: PlayerInput = null) -> void:
 		_fire_key(key, &"start" if not before.has(key) else &"", c)
 	for key: String in ended:
 		_fire_key(key, &"end", c)
+	_run_events()
 
 
 ## The head hit the solid block at `cell` from below while rising
@@ -276,6 +380,7 @@ func bump(cell: Vector2i, c: Capybara) -> void:
 		return
 	_touching[key] = true
 	_fire_key(key, &"start", c)
+	_run_events()
 
 
 ## Runs the rules of `key` ("trigger x y") with timing `timing` and those that
@@ -388,6 +493,12 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 			result = c.y_speed > value
 		&"random":
 			result = _random.randi_range(1, 100) <= value
+		&"switch_on":
+			result = state.switch_on(value)
+		&"counter_is":
+			result = _compare(state.counter(value), condition.op, condition.amount)
+		&"timer_running":
+			result = state.timer_running(value)
 	return result
 
 
@@ -497,6 +608,16 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 			c.ground_pounded.emit(value)
 		&"end_level":
 			_level.end_requested.emit(value == 1)
+		&"switch":
+			if state.set_switch(value, action.mode):
+				_events.append([&"switch_changed", value])
+		&"counter_set", &"counter_add":
+			if state.set_counter(value, action.amount, action.action == &"counter_add"):
+				_events.append([&"counter_changed", value])
+		&"timer_start":
+			state.set_timer(value, action.amount)
+		&"timer_stop":
+			state.set_timer(value, 0)
 
 
 ## 1 when the capybara is right of the block's center, else -1.
@@ -520,3 +641,12 @@ func _gravity_now(c: Capybara) -> float:
 		return 0.0
 	var held: bool = _held.get(&"jump", false) or _held.get(&"spin", false)
 	return c.physics.gravity_held if held else c.physics.gravity_released
+
+
+static func _compare(have: int, op: int, amount: int) -> bool:
+	match op:
+		1:
+			return have < amount
+		2:
+			return have > amount
+	return have == amount

@@ -988,3 +988,111 @@ msgstr ""
 
 msgid "RULES_FRAMES_TIP"
 msgstr ""
+
+msgid "RULES_TRIGGER_SWITCH_CHANGED"
+msgstr ""
+
+msgid "RULES_TRIGGER_COUNTER_CHANGED"
+msgstr ""
+
+msgid "RULES_TRIGGER_TIMER_ENDED"
+msgstr ""
+
+msgid "RULES_TRIGGER_ROOM_LOADS"
+msgstr ""
+
+msgid "RULES_TRIGGER_EVERY_N"
+msgstr ""
+
+msgid "RULES_COND_SWITCH_ON"
+msgstr ""
+
+msgid "RULES_COND_COUNTER_IS"
+msgstr ""
+
+msgid "RULES_COND_TIMER_RUNNING"
+msgstr ""
+
+msgid "RULES_COMPARE_EQUAL"
+msgstr ""
+
+msgid "RULES_COMPARE_LESS"
+msgstr ""
+
+msgid "RULES_COMPARE_MORE"
+msgstr ""
+
+msgid "RULES_ACTION_SWITCH"
+msgstr ""
+
+msgid "RULES_ACTION_COUNTER_SET"
+msgstr ""
+
+msgid "RULES_ACTION_COUNTER_ADD"
+msgstr ""
+
+msgid "RULES_ACTION_TIMER_START"
+msgstr ""
+
+msgid "RULES_ACTION_TIMER_STOP"
+msgstr ""
+
+msgid "RULES_SWITCH_ON"
+msgstr ""
+
+msgid "RULES_SWITCH_OFF"
+msgstr ""
+
+msgid "RULES_SWITCH_TOGGLE"
+msgstr ""
+
+msgid "RULES_STATE_NONE"
+msgstr ""
+
+msgid "STATE_OPEN"
+msgstr ""
+
+msgid "STATE_OPEN_TIP"
+msgstr ""
+
+msgid "STATE_TITLE"
+msgstr ""
+
+msgid "STATE_HINT"
+msgstr ""
+
+msgid "STATE_SWITCHES"
+msgstr ""
+
+msgid "STATE_COUNTERS"
+msgstr ""
+
+msgid "STATE_TIMERS"
+msgstr ""
+
+msgid "STATE_ADD_SWITCHES"
+msgstr ""
+
+msgid "STATE_ADD_COUNTERS"
+msgstr ""
+
+msgid "STATE_ADD_TIMERS"
+msgstr ""
+
+msgid "STATE_DEFAULT_SWITCHES"
+msgstr ""
+
+msgid "STATE_DEFAULT_COUNTERS"
+msgstr ""
+
+msgid "STATE_DEFAULT_TIMERS"
+msgstr ""
+
+msgid "STATE_STARTS_ON"
+msgstr ""
+
+msgid "STATE_START_TIP"
+msgstr ""
+
+msgid "STATE_REMOVE_TIP"
+msgstr ""
