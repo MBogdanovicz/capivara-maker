@@ -185,6 +185,9 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 			_choice(row, _state_names("timers"), condition.value, set_value)
 		&"counter_is":
 			_choice(row, _state_names("counters"), condition.value, set_value)
+		&"carrying":
+			_choice(row, BlockRules.CARRY_TYPES.map(func(type: StringName) -> String:
+				return tr(&"RULES_CARRY_ANY") if type == &"" else tr(EditorOverlay.sprite_name_key(type))), condition.value, set_value)
 		&"sprite_is":
 			_choice(row, BlockRules.SPRITE_TYPES.map(func(type: StringName) -> String: return tr(EditorOverlay.sprite_name_key(type))),
 				condition.value, set_value)

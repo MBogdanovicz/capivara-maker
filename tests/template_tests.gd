@@ -100,6 +100,11 @@ func test_on_off_pair() -> void:
 
 func test_key_gate() -> void:
 	var level := _level_with(&"key_gate")
+	# Only for a key (carrying... with a kind picked).
+	level.blocks[&"level:1"].rules[0].conditions[0].value = BlockRules.CARRY_TYPES.find(&"base:gold_key")
+	var bug := PillBug.new()
+	t._check(BlockRules.carried_type(bug) == &"base:pill_bug", "a carried pill bug is told apart from a key")
+	bug.free()
 	await _play(level)
 	for y in range(2, 5):
 		t._level.refresh_cell(Vector2i(8, y), &"level:1")
@@ -160,8 +165,9 @@ func test_on_off_start_state() -> void:
 	t._check(t._level.drawn_id(Vector2i(3, 2)) == &"level:9" and t._level.drawn_id(Vector2i(9, 3)) == &"level:1", "hitting it turns all on")
 
 
-## The wall jump block: holding toward it in the air, jump goes up 80 and
-## away 32, and holding toward the wall does nothing for 24 frames.
+## The wall jump block: touching it in the air (ducking too, no direction
+## needed), jump goes up 80 and away 32, and holding toward the wall does
+## nothing for 24 frames.
 func test_wall_jump_block() -> void:
 	var level := LevelData.new()
 	var id := BlockPresets.add(level, &"wall_jump")
@@ -171,9 +177,10 @@ func test_wall_jump_block() -> void:
 	var half := t._player.body_size().x / 2.0
 	t._player.global_position = Vector2(8 * 16 - half, 3 * 16)
 	t._player.y_speed = 8.0
-	t._input.direction = 1
+	t._player.is_ducking = true
 	await t._frames(1)
 	await t._press_jump()
+	t._input.direction = 1
 	var jumped := t._player.y_speed == BlockTemplates.WALL_JUMP_Y and t._player.x_raw == -BlockTemplates.WALL_JUMP_X * 256
 	t._check(jumped, "the wall jump block: up 80, away 32 (%.0f, %d)" % [t._player.y_speed, t._player.x_raw])
 	await t._frames(20)
@@ -226,13 +233,20 @@ func _land_on(cell: Vector2i) -> int:
 func test_note_block_and_springboard() -> void:
 	var level := LevelData.new()
 	var note := BlockPresets.add(level, &"note_block")
-	var board := BlockPresets.add(level, &"trampoline")
+	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
+	BlockTemplates.apply(level, &"level:9", &"trampoline")
+	var board := &"level:9"
 	await _play(level)
 	t._level.refresh_cell(Vector2i(5, 5), note)
 	t._level.refresh_cell(Vector2i(10, 5), board)
 	var frames := await _land_on(Vector2i(5, 5))
 	t._check(frames == NoteBounce.NOTE_FRAMES + 1 and t._player.y_speed == -BlockTemplates.NOTE_LAUNCH,
 		"note block: %d frames, launch %.0f" % [frames, t._player.y_speed])
+	await t._wait_for(func() -> bool: return t._player.y_speed > 0.0 and t._player.global_position.y > 70.0, 90)
+	t._input.direction = 1
+	await t._frames(40)
+	t._input.direction = 0
+	t._check(t._player.global_position.x > 7 * 16, "the capybara can walk off a bouncing note block (%.0f)" % t._player.global_position.x)
 	await t._frames(60)
 	frames = await _land_on(Vector2i(10, 5))
 	t._check(frames == NoteBounce.BOARD_FRAMES + 1 and t._player.y_speed == -BlockTemplates.BOARD_LAUNCH,
@@ -255,5 +269,6 @@ func test_presets() -> void:
 	var again := BlockPresets.add(level, &"wall_jump")
 	var errors: Array[String] = []
 	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
-	var ok: bool = again == ids[0] and level.blocks.size() == 3 and back != null and back.blocks == level.blocks
+	var ok: bool = again == ids[0] and level.blocks.size() == BlockPresets.NAMES.size() and back != null and back.blocks == level.blocks
 	t._check(ok and not (level.blocks[ids[0]].rules as Array).is_empty(), "ready blocks are added once and survive a save (%s)" % [errors])
+

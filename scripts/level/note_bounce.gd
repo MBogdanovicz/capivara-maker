@@ -13,7 +13,7 @@ extends Node2D
 ##   spin launches it faster ($80 instead of $B0), spin also spins.
 ## `value` is the launch speed (note block 96 = $A0, springboard 80 = $B0),
 ## `limit` the launch while jump or spin is held (0: the same; springboard
-## 128 = $80). The cell is an invisible solid block meanwhile.
+## 128 = $80). The cell is an invisible block meanwhile, solid for sprites.
 
 enum { NOTE, BOARD }
 
@@ -65,7 +65,9 @@ func _ready() -> void:
 	_source = _level.get_cell_source_id(_cell)
 	_look = _level.get_cell_atlas_coords(_cell)
 	_alt = _level.get_cell_alternative_tile(_cell)
-	_level.set_cell(_cell, AsciiLevel.SOURCE_ID, AsciiLevel.HIDDEN_SOLID)
+	# Solid for sprites only: the capybara is held anyway, and the original
+	# skips the invisible block's sides while a note block bounces ($00:EC6F).
+	_level.set_cell(_cell, AsciiLevel.SOURCE_ID, AsciiLevel.HIDDEN_SOLID, AsciiLevel.SPRITE_SOLID_ALT)
 	_level.update_internals()
 
 

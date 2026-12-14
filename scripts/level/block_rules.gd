@@ -54,6 +54,9 @@ const SPRITE_TYPES: Array[StringName] = [
 	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
 	&"base:fire_lily", &"base:macaco", &"base:gold_key",
 ]
+## What `carrying` can ask for (its value is an index here): anything, or
+## a kind of carried sprite (a shell is its jabuti, winged or not).
+const CARRY_TYPES: Array[StringName] = [&"", &"base:pill_bug", &"base:jabuti", &"base:gold_key"]
 ## Value range of the conditions that take a value: form (Capybara.Power),
 ## facing (0 left, 1 right), held/pressed (BUTTONS), speeds in
 ## subpixels/frame (horizontal: either way; vertical: positive = falling),
@@ -63,6 +66,7 @@ const CONDITION_RANGES := {
 	&"x_speed_above": Vector2i(0, 127), &"y_speed_above": Vector2i(-128, 127), &"random": Vector2i(1, 99),
 	&"switch_on": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_is": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_is": Vector2i(0, 7),
+	&"carrying": Vector2i(0, 3),
 }
 ## counter_is compares (`op`) the counter with `amount`: equal, less, more.
 const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
@@ -487,6 +491,15 @@ func _filter_input(c: Capybara, input: PlayerInput) -> PlayerInput:
 	return copy
 
 
+## The kind of a carried sprite as CARRY_TYPES names it.
+static func carried_type(thing: PillBug) -> StringName:
+	if thing is GoldKey:
+		return &"base:gold_key"
+	if thing is Jabuti:
+		return &"base:jabuti"
+	return thing.get_meta(&"sprite_type", &"base:pill_bug")
+
+
 ## Whether a button (BUTTONS) was held in the capybara's input this frame.
 func is_held(button: StringName) -> bool:
 	return _held.get(button, false)
@@ -565,7 +578,7 @@ func _touch_points(c: Capybara, now: Dictionary) -> void:
 	for dx: float in [-FEET_X, FEET_X]:
 		var under := _level.cell_at(feet + Vector2(dx, 1.0))
 		var inside := _level.cell_at(feet + Vector2(dx, -1.0))
-		if c.is_on_floor() and AsciiLevel.has_collision(_level.solid_tile(under)):
+		if c.is_on_floor() and c.y_speed >= 0.0 and AsciiLevel.has_collision(_level.solid_tile(under)):
 			_note(now, under, &"top")
 		if _passable_from(inside, true):
 			_note(now, inside, &"top")
@@ -631,7 +644,7 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 		&"riding":
 			result = c.mount != null
 		&"carrying":
-			result = c.carried != null
+			result = c.carried != null and (value == 0 or carried_type(c.carried) == CARRY_TYPES[clampi(value, 0, CARRY_TYPES.size() - 1)])
 		&"ducking":
 			result = c.is_ducking
 		&"held_toward":

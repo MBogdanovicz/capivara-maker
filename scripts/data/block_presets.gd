@@ -5,11 +5,11 @@ extends RefCounted
 ## time it is picked (marked with "preset" so it is found again). Creators
 ## can open it in the blocks editor and change anything.
 
-const NAMES: Array[StringName] = [&"wall_jump", &"note_block", &"trampoline"]
+const NAMES: Array[StringName] = [&"wall_jump", &"note_block"]
 ## Palette ids for the list ("preset:wall_jump", ...).
 const PREFIX := "preset:"
 ## Looks, 16 rows of 16: "." transparent, 1-9 and a-f a color of PALETTE.
-const PALETTE := {&"wall_jump": 3, &"note_block": 3, &"trampoline": 2}
+const PALETTE := {&"wall_jump": 3, &"note_block": 3}
 const LOOKS := {
 	# Light blue with a white star.
 	&"wall_jump": [
@@ -24,13 +24,6 @@ const LOOKS := {
 		"d77777777877877c", "d77777777877777c", "d77777777877777c", "d77777777877777c",
 		"d77777777877777c", "d77777888877777c", "d77778888877777c", "d77778888777777c",
 		"d77777887777777c", "d77777777777777c", "dccccccccccccccc", "cccccccccccccccc",
-	],
-	# A pink pad on a gray coil.
-	&"trampoline": [
-		".99999999999999.", "9aaaaaaaaaaaaaa9", "9999999999999999", "...dddddddddd...",
-		"....ee....ee....", ".....eeeeee.....", "....dd....dd....", "...dddddddddd...",
-		"....ee....ee....", ".....eeeeee.....", "....dd....dd....", "...dddddddddd...",
-		"....ee....ee....", ".cccccccccccccc.", "cccccccccccccccc", "cccccccccccccccc",
 	],
 }
 

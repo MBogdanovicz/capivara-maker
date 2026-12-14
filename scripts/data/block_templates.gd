@@ -101,14 +101,11 @@ static func _action(kind: StringName, value: int) -> Dictionary:
 	return action
 
 
-## In the air (not ducking, riding or carrying), holding toward the wall,
-## `button` just pressed: up, away from the wall, and no holding toward it
-## for a while.
+## Touching it in the air (not riding or carrying), `button` just pressed:
+## up, away from the wall, and no holding toward it for a while. Unlike the
+## reference block it needs no direction held and works ducking (Marcelo).
 static func _wall_jump(button: StringName, y_speed: int) -> Dictionary:
-	var conditions := [
-		_not(&"on_ground"), _not(&"ducking"), _not(&"riding"), _not(&"carrying"),
-		BlockRules.new_condition(&"held_toward"), _button(&"pressed", button),
-	]
+	var conditions := [_not(&"on_ground"), _not(&"riding"), _not(&"carrying"), _button(&"pressed", button)]
 	var away := _action(&"set_x", WALL_JUMP_X)
 	away.aim = BlockRules.AIMS.find(&"away")
 	var actions := [_action(&"set_y", y_speed), away, _action(&"lock_toward", WALL_LOCK)]

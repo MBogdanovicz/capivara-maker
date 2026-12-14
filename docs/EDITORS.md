@@ -177,17 +177,22 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   (a level timer per block); on/off switch and block both make their other
   state and follow the switch on change and on room load (start state);
   wall jump follows GreenHammerBro's walljump block (in the air, not
-  ducking/riding/carrying, holding toward it, jump: Y -80, X 32 away, 24
-  frames without holding toward it, `lock_toward`; spin: -74 and spin);
+  riding/carrying, jump: Y -80, X 32 away, 24 frames without holding
+  toward it, `lock_toward`; spin: -74 and spin). Unlike it (Marcelo): no
+  direction needs holding and it works ducking;
   sticky ceiling follows the sticky ceiling block (rising with jump held:
   Y -92, so leaving it by the side throws the capybara up; rising kicked
   or stunned sprites keep -32). Head hits now run block code after the
   ceiling stopped the capybara (`BlockRules.bump`). Action `spring`
   (`scripts/level/note_bounce.gd`): the note block ($02:90DE: 8 frames
   held, launch 96, 2 px up) or the springboard ($01:E623: squashed 16
-  frames by DATA_01E61A, launch 80, 128 with jump/spin held). Note block,
-  trampoline and wall jump block are ready blocks in the level editor's
-  list (`scripts/data/block_presets.gd`, own looks, added to the level on
+  frames by DATA_01E61A, launch 80, 128 with jump/spin held). While it
+  bounces the cell is solid for sprites only (the capybara is held, and
+  the original skips the invisible block's sides, $00:EC6F); top contact
+  needs Y speed >= 0. Condition `carrying` takes a kind (anything, pill
+  bug, jabuti shell, key). Note block and wall jump block are ready blocks
+  in the level editor's list (the trampoline waits for a carryable
+  springboard sprite; until then it is only a template) (`scripts/data/block_presets.gd`, own looks, added to the level on
   first pick, marked "preset"). Top contact rules see a landing the frame
   after it, one frame later than the original's block code.
   Not done yet: freeze input, spawning sprites, picking

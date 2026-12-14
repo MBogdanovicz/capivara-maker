@@ -786,7 +786,7 @@ msgid "RULES_COND_RIDING"
 msgstr "Riding"
 
 msgid "RULES_COND_CARRYING"
-msgstr "Carrying something"
+msgstr "Carrying..."
 
 msgid "RULES_COND_ON_GROUND"
 msgstr "On the ground"
@@ -1351,5 +1351,6 @@ msgstr "Wall jump block"
 msgid "PRESET_NOTE_BLOCK"
 msgstr "Note block"
 
-msgid "PRESET_TRAMPOLINE"
-msgstr "Trampoline"
+
+msgid "RULES_CARRY_ANY"
+msgstr "anything"

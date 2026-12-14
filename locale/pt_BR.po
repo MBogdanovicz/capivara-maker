@@ -781,7 +781,7 @@ msgid "RULES_COND_RIDING"
 msgstr "Montada"
 
 msgid "RULES_COND_CARRYING"
-msgstr "Carregando algo"
+msgstr "Carregando..."
 
 msgid "RULES_COND_ON_GROUND"
 msgstr "No chão"
@@ -1346,5 +1346,6 @@ msgstr "Bloco de parede de pulo"
 msgid "PRESET_NOTE_BLOCK"
 msgstr "Bloco de nota"
 
-msgid "PRESET_TRAMPOLINE"
-msgstr "Trampolim"
+
+msgid "RULES_CARRY_ANY"
+msgstr "qualquer coisa"

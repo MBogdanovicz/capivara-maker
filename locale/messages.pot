@@ -1345,5 +1345,6 @@ msgstr ""
 msgid "PRESET_NOTE_BLOCK"
 msgstr ""
 
-msgid "PRESET_TRAMPOLINE"
+
+msgid "RULES_CARRY_ANY"
 msgstr ""

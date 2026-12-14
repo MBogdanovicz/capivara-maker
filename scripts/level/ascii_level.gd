@@ -151,6 +151,8 @@ const GHOST_ALT := 1
 ## another block's used block (solid).
 const FLIP_ALT := 2
 const USED_ALT := 3
+## The invisible solid block solid only for sprites (a bouncing note block).
+const SPRITE_SOLID_ALT := 4
 const BOUNCE_SLOTS := 4
 const NO_SLOT := Vector2i(-9999, -9999)
 
@@ -1075,6 +1077,8 @@ static func create_tile_set() -> TileSet:
 		_set_up_collision(source, coords, coords)
 		if has_collision(coords) and coords not in ONE_WAY_TILES:
 			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
+	source.create_alternative_tile(HIDDEN_SOLID, SPRITE_SOLID_ALT)
+	_set_up_collision(source, HIDDEN_SOLID, HIDDEN_SOLID, SPRITE_SOLID_ALT, 2)
 	return tiles
 
 
