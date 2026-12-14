@@ -68,6 +68,9 @@ func _ready() -> void:
 	_level.midway_reached.connect(_on_midway_reached)
 	_level.message_requested.connect(_on_message_requested)
 	_level.teleport_requested.connect(_on_teleport_requested)
+	# Simplified like the keyhole until there is an overworld: both exits
+	# end the level the same way.
+	_level.end_requested.connect(func(_secret: bool) -> void: _on_keyhole_opened())
 	_message_box = MessageBox.new()
 	add_child(_message_box)
 	_level_data = EditorSession.level if EditorSession.playtesting else _load_test_room()

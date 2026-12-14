@@ -27,6 +27,9 @@ func run_all() -> void:
 	test_rules_data()
 	await test_rule_timing_and_conditions()
 	await test_solidity_per_kind()
+	await test_growing_block()
+	await test_wall_jump_and_sticky_ceiling()
+	await test_exit_pipe()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -224,7 +227,7 @@ func test_palettes_recolor_the_game_blocks() -> void:
 			var color := base.get_pixel(x, y)
 			all_mapped = all_mapped and (color.a < 1.0 or slots.has(color))
 	t._check(all_mapped, "every color of the game's blocks is a palette slot")
-	var users := AsciiLevel.slot_users()
+	var users := BlockEditor.slot_users()
 	var vine_slot: Vector2i = slots[Color("#3f8f3a")]
 	t._check(&"base:vine" in users.get(vine_slot, []), "the blocks editor can tell which slot colors the vine")
 	palettes[0][0] = Color.YELLOW
@@ -338,6 +341,16 @@ func test_rules_data() -> void:
 	rule.conditions = [BlockRules.new_condition(&"x_speed_above"), BlockRules.new_condition(&"held")]
 	rule.conditions[1].not = true
 	rule.actions.append(BlockRules.new_action(&"coins"))
+	var place := BlockRules.new_action(&"turn_into")
+	place.offset = Vector2i(-2, 3)
+	place.search = 1
+	place.target = &"base:block"
+	var push := BlockRules.new_action(&"add_x")
+	push.aim = 1
+	push.value = -40
+	var note := BlockRules.new_action(&"message")
+	note.text = "Olá"
+	rule.actions.append_array([place, push, note])
 	t._check(BlockRules.from_data(JSON.parse_string(JSON.stringify(BlockRules.to_data(rule)))) == rule, "a rule with conditions and two actions survives a save")
 	var bad := BlockRules.to_data(rule)
 	bad.trigger = "nowhere"
@@ -412,3 +425,108 @@ func test_solidity_per_kind() -> void:
 	t._player.global_position = Vector2(10 * 16 + 8, 4 * 16)
 	await t._frames(30)
 	t._check(absf(t._player.global_position.y - 5 * 16) < 0.5, "the capybara stands on it (%.1f)" % t._player.global_position.y)
+
+
+static func _rule_of(trigger: StringName, timing: StringName, actions: Array) -> Dictionary:
+	var rule := BlockRules.new_rule()
+	rule.trigger = trigger
+	rule.timing = timing
+	rule.actions = actions
+	return rule
+
+
+## A growing block: hit from below, it bumps and puts a copy of itself on the
+## first free cell above.
+func test_growing_block() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var grow := BlockRules.new_action(&"turn_into")
+	grow.target = &"level:1"
+	grow.offset = Vector2i(0, -1)
+	grow.search = 1
+	var block := _art(&"base:block")
+	block.rules = [_rule_of(&"below", &"start", [BlockRules.new_action(&"bump"), grow])]
+	level.use_level_art({&"level:1": block}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(6, 3), &"level:1")
+	t._player.global_position = Vector2(2 * 16, 5 * 16)
+	level.hit_from_below(Vector2i(6, 3), t._player)
+	t._check(level.drawn_id(Vector2i(6, 2)) == &"level:1", "a growing block puts a copy on the cell above")
+	await t._frames(12)
+	level.hit_from_below(Vector2i(6, 3), t._player)
+	t._check(level.drawn_id(Vector2i(6, 1)) == &"level:1", "hit again, the copy goes on the first free cell above")
+	await t._frames(12)
+	t._check(level.drawn_id(Vector2i(6, 3)) == &"level:1", "the hit block shows again after its bump")
+
+
+## A wall-jump wall (side, every frame, in the air and jump pressed: jump and
+## go away from the wall) and a sticky ceiling (head from below while jump is
+## held: vertical speed 0).
+func test_wall_jump_and_sticky_ceiling() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var away := BlockRules.new_action(&"set_x")
+	away.aim = 1
+	away.value = 24
+	var wall_rule := _rule_of(&"side", &"every", [BlockRules.new_action(&"jump"), away])
+	wall_rule.conditions = [BlockRules.new_condition(&"on_ground"), BlockRules.new_condition(&"pressed")]
+	wall_rule.conditions[0].not = true
+	var wall := _art(&"base:block")
+	wall.rules = [wall_rule]
+	var hold := BlockRules.new_action(&"set_y")
+	hold.value = 0
+	var sticky_rule := _rule_of(&"below", &"every", [hold])
+	sticky_rule.conditions = [BlockRules.new_condition(&"held")]
+	var sticky := _art(&"base:block")
+	sticky.rules = [sticky_rule]
+	level.use_level_art({&"level:1": wall, &"level:2": sticky}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	for y in range(1, 5):
+		level.refresh_cell(Vector2i(8, y), &"level:1")
+	var half := t._player.body_size().x / 2.0
+	t._player.global_position = Vector2(8 * 16 - half, 3 * 16)
+	t._player.y_speed = 8.0
+	await t._frames(1)
+	await t._press_jump()
+	await t._frames(1)
+	var jumped := "jump pressed against the wall jumps away from it (%.0f, %d)" % [t._player.y_speed, t._player.x_raw]
+	t._check(t._player.y_speed < -40.0 and t._player.x_raw < 0, jumped)
+	await t._frames(60)
+	level.refresh_cell(Vector2i(4, 1), &"level:2")
+	t._player.global_position = Vector2(4 * 16 + 8, 2 * 16 + t._player.body_size().y)
+	t._player.y_speed = 0.0
+	t._player.x_raw = 0
+	t._input.jump_held = true
+	await t._frames(20)
+	var stuck_y := t._player.global_position.y
+	t._input.jump_held = false
+	await t._frames(20)
+	t._check(absf(stuck_y - (2 * 16 + t._player.body_size().y)) < 1.0, "holding jump under a sticky ceiling hangs there (%.1f)" % stuck_y)
+	t._check(t._player.is_on_floor(), "letting go falls")
+
+
+## An exit pipe: on top holding down, the capybara goes in like into a pipe,
+## then the level ends.
+func test_exit_pipe() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var go_in := BlockRules.new_action(&"enter_pipe")
+	var end := BlockRules.new_action(&"end_level")
+	var rule := _rule_of(&"top", &"every", [go_in, end])
+	rule.conditions = [BlockRules.new_condition(&"held")]
+	rule.conditions[0].value = BlockRules.BUTTONS.find(&"down")
+	var pipe := _art(&"base:ground")
+	pipe.rules = [rule]
+	level.use_level_art({&"level:1": pipe}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(6, 5), &"level:1")
+	var ended: Array = []
+	level.end_requested.connect(func(secret: bool) -> void: ended.append(secret))
+	t._player.global_position = Vector2(6 * 16 + 8, 5 * 16)
+	await t._frames(3)
+	t._input.down_held = true
+	await t._frames(2)
+	t._input.down_held = false
+	t._check(t._player.pipe.is_entering() and ended.is_empty(), "down on the exit pipe goes in first")
+	await t._wait_for(func() -> bool: return not ended.is_empty(), 60)
+	t._check(ended == [false], "then the level ends through its normal exit")

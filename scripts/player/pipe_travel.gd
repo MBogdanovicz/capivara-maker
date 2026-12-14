@@ -46,6 +46,9 @@ var door_cell := Vector2i(-1, -1)
 ## pipes that lead nowhere cannot be entered. Unset: every pipe can.
 var leads_somewhere: Callable
 var timer: int = 0
+## Runs instead of `entered` once the capybara is in (a block rule's "enter
+## like a pipe": the rest of its actions), then clears itself.
+var then := Callable()
 
 
 func is_active() -> bool:
@@ -94,8 +97,16 @@ func _leads(cell: Vector2i, x: float) -> bool:
 	return not leads_somewhere.is_valid() or leads_somewhere.call(cell, x)
 
 
+## Goes into the block at `cell` like into a pipe going `dir` (LEFT, RIGHT,
+## UP, DOWN), wherever the capybara stands (a block rule's action).
+func enter_block(capybara: Capybara, cell: Vector2i, dir: int) -> void:
+	door_cell = cell
+	_start(capybara, dir, ENTER_VERTICAL)
+
+
 ## Leaves the pipe at once (restart, death).
 func cancel(capybara: Capybara) -> void:
+	then = Callable()
 	if is_entering():
 		WorldClock.freeze_frames = 0
 	action = -1
@@ -139,7 +150,13 @@ func step(capybara: Capybara) -> void:
 		if going_in:
 			WorldClock.freeze_frames = 0
 			capybara.visible = false
-			entered.emit(done)
+			if then.is_valid():
+				var rest := then
+				then = Callable()
+				capybara.visible = true
+				rest.call()
+			else:
+				entered.emit(done)
 		else:
 			_settle(capybara)
 		return

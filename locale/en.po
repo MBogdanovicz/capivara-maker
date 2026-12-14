@@ -699,7 +699,7 @@ msgid "RULES_ACTION_ITEM"
 msgstr "Give item"
 
 msgid "RULES_ACTION_TURN_INTO"
-msgstr "Turn into"
+msgstr "Place block"
 
 msgid "RULES_PICK"
 msgstr "Pick the spot…"
@@ -819,7 +819,7 @@ msgid "RULES_COND_RANDOM"
 msgstr "Chance (%)"
 
 msgid "RULES_SPEED_TIP"
-msgstr "Subpixels per frame (16 = 1 pixel per frame). Y: positive = falling"
+msgstr "Subpixels per frame (16 = 1 pixel per frame). X: positive = right; Y: positive = down"
 
 msgid "RULES_FORM_SMALL"
 msgstr "Small"
@@ -883,3 +883,114 @@ msgstr "Top only"
 
 msgid "BLOCKS_SOLID_NONE"
 msgstr "Passable"
+
+msgid "RULES_ACTION_JUMP"
+msgstr "Jump"
+
+msgid "RULES_ACTION_SET_X"
+msgstr "Set X speed"
+
+msgid "RULES_ACTION_ADD_X"
+msgstr "Add to X speed"
+
+msgid "RULES_ACTION_SET_Y"
+msgstr "Set Y speed"
+
+msgid "RULES_ACTION_ADD_Y"
+msgstr "Add to Y speed"
+
+msgid "RULES_ACTION_NO_GRAVITY"
+msgstr "No gravity this frame"
+
+msgid "RULES_ACTION_STOP"
+msgstr "Stop"
+
+msgid "RULES_ACTION_SET_FORM"
+msgstr "Set form"
+
+msgid "RULES_ACTION_INVULNERABLE"
+msgstr "Invulnerable for"
+
+msgid "RULES_ACTION_LIVES"
+msgstr "Lives + / -"
+
+msgid "RULES_ACTION_ENTER_PIPE"
+msgstr "Enter like a pipe"
+
+msgid "RULES_ACTION_BUMP"
+msgstr "Bump block"
+
+msgid "RULES_ACTION_SHATTER"
+msgstr "Shatter block"
+
+msgid "RULES_ACTION_MESSAGE"
+msgstr "Show message"
+
+msgid "RULES_ACTION_SHAKE"
+msgstr "Shake the screen"
+
+msgid "RULES_ACTION_END_LEVEL"
+msgstr "End the level"
+
+msgid "RULES_PIPE_LEFT"
+msgstr "going left"
+
+msgid "RULES_PIPE_RIGHT"
+msgstr "going right"
+
+msgid "RULES_PIPE_UP"
+msgstr "going up"
+
+msgid "RULES_PIPE_DOWN"
+msgstr "going down"
+
+msgid "RULES_EXIT_NORMAL"
+msgstr "normal exit"
+
+msgid "RULES_EXIT_SECRET"
+msgstr "secret exit"
+
+msgid "RULES_MESSAGE_TEXT"
+msgstr "Message text"
+
+msgid "RULES_AIM_FIXED"
+msgstr "as written"
+
+msgid "RULES_AIM_AWAY"
+msgstr "away from the block"
+
+msgid "RULES_AIM_FACING"
+msgstr "where it faces"
+
+msgid "RULES_AT"
+msgstr "at"
+
+msgid "RULES_OFFSET_X_TIP"
+msgstr "Blocks to the right of this one (negative = left)"
+
+msgid "RULES_OFFSET_Y_TIP"
+msgstr "Blocks below this one (negative = above)"
+
+msgid "RULES_SEARCH_NONE"
+msgstr "exactly there"
+
+msgid "RULES_SEARCH_UP"
+msgstr "1st free cell up"
+
+msgid "RULES_SEARCH_RIGHT"
+msgstr "1st free cell right"
+
+msgid "RULES_SEARCH_DOWN"
+msgstr "1st free cell down"
+
+msgid "RULES_SEARCH_LEFT"
+msgstr "1st free cell left"
+
+msgid "RULES_SEARCH_TIP"
+msgstr "Or the first free cell from there in a direction (growing blocks, bridges)"
+
+msgid "RULES_LIVES_TIP"
+msgstr "Lives to give (negative takes them)"
+
+msgid "RULES_FRAMES_TIP"
+msgstr "Frames (60 = 1 second)"

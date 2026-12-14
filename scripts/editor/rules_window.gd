@@ -12,6 +12,10 @@ signal changed(rules: Array)
 signal pick_requested(index: int, action: int)
 
 const CARD_COLOR := Color(0.18, 0.18, 0.25)
+## Capybara.Power, in order.
+const FORMS: Array[StringName] = [&"small", &"big", &"pepper", &"kite"]
+## PipeTravel LEFT, RIGHT, UP, DOWN.
+const PIPE_DIRS: Array[StringName] = [&"left", &"right", &"up", &"down"]
 
 var editor: LevelEditor
 
@@ -144,7 +148,7 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 	var set_value := func(v: int) -> void: _edit(func() -> void: condition.value = v)
 	match condition.kind:
 		&"form":
-			_choice(row, _labels("RULES_FORM_", [&"small", &"big", &"pepper", &"kite"]), condition.value, set_value)
+			_choice(row, _labels("RULES_FORM_", FORMS), condition.value, set_value)
 		&"facing":
 			_choice(row, _labels("RULES_FACING_", [&"left", &"right"]), condition.value, set_value)
 		&"held", &"pressed":
@@ -163,6 +167,7 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 	var kind := _options(row, _labels("RULES_ACTION_", BlockRules.ACTIONS))
 	kind.select(BlockRules.ACTIONS.find(action.action))
 	kind.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.actions[a] = _fresh_action(BlockRules.ACTIONS[i])))
+	var set_value := func(v: int) -> void: _edit(func() -> void: action.value = v)
 	match action.action:
 		&"teleport":
 			var text := tr(&"RULES_PICK") if action.room == "" else tr(&"RULES_SPOT") % [action.room, action.cell.x, action.cell.y]
@@ -170,10 +175,6 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 			pick.text = text
 			pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 			pick.tooltip_text = tr(&"RULES_PICK_TIP")
-		&"bounce", &"push", &"coins":
-			var top_value := BlockRules.MAX_COINS if action.action == &"coins" else 3
-			var tip := &"RULES_COUNT_TIP" if action.action == &"coins" else &"RULES_STRENGTH_TIP"
-			_number(row, Vector2i(1, top_value), action.value, tip, func(v: int) -> void: _edit(func() -> void: action.value = v))
 		&"item":
 			_choice(row, BlockIds.CONTENTS.map(func(c: StringName) -> String: return tr(EditorOverlay.item_name_key(c))),
 				maxi(0, BlockIds.CONTENTS.find(action.target)),
@@ -183,8 +184,54 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 			var labels: Array = ids.map(func(id: StringName) -> String:
 				return tr(&"RULES_NOTHING") if id == &"" else EditorOverlay.block_label(editor.level, id).get_slice(" (", 0))
 			_choice(row, labels, maxi(0, ids.find(action.target)), func(i: int) -> void: _edit(func() -> void: action.target = ids[i]))
+		&"set_form":
+			_choice(row, _labels("RULES_FORM_", FORMS), action.value, set_value)
+		&"enter_pipe":
+			_choice(row, _labels("RULES_PIPE_", PIPE_DIRS), action.value, set_value)
+		&"end_level":
+			_choice(row, _labels("RULES_EXIT_", [&"normal", &"secret"]), action.value, set_value)
+		&"message":
+			var text := LineEdit.new()
+			text.max_length = BlockRules.MAX_MESSAGE
+			text.text = action.text
+			text.placeholder_text = &"RULES_MESSAGE_TEXT"
+			text.custom_minimum_size = Vector2(110, 0)
+			text.focus_exited.connect(func() -> void: _edit(func() -> void: action.text = text.text))
+			text.text_submitted.connect(func(_t: String) -> void: text.release_focus())
+			row.add_child(text)
+		_:
+			if BlockRules.ACTION_RANGES.has(action.action):
+				_number(row, BlockRules.ACTION_RANGES[action.action], action.value, _value_tip(action.action), set_value)
+	if action.action in [&"set_x", &"add_x"]:
+		_choice(row, _labels("RULES_AIM_", BlockRules.AIMS), action.aim, func(i: int) -> void: _edit(func() -> void: action.aim = i))
 	if rule.actions.size() > 1:
 		_button(row, &"✕", func() -> void: _edit(func() -> void: rule.actions.remove_at(a))).tooltip_text = &"RULES_DELETE_LINE"
+	if action.action in BlockRules.WORLD_ACTIONS:
+		_where_line(lines, action)
+
+
+## Where a world action works: an offset from the block (x right, y down)
+## and an optional search for the first free cell.
+func _where_line(lines: VBoxContainer, action: Dictionary) -> void:
+	var row := _line(lines, &"RULES_AT")
+	var span := Vector2i(-BlockRules.MAX_OFFSET, BlockRules.MAX_OFFSET)
+	_number(row, span, action.offset.x, &"RULES_OFFSET_X_TIP", func(v: int) -> void: _edit(func() -> void: action.offset = Vector2i(v, action.offset.y)))
+	_number(row, span, action.offset.y, &"RULES_OFFSET_Y_TIP", func(v: int) -> void: _edit(func() -> void: action.offset = Vector2i(action.offset.x, v)))
+	_choice(row, _labels("RULES_SEARCH_", BlockRules.SEARCHES), action.search,
+		func(i: int) -> void: _edit(func() -> void: action.search = i)).tooltip_text = tr(&"RULES_SEARCH_TIP")
+
+
+static func _value_tip(kind: StringName) -> StringName:
+	match kind:
+		&"bounce", &"push":
+			return &"RULES_STRENGTH_TIP"
+		&"coins":
+			return &"RULES_COUNT_TIP"
+		&"lives":
+			return &"RULES_LIVES_TIP"
+		&"invulnerable", &"shake":
+			return &"RULES_FRAMES_TIP"
+	return &"RULES_SPEED_TIP"
 
 
 ## A new action starts from sensible values (an item needs one).

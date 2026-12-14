@@ -694,7 +694,7 @@ msgid "RULES_ACTION_ITEM"
 msgstr "Dar item"
 
 msgid "RULES_ACTION_TURN_INTO"
-msgstr "Virar"
+msgstr "Colocar bloco"
 
 msgid "RULES_PICK"
 msgstr "Escolher o destino…"
@@ -814,7 +814,7 @@ msgid "RULES_COND_RANDOM"
 msgstr "Chance (%)"
 
 msgid "RULES_SPEED_TIP"
-msgstr "Subpixels por quadro (16 = 1 pixel por quadro). Y: positivo = caindo"
+msgstr "Subpixels por quadro (16 = 1 pixel por quadro). X: positivo = direita; Y: positivo = para baixo"
 
 msgid "RULES_FORM_SMALL"
 msgstr "Pequena"
@@ -878,3 +878,114 @@ msgstr "Só por cima"
 
 msgid "BLOCKS_SOLID_NONE"
 msgstr "Atravessável"
+
+msgid "RULES_ACTION_JUMP"
+msgstr "Pular"
+
+msgid "RULES_ACTION_SET_X"
+msgstr "Velocidade X ="
+
+msgid "RULES_ACTION_ADD_X"
+msgstr "Somar na velocidade X"
+
+msgid "RULES_ACTION_SET_Y"
+msgstr "Velocidade Y ="
+
+msgid "RULES_ACTION_ADD_Y"
+msgstr "Somar na velocidade Y"
+
+msgid "RULES_ACTION_NO_GRAVITY"
+msgstr "Sem gravidade no quadro"
+
+msgid "RULES_ACTION_STOP"
+msgstr "Parar"
+
+msgid "RULES_ACTION_SET_FORM"
+msgstr "Mudar forma"
+
+msgid "RULES_ACTION_INVULNERABLE"
+msgstr "Invencível por"
+
+msgid "RULES_ACTION_LIVES"
+msgstr "Vidas + / -"
+
+msgid "RULES_ACTION_ENTER_PIPE"
+msgstr "Entrar como cano"
+
+msgid "RULES_ACTION_BUMP"
+msgstr "Bater bloco"
+
+msgid "RULES_ACTION_SHATTER"
+msgstr "Quebrar bloco"
+
+msgid "RULES_ACTION_MESSAGE"
+msgstr "Mostrar mensagem"
+
+msgid "RULES_ACTION_SHAKE"
+msgstr "Tremer a tela"
+
+msgid "RULES_ACTION_END_LEVEL"
+msgstr "Terminar a fase"
+
+msgid "RULES_PIPE_LEFT"
+msgstr "para a esquerda"
+
+msgid "RULES_PIPE_RIGHT"
+msgstr "para a direita"
+
+msgid "RULES_PIPE_UP"
+msgstr "para cima"
+
+msgid "RULES_PIPE_DOWN"
+msgstr "para baixo"
+
+msgid "RULES_EXIT_NORMAL"
+msgstr "saída normal"
+
+msgid "RULES_EXIT_SECRET"
+msgstr "saída secreta"
+
+msgid "RULES_MESSAGE_TEXT"
+msgstr "Texto da mensagem"
+
+msgid "RULES_AIM_FIXED"
+msgstr "como está"
+
+msgid "RULES_AIM_AWAY"
+msgstr "para longe do bloco"
+
+msgid "RULES_AIM_FACING"
+msgstr "para onde olha"
+
+msgid "RULES_AT"
+msgstr "em"
+
+msgid "RULES_OFFSET_X_TIP"
+msgstr "Blocos à direita deste (negativo = à esquerda)"
+
+msgid "RULES_OFFSET_Y_TIP"
+msgstr "Blocos abaixo deste (negativo = acima)"
+
+msgid "RULES_SEARCH_NONE"
+msgstr "exatamente aí"
+
+msgid "RULES_SEARCH_UP"
+msgstr "1ª livre p/ cima"
+
+msgid "RULES_SEARCH_RIGHT"
+msgstr "1ª livre p/ direita"
+
+msgid "RULES_SEARCH_DOWN"
+msgstr "1ª livre p/ baixo"
+
+msgid "RULES_SEARCH_LEFT"
+msgstr "1ª livre p/ esquerda"
+
+msgid "RULES_SEARCH_TIP"
+msgstr "Ou a primeira célula livre a partir daí numa direção (blocos que crescem, pontes)"
+
+msgid "RULES_LIVES_TIP"
+msgstr "Vidas a dar (negativo tira)"
+
+msgid "RULES_FRAMES_TIP"
+msgstr "Quadros (60 = 1 segundo)"

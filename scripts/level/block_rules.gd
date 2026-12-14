@@ -7,10 +7,14 @@ extends RefCounted
 ##
 ## A rule: {trigger, timing, conditions: [{kind, value: int, not: bool}],
 ## actions: [{action, value: int, room: String, cell: Vector2i,
-## target: StringName}]}. Which action fields matter depends on the action:
-## teleport (room, cell), bounce and push (value = strength 1..3), coins
-## (value = count), item (target = an item id), turn_into (target = a block
-## id, "" = empty).
+## target: StringName, offset: Vector2i, search: int, aim: int,
+## text: String}]}. Which action fields matter depends on the action (value
+## ranges in ACTION_RANGES): teleport (room, cell), item (target = an item
+## id), turn_into (target = a block id, "" = empty), set_x/add_x (aim),
+## message (text). World actions (WORLD_ACTIONS) work on the cell at
+## `offset` from the block, or with `search` the first free cell from there
+## going up, right, down or left. enter_pipe runs the actions after it once
+## the capybara is in.
 ##
 ## Triggers come from the capybara's interaction points, like the hacks'
 ## block code (GPS MarioAbove, MarioBelow, MarioSide, MarioBody, MarioHead),
@@ -37,12 +41,37 @@ const CONDITION_RANGES := {
 }
 const BUTTONS: Array[StringName] = [&"jump", &"spin", &"run", &"up", &"down", &"left", &"right"]
 const ACTIONS: Array[StringName] = [
-	&"teleport", &"bounce", &"push", &"hurt", &"kill", &"coins", &"item", &"turn_into",
+	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"no_gravity", &"stop",
+	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
+	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 ]
+## Actions on a cell (offset / search).
+const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter"]
+## Value range of the actions that take a value: bounce/push strength,
+## speeds in subpixels/frame (x: positive = right or as `aim` says; y:
+## positive = down), form (Capybara.Power), frames, counts, pipe direction
+## (PipeTravel LEFT/RIGHT/UP/DOWN), exit (0 normal, 1 secret).
+const ACTION_RANGES := {
+	&"bounce": Vector2i(1, 3), &"push": Vector2i(1, 3), &"set_x": Vector2i(-127, 127), &"add_x": Vector2i(-127, 127),
+	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"set_form": Vector2i(0, 3),
+	&"invulnerable": Vector2i(1, 255), &"coins": Vector2i(1, 99), &"lives": Vector2i(-9, 9),
+	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
+}
+## Sign of set_x/add_x: as written, away from the block, the way the
+## capybara faces.
+const AIMS: Array[StringName] = [&"fixed", &"away", &"facing"]
+## Where a world action looks for a free cell: just the offset, or from it
+## going up, right, down or left.
+const SEARCHES: Array[StringName] = [&"none", &"up", &"right", &"down", &"left"]
+const SEARCH_STEPS: Array[Vector2i] = [Vector2i.ZERO, Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
+const MAX_OFFSET := 16
+## Cells a search looks through.
+const MAX_SEARCH := 32
+const MAX_MESSAGE := 200
+const NO_CELL := Vector2i(-9999, -9999)
 const MAX_RULES := 16
 const MAX_CONDITIONS := 8
 const MAX_ACTIONS := 8
-const MAX_COINS := 99
 ## Upward speed of the three bounce strengths (subpixels/frame): a stomp
 ## bounce, a high jump, a very high jump.
 const BOUNCE_SPEEDS: Array[int] = [48, 80, 112]
@@ -76,7 +105,23 @@ static func new_rule() -> Dictionary:
 
 
 static func new_action(action := &"bounce") -> Dictionary:
-	return {"action": action, "value": 2 if action in [&"bounce", &"push"] else 1, "room": "", "cell": Vector2i.ZERO, "target": &""}
+	var values: Vector2i = ACTION_RANGES.get(action, Vector2i.ONE)
+	var value := 2 if action in [&"bounce", &"push"] else clampi(1, values.x, values.y)
+	match action:
+		&"set_x", &"add_x", &"set_y", &"add_y":
+			value = 32
+		&"invulnerable":
+			value = 120
+		&"enter_pipe":
+			value = PipeTravel.DOWN
+		&"shake":
+			value = 16
+		&"end_level":
+			value = 0
+	return {
+		"action": action, "value": value, "room": "", "cell": Vector2i.ZERO, "target": &"",
+		"offset": Vector2i.ZERO, "search": 0, "aim": 0, "text": "",
+	}
 
 
 static func new_condition(kind := &"spinning") -> Dictionary:
@@ -92,8 +137,8 @@ static func to_data(rule: Dictionary) -> Dictionary:
 	var actions: Array = []
 	for a: Dictionary in rule.actions:
 		actions.append({
-			"action": String(a.action), "value": a.value, "room": a.room,
-			"x": a.cell.x, "y": a.cell.y, "target": String(a.target),
+			"action": String(a.action), "value": a.value, "room": a.room, "x": a.cell.x, "y": a.cell.y,
+			"target": String(a.target), "dx": a.offset.x, "dy": a.offset.y, "search": a.search, "aim": a.aim, "text": a.text,
 		})
 	return {"trigger": String(rule.trigger), "timing": String(rule.timing), "conditions": conditions, "actions": actions}
 
@@ -164,17 +209,23 @@ static func _action_from_data(data: Variant) -> Dictionary:
 	if not data is Dictionary:
 		return {}
 	var action := new_action(StringName(str(data.get("action", ""))))
+	var numbers := {}
+	for key: String in ["value", "x", "y", "dx", "dy", "search", "aim"]:
+		var number: Variant = data.get(key, action.value if key == "value" else 0)
+		if not (number is int or number is float):
+			return {}
+		numbers[key] = int(number)
 	if not action.action in ACTIONS:
 		return {}
-	var value: Variant = data.get("value", 1)
-	var x: Variant = data.get("x", 0)
-	var y: Variant = data.get("y", 0)
-	if not (value is int or value is float) or not (x is int or x is float) or not (y is int or y is float):
-		return {}
-	action.value = clampi(int(value), 1, MAX_COINS if action.action == &"coins" else 3)
+	var values: Vector2i = ACTION_RANGES.get(action.action, Vector2i.ONE)
+	action.value = clampi(numbers.value, values.x, values.y)
 	action.room = str(data.get("room", "")).left(LevelFormat.MAX_NAME)
-	action.cell = Vector2i(clampi(int(x), 0, LevelFormat.MAX_WIDTH), clampi(int(y), 0, LevelFormat.MAX_HEIGHT))
+	action.cell = Vector2i(clampi(numbers.x, 0, LevelFormat.MAX_WIDTH), clampi(numbers.y, 0, LevelFormat.MAX_HEIGHT))
 	action.target = StringName(str(data.get("target", "")))
+	action.offset = Vector2i(clampi(numbers.dx, -MAX_OFFSET, MAX_OFFSET), clampi(numbers.dy, -MAX_OFFSET, MAX_OFFSET))
+	action.search = clampi(numbers.search, 0, SEARCHES.size() - 1)
+	action.aim = clampi(numbers.aim, 0, AIMS.size() - 1)
+	action.text = str(data.get("text", "")).left(MAX_MESSAGE)
 	if action.action == &"item" and not action.target in BlockIds.CONTENTS:
 		return {}
 	return action
@@ -239,8 +290,7 @@ func _fire_key(key: String, timing: StringName, c: Capybara) -> void:
 			continue
 		var due: bool = rule.timing == timing or (rule.timing == &"every" and timing != &"end")
 		if due and _passes(rule.conditions, c):
-			for action: Dictionary in rule.actions:
-				_run(action, cell, c)
+			_run_all(rule.actions, cell, c)
 
 
 ## The cells each of the capybara's points touches, as "trigger x y" keys.
@@ -341,23 +391,132 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 	return result
 
 
-func _run(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
-	var away := 1.0 if c.global_position.x >= (cell.x + 0.5) * AsciiLevel.TILE_SIZE else -1.0
+## Runs `actions` in order for the block at `cell`; an enter_pipe action
+## leaves the rest for when the capybara is in.
+func _run_all(actions: Array, cell: Vector2i, c: Capybara) -> void:
+	for i in actions.size():
+		if not is_instance_valid(c):
+			return
+		var action: Dictionary = actions[i]
+		if action.action == &"enter_pipe":
+			if c.pipe.is_active():
+				return
+			var rest := actions.slice(i + 1)
+			c.pipe.enter_block(c, cell, action.value)
+			if not rest.is_empty():
+				c.pipe.then = func() -> void: _run_all(rest, cell, c)
+			return
+		if action.action in WORLD_ACTIONS:
+			var target := _target_cell(cell, action)
+			if target != NO_CELL:
+				_run_world(action, target, c)
+		else:
+			_run(action, cell, c)
+
+
+## The cell a world action works on: at its offset, or the first free cell
+## from there in its search direction (NO_CELL when there is none).
+func _target_cell(cell: Vector2i, action: Dictionary) -> Vector2i:
+	var at: Vector2i = cell + action.offset
+	if action.search == 0:
+		return at
+	for i in MAX_SEARCH:
+		if _level.is_free_cell(at):
+			return at
+		at += SEARCH_STEPS[action.search]
+	return NO_CELL
+
+
+func _run_world(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
 	match action.action:
-		&"teleport":
-			_level.teleport_requested.emit(action.room, RoomData.feet_of(action.cell))
-		&"bounce":
-			c.y_speed = -BOUNCE_SPEEDS[clampi(action.value, 1, 3) - 1]
-		&"push":
-			c.x_raw = int(away * PUSH_SPEEDS[clampi(action.value, 1, 3) - 1] * 256)
-		&"hurt":
-			c.touch_hazard()
-		&"kill":
-			c.died.emit()
-		&"coins":
-			for i in action.value:
-				c.add_coin()
 		&"item":
 			_level.give_item(cell, action.target, c)
 		&"turn_into":
 			_level.refresh_cell(cell, action.target)
+		&"bump":
+			_level.bump_block(cell, c)
+		&"shatter":
+			_level.shatter(cell)
+
+
+func _run(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
+	var value: int = action.value
+	match action.action:
+		&"teleport":
+			_level.teleport_requested.emit(action.room, RoomData.feet_of(action.cell))
+		&"bounce":
+			c.y_speed = -BOUNCE_SPEEDS[clampi(value, 1, 3) - 1]
+		&"push":
+			c.x_raw = int(_away(cell, c) * PUSH_SPEEDS[clampi(value, 1, 3) - 1] * 256)
+		&"jump":
+			# A real jump (the jump table by running speed), with this frame's
+			# gravity already in, as for a jump from the ground.
+			c.y_speed = -c.physics.jump_speed_for(PlayerPhysics.whole_speed(c.x_raw), c.is_spinning) + _gravity_now(c)
+			c.leave_floor()
+			c.jumped.emit()
+		&"set_x":
+			c.x_raw = int(_aim(action, cell, c) * value * 256)
+		&"add_x":
+			c.x_raw += int(_aim(action, cell, c) * value * 256)
+		&"set_y":
+			c.y_speed = value
+		&"add_y":
+			c.y_speed += value
+		&"no_gravity":
+			c.y_speed -= _gravity_now(c)
+		&"stop":
+			c.x_raw = 0
+			c.y_speed = 0.0
+		_:
+			_run_state(action, c)
+
+
+## Actions on the capybara's state and on the level.
+func _run_state(action: Dictionary, c: Capybara) -> void:
+	var value: int = action.value
+	match action.action:
+		&"hurt":
+			c.touch_hazard()
+		&"kill":
+			c.died.emit()
+		&"set_form":
+			if c.power != value:
+				c.set_power(value as Capybara.Power)
+		&"invulnerable":
+			c._invulnerable = maxi(c._invulnerable, value)
+		&"coins":
+			for i in value:
+				c.add_coin()
+		&"lives":
+			c.lives = maxi(0, c.lives + value)
+			c.coins_changed.emit(c.coins, c.lives)
+		&"message":
+			if action.text != "":
+				_level.message_requested.emit(action.text)
+		&"shake":
+			c.ground_pounded.emit(value)
+		&"end_level":
+			_level.end_requested.emit(value == 1)
+
+
+## 1 when the capybara is right of the block's center, else -1.
+func _away(cell: Vector2i, c: Capybara) -> float:
+	return 1.0 if c.global_position.x >= (cell.x + 0.5) * AsciiLevel.TILE_SIZE else -1.0
+
+
+func _aim(action: Dictionary, cell: Vector2i, c: Capybara) -> float:
+	match action.aim:
+		1:
+			return _away(cell, c)
+		2:
+			return float(c.facing)
+	return 1.0
+
+
+## The gravity the capybara got this frame (the rules run after it, before
+## the move, ROM order): none while climbing or in kite flight.
+func _gravity_now(c: Capybara) -> float:
+	if c.climb.active or c.kite.is_flying():
+		return 0.0
+	var held: bool = _held.get(&"jump", false) or _held.get(&"spin", false)
+	return c.physics.gravity_held if held else c.physics.gravity_released
