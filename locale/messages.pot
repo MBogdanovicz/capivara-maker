@@ -890,6 +890,9 @@ msgstr ""
 msgid "RULES_ACTION_SET_Y"
 msgstr ""
 
+msgid "RULES_ACTION_MOVE_X"
+msgstr ""
+
 msgid "RULES_ACTION_ADD_Y"
 msgstr ""
 
@@ -1260,3 +1263,85 @@ msgstr ""
 
 msgid "PLATFORM_REARM_TIP"
 msgstr ""
+
+
+
+msgid "TEMPLATES_FULL"
+msgstr ""
+
+msgid "TEMPLATE_GROWING"
+msgstr ""
+
+msgid "TEMPLATE_EXIT_PIPE"
+msgstr ""
+
+msgid "TEMPLATE_WALL_JUMP"
+msgstr ""
+
+msgid "TEMPLATE_STICKY_CEILING"
+msgstr ""
+
+msgid "TEMPLATE_TRAMPOLINE"
+msgstr ""
+
+msgid "TEMPLATE_CONVEYOR_RIGHT"
+msgstr ""
+
+msgid "TEMPLATE_CONVEYOR_LEFT"
+msgstr ""
+
+msgid "TEMPLATE_ON_OFF_SWITCH"
+msgstr ""
+
+msgid "TEMPLATE_ON_OFF_BLOCK"
+msgstr ""
+
+msgid "TEMPLATE_KEY_GATE"
+msgstr ""
+
+msgid "RULES_LIMIT_TIP"
+msgstr ""
+
+msgid "RULES_COND_DUCKING"
+msgstr ""
+
+msgid "RULES_COND_HELD_TOWARD"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_STUNNED"
+msgstr ""
+
+msgid "RULES_ACTION_SPIN"
+msgstr ""
+
+msgid "RULES_ACTION_LOCK_TOWARD"
+msgstr ""
+
+msgid "RULES_ACTION_SPRING"
+msgstr ""
+
+msgid "RULES_SPRING_NOTE"
+msgstr ""
+
+msgid "RULES_SPRING_BOARD"
+msgstr ""
+
+msgid "RULES_SPRING_TIP"
+msgstr ""
+
+msgid "RULES_SPRING_HIGH_TIP"
+msgstr ""
+
+msgid "TEMPLATE_NOTE_BLOCK"
+msgstr ""
+
+msgid "BLOCK_WALL_JUMP"
+msgstr ""
+
+msgid "BLOCK_NOTE_BLOCK"
+msgstr ""
+
+
+msgid "RULES_CARRY_ANY"
+msgstr ""
+

@@ -44,16 +44,19 @@ const TRIGGER_RANGES := {
 ## When the contact starts, every frame while touching, when it ends.
 const TIMINGS: Array[StringName] = [&"start", &"every", &"end"]
 const CONDITIONS: Array[StringName] = [
-	&"form", &"spinning", &"riding", &"carrying", &"on_ground", &"invulnerable",
+	&"form", &"spinning", &"riding", &"carrying", &"on_ground", &"invulnerable", &"ducking", &"held_toward",
 	&"moving_up", &"moving_down", &"facing", &"held", &"pressed",
 	&"x_speed_above", &"y_speed_above", &"random", &"switch_on", &"counter_is", &"timer_running",
-	&"sprite_is", &"sprite_kicked", &"sprite_carried",
+	&"sprite_is", &"sprite_kicked", &"sprite_carried", &"sprite_stunned",
 ]
 ## Sprite types sprite_is can name (its value is an index here).
 const SPRITE_TYPES: Array[StringName] = [
 	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
 	&"base:fire_lily", &"base:macaco", &"base:gold_key",
 ]
+## What `carrying` can ask for (its value is an index here): anything, or
+## a kind of carried sprite (a shell is its jabuti, winged or not).
+const CARRY_TYPES: Array[StringName] = [&"", &"base:pill_bug", &"base:jabuti", &"base:gold_key"]
 ## Value range of the conditions that take a value: form (Capybara.Power),
 ## facing (0 left, 1 right), held/pressed (BUTTONS), speeds in
 ## subpixels/frame (horizontal: either way; vertical: positive = falling),
@@ -63,12 +66,14 @@ const CONDITION_RANGES := {
 	&"x_speed_above": Vector2i(0, 127), &"y_speed_above": Vector2i(-128, 127), &"random": Vector2i(1, 99),
 	&"switch_on": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_is": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_is": Vector2i(0, 7),
+	&"carrying": Vector2i(0, 3),
 }
 ## counter_is compares (`op`) the counter with `amount`: equal, less, more.
 const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
 const BUTTONS: Array[StringName] = [&"jump", &"spin", &"run", &"up", &"down", &"left", &"right"]
 const ACTIONS: Array[StringName] = [
-	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"no_gravity", &"stop",
+	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"move_x", &"no_gravity", &"stop",
+	&"spin", &"lock_toward", &"spring",
 	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
@@ -82,7 +87,8 @@ const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shat
 ## (PipeTravel LEFT/RIGHT/UP/DOWN), exit (0 normal, 1 secret).
 const ACTION_RANGES := {
 	&"bounce": Vector2i(1, 3), &"push": Vector2i(1, 3), &"set_x": Vector2i(-127, 127), &"add_x": Vector2i(-127, 127),
-	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"set_form": Vector2i(0, 3),
+	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"move_x": Vector2i(-64, 64),
+	&"lock_toward": Vector2i(1, 127), &"spring": Vector2i(1, 127), &"set_form": Vector2i(0, 3),
 	&"invulnerable": Vector2i(1, 255), &"coins": Vector2i(1, 99), &"lives": Vector2i(-9, 9),
 	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
@@ -140,6 +146,16 @@ var _frame := 0
 var _sprites_touching: Dictionary = {}
 ## The sprite whose contact runs the rules now (sprite triggers), or null.
 var _sprite: PillBug = null
+## Every-frame capybara rules that ran this frame ("id index").
+var _ran_every: Dictionary = {}
+## The direction held this frame, and the cell whose rules run now.
+var _input_dir := 0
+var _cell := Vector2i.ZERO
+## lock_toward: frames left times the locked direction (like the wall-jump
+## block's signed timer: the capybara cannot hold toward the wall it left).
+var _lock := 0
+## A head hit from below is running its rules (bump()).
+var _bumping := false
 
 
 func _init(level: AsciiLevel) -> void:
@@ -162,6 +178,12 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = 120
 		&"enter_pipe":
 			value = PipeTravel.DOWN
+		&"move_x":
+			value = 16
+		&"lock_toward":
+			value = 24
+		&"spring":
+			value = 96
 		&"shake":
 			value = 16
 		&"sprite_bounce":
@@ -171,7 +193,7 @@ static func new_action(action := &"bounce") -> Dictionary:
 	return {
 		"action": action, "value": value, "room": "", "cell": Vector2i.ZERO, "target": &"",
 		"offset": Vector2i.ZERO, "search": 0, "aim": 0, "text": "", "mode": 0,
-		"amount": 60 if action == &"timer_start" else 1,
+		"amount": 60 if action == &"timer_start" else 1, "limit": 0,
 	}
 
 
@@ -190,7 +212,7 @@ static func to_data(rule: Dictionary) -> Dictionary:
 		actions.append({
 			"action": String(a.action), "value": a.value, "room": a.room, "x": a.cell.x, "y": a.cell.y,
 			"target": String(a.target), "dx": a.offset.x, "dy": a.offset.y, "search": a.search, "aim": a.aim, "text": a.text,
-			"mode": a.mode, "amount": a.amount,
+			"mode": a.mode, "amount": a.amount, "limit": a.limit,
 		})
 	return {
 		"trigger": String(rule.trigger), "timing": String(rule.timing), "value": rule.value,
@@ -276,7 +298,7 @@ static func _action_from_data(data: Variant) -> Dictionary:
 		return {}
 	var action := new_action(StringName(str(data.get("action", ""))))
 	var numbers := {}
-	for key: String in ["value", "x", "y", "dx", "dy", "search", "aim"]:
+	for key: String in ["value", "x", "y", "dx", "dy", "search", "aim", "limit"]:
 		var number: Variant = data.get(key, action.value if key == "value" else 0)
 		if not (number is int or number is float):
 			return {}
@@ -291,6 +313,7 @@ static func _action_from_data(data: Variant) -> Dictionary:
 	action.offset = Vector2i(clampi(numbers.dx, -MAX_OFFSET, MAX_OFFSET), clampi(numbers.dy, -MAX_OFFSET, MAX_OFFSET))
 	action.search = clampi(numbers.search, 0, SEARCHES.size() - 1)
 	action.aim = clampi(numbers.aim, 0, AIMS.size() - 1)
+	action.limit = clampi(numbers.limit, 0, 128)
 	action.text = str(data.get("text", "")).left(MAX_MESSAGE)
 	action.mode = clampi(_number(data.get("mode", 0)), 0, SWITCH_MODES.size() - 1)
 	var most := LevelState.MAX_TIMER_FRAMES if action.action == &"timer_start" else LevelState.COUNTER_LIMIT
@@ -444,8 +467,42 @@ func _run_on_cells(id: StringName, rule: Dictionary) -> void:
 	if c == null:
 		return
 	for cell in _level.cells_with(id):
+		_cell = cell
 		if _level.drawn_id(cell) == id and _passes(rule.conditions, c):
 			_run_all(rule.actions, cell, c)
+
+
+## The capybara's input this frame with the locked direction let go (a
+## lock_toward action), facing away meanwhile. Ends on the ground. The
+## wall-jump block this follows does it before the player code runs.
+func _filter_input(c: Capybara, input: PlayerInput) -> PlayerInput:
+	if _lock == 0 or c.is_on_floor():
+		_lock = 0
+		return input
+	var copy := PlayerInput.new()
+	for property in input.get_property_list():
+		if property.usage & PROPERTY_USAGE_SCRIPT_VARIABLE:
+			copy.set(property.name, input.get(property.name))
+	if copy.direction == signi(_lock):
+		copy.direction = 0
+	c.facing = -signi(_lock)
+	if not WorldClock.is_frozen():
+		_lock -= signi(_lock)
+	return copy
+
+
+## The kind of a carried sprite as CARRY_TYPES names it.
+static func carried_type(thing: PillBug) -> StringName:
+	if thing is GoldKey:
+		return &"base:gold_key"
+	if thing is Jabuti:
+		return &"base:jabuti"
+	return thing.get_meta(&"sprite_type", &"base:pill_bug")
+
+
+## Whether a button (BUTTONS) was held in the capybara's input this frame.
+func is_held(button: StringName) -> bool:
+	return _held.get(button, false)
 
 
 func has_rules() -> bool:
@@ -463,6 +520,7 @@ func check(c: Capybara, input: PlayerInput = null) -> void:
 	var ended: Array = _touching.keys().filter(func(key: String) -> bool: return not now.has(key))
 	var before := _touching
 	_touching = now
+	_ran_every.clear()
 	for key: String in now:
 		_fire_key(key, &"start" if not before.has(key) else &"", c)
 	for key: String in ended:
@@ -475,10 +533,17 @@ func check(c: Capybara, input: PlayerInput = null) -> void:
 ## move, as the original's block code runs on the hit.
 func bump(cell: Vector2i, c: Capybara) -> void:
 	var key := "below %d %d" % [cell.x, cell.y]
-	if not _rules.has(_level.drawn_id(cell)) or _touching.has(key):
+	if not _rules.has(_level.drawn_id(cell)):
 		return
+	var started := not _touching.has(key)
 	_touching[key] = true
-	_fire_key(key, &"start", c)
+	# Like the original's block code, this runs after the ceiling stopped the
+	# capybara (Y speed 0), so every-frame rules run again: one that keeps it
+	# rising (a sticky ceiling) keeps it rising, and it counts as moving up.
+	_bumping = true
+	_ran_every.clear()
+	_fire_key(key, &"start" if started else &"", c)
+	_bumping = false
 	_run_events()
 
 
@@ -489,10 +554,17 @@ func _fire_key(key: String, timing: StringName, c: Capybara) -> void:
 	var cell := Vector2i(int(parts[1]), int(parts[2]))
 	var trigger := StringName(parts[0])
 	var id := _level.drawn_id(cell)
+	_cell = cell
 	for rule: Dictionary in _rules.get(id, []).duplicate():
 		if not is_instance_valid(c) or rule.trigger != trigger:
 			continue
 		var due: bool = rule.timing == timing or (rule.timing == &"every" and timing != &"end")
+		if due and rule.timing == &"every" and trigger in CONTACT_TRIGGERS:
+			# A capybara touching two copies at once (both feet) runs an
+			# every-frame rule once: a conveyor does not double its push.
+			var once := "%s %d" % [id, (_rules[id] as Array).find(rule)]
+			due = not _ran_every.has(once)
+			_ran_every[once] = true
 		if due and _passes(rule.conditions, c):
 			_run_all(rule.actions, cell, c)
 
@@ -506,7 +578,11 @@ func _touch_points(c: Capybara, now: Dictionary) -> void:
 	for dx: float in [-FEET_X, FEET_X]:
 		var under := _level.cell_at(feet + Vector2(dx, 1.0))
 		var inside := _level.cell_at(feet + Vector2(dx, -1.0))
-		if c.is_on_floor() and AsciiLevel.has_collision(_level.solid_tile(under)):
+		# Standing on it: on the floor, or feet on its top (put there by a
+		# push out of a block, as when a held capybara steps onto the next
+		# note block).
+		var resting := c.is_on_floor() or absf(feet.y - under.y * AsciiLevel.TILE_SIZE) < 1.0
+		if resting and c.y_speed >= 0.0 and AsciiLevel.has_collision(_level.solid_tile(under)):
 			_note(now, under, &"top")
 		if _passable_from(inside, true):
 			_note(now, inside, &"top")
@@ -546,6 +622,7 @@ func _read_buttons(input: PlayerInput) -> void:
 	if input == null:
 		return
 	_was_held = _held
+	_input_dir = input.direction
 	_held = {
 		&"jump": input.jump_held or input.jump_pressed, &"spin": input.spin_held or input.spin_pressed,
 		&"run": input.run_held or input.run_pressed, &"up": input.up_held, &"down": input.down_held,
@@ -571,13 +648,17 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 		&"riding":
 			result = c.mount != null
 		&"carrying":
-			result = c.carried != null
+			result = c.carried != null and (value == 0 or carried_type(c.carried) == CARRY_TYPES[clampi(value, 0, CARRY_TYPES.size() - 1)])
+		&"ducking":
+			result = c.is_ducking
+		&"held_toward":
+			result = _input_dir != 0 and signf(_input_dir) == -_away(_cell, c)
 		&"on_ground":
 			result = c.is_on_floor()
 		&"invulnerable":
 			result = c.is_invulnerable()
 		&"moving_up":
-			result = c.y_speed < 0.0
+			result = c.y_speed < 0.0 or _bumping
 		&"moving_down":
 			result = c.y_speed > 0.0
 		&"facing":
@@ -604,6 +685,8 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 			result = _sprite != null and _sprite.is_projectile()  # Kicked, thrown or sliding.
 		&"sprite_carried":
 			result = _sprite != null and _sprite.mode == PillBug.Mode.CARRIED
+		&"sprite_stunned":
+			result = _sprite != null and _sprite.mode == PillBug.Mode.STUNNED
 	return result
 
 
@@ -636,7 +719,8 @@ func _target_cell(cell: Vector2i, action: Dictionary) -> Vector2i:
 	var at: Vector2i = cell + action.offset
 	if action.search == 0:
 		return at
-	for i in MAX_SEARCH:
+	# `limit` cells at most (0: as far as the search goes).
+	for i in mini(action.limit, MAX_SEARCH) if action.limit > 0 else MAX_SEARCH:
 		if _level.is_free_cell(at):
 			return at
 		at += SEARCH_STEPS[action.search]
@@ -678,6 +762,16 @@ func _run(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
 			c.y_speed = value
 		&"add_y":
 			c.y_speed += value
+		&"move_x":
+			# Moves it without changing its speed (conveyors), stopped by walls.
+			c.move_and_collide(Vector2(value / 16.0, 0.0))
+		&"spin":
+			c.is_spinning = true
+		&"lock_toward":
+			_lock = int(-_away(cell, c)) * value
+			c.input_filter = _filter_input
+		&"spring":
+			NoteBounce.start(_level, cell, c, action)
 		&"no_gravity":
 			c.y_speed -= _gravity_now(c)
 		&"stop":

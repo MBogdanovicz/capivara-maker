@@ -164,11 +164,59 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   `GreyFallingPlat`), sink then rise away, rise when left, move while
   stood on, boost (jumps up when left; gold: also in the air). Solid like the original's platform sprites (`InvisBlkMainRt`
   $01:B457). It goes through blocks and erases itself outside the room.
-  Next: templates. Not done yet: freeze input, spawning sprites, picking
+- Templates (step 5, `scripts/data/block_templates.gd`): the blocks editor's
+  Template menu gives a drawn block a ready-made behavior built from normal
+  rules (growing block, exit pipe, wall-jump wall, sticky ceiling,
+  trampoline, conveyors, on/off switch, on/off block + its passable copy,
+  gate opened carrying something). The look stays; acts-like, solidity and
+  rules are replaced (one undo step). New action move_x (moves the capybara
+  without changing its speed). Every-frame contact rules run once a frame
+  per block kind, however many copies the capybara touches.
+  Second pass (Marcelo's review): growing block grows up to 4 (search
+  `limit`) and its "(grown)" copy goes away 300 frames after the last hit
+  (a level timer per block); on/off switch and block both make their other
+  state and follow the switch on change and on room load (start state);
+  wall jump follows GreenHammerBro's walljump block (in the air, not
+  riding/carrying, jump: Y -80, X 32 away, 24 frames without holding
+  toward it, `lock_toward`; spin: -74). Unlike it (Marcelo): no
+  direction needs holding, it works ducking, and either button keeps the
+  kind of jump (a spin stays a spin, a normal jump stays normal);
+  sticky ceiling follows the sticky ceiling block (rising with jump held:
+  Y -92, so leaving it by the side throws the capybara up; rising kicked
+  or stunned sprites keep -32). Head hits now run block code after the
+  ceiling stopped the capybara (`BlockRules.bump`). Action `spring`
+  (`scripts/level/note_bounce.gd`): the note block ($02:90DE: 8 frames
+  held, launch 96, 2 px up) or the springboard ($01:E623: squashed 16
+  frames by DATA_01E61A, launch 80, 128 with jump/spin held). While it
+  bounces the cell is solid for sprites only (the capybara is held, and
+  the original skips the invisible block's sides, $00:EC6F); top contact
+  needs Y speed >= 0. Note blocks run before the capybara like the
+  original's bounce blocks ($00:C585): a jump pressed while held is pulled
+  back next frame, one on the launch frame escapes (frame-perfect spin);
+  walking while held is free and the next note block takes over.
+  Every bounce hits sprites around the block (SprBlkInteract $02:86ED):
+  landing on a note block knocks out what stands on/next to it; hit from
+  below it bumps like any block (rule below -> bump). The quake box
+  (24 x 24, ROM $02:9404) now hits enemies too, not only items (not for
+  broken blocks). Note block and wall jump block are built-in base blocks
+  (base:note_block, base:wall_jump; `scripts/data/block_presets.gd`): a
+  look plus template rules, added to the drawn atlas by
+  AsciiLevel.use_level_art and never stored in the level. A drawn block can
+  act like them (gets their solidity, and their rules when it has none),
+  the same way every base block is customized.
+  Acts-like and Template were merged into one Model menu (Marcelo):
+  BlockTemplates.models() = the base blocks, then the templates; picking
+  one sets acts-like and rules (base block: none) and is kept as the
+  block's optional "model". Condition `carrying` takes a kind (anything, pill
+  bug, jabuti shell, key). The trampoline waits for a carryable
+  springboard sprite; until then it is only a template (`scripts/data/block_presets.gd`, own looks, added to the level on
+  first pick, marked "preset"). Top contact rules see a landing the frame
+  after it, one frame later than the original's block code.
+  Not done yet: freeze input, spawning sprites, picking
   offsets on the map, platforms driven by block rules (paths, on/off).
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
-  behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.
+  behaviors: ice, P-switch blocks (coin/brown block swap), doors.
   Slopes and water wait for their physics.
 
 ## Level editor controls

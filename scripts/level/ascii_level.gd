@@ -3,7 +3,6 @@ extends TileMapLayer
 ## Builds a room from its data (RoomData, read from a level file by
 ## LevelFormat) and runs its interactive blocks. Tests still describe rooms as
 ## text maps; each character stands for a block id (BlockIds.LEGEND).
-##
 ## Legend:
 ##   `#`  solid ground
 ##   `B`  solid block (same collision, different color)
@@ -151,6 +150,7 @@ const GHOST_ALT := 1
 ## another block's used block (solid).
 const FLIP_ALT := 2
 const USED_ALT := 3
+const SPRITE_SOLID_ALT := 4  # Invisible block solid for sprites only (NoteBounce).
 const BOUNCE_SLOTS := 4
 const NO_SLOT := Vector2i(-9999, -9999)
 
@@ -296,6 +296,7 @@ func load_room(room: RoomData) -> void:
 ## atlas, animated, with the collision of the block it acts like. Call before
 ## load_room().
 func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> void:
+	blocks = BlockPresets.with_builtin(blocks)  # Built-in blocks are drawn ones too.
 	clear()
 	if _decor != null:
 		_decor.clear()
@@ -434,8 +435,13 @@ func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, upd
 	_contents.erase(cell)
 	_hidden_points.erase(cell)
 	_messages.erase(cell)
-	if block != BlockIds.EMPTY:
+	if block == BlockIds.EMPTY:
+		_bumps.erase(cell)
+	else:
 		_place_block(cell, block, props)
+		if _bumps.has(cell):  # Still bouncing: the new block shows once it lands.
+			_bumps[cell].after = _drawn_cells[cell].tile if _drawn_cells.has(cell) else get_cell_atlas_coords(cell)
+			set_cell(cell, SOURCE_ID, HIDDEN_SOLID)
 	if update:
 		update_internals()
 
@@ -520,8 +526,7 @@ func _physics_process(_delta: float) -> void:
 	for i in _slots.size():
 		if not _bumps.has(_slots[i]) and not _spin_timers.has(_slots[i]):
 			_slots[i] = NO_SLOT
-	if not _bumps.is_empty():
-		queue_redraw()
+	queue_redraw()  # Also on the frame the last bump ends, or its look lingers.
 
 
 ## Tile kind at a cell (atlas coordinates), or Vector2i(-1, -1) when empty.
@@ -536,6 +541,8 @@ func tile_at(cell: Vector2i) -> Vector2i:
 ## its own way for that kind of thing.
 func solid_tile(cell: Vector2i, for_player := true) -> Vector2i:
 	var tile := tile_at(cell)
+	if for_player and get_cell_alternative_tile(cell) == SPRITE_SOLID_ALT:
+		return Vector2i(-1, -1)  # A bouncing note block (NoteBounce).
 	if get_cell_source_id(cell) != DRAWN_SOURCE_ID or not _drawn_cells.has(cell):
 		return tile
 	var looks: Array = _drawn_solid.get(_drawn_cells[cell].get("id", &""), [])
@@ -634,11 +641,12 @@ func shatter(cell: Vector2i) -> bool:
 
 ## Plays the bump of a block hit from below at `cell` (a block rule's
 ## action): it bounces, then shows again; what stands on it is knocked.
-func bump_block(cell: Vector2i, hitter: Capybara) -> void:
+func bump_block(cell: Vector2i, hitter: Capybara, animate := true) -> void:
 	var tile := tile_at(cell)
 	if tile == Vector2i(-1, -1) or _bumps.has(cell):
 		return
-	_start_bump(cell, tile)
+	if animate:  # Else only the hit (a note block landed on, NoteBounce).
+		_start_bump(cell, tile)
 	_bump_things_on_top(cell, hitter)
 	_quakes[cell] = QUAKE_FRAMES
 
@@ -928,8 +936,7 @@ func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
 	pop.reset_physics_interpolation()
 
 
-## A bumped block knocks out enemies standing on it and collects a coin sitting
-## right above it, like the original's bounce blocks.
+## A bumped block knocks out enemies on it and collects a coin right above it.
 func _bump_things_on_top(cell: Vector2i, hitter: Capybara) -> void:
 	var above := cell + Vector2i.UP
 	if tile_at(above) == COIN:
@@ -951,8 +958,7 @@ func _bump_enemies_on_top(cell: Vector2i, hitter_x: float) -> void:
 			bug.bump_from_below(hitter_x)
 
 
-## Items touching the quake box hop up and away from the capybara (ROM
-## $02:9404 -> $02:94A2).
+## Sprites touching the quake box are hit, items hop away (ROM $02:9404, $02:94A2).
 func _quake_items(cell: Vector2i) -> void:
 	var box := Rect2(map_to_local(cell) - Vector2(TILE_SIZE, TILE_SIZE) / 2.0 + QUAKE_RECT.position, QUAKE_RECT.size)
 	box.position = to_global(box.position)
@@ -962,6 +968,9 @@ func _quake_items(cell: Vector2i) -> void:
 		var item := node as PowerItem
 		if item != null and box.intersects(item.get_body_rect()):
 			item.bump_from_block(hitter_x)
+	for bug: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if bug is PillBug and tile_at(cell) != Vector2i(-1, -1) and box.intersects((bug as PillBug).get_rect()):  # Not broken ones.
+			(bug as PillBug).bump_from_below(hitter_x)
 
 
 func _player_x(cell: Vector2i) -> float:
@@ -1070,6 +1079,8 @@ static func create_tile_set() -> TileSet:
 		_set_up_collision(source, coords, coords)
 		if has_collision(coords) and coords not in ONE_WAY_TILES:
 			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
+	source.create_alternative_tile(HIDDEN_SOLID, SPRITE_SOLID_ALT)
+	_set_up_collision(source, HIDDEN_SOLID, HIDDEN_SOLID, SPRITE_SOLID_ALT, 2)
 	return tiles
 
 

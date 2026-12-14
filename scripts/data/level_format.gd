@@ -456,14 +456,17 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 		var frames: Array = []
 		for frame: PackedByteArray in block.frames:
 			frames.append(BlockArt.frame_to_hex(frame))
-		out.append({
+		var entry := {
 			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
 			"palette": block.palette, "speed": block.speed, "frames": frames,
 			"used": String(block.get("used", &"")), "pixel_hitbox": block.get("pixel_hitbox", false),
 			"rules": (block.get("rules", []) as Array).map(BlockRules.to_data),
 			"solid_player": String(block.get("solid_player", &"acts_like")),
 			"solid_sprites": String(block.get("solid_sprites", &"acts_like")),
-		})
+		}
+		if block.has("model"):
+			entry.model = String(block.model)
+		out.append(entry)
 	return out
 
 
@@ -542,9 +545,13 @@ static func _read_block(entry: Variant) -> Variant:
 	var solid_sprites := StringName(str(entry.get("solid_sprites", "acts_like")))
 	if rules == null or not solid_player in BlockArt.SOLIDITY or not solid_sprites in BlockArt.SOLIDITY:
 		return null
-	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
+	var block := {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
 		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules,
 		"solid_player": solid_player, "solid_sprites": solid_sprites}
+	var model := StringName(str(entry.get("model", "")))
+	if model in BlockTemplates.models():
+		block.model = model  # The blocks editor's Model menu (BlockTemplates).
+	return block
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

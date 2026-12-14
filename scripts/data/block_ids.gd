@@ -21,7 +21,7 @@ const BLOCKS: Array[StringName] = [
 	&"base:big_coin_top", &"base:big_coin_bottom", &"base:midway",
 	&"base:dirt", &"base:post", &"base:dotted", &"base:dirt_front", &"base:hill_side",
 	&"base:pipe_door_down", &"base:pipe_door_right", &"base:soil",
-	&"base:spikes", &"base:lava",
+	&"base:spikes", &"base:lava", &"base:note_block", &"base:wall_jump",
 ]
 ## Objects (RoomData.objects): placed and resized as a whole. In the editor
 ## they are painted like blocks.

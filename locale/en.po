@@ -570,10 +570,10 @@ msgid "BLOCKS_NAME"
 msgstr "Block name"
 
 msgid "BLOCKS_ACTS_LIKE"
-msgstr "Acts like"
+msgstr "Model"
 
 msgid "BLOCKS_ACTS_LIKE_TIP"
-msgstr "How the block behaves in the game (Lunar Magic: acts like)"
+msgstr "How the block behaves: a game block (Lunar Magic: acts like) or a ready-made behavior. Its rules show in Rules, to change"
 
 msgid "BLOCKS_FRAME_TIP"
 msgstr "Animation frame shown / number of frames"
@@ -786,7 +786,7 @@ msgid "RULES_COND_RIDING"
 msgstr "Riding"
 
 msgid "RULES_COND_CARRYING"
-msgstr "Carrying something"
+msgstr "Carrying..."
 
 msgid "RULES_COND_ON_GROUND"
 msgstr "On the ground"
@@ -895,6 +895,9 @@ msgstr "Add to X speed"
 
 msgid "RULES_ACTION_SET_Y"
 msgstr "Set Y speed"
+
+msgid "RULES_ACTION_MOVE_X"
+msgstr "Move sideways (1/16 px)"
 
 msgid "RULES_ACTION_ADD_Y"
 msgstr "Add to Y speed"
@@ -1266,3 +1269,85 @@ msgstr "Restarts while moving"
 
 msgid "PLATFORM_REARM_TIP"
 msgstr "Starts again whenever it is stood on or left, even while moving (e.g. jump off it again in the air)."
+
+
+
+msgid "TEMPLATES_FULL"
+msgstr "No room for another block."
+
+msgid "TEMPLATE_GROWING"
+msgstr "Growing block"
+
+msgid "TEMPLATE_EXIT_PIPE"
+msgstr "Exit pipe"
+
+msgid "TEMPLATE_WALL_JUMP"
+msgstr "Wall-jump wall"
+
+msgid "TEMPLATE_STICKY_CEILING"
+msgstr "Sticky ceiling"
+
+msgid "TEMPLATE_TRAMPOLINE"
+msgstr "Trampoline"
+
+msgid "TEMPLATE_CONVEYOR_RIGHT"
+msgstr "Conveyor (right)"
+
+msgid "TEMPLATE_CONVEYOR_LEFT"
+msgstr "Conveyor (left)"
+
+msgid "TEMPLATE_ON_OFF_SWITCH"
+msgstr "On/off switch"
+
+msgid "TEMPLATE_ON_OFF_BLOCK"
+msgstr "On/off block (+ its off copy)"
+
+msgid "TEMPLATE_KEY_GATE"
+msgstr "Opens when touched carrying something"
+
+msgid "RULES_LIMIT_TIP"
+msgstr "How many cells it looks through at most (0: no limit). A growing block with 4 stops growing after 4 cells."
+
+msgid "RULES_COND_DUCKING"
+msgstr "Ducking"
+
+msgid "RULES_COND_HELD_TOWARD"
+msgstr "Holding toward the block"
+
+msgid "RULES_COND_SPRITE_STUNNED"
+msgstr "Sprite stunned (carryable)"
+
+msgid "RULES_ACTION_SPIN"
+msgstr "Start a spin"
+
+msgid "RULES_ACTION_LOCK_TOWARD"
+msgstr "Can't hold toward the block for"
+
+msgid "RULES_ACTION_SPRING"
+msgstr "Spring"
+
+msgid "RULES_SPRING_NOTE"
+msgstr "Note block (block moves)"
+
+msgid "RULES_SPRING_BOARD"
+msgstr "Springboard (squashes)"
+
+msgid "RULES_SPRING_TIP"
+msgstr "Launch speed in subpixels per frame (note block 96, springboard 80)"
+
+msgid "RULES_SPRING_HIGH_TIP"
+msgstr "Launch speed while jump or spin is held (0: the same; springboard 128). Spin also starts a spin."
+
+msgid "TEMPLATE_NOTE_BLOCK"
+msgstr "Note block"
+
+msgid "BLOCK_WALL_JUMP"
+msgstr "Wall jump block"
+
+msgid "BLOCK_NOTE_BLOCK"
+msgstr "Note block"
+
+
+msgid "RULES_CARRY_ANY"
+msgstr "anything"
+
