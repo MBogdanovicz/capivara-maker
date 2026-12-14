@@ -1138,3 +1138,131 @@ msgstr "Turn the sprite around"
 
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr "Turn the sprite into a coin"
+
+msgid "SPRITE_PLATFORM"
+msgstr "Platform"
+
+msgid "PLATFORM_TITLE"
+msgstr "Moving platform"
+
+msgid "PLATFORM_PRESET"
+msgstr "Ready-made"
+
+msgid "PLATFORM_PRESET_TIP"
+msgstr "Fills every field with a ready-made platform."
+
+msgid "PLATFORM_PRESET_CUSTOM"
+msgstr "Custom"
+
+msgid "PLATFORM_PRESET_FALLING"
+msgstr "Falls when stood on (classic)"
+
+msgid "PLATFORM_PRESET_SINK_RISE"
+msgstr "Sinks, then rises away (rising)"
+
+msgid "PLATFORM_PRESET_RISE_ON_LEAVE"
+msgstr "Rises when left"
+
+msgid "PLATFORM_PRESET_CARRIER"
+msgstr "Moves while stood on"
+
+msgid "PLATFORM_WIDTH"
+msgstr "Width"
+
+msgid "PLATFORM_WIDTH_TIP"
+msgstr "Width in blocks."
+
+msgid "PLATFORM_START"
+msgstr "Moves"
+
+msgid "PLATFORM_START_TIP"
+msgstr "When it starts moving."
+
+msgid "PLATFORM_START_STOOD_ON"
+msgstr "When stood on"
+
+msgid "PLATFORM_START_ALWAYS"
+msgstr "Always"
+
+msgid "PLATFORM_START_WHILE_ON"
+msgstr "While stood on"
+
+msgid "PLATFORM_START_LEFT"
+msgstr "When left"
+
+msgid "PLATFORM_DIR"
+msgstr "Direction"
+
+msgid "PLATFORM_DIR_TIP"
+msgstr "Where a positive speed takes it."
+
+msgid "PLATFORM_DIR_DOWN"
+msgstr "Down"
+
+msgid "PLATFORM_DIR_UP"
+msgstr "Up"
+
+msgid "PLATFORM_DIR_LEFT"
+msgstr "Left"
+
+msgid "PLATFORM_DIR_RIGHT"
+msgstr "Right"
+
+msgid "PLATFORM_SPEED"
+msgstr "Start speed"
+
+msgid "PLATFORM_SPEED_TIP"
+msgstr "In 1/16 pixel per frame (16 = 1 pixel a frame). Negative goes the other way."
+
+msgid "PLATFORM_ACCEL"
+msgstr "Acceleration"
+
+msgid "PLATFORM_ACCEL_TIP"
+msgstr "Added to the speed every frame after the delay. Negative slows it and turns it back."
+
+msgid "PLATFORM_MAX_SPEED"
+msgstr "Top speed"
+
+msgid "PLATFORM_MAX_SPEED_TIP"
+msgstr "The acceleration stops once the speed reaches this (either way)."
+
+msgid "PLATFORM_DELAY"
+msgstr "Delay"
+
+msgid "PLATFORM_DELAY_TIP"
+msgstr "Frames at the start speed before it accelerates (60 = 1 second)."
+
+msgid "PLATFORM_SOLID_BELOW"
+msgstr "Solid from below"
+
+msgid "PLATFORM_SOLID_BELOW_TIP"
+msgstr "Off (the classic platform): the capybara jumps through it from below and the sides. On: it bonks the head and blocks the sides."
+
+msgid "PLATFORM_HINT"
+msgstr "It goes through blocks and disappears once it leaves the room above or below."
+
+
+
+msgid "PLATFORM_HOME"
+msgstr "Comes back to its place"
+
+msgid "PLATFORM_HOME_TIP"
+msgstr "With a negative acceleration it turns back; once it reaches where it was placed it stops there and can start again."
+
+msgid "PLATFORM_PRESET_BOOST"
+msgstr "Jumps up when left (boost)"
+
+msgid "PLATFORM_PRESET_BOOST_GOLD"
+msgstr "Jumps up when left, also in the air"
+
+msgid "PLATFORM_DIP"
+msgstr "Dip"
+
+msgid "PLATFORM_DIP_TIP"
+msgstr "Pixels it sinks when landed on while resting."
+
+msgid "PLATFORM_REARM"
+msgstr "Restarts while moving"
+
+msgid "PLATFORM_REARM_TIP"
+msgstr "Starts again whenever it is stood on or left, even while moving (e.g. jump off it again in the air)."

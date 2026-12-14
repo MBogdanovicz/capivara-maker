@@ -50,6 +50,7 @@ func setup(sprites: Array[Dictionary]) -> void:
 			"type": sprite.type,
 			"cell": cell,
 			"extra": sprite.extra,
+			"props": sprite.get("props", {}),
 			"position": RoomData.feet_of(cell),
 			"tile_x": cell.x,
 			"state": 0,

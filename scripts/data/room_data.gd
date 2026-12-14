@@ -204,7 +204,7 @@ func resized(new_width: int, new_height: int) -> RoomData:
 			copy.objects.append(moved)
 	for sprite in sprites:
 		if copy.contains(sprite.cell + shift):
-			copy.add_sprite(sprite.type, sprite.cell + shift, sprite.extra)
+			copy.add_sprite(sprite.type, sprite.cell + shift, sprite.extra, sprite.get("props", {}))
 	var offset := Vector2(shift * TILE)
 	copy.entrance = copy.clamp_point(entrance + offset)
 	copy.entrance_type = entrance_type
@@ -313,8 +313,20 @@ func object_at(cell: Vector2i) -> int:
 	return -1
 
 
-func add_sprite(type: StringName, cell: Vector2i, extra := 0) -> void:
-	sprites.append({"type": type, "cell": cell, "extra": extra})
+## `props` holds a sprite's own properties (MovingPlatform), only when it has some.
+func add_sprite(type: StringName, cell: Vector2i, extra := 0, props := {}) -> void:
+	var sprite := {"type": type, "cell": cell, "extra": extra}
+	if not props.is_empty():
+		sprite.props = props
+	sprites.append(sprite)
+
+
+## The index of the sprite placed in `cell`, or -1.
+func sprite_index_at(cell: Vector2i) -> int:
+	for i in sprites.size():
+		if sprites[i].cell == cell:
+			return i
+	return -1
 
 
 ## Feet position of something placed in `cell`: the bottom center of the cell.

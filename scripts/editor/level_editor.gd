@@ -12,6 +12,8 @@ extends Node2D
 signal changed
 ## The message block at `cell` was placed or clicked: ask for its text.
 signal message_requested(cell: Vector2i)
+## The platform at `cell` was placed or clicked: ask for its properties.
+signal platform_requested(cell: Vector2i)
 ## Something the player should be told (a message id).
 signal notice(text: StringName)
 ## Two pipes are picked: ask if the link is two-way (then confirm_link()).
@@ -39,6 +41,8 @@ var erasing := false
 var block: StringName = &"base:ground"
 var sprite_type: StringName = &"base:pill_bug"
 var sprite_extra := 0
+## Properties new platforms get (the last ones chosen).
+var platform_props := MovingPlatform.default_props()
 ## The item the sprite tool puts in blocks ("" = it places sprites).
 var item: StringName = &""
 ## Mirror what the brush paints (ramps, hill sides).
@@ -72,6 +76,7 @@ var _pipe_to := NO_CELL
 ## Unit steps (RoomData.STEPS) the pipe drag took from the mouth.
 var _pipe_path: Array = []
 var _message_cell := NO_CELL
+var _platform_cell := NO_CELL
 var _select_from := NO_CELL
 var _move_from := NO_CELL
 var _select_to := NO_CELL
@@ -291,6 +296,10 @@ func end_stroke() -> void:
 		var cell := _message_cell
 		_message_cell = NO_CELL
 		message_requested.emit(cell)
+	if _platform_cell != NO_CELL:
+		var at := _platform_cell
+		_platform_cell = NO_CELL
+		platform_requested.emit(at)
 
 
 ## Paints (or erases) one cell as a whole stroke.
@@ -376,6 +385,22 @@ static func _segments(path: Array) -> Array:
 	return segments
 
 
+## Sets the properties of the platform at `cell` (one undo step); new
+## platforms get them too.
+func set_platform(cell: Vector2i, props: Dictionary) -> void:
+	platform_props = MovingPlatform.clean_props(props)
+	var index := room.sprite_index_at(cell)
+	if index < 0 or room.sprites[index].type != &"base:platform" or room.sprites[index].get("props") == platform_props:
+		return
+	var sprites := room.sprites.duplicate(true)
+	sprites[index].props = platform_props.duplicate()
+	_stroke = []
+	_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": sprites})
+	history.push(_stroke)
+	_stroke = []
+	changed.emit()
+
+
 ## Sets the text of the message block at `cell` (one undo step).
 func set_message(cell: Vector2i, text: String) -> void:
 	var at := room.block_at(cell)
@@ -407,6 +432,7 @@ func _cancel_stroke() -> void:
 		_stroke_active = false
 		_pipe_from = NO_CELL
 		_message_cell = NO_CELL
+		_platform_cell = NO_CELL
 
 
 # --- Rooms, exits, header and rules ----------------------------------------------
@@ -862,26 +888,25 @@ func _put_item(cell: Vector2i) -> void:
 
 func _paint_sprite(cell: Vector2i) -> void:
 	var sprites := room.sprites.duplicate(true)
-	var index := sprite_index_at(cell)
+	var index := room.sprite_index_at(cell)
 	if _stroke_erase:
 		if index < 0:
 			return
 		sprites.remove_at(index)
 	else:
 		var sprite := {"type": sprite_type, "cell": cell, "extra": sprite_extra}
+		if sprite_type == &"base:platform":
+			if index >= 0 and room.sprites[index].type == sprite_type:
+				_platform_cell = cell  # Clicking a platform edits it.
+				return
+			sprite.props = platform_props.duplicate()
+			_platform_cell = cell
 		if index >= 0 and room.sprites[index] == sprite:
 			return
 		if index >= 0:
 			sprites.remove_at(index)
 		sprites.append(sprite)
 	_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": sprites})
-
-
-func sprite_index_at(cell: Vector2i) -> int:
-	for i in room.sprites.size():
-		if room.sprites[i].cell == cell:
-			return i
-	return -1
 
 
 func _record(change: Dictionary) -> void:

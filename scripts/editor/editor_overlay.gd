@@ -39,6 +39,7 @@ const SPRITE_COLORS := {
 	&"base:keyhole": Color("#333333"),
 	&"base:hidden_guava": Color("#e8708a", 0.5),
 	&"base:goal_tape": Color("#d9412b"),
+	&"base:platform": Color("#9a6a3a"),
 }
 
 var editor: LevelEditor
@@ -110,6 +111,8 @@ static func content_color(content: StringName) -> Color:
 func _draw_sprite(sprite: Dictionary) -> void:
 	var cell: Vector2i = sprite.cell
 	var rect := Rect2(Vector2(cell * RoomData.TILE) + Vector2(1, 1), Vector2(14, 14))
+	if sprite.type == &"base:platform":
+		_draw_platform(sprite, rect)
 	draw_rect(rect, SPRITE_COLORS.get(sprite.type, Color.MAGENTA))
 	draw_rect(rect, Color.BLACK, false, 1.0)
 	var label := tr(sprite_name_key(sprite.type)).left(2)
@@ -198,6 +201,19 @@ func _draw_teleport_spots() -> void:
 				var feet := RoomData.feet_of(action.cell)
 				draw_arc(feet - Vector2(0, 8), 7.0, 0.0, TAU, 16, SPOT, 1.5)
 				draw_string(font, feet + Vector2(-8, 6), editor.level.blocks[id].name.left(6), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE / 2, SPOT)
+
+
+## A platform's whole width, with an arrow for where it goes.
+func _draw_platform(sprite: Dictionary, rect: Rect2) -> void:
+	var props := MovingPlatform.clean_props(sprite.get("props"))
+	var bar := Rect2(rect.position, Vector2(props.width * RoomData.TILE - 2, 14))
+	draw_rect(bar, SPRITE_COLORS[&"base:platform"] * Color(1, 1, 1, 0.6))
+	draw_rect(bar, Color.BLACK, false, 1.0)
+	var way: Vector2 = Vector2(MovingPlatform.DIR_VECTORS[props.dir]) * (1 if props.speed >= 0 else -1)
+	var center := bar.get_center()
+	draw_line(center - way * 5, center + way * 5, Color.WHITE, 2.0)
+	draw_line(center + way * 5, center + way * 1 + way.orthogonal() * 4, Color.WHITE, 2.0)
+	draw_line(center + way * 5, center + way * 1 - way.orthogonal() * 4, Color.WHITE, 2.0)
 
 
 static func sprite_name_key(type: StringName) -> StringName:
