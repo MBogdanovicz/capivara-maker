@@ -332,8 +332,9 @@ func _show_palette() -> void:
 		_slot_users = AsciiLevel.slot_users()
 	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % _users_text(BlockArt.BASE_USERS[_shown_palette])
 	if _color > 0:
-		# The palette line helps find the palette, this one the color in it.
-		_palette_users.text += "\n" + tr(&"BLOCKS_COLOR_USERS") % _color_users(_color)
+		# With a color picked the line tells who uses that color; with the
+		# transparent one, who uses the palette (to find the palette).
+		_palette_users.text = tr(&"BLOCKS_COLOR_USERS") % _color_users(_color)
 	for index in range(1, _swatches.size()):
 		_swatches[index].tooltip_text = tr(&"BLOCKS_COLOR_USERS") % _color_users(index)
 	var colors := editor.level.palettes[_shown_palette]
@@ -445,6 +446,7 @@ func _apply_channels() -> void:
 
 func _on_palette_changed(value: float) -> void:
 	_shown_palette = int(value) - 1
+	_color = 0  # Shows who uses the new palette.
 	if _art.is_empty():
 		_show_palette()
 	else:
