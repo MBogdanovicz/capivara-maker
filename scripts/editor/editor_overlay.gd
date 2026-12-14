@@ -4,6 +4,8 @@ extends Node2D
 ## sprite markers, the entrance, what surprise blocks hold, the hidden points
 ## and the cell under the pointer.
 
+## Teleport spots of block rules.
+const SPOT := Color(0.9, 0.5, 1.0)
 const GRID := Color(1, 1, 1, 0.08)
 const SCREEN_LINE := Color(1, 1, 1, 0.3)
 const ROOM_EDGE := Color(1, 0.85, 0.2, 0.8)
@@ -65,6 +67,7 @@ func _draw() -> void:
 		_draw_sprite(sprite)
 	_draw_entrance(room.entrance)
 	_draw_exits()
+	_draw_teleport_spots()
 	_draw_selection()
 	_draw_cursor()
 
@@ -181,6 +184,19 @@ func _draw_cursor() -> void:
 		if not look.is_empty():
 			draw_texture_rect_region(look[0], rect, look[1], Color(1, 1, 1, 0.5))
 	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)
+
+
+## Where the drawn blocks' teleport rules send the capybara in this room: a
+## ring with the block's name.
+func _draw_teleport_spots() -> void:
+	var font := ThemeDB.fallback_font
+	for id: StringName in editor.level.blocks:
+		for rule: Dictionary in editor.level.blocks[id].get("rules", []):
+			if rule.action != &"teleport" or rule.room != editor.room.id:
+				continue
+			var feet := RoomData.feet_of(rule.cell)
+			draw_arc(feet - Vector2(0, 8), 7.0, 0.0, TAU, 16, SPOT, 1.5)
+			draw_string(font, feet + Vector2(-8, 6), editor.level.blocks[id].name.left(6), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE / 2, SPOT)
 
 
 static func sprite_name_key(type: StringName) -> StringName:

@@ -653,3 +653,81 @@ msgstr ""
 
 msgid "BLOCKS_COLOR_USERS"
 msgstr ""
+
+msgid "RULES_BUTTON"
+msgstr ""
+
+msgid "RULES_TIP"
+msgstr ""
+
+msgid "RULES_TITLE"
+msgstr ""
+
+msgid "RULES_HINT"
+msgstr ""
+
+msgid "RULES_ADD"
+msgstr ""
+
+msgid "RULES_DELETE"
+msgstr ""
+
+msgid "RULES_EVENT_TOP"
+msgstr ""
+
+msgid "RULES_EVENT_BELOW"
+msgstr ""
+
+msgid "RULES_EVENT_SIDE"
+msgstr ""
+
+msgid "RULES_EVENT_SPIN_TOP"
+msgstr ""
+
+msgid "RULES_EVENT_TOUCH"
+msgstr ""
+
+msgid "RULES_ACTION_TELEPORT"
+msgstr ""
+
+msgid "RULES_ACTION_BOUNCE"
+msgstr ""
+
+msgid "RULES_ACTION_PUSH"
+msgstr ""
+
+msgid "RULES_ACTION_HURT"
+msgstr ""
+
+msgid "RULES_ACTION_KILL"
+msgstr ""
+
+msgid "RULES_ACTION_COINS"
+msgstr ""
+
+msgid "RULES_ACTION_ITEM"
+msgstr ""
+
+msgid "RULES_ACTION_TURN_INTO"
+msgstr ""
+
+msgid "RULES_PICK"
+msgstr ""
+
+msgid "RULES_SPOT"
+msgstr ""
+
+msgid "RULES_PICK_TIP"
+msgstr ""
+
+msgid "RULES_PICK_NOTICE"
+msgstr ""
+
+msgid "RULES_STRENGTH_TIP"
+msgstr ""
+
+msgid "RULES_COUNT_TIP"
+msgstr ""
+
+msgid "RULES_NOTHING"
+msgstr ""

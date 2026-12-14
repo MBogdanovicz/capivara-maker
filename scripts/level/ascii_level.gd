@@ -49,6 +49,8 @@ extends TileMapLayer
 signal midway_reached
 ## A message block was hit (after its bump): show its text.
 signal message_requested(text: String)
+## A block rule sends the capybara to `feet` in room `room` (BlockRules).
+signal teleport_requested(room: String, feet: Vector2)
 
 enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
 
@@ -172,6 +174,8 @@ var spawn_position := Vector2.ZERO
 var midway_position := Vector2.ZERO
 ## Level bounds in pixels, used to clamp the camera.
 var bounds := Rect2()
+## The drawn blocks' behavior rules.
+var rules: BlockRules
 
 ## cell -> 1-4 for the hidden points, and the next one to touch (ROM $1421:
 ## 0-3; 4 when the 1-up was given).
@@ -212,6 +216,10 @@ var _drawn_cells: Dictionary = {}
 var _drawn_used: Dictionary = {}
 ## Drawn block id -> BlockArt.mask() for blocks with pixel_hitbox.
 var _drawn_masks: Dictionary = {}
+
+
+func _init() -> void:
+	rules = BlockRules.new(self)
 
 
 func _ready() -> void:
@@ -283,6 +291,7 @@ func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> voi
 	_drawn_acts.clear()
 	_drawn_used.clear()
 	_drawn_masks.clear()
+	rules.load(blocks)
 	if blocks.is_empty():
 		return
 	var ids: Array = blocks.keys()
@@ -388,7 +397,20 @@ func _dress(cell: Vector2i, coords: Vector2i, alternative: int) -> void:
 		_drawn_cells[cell] = {"tile": get_cell_atlas_coords(cell), "coords": coords, "alt": alternative}
 		set_cell(cell, DRAWN_SOURCE_ID, coords, alternative)
 	elif _decor.get_cell_source_id(cell) == SOURCE_ID:
+		_drawn_cells[cell] = {"tile": Vector2i(-1, -1), "coords": coords, "alt": alternative, "decor": true}
 		_decor.set_cell(cell, DRAWN_SOURCE_ID, coords, alternative)
+
+
+## The drawn block placed at `cell` while it still shows (not used up), or "".
+func drawn_id(cell: Vector2i) -> StringName:
+	return _drawn_cells.get(cell, {}).get("id", &"")
+
+
+## Gives an item (BlockIds.CONTENTS) out of the block at `cell`, as a hit
+## surprise block would.
+func give_item(cell: Vector2i, item: StringName, hitter: Capybara) -> void:
+	_contents[cell] = CONTENTS.get(item, Content.COIN)
+	_release_content(cell, hitter)
 
 
 ## Draws one cell of an object (RoomData.object_cells: a block, or [block,
@@ -435,6 +457,8 @@ func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
 	if _drawn.has(block):
 		_place_block(cell, _drawn_acts[block], props)
 		_dress(cell, _drawn[block], FLIP_ALT if props.get("flip", false) else 0)
+		if _drawn_cells.has(cell):
+			_drawn_cells[cell].id = block
 		if _drawn_cells.has(cell) and _drawn_used.has(block):
 			_drawn_cells[cell].used = _drawn_used[block]
 		if _drawn_cells.has(cell) and _drawn_masks.has(block):
@@ -542,6 +566,7 @@ static func has_collision(tile: Vector2i) -> bool:
 ## The capybara's head hit the block at `cell` while rising. Returns true when
 ## the block reacted (bumped).
 func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
+	rules.fire(cell, &"below", hitter)
 	if not is_hittable(cell):
 		return false
 	match tile_at(cell):

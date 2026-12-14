@@ -15,7 +15,8 @@ extends RefCounted
 ## drawn block whose look a hit surprise or item spinner block takes; "" =
 ## the plain used block), pixel_hitbox: bool (touch effects such as hurting,
 ## killing or a coin only happen on the drawn pixels, like the custom blocks
-## of ROM hacks; the solid part still comes from acts-like)}. Ids: "level:N".
+## of ROM hacks; the solid part still comes from acts-like), rules: Array of
+## BlockRules rules}. Ids: "level:N".
 
 const SIZE := 16
 const PALETTES := 8
@@ -101,7 +102,10 @@ static func blank_frame() -> PackedByteArray:
 
 ## A new block: one transparent frame, acting like a solid block.
 static func new_block(block_name: String) -> Dictionary:
-	return {"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()], "speed": DEFAULT_SPEED, "used": &"", "pixel_hitbox": false}
+	return {
+		"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()],
+		"speed": DEFAULT_SPEED, "used": &"", "pixel_hitbox": false, "rules": [],
+	}
 
 
 ## The block's frames side by side (SIZE * frames x SIZE).

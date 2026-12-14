@@ -103,6 +103,15 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   limit their touch effect to the drawn pixels ("Effect only on drawn
   pixels", `pixel_hitbox`; any frame's pixels count); solidity stays per
   acts-like.
+- Rules (Marcelo, Dec 14: freedom beyond acts-like, with no code): each
+  drawn block has up to 8 "when <event> -> <action>" rules (`BlockRules`,
+  blocks editor > Rules). Events: stood on, hit from below, touched on a
+  side, spin-landed on, touched; they fire when a contact starts. Actions:
+  teleport (spot picked by clicking the map, any room; shown as a ring in
+  the editor), bounce up / push away (strength 1-3), hurt, kill, give coins,
+  give an item, turn into another block (or nothing). The block still acts
+  like its acts-like block. Later: sprite events (shells, enemies), level
+  switches and conditions.
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
   behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.

@@ -22,6 +22,8 @@ func run_all() -> void:
 	await test_lava_kills()
 	await test_pixel_hitbox()
 	await test_blocks_editor()
+	await test_rules()
+	await test_rules_on_passable_blocks()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -41,6 +43,11 @@ func _level_with_block() -> LevelData:
 	level.blocks[&"level:1"] = _art(&"base:ground")
 	level.blocks[&"level:2"] = _art(&"base:surprise")
 	level.blocks[&"level:2"].used = &"level:1"
+	var rule := BlockRules.new_rule()
+	rule.action = &"teleport"
+	rule.room = "main"
+	rule.cell = Vector2i(7, 3)
+	level.blocks[&"level:2"].rules = [rule]
 	level.palettes[3][14] = Color(1, 0, 0)
 	level.first_room().set_block(Vector2i(4, 4), &"level:1")
 	return level
@@ -172,6 +179,7 @@ func test_blocks_editor() -> void:
 	t._check(not editor.level.blocks.has(id) and editor.room.block_at(Vector2i(6, 10)) == BlockIds.EMPTY, "deleting a block removes its placed copies")
 	editor.undo()
 	t._check(editor.level.blocks.has(id) and editor.room.block_at(Vector2i(6, 10)) == id, "undo brings both back")
+	await _test_rules_window(editor, id)
 	editor.queue_free()
 	EditorSession.level = null
 	await t._frames(1)
@@ -222,3 +230,95 @@ func test_palettes_recolor_the_game_blocks() -> void:
 	var below := image.get_pixelv(AsciiLevel.GROUND * AsciiLevel.TILE_SIZE + Vector2i(5, 8))
 	t._check(top.is_equal_approx(Color.YELLOW) and not below.is_equal_approx(Color.YELLOW), "changing a palette color recolors the ground's grass only")
 	level.queue_free()
+
+
+static func _rule(event: StringName, action: StringName, value := 1, target: StringName = &"") -> Dictionary:
+	var rule := BlockRules.new_rule()
+	rule.event = event
+	rule.action = action
+	rule.value = value
+	rule.target = target
+	return rule
+
+
+## Rules of drawn blocks: a bounce pad, a teleporter, a block that gives coins
+## when hit from below and then turns into another block.
+func test_rules() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var pad := _art(&"base:ground")
+	pad.rules = [_rule(&"top", &"bounce", 3)]
+	var door := _art(&"base:dirt")
+	door.rules = [_rule(&"touch", &"teleport")]
+	door.rules[0].cell = Vector2i(10, 4)
+	var coins := _art(&"base:block")
+	coins.rules = [_rule(&"below", &"coins", 3), _rule(&"below", &"turn_into", 1, &"base:used")]
+	level.use_level_art({&"level:1": pad, &"level:2": door, &"level:3": coins}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(2, 5), &"level:1")
+	level.refresh_cell(Vector2i(1, 5), &"level:1")
+	t._player.global_position = Vector2(2 * 16, 4 * 16)
+	await t._wait_for(func() -> bool: return t._player.is_on_floor(), 20)
+	await t._frames(2)
+	t._check(t._player.y_speed < -60.0, "landing on a bounce pad throws the capybara up (%.0f)" % t._player.y_speed)
+	await t._frames(80)
+	var sent: Array = []
+	level.teleport_requested.connect(func(room: String, feet: Vector2) -> void: sent.append([room, feet]))
+	level.refresh_cell(Vector2i(6, 4), &"level:2")
+	t._player.global_position = Vector2(6 * 16 + 8, 5 * 16)
+	await t._frames(2)
+	t._check(sent.size() == 1 and sent[0][1] == RoomData.feet_of(Vector2i(10, 4)), "touching a teleporter sends the capybara to its spot once (%d)" % sent.size())
+	var before := t._player.coins
+	level.refresh_cell(Vector2i(9, 2), &"level:3")
+	level.hit_from_below(Vector2i(9, 2), t._player)
+	t._check(t._player.coins == before + 3, "hitting it from below gives 3 coins")
+	t._check(level.tile_at(Vector2i(9, 2)) == AsciiLevel.USED and level.drawn_id(Vector2i(9, 2)) == &"", "and turns it into a used block")
+
+
+func _test_rules_window(editor: LevelEditor, id: StringName) -> void:
+	var panel: EditorPanel = editor.get_node("UI").get_child(0)
+	panel.open_blocks_editor()
+	var blocks: BlockEditor = panel._blocks
+	var window: RulesWindow = blocks._rules_window
+	window.open([])
+	window._add.pressed.emit()
+	window._set_action(0, &"teleport")
+	t._check(editor.level.blocks[id].rules.size() == 1 and editor.level.blocks[id].rules[0].action == &"teleport", "the rules window adds a teleport rule")
+	blocks._pick_spot(0)
+	t._check(not blocks.visible and editor.picking.is_valid(), "picking the spot hides the windows")
+	editor.picking.call("main", Vector2i(5, 6))
+	editor.picking = Callable()
+	var rule: Dictionary = editor.level.blocks[id].rules[0]
+	t._check(rule.room == "main" and rule.cell == Vector2i(5, 6) and blocks.visible, "the clicked cell becomes the spot")
+	editor.undo()
+	t._check(editor.level.blocks[id].rules[0].room == "", "undo takes the spot back")
+	window.hide()
+	blocks.hide()
+	await t._frames(1)
+
+
+## Rules of passable and top-only blocks: a vine fires "stood on" while the
+## feet are in it (spinning too), a platform fires "hit from below" when the
+## head passes up through it.
+func test_rules_on_passable_blocks() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var vine := _art(&"base:vine")
+	vine.rules = [_rule(&"spin_top", &"coins", 2)]
+	var platform := _art(&"base:one_way")
+	platform.rules = [_rule(&"below", &"coins", 5)]
+	level.use_level_art({&"level:1": vine, &"level:2": platform}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(3, 4), &"level:1")
+	var before := t._player.coins
+	t._player.is_spinning = true
+	t._player.global_position = Vector2(3 * 16 + 8, 5 * 16)
+	await t._frames(2)
+	t._check(t._player.coins == before + 2, "spinning inside a vine fires its rule (%d)" % (t._player.coins - before))
+	t._player.is_spinning = false
+	level.refresh_cell(Vector2i(8, 2), &"level:2")
+	before = t._player.coins
+	t._player.global_position = Vector2(8 * 16 + 8, 5 * 16)
+	t._player.y_speed = -64.0
+	await t._wait_for(func() -> bool: return t._player.coins > before, 30)
+	t._check(t._player.coins == before + 5, "jumping up through a platform fires its hit-from-below rule")
