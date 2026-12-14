@@ -1302,3 +1302,48 @@ msgstr ""
 
 msgid "TEMPLATE_KEY_GATE"
 msgstr ""
+
+msgid "RULES_LIMIT_TIP"
+msgstr ""
+
+msgid "RULES_COND_DUCKING"
+msgstr ""
+
+msgid "RULES_COND_HELD_TOWARD"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_STUNNED"
+msgstr ""
+
+msgid "RULES_ACTION_SPIN"
+msgstr ""
+
+msgid "RULES_ACTION_LOCK_TOWARD"
+msgstr ""
+
+msgid "RULES_ACTION_SPRING"
+msgstr ""
+
+msgid "RULES_SPRING_NOTE"
+msgstr ""
+
+msgid "RULES_SPRING_BOARD"
+msgstr ""
+
+msgid "RULES_SPRING_TIP"
+msgstr ""
+
+msgid "RULES_SPRING_HIGH_TIP"
+msgstr ""
+
+msgid "TEMPLATE_NOTE_BLOCK"
+msgstr ""
+
+msgid "PRESET_WALL_JUMP"
+msgstr ""
+
+msgid "PRESET_NOTE_BLOCK"
+msgstr ""
+
+msgid "PRESET_TRAMPOLINE"
+msgstr ""

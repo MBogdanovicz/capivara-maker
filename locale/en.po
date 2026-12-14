@@ -1308,3 +1308,48 @@ msgstr "On/off block (+ its off copy)"
 
 msgid "TEMPLATE_KEY_GATE"
 msgstr "Opens when touched carrying something"
+
+msgid "RULES_LIMIT_TIP"
+msgstr "How many cells it looks through at most (0: no limit). A growing block with 4 stops growing after 4 cells."
+
+msgid "RULES_COND_DUCKING"
+msgstr "Ducking"
+
+msgid "RULES_COND_HELD_TOWARD"
+msgstr "Holding toward the block"
+
+msgid "RULES_COND_SPRITE_STUNNED"
+msgstr "Sprite stunned (carryable)"
+
+msgid "RULES_ACTION_SPIN"
+msgstr "Start a spin"
+
+msgid "RULES_ACTION_LOCK_TOWARD"
+msgstr "Can't hold toward the block for"
+
+msgid "RULES_ACTION_SPRING"
+msgstr "Spring"
+
+msgid "RULES_SPRING_NOTE"
+msgstr "Note block (block moves)"
+
+msgid "RULES_SPRING_BOARD"
+msgstr "Springboard (squashes)"
+
+msgid "RULES_SPRING_TIP"
+msgstr "Launch speed in subpixels per frame (note block 96, springboard 80)"
+
+msgid "RULES_SPRING_HIGH_TIP"
+msgstr "Launch speed while jump or spin is held (0: the same; springboard 128). Spin also starts a spin."
+
+msgid "TEMPLATE_NOTE_BLOCK"
+msgstr "Note block"
+
+msgid "PRESET_WALL_JUMP"
+msgstr "Wall jump block"
+
+msgid "PRESET_NOTE_BLOCK"
+msgstr "Note block"
+
+msgid "PRESET_TRAMPOLINE"
+msgstr "Trampoline"

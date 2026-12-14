@@ -172,11 +172,29 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   rules are replaced (one undo step). New action move_x (moves the capybara
   without changing its speed). Every-frame contact rules run once a frame
   per block kind, however many copies the capybara touches.
+  Second pass (Marcelo's review): growing block grows up to 4 (search
+  `limit`) and its "(grown)" copy goes away 300 frames after the last hit
+  (a level timer per block); on/off switch and block both make their other
+  state and follow the switch on change and on room load (start state);
+  wall jump follows GreenHammerBro's walljump block (in the air, not
+  ducking/riding/carrying, holding toward it, jump: Y -80, X 32 away, 24
+  frames without holding toward it, `lock_toward`; spin: -74 and spin);
+  sticky ceiling follows the sticky ceiling block (rising with jump held:
+  Y -92, so leaving it by the side throws the capybara up; rising kicked
+  or stunned sprites keep -32). Head hits now run block code after the
+  ceiling stopped the capybara (`BlockRules.bump`). Action `spring`
+  (`scripts/level/note_bounce.gd`): the note block ($02:90DE: 8 frames
+  held, launch 96, 2 px up) or the springboard ($01:E623: squashed 16
+  frames by DATA_01E61A, launch 80, 128 with jump/spin held). Note block,
+  trampoline and wall jump block are ready blocks in the level editor's
+  list (`scripts/data/block_presets.gd`, own looks, added to the level on
+  first pick, marked "preset"). Top contact rules see a landing the frame
+  after it, one frame later than the original's block code.
   Not done yet: freeze input, spawning sprites, picking
   offsets on the map, platforms driven by block rules (paths, on/off).
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
-  behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.
+  behaviors: ice, P-switch blocks (coin/brown block swap), doors.
   Slopes and water wait for their physics.
 
 ## Level editor controls

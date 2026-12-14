@@ -313,7 +313,9 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var drawn: Array = editor.level.blocks.keys() if editor.level != null else []
-	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + drawn
+	var presets: Array = [] if editor.level == null else BlockPresets.NAMES.filter(func(p: StringName) -> bool:
+		return BlockPresets.find(editor.level, p) == &"").map(BlockPresets.palette_id)
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + presets + drawn
 	for id: StringName in ids:
 		var key := StringName(EditorOverlay.block_label(editor.level, id))
 		var icon: Texture2D
@@ -323,6 +325,10 @@ func _fill_palette() -> void:
 		elif sprites:
 			key = EditorOverlay.sprite_name_key(id)
 			icon = _sprite_icon(id)
+		elif BlockPresets.of(id) != &"":
+			key = StringName("PRESET_" + String(BlockPresets.of(id)).to_upper())
+			var look := BlockArt.render(BlockPresets.art(BlockPresets.of(id)), editor.level.palettes)
+			icon = ImageTexture.create_from_image(look)
 		else:
 			icon = _block_icon(editor.block_tile(id))
 		var index := _palette.add_item(tr(key), icon)
@@ -476,6 +482,12 @@ func _on_palette_selected(index: int) -> void:
 		editor.select_item(_palette_ids[index])
 	elif editor.tool == LevelEditor.Tool.SPRITES:
 		editor.select_sprite(_palette_ids[index])
+	elif BlockPresets.of(_palette_ids[index]) != &"":
+		# A ready block: added to the level's drawn blocks the first time.
+		var made: Array[StringName] = [&""]
+		editor.edit_level(func() -> void: made[0] = BlockPresets.add(editor.level, BlockPresets.of(_palette_ids[index])))
+		if made[0] != &"":
+			editor.select_block(made[0])
 	else:
 		editor.select_block(_palette_ids[index])
 

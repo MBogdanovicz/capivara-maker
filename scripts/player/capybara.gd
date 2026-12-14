@@ -113,6 +113,8 @@ var x_speed: float:
 var y_speed: float = 0.0
 var p_meter: int = 0
 var facing: int = 1
+## Changes the input before each frame (BlockRules: a wall jump's lock).
+var input_filter: Callable
 ## Facing for the camera: it does not follow the flips of a spin, only the
 ## facing a spin ends with (the original's camera does not shake either).
 var view_facing: int = 1
@@ -226,7 +228,7 @@ func _exit_tree() -> void:
 
 func _physics_process(_delta: float) -> void:
 	var input := scripted_input if scripted_input != null else PlayerInput.from_actions()
-	step(input)
+	step(input_filter.call(self, input) if input_filter.is_valid() else input)
 
 
 ## Advances the simulation by exactly one frame. Order follows the original:
@@ -800,9 +802,8 @@ func _resolve_collisions() -> void:
 	if on_floor and y_speed > 0.0:
 		y_speed = 0.0
 	if is_on_ceiling() and _move_y_speed < 0.0:
+		y_speed = maxf(y_speed, 0.0)  # Stopped first: the hit block's code may set it again.
 		_bonk_blocks()
-	if is_on_ceiling() and y_speed < 0.0:
-		y_speed = 0.0
 	if is_on_wall() and x_raw != 0:
 		var normal := get_wall_normal()
 		if signf(normal.x) == -signi(x_raw):

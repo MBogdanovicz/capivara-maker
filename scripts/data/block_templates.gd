@@ -3,19 +3,41 @@ extends RefCounted
 ## Ready-made behaviors for a drawn block: classics from ROM hacks built from
 ## the same rule pieces (BlockRules), so creators can open and change them.
 ## A template keeps the block's look and sets its acts-like, solidity and
-## rules; a template that needs level state adds the switch it uses, and the
-## on/off block also makes its "off" partner (a copy of the look).
+## rules. A template that needs level state adds the switch or timer it
+## uses, and one that needs a second block (the on/off block's passable
+## copy, the growing block's grown part) makes it from the same look.
 
 const NAMES: Array[StringName] = [
-	&"growing", &"exit_pipe", &"wall_jump", &"sticky_ceiling", &"trampoline",
+	&"growing", &"exit_pipe", &"wall_jump", &"sticky_ceiling", &"note_block", &"trampoline",
 	&"conveyor_right", &"conveyor_left", &"on_off_switch", &"on_off_block", &"key_gate",
 ]
 ## The switch the on/off templates use (added when the level has none).
 const SWITCH_NAME := "On/Off"
+## Growing block: how many blocks it grows at most, and how long (frames)
+## the grown part stays after the last hit.
+const GROW_LIMIT := 4
+const GROW_FRAMES := 300
+## Wall jump (GreenHammerBro's walljump block, used as a reference only):
+## Y speed $B0 (spin $B6), X speed $20 away, 24 frames without holding
+## toward the wall.
+const WALL_JUMP_Y := -80
+const WALL_SPIN_Y := -74
+const WALL_JUMP_X := 32
+const WALL_LOCK := 24
+## Sticky ceiling (the sticky ceiling block, reference only): rising into it
+## with jump held keeps Y speed $A4, so leaving it by the side throws the
+## capybara up; a rising stunned or kicked sprite keeps $E0.
+const STICKY_Y := -92
+const STICKY_SPRITE_Y := 32
+## Note block ($02:90DE): launch $A0. Springboard ($01:E623): $B0, $80 while
+## jump or spin is held.
+const NOTE_LAUNCH := 96
+const BOARD_LAUNCH := 80
+const BOARD_HIGH := 128
 
 
 ## Applies template `template` to drawn block `id` of `level`. Returns false
-## when it cannot (unknown template, or no room for the partner block).
+## when it cannot (unknown template, or no room for the second block).
 static func apply(level: LevelData, id: StringName, template: StringName) -> bool:
 	if not level.blocks.has(id) or not template in NAMES:
 		return false
@@ -25,42 +47,26 @@ static func apply(level: LevelData, id: StringName, template: StringName) -> boo
 	art.acts_like = &"base:ground"
 	match template:
 		&"growing":
-			art.acts_like = &"base:block"
-			var grow := BlockRules.new_action(&"turn_into")
-			grow.target = id
-			grow.offset = Vector2i(0, -1)
-			grow.search = 1
-			art.rules = [_rule(&"below", &"start", [], [BlockRules.new_action(&"bump"), grow])]
+			return _growing(level, art)
 		&"exit_pipe":
 			var go_in := BlockRules.new_action(&"enter_pipe")
 			art.rules = [_rule(&"top", &"every", [_button(&"held", &"down")], [go_in, BlockRules.new_action(&"end_level")])]
 		&"wall_jump":
-			var in_air := BlockRules.new_condition(&"on_ground")
-			in_air.not = true
-			var away := BlockRules.new_action(&"set_x")
-			away.aim = BlockRules.AIMS.find(&"away")
-			away.value = 24
-			art.rules = [_rule(&"side", &"every", [in_air, _button(&"pressed", &"jump")], [BlockRules.new_action(&"jump"), away])]
+			art.rules = [_wall_jump(&"spin", WALL_SPIN_Y), _wall_jump(&"jump", WALL_JUMP_Y)]
 		&"sticky_ceiling":
-			var hold := BlockRules.new_action(&"set_y")
-			hold.value = 0
-			art.rules = [_rule(&"below", &"every", [_button(&"held", &"jump")], [hold])]
-		&"trampoline":
-			var bounce := BlockRules.new_action(&"bounce")
-			bounce.value = 3
-			art.rules = [_rule(&"top", &"start", [], [bounce])]
+			art.rules = _sticky()
+		&"note_block", &"trampoline":
+			var spring := BlockRules.new_action(&"spring")
+			spring.value = NOTE_LAUNCH if template == &"note_block" else BOARD_LAUNCH
+			spring.mode = NoteBounce.NOTE if template == &"note_block" else NoteBounce.BOARD
+			spring.limit = 0 if template == &"note_block" else BOARD_HIGH
+			art.rules = [_rule(&"top", &"start", [], [spring])]
 		&"conveyor_right", &"conveyor_left":
 			var move := BlockRules.new_action(&"move_x")
 			move.value = 16 if template == &"conveyor_right" else -16
 			art.rules = [_rule(&"top", &"every", [], [move])]
-		&"on_off_switch":
-			art.acts_like = &"base:block"
-			var flip := BlockRules.new_action(&"switch")
-			flip.value = _switch(level)
-			flip.mode = BlockRules.SWITCH_MODES.find(&"toggle")
-			art.rules = [_rule(&"below", &"start", [], [BlockRules.new_action(&"bump"), flip])]
-		&"on_off_block":
-			return _on_off_pair(level, id, art)
+		&"on_off_switch", &"on_off_block":
+			return _on_off_pair(level, id, art, template == &"on_off_switch")
 		&"key_gate":
 			var gone := BlockRules.new_action(&"turn_into")
 			gone.target = BlockIds.EMPTY
@@ -83,44 +89,156 @@ static func _button(kind: StringName, button: StringName) -> Dictionary:
 	return condition
 
 
-## The index of the on/off switch, added (on at the start) when missing.
-static func _switch(level: LevelData) -> int:
-	var switches: Array = level.state.switches
-	for i in switches.size():
-		if switches[i].name == SWITCH_NAME:
+static func _not(kind: StringName) -> Dictionary:
+	var condition := BlockRules.new_condition(kind)
+	condition.not = true
+	return condition
+
+
+static func _action(kind: StringName, value: int) -> Dictionary:
+	var action := BlockRules.new_action(kind)
+	action.value = value
+	return action
+
+
+## In the air (not ducking, riding or carrying), holding toward the wall,
+## `button` just pressed: up, away from the wall, and no holding toward it
+## for a while.
+static func _wall_jump(button: StringName, y_speed: int) -> Dictionary:
+	var conditions := [
+		_not(&"on_ground"), _not(&"ducking"), _not(&"riding"), _not(&"carrying"),
+		BlockRules.new_condition(&"held_toward"), _button(&"pressed", button),
+	]
+	var away := _action(&"set_x", WALL_JUMP_X)
+	away.aim = BlockRules.AIMS.find(&"away")
+	var actions := [_action(&"set_y", y_speed), away, _action(&"lock_toward", WALL_LOCK)]
+	if button == &"spin":
+		actions.append(BlockRules.new_action(&"spin"))
+	return _rule(&"side", &"every", conditions, actions)
+
+
+static func _sticky() -> Array:
+	var rising := BlockRules.new_condition(&"moving_up")
+	var holding := _rule(&"below", &"every", [rising, _button(&"held", &"jump")], [_action(&"set_y", STICKY_Y)])
+	var let_go := _button(&"held", &"jump")
+	let_go.not = true
+	var dropping := _rule(&"below", &"every", [rising.duplicate(), let_go], [_action(&"set_y", 0)])
+	var rules := [holding, dropping]
+	for kind: StringName in [&"sprite_kicked", &"sprite_stunned"]:
+		rules.append(_rule(&"sprite_below", &"every", [BlockRules.new_condition(kind)], [_action(&"sprite_bounce", STICKY_SPRITE_Y)]))
+	return rules
+
+
+## The index of a switch or timer named `entry_name`, added when missing (a
+## switch starts on).
+static func _state(level: LevelData, kind: String, entry_name: String) -> int:
+	var entries: Array = level.state[kind]
+	for i in entries.size():
+		if entries[i].name == entry_name:
 			return i
-	if switches.size() >= LevelState.MAX_SWITCHES:
+	var most := LevelState.MAX_SWITCHES if kind == "switches" else LevelState.MAX_TIMERS
+	if entries.size() >= most:
 		return 0
-	switches.append({"name": SWITCH_NAME, "on": true})
-	return switches.size() - 1
+	var entry := LevelState.new_entry(kind, entry_name)
+	if kind == "switches":
+		entry.on = true
+	entries.append(entry)
+	return entries.size() - 1
 
 
-## Solid while the switch is on: when it turns off the block becomes its
-## passable partner (same look, the next palette), and back.
-static func _on_off_pair(level: LevelData, id: StringName, art: Dictionary) -> bool:
-	if level.blocks.size() >= BlockArt.MAX_BLOCKS:
+## A second block with the same look named "<name> <suffix>" (with no
+## rules yet), reused when the block's rules already turn it into one (the
+## template ran before); &"" when the level has no room for it. Clears the
+## block's rules.
+static func _partner(level: LevelData, art: Dictionary, suffix: String) -> StringName:
+	var partner_name := (str(art.name) + " " + suffix).left(LevelFormat.MAX_NAME)
+	var id := &""
+	for rule: Dictionary in art.get("rules", []):
+		for action: Dictionary in rule.actions:
+			if action.action == &"turn_into" and level.blocks.has(action.target) and level.blocks[action.target].name == partner_name:
+				id = action.target
+	art.rules = []
+	if id == &"":
+		if level.blocks.size() >= BlockArt.MAX_BLOCKS:
+			return &""
+		id = level.next_block_id()
+	level.blocks[id] = _copy(art, partner_name)
+	return id
+
+
+static func _copy(art: Dictionary, copy_name: String) -> Dictionary:
+	var copy: Dictionary = art.duplicate(true)
+	copy.name = copy_name
+	copy.erase("preset")
+	return copy
+
+
+## Hit from below, it grows a block up to the first free cell, at most
+## GROW_LIMIT above it; hitting it with all grown keeps them. GROW_FRAMES
+## after the last hit the grown part goes away (all copies of this block
+## share the timer).
+static func _growing(level: LevelData, art: Dictionary) -> bool:
+	art.acts_like = &"base:block"
+	var grown := _partner(level, art, "(grown)")
+	if grown == &"":
 		return false
-	var index := _switch(level)
-	var partner_id := level.next_block_id()
-	var partner: Dictionary = art.duplicate(true)
-	partner.name = (str(art.name) + " (off)").left(LevelFormat.MAX_NAME)
-	partner.solid_player = &"none"
-	partner.solid_sprites = &"none"
-	partner.palette = (int(art.palette) + 1) % BlockArt.PALETTES
-	var to_off := BlockRules.new_action(&"turn_into")
-	to_off.target = partner_id
-	var is_off := BlockRules.new_condition(&"switch_on")
-	is_off.value = index
-	is_off.not = true
-	var off_rule := _rule(&"switch_changed", &"start", [is_off], [to_off])
-	off_rule.value = index
-	art.rules = [off_rule]
-	var to_on := BlockRules.new_action(&"turn_into")
-	to_on.target = id
-	var is_on := BlockRules.new_condition(&"switch_on")
-	is_on.value = index
-	var on_rule := _rule(&"switch_changed", &"start", [is_on], [to_on])
-	on_rule.value = index
-	partner.rules = [on_rule]
-	level.blocks[partner_id] = partner
+	var timer := _state(level, "timers", ("Grow " + str(art.name)).left(LevelState.MAX_NAME))
+	var grow := BlockRules.new_action(&"turn_into")
+	grow.target = grown
+	grow.offset = Vector2i(0, -1)
+	grow.search = BlockRules.SEARCHES.find(&"up")
+	grow.limit = GROW_LIMIT
+	var keep := _action(&"timer_start", timer)
+	keep.amount = GROW_FRAMES
+	art.rules = [_rule(&"below", &"start", [], [BlockRules.new_action(&"bump"), grow, keep])]
+	var shrink := BlockRules.new_action(&"turn_into")
+	shrink.target = BlockIds.EMPTY
+	var gone := _rule(&"timer_ended", &"start", [], [shrink])
+	gone.value = timer
+	var part: Dictionary = level.blocks[grown]
+	part.acts_like = &"base:ground"
+	part.rules = [gone]
 	return true
+
+
+## The on/off block (solid while the switch is on, its passable copy in the
+## next palette while off) or switch (hit from below, it flips the switch;
+## its copy in the next palette shows the off state). Both copies follow
+## the switch when it changes and when the room loads, so every copy in the
+## level matches its state from the start.
+static func _on_off_pair(level: LevelData, id: StringName, art: Dictionary, switch: bool) -> bool:
+	if switch:
+		art.acts_like = &"base:block"
+	var partner_id := _partner(level, art, "(off)")
+	if partner_id == &"":
+		return false
+	var index := _state(level, "switches", SWITCH_NAME)
+	var partner: Dictionary = level.blocks[partner_id]
+	partner.palette = (int(art.palette) + 1) % BlockArt.PALETTES
+	if not switch:
+		partner.solid_player = &"none"
+		partner.solid_sprites = &"none"
+	art.rules = _follow(index, false, partner_id)
+	partner.rules = _follow(index, true, id)
+	if switch:
+		for rules: Array in [art.rules, partner.rules]:
+			var flip := _action(&"switch", index)
+			flip.mode = BlockRules.SWITCH_MODES.find(&"toggle")
+			rules.push_front(_rule(&"below", &"start", [], [BlockRules.new_action(&"bump"), flip]))
+	return true
+
+
+## Turns into `target` when switch `index` is `on`, checked when the switch
+## changes and when the room loads.
+static func _follow(index: int, on: bool, target: StringName) -> Array:
+	var rules := []
+	for trigger: StringName in [&"switch_changed", &"room_loads"]:
+		var state := BlockRules.new_condition(&"switch_on")
+		state.value = index
+		state.not = not on
+		var turn := BlockRules.new_action(&"turn_into")
+		turn.target = target
+		var rule := _rule(trigger, &"start", [state], [turn])
+		rule.value = index if trigger == &"switch_changed" else 0
+		rules.append(rule)
+	return rules

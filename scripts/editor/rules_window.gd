@@ -245,6 +245,11 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 				func(v: int) -> void: _edit(func() -> void: action.amount = v))
 		&"timer_stop":
 			_choice(row, _state_names("timers"), action.value, set_value)
+		&"spring":
+			_choice(row, _labels("RULES_SPRING_", [&"note", &"board"]), action.mode,
+				func(i: int) -> void: _edit(func() -> void: action.mode = i))
+			_number(row, BlockRules.ACTION_RANGES[&"spring"], action.value, &"RULES_SPRING_TIP", set_value)
+			_number(row, Vector2i(0, 128), action.limit, &"RULES_SPRING_HIGH_TIP", func(v: int) -> void: _edit(func() -> void: action.limit = v))
 		&"message":
 			var text := LineEdit.new()
 			text.max_length = BlockRules.MAX_MESSAGE
@@ -274,6 +279,8 @@ func _where_line(lines: VBoxContainer, action: Dictionary) -> void:
 	_number(row, span, action.offset.y, &"RULES_OFFSET_Y_TIP", func(v: int) -> void: _edit(func() -> void: action.offset = Vector2i(action.offset.x, v)))
 	_choice(row, _labels("RULES_SEARCH_", BlockRules.SEARCHES), action.search,
 		func(i: int) -> void: _edit(func() -> void: action.search = i)).tooltip_text = tr(&"RULES_SEARCH_TIP")
+	if action.search != 0:
+		_number(row, Vector2i(0, BlockRules.MAX_SEARCH), action.limit, &"RULES_LIMIT_TIP", func(v: int) -> void: _edit(func() -> void: action.limit = v))
 
 
 static func _value_tip(kind: StringName) -> StringName:
@@ -284,7 +291,7 @@ static func _value_tip(kind: StringName) -> StringName:
 			return &"RULES_COUNT_TIP"
 		&"lives":
 			return &"RULES_LIVES_TIP"
-		&"invulnerable", &"shake":
+		&"invulnerable", &"shake", &"lock_toward":
 			return &"RULES_FRAMES_TIP"
 	return &"RULES_SPEED_TIP"
 

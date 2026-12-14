@@ -1,0 +1,116 @@
+class_name NoteBounce
+extends Node2D
+## A block that bounces the capybara (BlockRules action `spring`), in one of
+## two ways (the action's `mode`):
+## - NOTE, like the original's note block (`BounceBlockSpr` $02:90DE, hit
+##   from above): the block sinks and comes back while the capybara is held
+##   on it (Y on its top, Y speed 0: $02:913E) for 8 frames, then it gets the
+##   launch speed and 2 px up ($02:9168). Holding jump only lowers gravity,
+##   which is what makes the bounce higher.
+## - BOARD, like the original's springboard (`SpringBoard` $01:E623): the
+##   board squashes under the capybara for 16 frames (depth table
+##   DATA_01E61A, X speed 0 meanwhile), then launches it; holding jump or
+##   spin launches it faster ($80 instead of $B0), spin also spins.
+## `value` is the launch speed (note block 96 = $A0, springboard 80 = $B0),
+## `limit` the launch while jump or spin is held (0: the same; springboard
+## 128 = $80). The cell is an invisible solid block meanwhile.
+
+enum { NOTE, BOARD }
+
+## NOTE: the sink speed starts at 64 ($40) and slows by 16 a frame ($02:90CE).
+const NOTE_SPEED := 64
+const SLOW := 16
+const NOTE_FRAMES := 8
+## BOARD: the timer set on landing ($1540 = $11), held while it runs.
+const BOARD_FRAMES := 16
+## BOARD: how deep the capybara stands by timer / 2 (30 - DATA_01E61A).
+const BOARD_DEPTH: Array[int] = [0, 3, 6, 6, 6, 4, 2, 1, 0]
+## Bounces playing now, by level and cell, so one landing starts one.
+static var _active := {}
+
+var _level: AsciiLevel
+var _cell := Vector2i.ZERO
+var _capybara: Capybara
+var _mode := NOTE
+var _speed := NOTE_SPEED
+var _frames := NOTE_FRAMES
+var _launch := 96
+var _high := 0
+## How far the block's top is down, in 1/16 px.
+var _sub := 0
+var _look := Vector2i.ZERO
+var _source := 0
+var _alt := 0
+
+
+static func start(level: AsciiLevel, cell: Vector2i, capybara: Capybara, action: Dictionary) -> void:
+	var key := "%d %d %d" % [level.get_instance_id(), cell.x, cell.y]
+	if _active.has(key) and is_instance_valid(_active[key]):
+		return
+	var bounce := NoteBounce.new()
+	bounce._level = level
+	bounce._cell = cell
+	bounce._capybara = capybara
+	bounce._mode = BOARD if action.get("mode", 0) == BOARD else NOTE
+	bounce._frames = BOARD_FRAMES if bounce._mode == BOARD else NOTE_FRAMES
+	bounce._launch = action.value
+	bounce._high = action.get("limit", 0)
+	_active[key] = bounce
+	level.add_child(bounce)
+
+
+func _ready() -> void:
+	process_physics_priority = 1  # After the capybara, like the original's sprites.
+	position = Vector2(_cell * AsciiLevel.TILE_SIZE)
+	_source = _level.get_cell_source_id(_cell)
+	_look = _level.get_cell_atlas_coords(_cell)
+	_alt = _level.get_cell_alternative_tile(_cell)
+	_level.set_cell(_cell, AsciiLevel.SOURCE_ID, AsciiLevel.HIDDEN_SOLID)
+	_level.update_internals()
+
+
+func _physics_process(_delta: float) -> void:
+	if WorldClock.is_frozen():
+		return
+	_frames -= 1
+	if _mode == NOTE:
+		_sub += _speed
+		_speed -= SLOW
+	else:
+		_sub = BOARD_DEPTH[_frames >> 1] * 16
+	var top := global_position.y + floorf(_sub / 16.0)
+	var c := _capybara
+	if is_instance_valid(c) and not c.pipe.is_active():
+		c.stand_on(top)
+		if _mode == BOARD:
+			c.x_raw = 0
+		if _frames <= 0:
+			_throw(c, top)
+	queue_redraw()
+	if _frames <= 0:
+		if _level.get_cell_atlas_coords(_cell) == AsciiLevel.HIDDEN_SOLID:
+			_level.set_cell(_cell, _source, _look, _alt)
+			_level.update_internals()
+		queue_free()
+
+
+func _throw(c: Capybara, top: float) -> void:
+	var spin := _level.rules.is_held(&"spin")
+	var held := _high > 0 and (spin or _level.rules.is_held(&"jump"))
+	c.y_speed = -(_high if held else _launch)
+	c.global_position.y = top - (2.0 if _mode == NOTE else 0.0)
+	c.leave_floor()
+	if _mode == BOARD and spin:
+		c.is_spinning = true
+
+
+func _draw() -> void:
+	var source := _level.tile_set.get_source(_source) as TileSetAtlasSource
+	if source == null:
+		return
+	var size := float(AsciiLevel.TILE_SIZE)
+	var down := floorf(_sub / 16.0)
+	var region := Rect2(Vector2(_look) * size, Vector2.ONE * size)
+	# The note block moves down whole; the board squashes.
+	var rect := Rect2(0, down, size, size) if _mode == NOTE else Rect2(0, down, size, size - down)
+	draw_texture_rect_region(source.texture, rect, region)

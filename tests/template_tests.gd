@@ -16,6 +16,12 @@ func run_all() -> void:
 	await test_conveyor_and_trampoline()
 	await test_on_off_pair()
 	await test_key_gate()
+	await test_growing_limit_and_shrink()
+	await test_on_off_start_state()
+	await test_wall_jump_block()
+	await test_sticky_ceiling_throw()
+	await test_note_block_and_springboard()
+	test_presets()
 
 
 ## A level whose drawn block level:1 got `template`.
@@ -112,3 +118,142 @@ func test_key_gate() -> void:
 	t._input.direction = 0
 	t._input.run_held = false
 	t._check(t._level.drawn_id(Vector2i(8, 4)) == BlockIds.EMPTY, "carrying something, touching it opens it")
+
+
+## Hit from below it grows up to 4 blocks; more hits keep them; with no hit
+## for a while they go away.
+func test_growing_limit_and_shrink() -> void:
+	var level := _level_with(&"growing")
+	await _play(level)
+	t._level.refresh_cell(Vector2i(8, 5), &"level:1")
+	for i in 6:
+		t._level.hit_from_below(Vector2i(8, 5), t._player)
+		await t._frames(20)
+	var grown := range(1, 5).all(func(y: int) -> bool: return t._level.drawn_id(Vector2i(8, y)) == &"level:2")
+	t._check(grown and t._level.drawn_id(Vector2i(8, 0)) == BlockIds.EMPTY, "the growing block grows 4 blocks at most")
+	await t._frames(BlockTemplates.GROW_FRAMES - 60)
+	t._check(t._level.drawn_id(Vector2i(8, 4)) == &"level:2", "the grown part stays a while after the last hit")
+	await t._frames(60)
+	var gone := range(1, 5).all(func(y: int) -> bool: return t._level.drawn_id(Vector2i(8, y)) == BlockIds.EMPTY)
+	t._check(gone and t._level.drawn_id(Vector2i(8, 5)) == &"level:1", "then it shrinks back")
+
+
+## A level whose switch starts off: every on/off block and switch matches it
+## when the room loads, and a hit switch flips to its other state.
+func test_on_off_start_state() -> void:
+	var level := _level_with(&"on_off_block")
+	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
+	level.blocks[&"level:9"].name = "switch"
+	BlockTemplates.apply(level, &"level:9", &"on_off_switch")
+	t._check(level.blocks.size() == 4 and level.state.switches.size() == 1, "the switch template makes its off state too")
+	var off := level.blocks.keys().filter(func(id: StringName) -> bool: return level.blocks[id].name == "switch (off)")[0] as StringName
+	level.state.switches[0].on = false
+	await _play(level)
+	t._level.refresh_cell(Vector2i(3, 2), &"level:9")
+	t._level.refresh_cell(Vector2i(9, 3), &"level:1")
+	t._level.rules.room_loaded()
+	await t._frames(1)
+	var synced := t._level.drawn_id(Vector2i(9, 3)) == &"level:2" and t._level.drawn_id(Vector2i(3, 2)) == off
+	t._check(synced, "blocks and switches match the switch's start state when the room loads")
+	t._level.hit_from_below(Vector2i(3, 2), t._player)
+	await t._frames(20)
+	t._check(t._level.drawn_id(Vector2i(3, 2)) == &"level:9" and t._level.drawn_id(Vector2i(9, 3)) == &"level:1", "hitting it turns all on")
+
+
+## The wall jump block: holding toward it in the air, jump goes up 80 and
+## away 32, and holding toward the wall does nothing for 24 frames.
+func test_wall_jump_block() -> void:
+	var level := LevelData.new()
+	var id := BlockPresets.add(level, &"wall_jump")
+	await _play(level)
+	for y in range(1, 5):
+		t._level.refresh_cell(Vector2i(8, y), id)
+	var half := t._player.body_size().x / 2.0
+	t._player.global_position = Vector2(8 * 16 - half, 3 * 16)
+	t._player.y_speed = 8.0
+	t._input.direction = 1
+	await t._frames(1)
+	await t._press_jump()
+	var jumped := t._player.y_speed == BlockTemplates.WALL_JUMP_Y and t._player.x_raw == -BlockTemplates.WALL_JUMP_X * 256
+	t._check(jumped, "the wall jump block: up 80, away 32 (%.0f, %d)" % [t._player.y_speed, t._player.x_raw])
+	await t._frames(20)
+	t._check(t._player.x_raw == -BlockTemplates.WALL_JUMP_X * 256 and t._player.facing == -1, "holding toward the wall is ignored meanwhile")
+	await t._frames(10)
+	t._check(t._player.x_raw > -BlockTemplates.WALL_JUMP_X * 256, "then holding toward it works again")
+	t._input.direction = 0
+
+
+## Jumping into a sticky ceiling with jump held hangs there; leaving it by
+## the side throws the capybara up.
+func test_sticky_ceiling_throw() -> void:
+	var level := _level_with(&"sticky_ceiling")
+	await _play(level)
+	for x in range(3, 7):
+		t._level.refresh_cell(Vector2i(x, 2), &"level:1")
+	t._player.global_position = Vector2(5 * 16, 5 * 16)
+	await t._frames(2)
+	t._input.jump_held = true
+	await t._press_jump()
+	await t._frames(30)
+	var top := t._player.global_position.y - t._player.body_size().y
+	t._check(absf(top - 48.0) < 1.0 and not t._player.is_on_floor(), "holding jump hangs under the sticky ceiling (%.1f)" % top)
+	t._input.direction = 1
+	var half := t._player.body_size().x / 2.0
+	await t._wait_for(func() -> bool: return t._player.global_position.x - half >= 7 * 16, 60)
+	t._check(t._player.y_speed <= BlockTemplates.STICKY_Y + 6, "leaving it by the side throws it up (%.0f)" % t._player.y_speed)
+	t._input.direction = 0
+	t._input.jump_held = false
+
+
+## Frames from landing on `cell` to the launch. Top contact rules see the
+## landing the next frame, so a bounce of N frames takes N + 1.
+func _land_on(cell: Vector2i) -> int:
+	t._player.global_position = Vector2(13 * 16, 5 * 16)
+	await t._frames(30)
+	t._player.global_position = Vector2(cell.x * 16 + 8, (cell.y - 2) * 16)
+	t._player.y_speed = 0.0
+	t._player.x_raw = 0
+	await t._wait_for(func() -> bool: return t._player.is_on_floor(), 30)
+	var frames := 0
+	while t._player.y_speed > -40.0 and frames < 40:
+		await t._frames(1)
+		frames += 1
+	return frames
+
+
+## Note block: held 8 frames, then launched at 96. Springboard: squashed 16
+## frames, then 80, or 128 with jump held.
+func test_note_block_and_springboard() -> void:
+	var level := LevelData.new()
+	var note := BlockPresets.add(level, &"note_block")
+	var board := BlockPresets.add(level, &"trampoline")
+	await _play(level)
+	t._level.refresh_cell(Vector2i(5, 5), note)
+	t._level.refresh_cell(Vector2i(10, 5), board)
+	var frames := await _land_on(Vector2i(5, 5))
+	t._check(frames == NoteBounce.NOTE_FRAMES + 1 and t._player.y_speed == -BlockTemplates.NOTE_LAUNCH,
+		"note block: %d frames, launch %.0f" % [frames, t._player.y_speed])
+	await t._frames(60)
+	frames = await _land_on(Vector2i(10, 5))
+	t._check(frames == NoteBounce.BOARD_FRAMES + 1 and t._player.y_speed == -BlockTemplates.BOARD_LAUNCH,
+		"springboard: %d frames, launch %.0f" % [frames, t._player.y_speed])
+	await t._frames(60)
+	t._input.jump_held = true
+	await _land_on(Vector2i(10, 5))
+	t._input.jump_held = false
+	t._check(t._player.y_speed == -BlockTemplates.BOARD_HIGH, "springboard with jump held: %.0f" % t._player.y_speed)
+
+
+## Ready blocks are added once, keep their mark through a save, and come
+## with their look and behavior.
+func test_presets() -> void:
+	var level := LevelData.new()
+	var room := RoomData.from_ascii(PackedStringArray(["S..", "###"]))
+	room.id = "main"
+	level.add_room(room)
+	var ids := BlockPresets.NAMES.map(func(p: StringName) -> StringName: return BlockPresets.add(level, p))
+	var again := BlockPresets.add(level, &"wall_jump")
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
+	var ok: bool = again == ids[0] and level.blocks.size() == 3 and back != null and back.blocks == level.blocks
+	t._check(ok and not (level.blocks[ids[0]].rules as Array).is_empty(), "ready blocks are added once and survive a save (%s)" % [errors])

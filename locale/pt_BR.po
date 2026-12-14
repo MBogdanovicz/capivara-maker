@@ -1303,3 +1303,48 @@ msgstr "Bloco liga/desliga (+ cópia desligada)"
 
 msgid "TEMPLATE_KEY_GATE"
 msgstr "Abre ao tocar carregando algo"
+
+msgid "RULES_LIMIT_TIP"
+msgstr "Quantas células ela procura no máximo (0: sem limite). Um bloco que cresce com 4 para de crescer depois de 4 blocos."
+
+msgid "RULES_COND_DUCKING"
+msgstr "Agachada"
+
+msgid "RULES_COND_HELD_TOWARD"
+msgstr "Segurando na direção do bloco"
+
+msgid "RULES_COND_SPRITE_STUNNED"
+msgstr "Sprite atordoado (dá para carregar)"
+
+msgid "RULES_ACTION_SPIN"
+msgstr "Começar a girar (spin)"
+
+msgid "RULES_ACTION_LOCK_TOWARD"
+msgstr "Não deixa segurar na direção do bloco por"
+
+msgid "RULES_ACTION_SPRING"
+msgstr "Mola"
+
+msgid "RULES_SPRING_NOTE"
+msgstr "Bloco de nota (o bloco balança)"
+
+msgid "RULES_SPRING_BOARD"
+msgstr "Trampolim (afunda)"
+
+msgid "RULES_SPRING_TIP"
+msgstr "Velocidade do lançamento em subpixels por quadro (bloco de nota 96, trampolim 80)"
+
+msgid "RULES_SPRING_HIGH_TIP"
+msgstr "Velocidade do lançamento segurando pulo ou spin (0: a mesma; trampolim 128). Com spin, sai girando."
+
+msgid "TEMPLATE_NOTE_BLOCK"
+msgstr "Bloco de nota"
+
+msgid "PRESET_WALL_JUMP"
+msgstr "Bloco de parede de pulo"
+
+msgid "PRESET_NOTE_BLOCK"
+msgstr "Bloco de nota"
+
+msgid "PRESET_TRAMPOLINE"
+msgstr "Trampolim"

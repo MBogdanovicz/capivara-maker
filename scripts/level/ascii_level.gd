@@ -434,8 +434,13 @@ func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, upd
 	_contents.erase(cell)
 	_hidden_points.erase(cell)
 	_messages.erase(cell)
-	if block != BlockIds.EMPTY:
+	if block == BlockIds.EMPTY:
+		_bumps.erase(cell)
+	else:
 		_place_block(cell, block, props)
+		if _bumps.has(cell):  # Still bouncing: the new block shows once it lands.
+			_bumps[cell].after = _drawn_cells[cell].tile if _drawn_cells.has(cell) else get_cell_atlas_coords(cell)
+			set_cell(cell, SOURCE_ID, HIDDEN_SOLID)
 	if update:
 		update_internals()
 
