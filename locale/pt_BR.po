@@ -611,7 +611,7 @@ msgid "BLOCKS_PALETTE"
 msgstr "Paleta"
 
 msgid "BLOCKS_PALETTE_TIP"
-msgstr "A fase tem 8 paletas de 15 cores. Mudar uma cor muda todos os blocos que usam essa paleta"
+msgstr "A fase tem 8 paletas de 15 cores. Mudar uma cor muda todos os blocos que a usam, inclusive os blocos prontos do jogo"
 
 msgid "BLOCKS_TRANSPARENT"
 msgstr "Transparente"
@@ -648,3 +648,6 @@ msgstr "Efeito só nos pixels desenhados"
 
 msgid "BLOCKS_PIXEL_HITBOX_TIP"
 msgstr "Ferir, matar ou pegar a moeda só acontece quando a capivara encosta num pixel desenhado, como nos blocos customizados das hacks. A parte sólida continua vindo do Age como"
+
+msgid "BLOCKS_PALETTE_USERS"
+msgstr "Usada pelos blocos prontos: %s"

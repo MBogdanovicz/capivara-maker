@@ -16,6 +16,7 @@ func run_all() -> void:
 	test_round_trip_keeps_drawn_blocks()
 	test_rejects_bad_drawn_blocks()
 	test_fill()
+	test_palettes_recolor_the_game_blocks()
 	await test_drawn_block_acts_like_its_block()
 	await test_spikes_hurt()
 	await test_lava_kills()
@@ -84,7 +85,7 @@ func test_drawn_block_acts_like_its_block() -> void:
 	await t._setup(t._flat_map(12))
 	var level: AsciiLevel = t._level
 	var blocks := {&"level:1": _art(&"base:ground"), &"level:2": _art(&"base:coin")}
-	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.use_level_art(blocks, BlockArt.default_palettes())
 	level.build(t._flat_map(12))
 	var floor_cell := Vector2i(3, 5)
 	level.refresh_cell(floor_cell, &"level:1")
@@ -100,7 +101,7 @@ func test_drawn_block_acts_like_its_block() -> void:
 	await t._frames(2)
 	t._check(t._player.coins == coins + 1 and level.tile_at(Vector2i(4, 4)) == Vector2i(-1, -1), "a drawn coin is collected")
 	blocks[&"level:3"] = _art(&"base:spinner")
-	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.use_level_art(blocks, BlockArt.default_palettes())
 	level.build(t._flat_map(12))
 	var spinner := Vector2i(8, 1)
 	level.refresh_cell(spinner, &"level:3")
@@ -111,7 +112,7 @@ func test_drawn_block_acts_like_its_block() -> void:
 	var surprise := _art(&"base:surprise")
 	surprise.used = &"level:1"
 	blocks[&"level:4"] = surprise
-	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.use_level_art(blocks, BlockArt.default_palettes())
 	level.build(t._flat_map(12))
 	var crate := Vector2i(9, 1)
 	level.refresh_cell(crate, &"level:4")
@@ -187,7 +188,7 @@ func test_pixel_hitbox() -> void:
 			frame[y * BlockArt.SIZE + x] = 1
 	art.frames = [frame]
 	art.pixel_hitbox = true
-	t._level.use_drawn_blocks({&"level:1": art}, BlockArt.default_palettes())
+	t._level.use_level_art({&"level:1": art}, BlockArt.default_palettes())
 	t._level.build(t._flat_map(12))
 	var cell := Vector2i(6, 4)
 	t._level.refresh_cell(cell, &"level:1")
@@ -197,3 +198,24 @@ func test_pixel_hitbox() -> void:
 	t._player.global_position = Vector2(6 * 16 + 9, 5 * 16)
 	await t._frames(2)
 	t._check(t._level.tile_at(cell) == Vector2i(-1, -1), "touching its drawn pixels does")
+
+
+func test_palettes_recolor_the_game_blocks() -> void:
+	var level := AsciiLevel.new()
+	t.add_child(level)
+	var palettes := BlockArt.default_palettes()
+	var slots := BlockArt.base_slots()
+	var all_mapped := true
+	var base: Image = level.tile_set.get_meta(&"base_image")
+	for y in base.get_height():
+		for x in base.get_width():
+			var color := base.get_pixel(x, y)
+			all_mapped = all_mapped and (color.a < 1.0 or slots.has(color))
+	t._check(all_mapped, "every color of the game's blocks is a palette slot")
+	palettes[0][0] = Color.YELLOW
+	level.use_level_art({}, palettes)
+	var image := (level.tile_set.get_source(AsciiLevel.SOURCE_ID) as TileSetAtlasSource).texture.get_image()
+	var top := image.get_pixelv(AsciiLevel.GROUND * AsciiLevel.TILE_SIZE + Vector2i(5, 1))
+	var below := image.get_pixelv(AsciiLevel.GROUND * AsciiLevel.TILE_SIZE + Vector2i(5, 8))
+	t._check(top.is_equal_approx(Color.YELLOW) and not below.is_equal_approx(Color.YELLOW), "changing a palette color recolors the ground's grass only")
+	level.queue_free()

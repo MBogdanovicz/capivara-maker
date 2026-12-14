@@ -647,3 +647,6 @@ msgstr ""
 
 msgid "BLOCKS_PIXEL_HITBOX_TIP"
 msgstr ""
+
+msgid "BLOCKS_PALETTE_USERS"
+msgstr ""

@@ -160,6 +160,9 @@ const BUMP_DECEL := 19
 
 const PowerItemScript := preload("res://scripts/items/power_item.gd")
 
+## BlockArt.base_slots(), filled on first use.
+static var _base_slots: Dictionary = {}
+
 ## Rows of the map, top to bottom. Overridden by tests with small maps.
 @export var rows: PackedStringArray = []
 
@@ -264,13 +267,16 @@ func load_room(room: RoomData) -> void:
 
 ## Redraws one cell after an editor changed it to `block` with `props`
 ## (EMPTY clears it).
-## Blocks drawn in the level (LevelData.blocks): each gets a tile in a second
+## The level's palettes and drawn blocks. The game's own tiles are recolored
+## with the palettes (BlockArt.DEFAULT_COLORS says which color is which slot);
+## blocks drawn in the level (LevelData.blocks) each get a tile in a second
 ## atlas, animated, with the collision of the block it acts like. Call before
 ## load_room().
-func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> void:
+func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> void:
 	clear()
 	if _decor != null:
 		_decor.clear()
+	_recolor(palettes)
 	if tile_set.has_source(DRAWN_SOURCE_ID):
 		tile_set.remove_source(DRAWN_SOURCE_ID)
 	_drawn.clear()
@@ -316,7 +322,7 @@ func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> 
 			_drawn_used[id] = _drawn[blocks[id].used]
 
 
-## The drawn blocks' atlas (use_drawn_blocks()), or null.
+## The drawn blocks' atlas (use_level_art()), or null.
 func drawn_texture() -> Texture2D:
 	if not tile_set.has_source(DRAWN_SOURCE_ID):
 		return null
@@ -328,6 +334,23 @@ func drawn_region(id: StringName) -> Rect2:
 	if not _drawn.has(id):
 		return Rect2()
 	return Rect2(_drawn[id] * TILE_SIZE, Vector2.ONE * TILE_SIZE)
+
+
+## Paints the game's own tiles with `palettes` (from the tile set's original
+## image, kept as metadata by create_tile_set()).
+func _recolor(palettes: Array[PackedColorArray]) -> void:
+	if not tile_set.has_meta(&"base_image"):
+		return
+	if _base_slots.is_empty():
+		_base_slots = BlockArt.base_slots()
+	var image: Image = (tile_set.get_meta(&"base_image") as Image).duplicate()
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			if color.a == 1.0 and _base_slots.has(color):
+				var slot: Vector2i = _base_slots[color]
+				image.set_pixel(x, y, palettes[slot.x][slot.y])
+	(tile_set.get_source(SOURCE_ID) as TileSetAtlasSource).texture = ImageTexture.create_from_image(image)
 
 
 ## Puts a drawn look over what _place_block() just placed at `cell`.
@@ -928,6 +951,7 @@ static func create_tile_set() -> TileSet:
 	source.texture = ImageTexture.create_from_image(image)
 	source.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	tiles.add_source(source, SOURCE_ID)
+	tiles.set_meta(&"base_image", image)
 
 	for x in ATLAS_SIZE:
 		var coords := Vector2i(x, 0)

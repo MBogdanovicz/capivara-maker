@@ -175,7 +175,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 	data.give_ids()
 	history.clear()
 	link_from = {}
-	_level.use_drawn_blocks(level.blocks, level.palettes)
+	_level.use_level_art(level.blocks, level.palettes)
 	_level.load_room(room)
 	_overlay.queue_redraw()
 	changed.emit()
@@ -606,7 +606,7 @@ func _show_room(id: String, move_camera := true) -> void:
 	EditorSession.room_id = id
 	selection = Rect2i()
 	pasting = false
-	_level.use_drawn_blocks(level.blocks, level.palettes)
+	_level.use_level_art(level.blocks, level.palettes)
 	_level.load_room(room)
 	if move_camera:
 		_camera.position = room.entrance - Vector2(0, 48)

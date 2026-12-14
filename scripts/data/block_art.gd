@@ -36,25 +36,46 @@ const ACTS_LIKE: Array[StringName] = [
 ## Blocks whose touch effect can be limited to the drawn pixels.
 const TOUCH_EFFECTS: Array[StringName] = [&"base:spikes", &"base:lava", &"base:coin"]
 
-## Starting colors (original): earth, grass, stone, wood, gold, leaf, sky,
-## greys. Each row is one palette.
+## Starting colors (original), one row per palette. The game's own blocks
+## are drawn with the first colors of the rows (BASE_USERS says which), so a
+## level that changes a color recolors them too, like the original editor's
+## palettes; the rest are free for drawn blocks.
 const DEFAULT_COLORS := [
-	["#2e2218", "#4a3826", "#6b4f2f", "#8a6a44", "#3e7a35", "#5fae4e", "#8fd27a", "#c9b48a",
-		"#e8dcc0", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff", "#d9412b"],
-	["#7a4a1e", "#a8692e", "#c9853a", "#e0a35e", "#f2c98a", "#5a3a1a", "#3a2410", "#f4c542",
-		"#c8961e", "#fff2b0", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
-	["#1f5e2a", "#2d6e36", "#3c9b4a", "#6fd17a", "#a8e8a8", "#2f8a3c", "#145020", "#d4506e",
-		"#e8708a", "#f4c542", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
-	["#1d3f78", "#3d6fb8", "#6f9be0", "#a8c8f0", "#e0f0ff", "#2a8a8a", "#58d0c8", "#a8f0e8",
-		"#f4c542", "#d9412b", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
-	["#5a1e1e", "#8a2e24", "#d9412b", "#e7843a", "#f4c542", "#fff2b0", "#7d5a3c", "#8f6a4a",
-		"#c9a37a", "#3a2410", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
-	["#3a1e5a", "#5a3a8a", "#8b6fb0", "#b8a0d8", "#e0d0f0", "#d4506e", "#f2a0c0", "#58d0c8",
+	# 0 earth: grass, dark/mid earth, hill outline and front, soil.
+	["#5fae4e", "#4a3826", "#2e2218", "#5a4530", "#6b4f2f", "#3e7a35", "#8fd27a", "#8a6a44",
+		"#c9b48a", "#e8dcc0", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 1 wood: solid block, platform, used block, spinner.
+	["#e0a35e", "#c9853a", "#d9c28a", "#8f6a4a", "#7d5a3c", "#d9a441", "#9c6f22", "#f2c98a",
+		"#5a3a1a", "#3a2410", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 2 plants: pipes, vine.
+	["#3c9b4a", "#6fd17a", "#2d6e36", "#3f8f3a", "#6fbf4a", "#1f5e2a", "#a8e8a8", "#145020",
+		"#d4506e", "#e8708a", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 3 water: surprise block, message block.
+	["#2f8f83", "#3fb3a3", "#1e5e56", "#f2e8b0", "#3d6fb8", "#6f9be0", "#f2efe4", "#1d3f78",
+		"#a8c8f0", "#e0f0ff", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 4 fire and gold: coins, lava, dotted outline.
+	["#f4c542", "#c8961e", "#c8321e", "#9a2216", "#f2b33a", "#e6d36a", "#fff2b0", "#d9412b",
+		"#e7843a", "#5a1e1e", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 5 purple: wall-run ramp.
+	["#8a5fb0", "#3a1e5a", "#5a3a8a", "#b8a0d8", "#e0d0f0", "#d4506e", "#f2a0c0", "#58d0c8",
 		"#f4c542", "#2e2218", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
-	["#20303a", "#384a56", "#56707e", "#7e98a6", "#b0c4ce", "#dce8ee", "#3c9b4a", "#6fd17a",
-		"#c9853a", "#d9412b", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 6 stone and metal: posts, spikes, checkpoint tape.
+	["#b9bec8", "#8a8f99", "#d8d4e0", "#3b3540", "#e8e2d0", "#20303a", "#56707e", "#7e98a6",
+		"#dce8ee", "#d9412b", "#1a1a1a", "#555555", "#8a8a8a", "#c0c0c0", "#ffffff"],
+	# 7 greys, free.
 	["#000000", "#1a1a1a", "#333333", "#4d4d4d", "#666666", "#808080", "#999999", "#b3b3b3",
 		"#cccccc", "#e6e6e6", "#ffffff", "#d9412b", "#f4c542", "#3c9b4a", "#3d6fb8"],
+]
+## The game's blocks drawn with each palette (shown in the blocks editor).
+const BASE_USERS := [
+	[&"base:ground", &"base:terrain", &"base:hill", &"base:ledge", &"base:dirt", &"base:hill_side", &"base:soil"],
+	[&"base:block", &"base:one_way", &"base:platform", &"base:used", &"base:spinner"],
+	[&"base:pipe", &"base:vine"],
+	[&"base:surprise", &"base:message"],
+	[&"base:coin", &"base:big_coin_top", &"base:lava", &"base:dotted", &"base:goal"],
+	[&"base:triangle"],
+	[&"base:post", &"base:spikes", &"base:checkpoint"],
+	[],
 ]
 
 
@@ -105,6 +126,18 @@ static func mask(block: Dictionary) -> PackedByteArray:
 			if frame[i] > 0:
 				out[i] = 1
 	return out
+
+
+## Color -> Vector2i(palette, index) of its first place in DEFAULT_COLORS:
+## where the game's own block art takes its colors from.
+static func base_slots() -> Dictionary:
+	var slots := {}
+	for p in DEFAULT_COLORS.size():
+		for i in (DEFAULT_COLORS[p] as Array).size():
+			var color := Color(DEFAULT_COLORS[p][i] as String)
+			if not slots.has(color):
+				slots[color] = Vector2i(p, i)
+	return slots
 
 
 ## Pixels as a hex string, one digit per pixel (0 = transparent).

@@ -83,13 +83,18 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   is listed at the end of the palette.
 - Colors work like the SNES: 8 level palettes of 15 colors (0 = transparent),
   channels 0..31. Changing a color recolors every block using that palette.
+- The game's own blocks use the level palettes too (like the original editor):
+  each of their colors is a slot of `BlockArt.DEFAULT_COLORS` (`BASE_USERS`
+  lists the blocks per palette), so a yellow terrain is one color change. The
+  palettes can be edited in the blocks editor with no drawn block. Final base
+  art must keep drawing from these slots.
 - Pixel art is only made in the app: images are never imported (Dec 13).
 - Tools: pen (right button paints transparent), fill, pick a color; frames
   add (copies the shown one) / delete; every change is one undo step.
 - Acts-like choices (`BlockArt.ACTS_LIKE`): the game's blocks plus two
   hazards, spikes (solid, hurt when touched; a rider is safe) and lava
   (passable, kills once the feet are in). In the game a drawn block is the
-  acts-like tile with the drawn look (`AsciiLevel.use_drawn_blocks`); bumps,
+  acts-like tile with the drawn look (`AsciiLevel.use_level_art`); bumps,
   spins and ghosted cells keep the drawn look, a hit surprise block turns
   into the plain used block.
 - A surprise/spinner block can take another drawn block's look once used

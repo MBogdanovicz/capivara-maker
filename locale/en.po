@@ -616,7 +616,7 @@ msgid "BLOCKS_PALETTE"
 msgstr "Palette"
 
 msgid "BLOCKS_PALETTE_TIP"
-msgstr "The level has 8 palettes of 15 colors. Changing a color changes every block that uses that palette"
+msgstr "The level has 8 palettes of 15 colors. Changing a color changes every block that uses it, the game's own blocks included"
 
 msgid "BLOCKS_TRANSPARENT"
 msgstr "Transparent"
@@ -653,3 +653,6 @@ msgstr "Effect only on drawn pixels"
 
 msgid "BLOCKS_PIXEL_HITBOX_TIP"
 msgstr "Hurting, killing or the coin only happens when the capybara touches a drawn pixel, like the custom blocks of ROM hacks. The solid part still comes from Acts like"
+
+msgid "BLOCKS_PALETTE_USERS"
+msgstr "Used by the game blocks: %s"

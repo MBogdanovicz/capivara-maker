@@ -213,7 +213,7 @@ func _reset_player() -> void:
 func _enter_room(room: RoomData) -> void:
 	_room = room
 	if _level_data != null:
-		_level.use_drawn_blocks(_level_data.blocks, _level_data.palettes)
+		_level.use_level_art(_level_data.blocks, _level_data.palettes)
 	_level.load_room(room)
 	_camera.bounds = _level.bounds
 	if _midway_reached and room.id == _level_data.start_room:

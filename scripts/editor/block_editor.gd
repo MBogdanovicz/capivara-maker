@@ -39,6 +39,9 @@ var _preview: PixelCanvas
 var _frame_label: Label
 var _speed: SpinBox
 var _palette: SpinBox
+## The palette the swatches show and edit (the block's, when one is shown).
+var _shown_palette := 0
+var _palette_users: Label
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
@@ -163,6 +166,12 @@ func _build_canvas(row: HBoxContainer) -> void:
 	_speed.value_changed.connect(func(value: float) -> void: _change("speed", int(value)))
 	frames.add_child(_speed)
 	_body.append(_speed)
+	_palette_users = Label.new()
+	_palette_users.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_palette_users.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_palette_users.custom_minimum_size = Vector2(CANVAS_SIZE, 0)
+	_palette_users.modulate = Color(1, 1, 1, 0.7)
+	column.add_child(_palette_users)
 
 
 func _build_colors(row: HBoxContainer) -> void:
@@ -195,9 +204,8 @@ func _build_colors(row: HBoxContainer) -> void:
 	_palette = SpinBox.new()
 	_palette.min_value = 1
 	_palette.max_value = BlockArt.PALETTES
-	_palette.value_changed.connect(func(value: float) -> void: _change("palette", int(value) - 1))
+	_palette.value_changed.connect(_on_palette_changed)
 	palette.add_child(_palette)
-	_body.append(_palette)
 	var grid := GridContainer.new()
 	grid.columns = 4
 	column.add_child(grid)
@@ -212,7 +220,6 @@ func _build_colors(row: HBoxContainer) -> void:
 		swatch.pressed.connect(func() -> void: _pick_color(index))
 		grid.add_child(swatch)
 		_swatches.append(swatch)
-		_body.append(swatch)
 	_swatches[0].text = "∅"
 	_swatches[0].tooltip_text = &"BLOCKS_TRANSPARENT"
 	var channels := GridContainer.new()
@@ -270,12 +277,14 @@ func _reload() -> void:
 		_canvas.art = {}
 		_preview.art = {}
 		_canvas.queue_redraw()
+		_frame_label.text = ""
+		_show_palette()
 		return
+	_shown_palette = _art.palette
 	_frame = clampi(_frame, 0, (_art.frames as Array).size() - 1)
 	_name.text = _art.name
 	_acts.select(BlockArt.ACTS_LIKE.find(_art.acts_like))
 	_speed.set_value_no_signal(_art.speed)
-	_palette.set_value_no_signal(_art.palette + 1)
 	_show_art()
 
 
@@ -310,7 +319,20 @@ func _show_art() -> void:
 		canvas.frame = _frame
 		canvas.queue_redraw()
 	_frame_label.text = "%d/%d" % [_frame + 1, (_art.frames as Array).size()]
-	var colors := editor.level.palettes[_art.palette]
+	_show_palette()
+
+
+## The swatches and color boxes of the shown palette, and the game's blocks
+## that use it.
+func _show_palette() -> void:
+	_palette.set_value_no_signal(_shown_palette + 1)
+	var names: Array[String] = []
+	for block: StringName in BlockArt.BASE_USERS[_shown_palette]:
+		var label := EditorOverlay.block_label(null, block).get_slice(" (", 0)  # No drag hints.
+		if not label in names:
+			names.append(label)
+	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % (", ".join(names) if not names.is_empty() else "-")
+	var colors := editor.level.palettes[_shown_palette]
 	for index in _swatches.size():
 		var color := Color(0, 0, 0, 0) if index == 0 else colors[index - 1]
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
@@ -378,15 +400,26 @@ func _remove_frame() -> void:
 
 func _pick_color(index: int) -> void:
 	_color = index
-	_show_art()
+	if _art.is_empty():
+		_show_palette()
+	else:
+		_show_art()
 
 
 ## The R, G and B boxes changed the selected color of the block's palette.
 func _apply_channels() -> void:
-	if _art.is_empty() or _color == 0:
+	if _color == 0:
 		return
 	var color := Color(_channels[0].value / CHANNEL_MAX, _channels[1].value / CHANNEL_MAX, _channels[2].value / CHANNEL_MAX)
-	editor.set_palette_color(_art.palette, _color - 1, color)
+	editor.set_palette_color(_shown_palette, _color - 1, color)
+
+
+func _on_palette_changed(value: float) -> void:
+	_shown_palette = int(value) - 1
+	if _art.is_empty():
+		_show_palette()
+	else:
+		_change("palette", _shown_palette)
 
 
 func _on_pixel(pixel: Vector2i, erase: bool) -> void:
