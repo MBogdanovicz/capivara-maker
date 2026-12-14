@@ -73,39 +73,50 @@ func test_falling_platform_speeds() -> void:
 	t._check(platform.speed == 65, "until 64 is passed (%d)" % platform.speed)
 
 
-## ROM $01:B4B4: from below while rising: Y speed 16. From the side: the
-## original's offsets put the capybara 7 px left of the sprite or 22 px right
-## of its X (inside a wide platform); without them, the nearest outer edge.
+## The original's platform is passable from below ($190F bit 0, `$01:B4B4`):
+## a jump goes through it and lands on top; walking into it does nothing.
+## With `solid_below` on: a rising head gets Y speed 16 and the sides push the
+## capybara out to the nearest edge.
 func test_bonk_and_sides() -> void:
 	await t._setup(PackedStringArray(ROOM))
 	var p := t._player
 	var platform := _platform(64, 96, MovingPlatform.PRESETS[&"falling"])
 	p.global_position = Vector2(96, 144)
 	await t._frames(2)
+	t._input.jump_held = true
 	await t._press_jump()
-	await t._wait_for(func() -> bool: return p.y_speed >= 0.0, 30)
-	t._check(p.y_speed >= 16.0 or p.global_position.y > 120.0, "bonked from below (%.0f)" % p.y_speed)
-	t._check(not platform.moving, "a bonk does not start it")
+	await t._wait_for(func() -> bool: return platform.moving, 90)
+	t._input.jump_held = false
+	t._check(platform.moving and p.global_position.y <= 97.0, "a jump goes through it and lands on top (%.1f)" % p.global_position.y)
 	await t._setup(PackedStringArray(ROOM))
 	p = t._player
 	platform = _platform(64, 128, MovingPlatform.PRESETS[&"falling"])
 	p.global_position = Vector2(150, 144)
 	await t._frames(2)
 	t._input.direction = -1
-	await t._wait_for(func() -> bool: return p.global_position.x < 120.0, 60)
+	await t._wait_for(func() -> bool: return p.global_position.x < 100.0, 60)
 	t._input.direction = 0
-	t._check(absf(p.global_position.x - (64.0 + 22.0)) < 2.0, "classic side push: warped inside (%.1f)" % p.global_position.x)
+	t._check(p.global_position.x < 100.0, "its sides let the capybara through (%.1f)" % p.global_position.x)
+	var props := MovingPlatform.default_props()
+	props.solid_below = true
 	await t._setup(PackedStringArray(ROOM))
 	p = t._player
-	var props := MovingPlatform.default_props()
-	props.rom_sides = false
+	platform = _platform(64, 96, props)
+	p.global_position = Vector2(96, 144)
+	await t._frames(2)
+	await t._press_jump()
+	await t._wait_for(func() -> bool: return p.y_speed >= 0.0, 30)
+	t._check(p.y_speed >= 16.0 or p.global_position.y > 120.0, "solid below: bonked (%.0f)" % p.y_speed)
+	t._check(not platform.moving, "a bonk does not start it")
+	await t._setup(PackedStringArray(ROOM))
+	p = t._player
 	platform = _platform(64, 128, props)
 	p.global_position = Vector2(150, 144)
 	await t._frames(2)
 	t._input.direction = -1
 	await t._frames(40)
 	t._input.direction = 0
-	t._check(p.global_position.x >= 64.0 + 64.0 + 5.0, "edge push: stays outside (%.1f)" % p.global_position.x)
+	t._check(p.global_position.x >= 64.0 + 64.0 + 5.0, "solid sides: pushed out at the edge (%.1f)" % p.global_position.x)
 
 
 ## While stood on it moves (carrying the capybara along); left, it stops.

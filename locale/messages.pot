@@ -1226,10 +1226,10 @@ msgstr ""
 msgid "PLATFORM_DELAY_TIP"
 msgstr ""
 
-msgid "PLATFORM_ROM_SIDES"
+msgid "PLATFORM_SOLID_BELOW"
 msgstr ""
 
-msgid "PLATFORM_ROM_SIDES_TIP"
+msgid "PLATFORM_SOLID_BELOW_TIP"
 msgstr ""
 
 msgid "PLATFORM_HINT"

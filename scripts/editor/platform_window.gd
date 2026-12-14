@@ -18,7 +18,7 @@ var _speed: SpinBox
 var _accel: SpinBox
 var _max_speed: SpinBox
 var _delay: SpinBox
-var _rom_sides: CheckBox
+var _solid_below: CheckBox
 
 
 func _ready() -> void:
@@ -59,11 +59,11 @@ func _ready() -> void:
 	_add(grid, &"PLATFORM_ACCEL", _accel)
 	_max_speed = _spin(0, MovingPlatform.MAX_SPEED)
 	_add(grid, &"PLATFORM_MAX_SPEED", _max_speed)
-	_rom_sides = CheckBox.new()
-	_rom_sides.text = &"PLATFORM_ROM_SIDES"
-	_rom_sides.tooltip_text = &"PLATFORM_ROM_SIDES_TIP"
-	_rom_sides.toggled.connect(func(_on: bool) -> void: _edited())
-	grid.add_child(_rom_sides)
+	_solid_below = CheckBox.new()
+	_solid_below.text = &"PLATFORM_SOLID_BELOW"
+	_solid_below.tooltip_text = &"PLATFORM_SOLID_BELOW_TIP"
+	_solid_below.toggled.connect(func(_on: bool) -> void: _edited())
+	grid.add_child(_solid_below)
 	var ok := Button.new()
 	ok.text = &"EDITOR_OK"
 	ok.focus_mode = Control.FOCUS_NONE
@@ -90,7 +90,7 @@ func props() -> Dictionary:
 		"accel": int(_accel.value),
 		"max_speed": int(_max_speed.value),
 		"delay": int(_delay.value),
-		"rom_sides": _rom_sides.button_pressed,
+		"solid_below": _solid_below.button_pressed,
 	}
 
 
@@ -102,7 +102,7 @@ func _show(props_now: Dictionary) -> void:
 	_accel.set_value_no_signal(props_now.accel)
 	_max_speed.set_value_no_signal(props_now.max_speed)
 	_delay.set_value_no_signal(props_now.delay)
-	_rom_sides.set_pressed_no_signal(props_now.rom_sides)
+	_solid_below.set_pressed_no_signal(props_now.solid_below)
 	_preset.select(MovingPlatform.PRESETS.values().find(props_now) + 1)
 
 

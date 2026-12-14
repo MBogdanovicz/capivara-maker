@@ -16,13 +16,12 @@ extends Node2D
 ##   on it with its feet 1 px below its top and Y speed 16 (so it can lag
 ##   behind a platform falling faster than that), and is carried by its X
 ##   move;
-## - from below (player Y, + 8 when small or ducking, + 8 on the mount, at or
-##   below its top) while moving up: Y speed 16 (bonk);
-## - otherwise from the side: pushed out and the whole X speed byte cleared.
-##   The original puts the player 15 px left of the sprite's X, or 14 px
-##   right of it (`$01:B4F9`), which inside a 4 tile platform is a warp to
-##   its left part: kept when `rom_sides` is on (the preset), otherwise the
-##   capybara goes to the nearest outer edge.
+## - the original's platform is passable from below ($190F bit 0, $C4 = $41:
+##   `$01:B4B4` returns before the bonk and side code). With `solid_below`
+##   on, a rising head gets Y speed 16 when the player Y (+ 8 when small or
+##   ducking, + 8 on the mount) is at or below its top, and the sides push
+##   the capybara out to the nearest outer edge, its whole X speed byte
+##   cleared.
 ##
 ## It goes through blocks. The spawner erases it off the sides of the screen
 ## like any sprite; it erases itself once it leaves the room above or below.
@@ -39,10 +38,10 @@ const MAX_ACCEL := 16
 const MAX_DELAY := 600
 ## Ready-made property sets the editor offers.
 const PRESETS := {
-	&"falling": {"width": 4, "start": &"stood_on", "dir": &"down", "speed": 3, "accel": 2, "max_speed": 64, "delay": 24, "rom_sides": true},
-	&"sink_rise": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -1, "max_speed": 32, "delay": 0, "rom_sides": false},
-	&"rise_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 4, "accel": 1, "max_speed": 32, "delay": 0, "rom_sides": false},
-	&"carrier": {"width": 3, "start": &"while_on", "dir": &"right", "speed": 16, "accel": 0, "max_speed": 16, "delay": 0, "rom_sides": false},
+	&"falling": {"width": 4, "start": &"stood_on", "dir": &"down", "speed": 3, "accel": 2, "max_speed": 64, "delay": 24, "solid_below": false},
+	&"sink_rise": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -1, "max_speed": 32, "delay": 0, "solid_below": false},
+	&"rise_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 4, "accel": 1, "max_speed": 32, "delay": 0, "solid_below": false},
+	&"carrier": {"width": 3, "start": &"while_on", "dir": &"right", "speed": 16, "accel": 0, "max_speed": 16, "delay": 0, "solid_below": false},
 }
 const TILE := 16
 ## Sprite clipping $33 (ROM `$03:B56C` tables): from 2 px above its top, 18 px tall.
@@ -59,7 +58,7 @@ var speed := 3
 var accel := 2
 var max_speed := 64
 var delay := 24
-var rom_sides := true
+var solid_below := false
 ## Moving now.
 var moving := false
 ## The capybara stood on it this frame.
@@ -92,7 +91,7 @@ static func clean_props(data: Variant) -> Dictionary:
 	props.accel = clampi(_int(d.get("accel"), props.accel), -MAX_ACCEL, MAX_ACCEL)
 	props.max_speed = clampi(_int(d.get("max_speed"), props.max_speed), 0, MAX_SPEED)
 	props.delay = clampi(_int(d.get("delay"), props.delay), 0, MAX_DELAY)
-	props.rom_sides = d.get("rom_sides", props.rom_sides) == true
+	props.solid_below = d.get("solid_below", props.solid_below) == true
 	return props
 
 
@@ -115,7 +114,7 @@ func setup(props: Dictionary) -> void:
 	accel = p.accel
 	max_speed = p.max_speed
 	delay = p.delay
-	rom_sides = p.rom_sides
+	solid_below = p.solid_below
 	moving = false
 	if start == &"always":
 		_begin()
@@ -204,20 +203,23 @@ func _touch(c: Capybara, dx: float) -> bool:
 		if not c.is_on_wall():
 			c.global_position.x += dx
 		return true
+	if solid_below:
+		_block_below(c, player_y, top)
+	return false
+
+
+## Bonk (`$01:B4B4`) or side push, for a platform solid from below.
+func _block_below(c: Capybara, player_y: float, top: float) -> void:
 	var low := 8.0 if c.is_ducking or not c.is_big() else 0.0
 	if c.mount != null:
 		low += 8.0
 	if player_y + low >= top:
 		if c.y_speed < 0.0:
 			c.y_speed = 16.0
-		return false
+		return
 	var right_of := c._frame_start_pos.x - 8.0 >= global_position.x
-	if rom_sides:
-		c.global_position.x = global_position.x + (22.0 if right_of else -7.0)
-	else:
-		c.global_position.x = global_position.x + (width * TILE + 6.0 if right_of else -7.0)
+	c.global_position.x = global_position.x + (width * TILE + 6.0 if right_of else -7.0)
 	c.x_raw &= 0xFF  # Only the whole byte is cleared.
-	return false
 
 
 ## Placeholder art (original): a raft of logs bound with rope.

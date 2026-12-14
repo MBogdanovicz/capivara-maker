@@ -155,7 +155,8 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
 - Moving platforms (step 4b, `scripts/level/moving_platform.gd`): sprite
   `base:platform` with properties (format v7 sprite "props"): width, when it
   starts (always, when stood on, while stood on, when left), direction,
-  start speed, acceleration, top speed, delay, and the original's side push.
+  start speed, acceleration, top speed, delay, and solid from below (off
+  like the original's, which is passable from below: $190F bit 0).
   Ready-made sets: the original's gray falling platform ($C4,
   `GreyFallingPlat`), sink then rise away, rise when left, move while
   stood on. Solid like the original's platform sprites (`InvisBlkMainRt`

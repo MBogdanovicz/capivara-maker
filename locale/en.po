@@ -1232,11 +1232,11 @@ msgstr "Delay"
 msgid "PLATFORM_DELAY_TIP"
 msgstr "Frames at the start speed before it accelerates (60 = 1 second)."
 
-msgid "PLATFORM_ROM_SIDES"
-msgstr "Classic side push"
+msgid "PLATFORM_SOLID_BELOW"
+msgstr "Solid from below"
 
-msgid "PLATFORM_ROM_SIDES_TIP"
-msgstr "Touching its side works like the original game: from the right the capybara is put near its left end."
+msgid "PLATFORM_SOLID_BELOW_TIP"
+msgstr "Off (the classic platform): the capybara jumps through it from below and the sides. On: it bonks the head and blocks the sides."
 
 msgid "PLATFORM_HINT"
 msgstr "It goes through blocks and disappears once it leaves the room above or below."

@@ -1227,11 +1227,11 @@ msgstr "Espera"
 msgid "PLATFORM_DELAY_TIP"
 msgstr "Quadros na velocidade inicial antes de acelerar (60 = 1 segundo)."
 
-msgid "PLATFORM_ROM_SIDES"
-msgstr "Empurrão lateral clássico"
+msgid "PLATFORM_SOLID_BELOW"
+msgstr "Sólida por baixo"
 
-msgid "PLATFORM_ROM_SIDES_TIP"
-msgstr "O lado funciona como no jogo original: pela direita a capivara é posta perto da ponta esquerda."
+msgid "PLATFORM_SOLID_BELOW_TIP"
+msgstr "Desligada (como a clássica): a capivara atravessa por baixo e pelos lados. Ligada: bate a cabeça e bloqueia os lados."
 
 msgid "PLATFORM_HINT"
 msgstr "Atravessa blocos e some ao sair da sala por cima ou por baixo."
