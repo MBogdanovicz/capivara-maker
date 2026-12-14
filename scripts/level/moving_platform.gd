@@ -38,10 +38,12 @@ const MAX_ACCEL := 16
 const MAX_DELAY := 600
 ## Ready-made property sets the editor offers.
 const PRESETS := {
-	&"falling": {"width": 4, "start": &"stood_on", "dir": &"down", "speed": 3, "accel": 2, "max_speed": 64, "delay": 24, "solid_below": false},
-	&"sink_rise": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -1, "max_speed": 32, "delay": 0, "solid_below": false},
-	&"rise_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 4, "accel": 1, "max_speed": 32, "delay": 0, "solid_below": false},
-	&"carrier": {"width": 3, "start": &"while_on", "dir": &"right", "speed": 16, "accel": 0, "max_speed": 16, "delay": 0, "solid_below": false},
+	&"falling": {"width": 4, "start": &"stood_on", "dir": &"down", "speed": 3, "accel": 2, "max_speed": 64, "delay": 24, "solid_below": false, "home": false},
+	&"sink_rise": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -1, "max_speed": 32, "delay": 0, "solid_below": false, "home": false},
+	&"rise_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 4, "accel": 1, "max_speed": 32, "delay": 0, "solid_below": false, "home": false},
+	&"dip": {"width": 3, "start": &"stood_on", "dir": &"down", "speed": 16, "accel": -2, "max_speed": 32, "delay": 0, "solid_below": false, "home": true},
+	&"bounce_on_leave": {"width": 3, "start": &"left", "dir": &"up", "speed": 24, "accel": -2, "max_speed": 32, "delay": 0, "solid_below": false, "home": true},
+	&"carrier": {"width": 3, "start": &"while_on", "dir": &"right", "speed": 16, "accel": 0, "max_speed": 16, "delay": 0, "solid_below": false, "home": false},
 }
 const TILE := 16
 ## Sprite clipping $33 (ROM `$03:B56C` tables): from 2 px above its top, 18 px tall.
@@ -59,6 +61,9 @@ var accel := 2
 var max_speed := 64
 var delay := 24
 var solid_below := false
+## Comes back to where it was placed: once it gets back there (pulled by a
+## negative acceleration) it stops, ready to start again.
+var home := false
 ## Moving now.
 var moving := false
 ## The capybara stood on it this frame.
@@ -70,6 +75,7 @@ var _sub := Vector2i.ZERO
 ## Frames before the speed changes (the original's `$1540`).
 var _timer := 0
 var _was_stood := false
+var _home_sub := Vector2i.ZERO
 
 
 static func default_props() -> Dictionary:
@@ -92,6 +98,7 @@ static func clean_props(data: Variant) -> Dictionary:
 	props.max_speed = clampi(_int(d.get("max_speed"), props.max_speed), 0, MAX_SPEED)
 	props.delay = clampi(_int(d.get("delay"), props.delay), 0, MAX_DELAY)
 	props.solid_below = d.get("solid_below", props.solid_below) == true
+	props.home = d.get("home", props.home) == true
 	return props
 
 
@@ -115,6 +122,7 @@ func setup(props: Dictionary) -> void:
 	max_speed = p.max_speed
 	delay = p.delay
 	solid_below = p.solid_below
+	home = p.home
 	moving = false
 	if start == &"always":
 		_begin()
@@ -124,6 +132,7 @@ func setup(props: Dictionary) -> void:
 ## placed it): its top is that cell's top.
 func place(feet: Vector2) -> void:
 	_sub = Vector2i(roundi(feet.x - TILE / 2.0), roundi(feet.y - TILE)) * 16
+	_home_sub = _sub
 	global_position = Vector2(_sub / 16)
 	reset_physics_interpolation()
 
@@ -148,13 +157,20 @@ func step(capybara: Capybara) -> void:
 			if accel > 0 and speed < max_speed or accel < 0 and speed > -max_speed:
 				speed += accel
 		var before := global_position
-		_sub += DIR_VECTORS[dir] * speed
+		var way: Vector2i = DIR_VECTORS[dir]
+		var away := _away_from_home(way)
+		_sub += way * speed
+		if home and away != 0 and signi(_away_from_home(way)) != signi(away):
+			_sub = _home_sub  # Back in place: it rests until started again.
+			moving = false
+			speed = 0
 		global_position = Vector2(floori(_sub.x / 16.0), floori(_sub.y / 16.0))
 		dx = global_position.x - before.x
 	stood = capybara != null and _touch(capybara, dx)
 	match start:
 		&"stood_on":
-			if stood and not moving:
+			# A platform that comes back starts again only on a new landing.
+			if stood and not moving and not (home and _was_stood):
 				_begin()
 		&"while_on":
 			if stood and not moving:
@@ -166,6 +182,11 @@ func step(capybara: Capybara) -> void:
 				_begin()
 	_was_stood = stood
 	_leave_room()
+
+
+func _away_from_home(way: Vector2i) -> int:
+	var d := _sub - _home_sub
+	return d.x * way.x + d.y * way.y
 
 
 func _begin() -> void:

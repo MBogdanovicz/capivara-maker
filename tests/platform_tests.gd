@@ -29,6 +29,7 @@ func run_all() -> void:
 	await test_carrier_moves_while_on()
 	await test_rises_when_left()
 	await test_sink_then_rise_leaves_room()
+	await test_dip_and_bounce_come_back()
 	test_props_data()
 	await test_editor_platform()
 
@@ -157,6 +158,32 @@ func test_sink_then_rise_leaves_room() -> void:
 	t._check(lowest > 100.0 and lowest < 120.0, "sinks a little (%.0f)" % lowest)
 	await t._wait_for(func() -> bool: return not is_instance_valid(instance_from_id(id)), 600)
 	t._check(not is_instance_valid(instance_from_id(id)), "rises away and disappears above the room")
+
+
+## "Comes back": a dip when landed on and a bounce up when left both end in
+## the placed spot, ready to start again.
+func test_dip_and_bounce_come_back() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var platform := _platform(64, 96, MovingPlatform.PRESETS[&"dip"])
+	await _drop_on(platform, 80)
+	var lowest := platform.global_position.y
+	for i in 40:
+		await t._frames(1)
+		lowest = maxf(lowest, platform.global_position.y)
+	t._check(lowest > 98.0 and lowest < 112.0 and platform.global_position.y == 96.0 and not platform.moving,
+		"dips (%.0f) and comes back to its spot (%.0f)" % [lowest, platform.global_position.y])
+	t._check(absf(t._player.global_position.y - 97.0) < 0.5, "the capybara still stands on it")
+	await t._frames(30)
+	t._check(not platform.moving, "it does not dip again while stood on")
+	await t._setup(PackedStringArray(ROOM))
+	platform = _platform(64, 96, MovingPlatform.PRESETS[&"bounce_on_leave"])
+	await _drop_on(platform, 80)
+	await t._press_jump()
+	var highest := platform.global_position.y
+	for i in 40:
+		await t._frames(1)
+		highest = minf(highest, platform.global_position.y)
+	t._check(highest < 92.0 and platform.global_position.y == 96.0, "bounces up (%.0f) and settles back (%.0f)" % [highest, platform.global_position.y])
 
 
 func test_props_data() -> void:

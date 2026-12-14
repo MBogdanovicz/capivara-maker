@@ -1240,3 +1240,15 @@ msgstr "Off (the classic platform): the capybara jumps through it from below and
 
 msgid "PLATFORM_HINT"
 msgstr "It goes through blocks and disappears once it leaves the room above or below."
+
+msgid "PLATFORM_PRESET_DIP"
+msgstr "Dips when stood on, then comes back"
+
+msgid "PLATFORM_PRESET_BOUNCE_ON_LEAVE"
+msgstr "Bounces up when left, then comes back"
+
+msgid "PLATFORM_HOME"
+msgstr "Comes back to its place"
+
+msgid "PLATFORM_HOME_TIP"
+msgstr "With a negative acceleration it turns back; once it reaches where it was placed it stops there and can start again."

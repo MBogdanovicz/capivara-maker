@@ -19,6 +19,7 @@ var _accel: SpinBox
 var _max_speed: SpinBox
 var _delay: SpinBox
 var _solid_below: CheckBox
+var _home: CheckBox
 
 
 func _ready() -> void:
@@ -64,6 +65,11 @@ func _ready() -> void:
 	_solid_below.tooltip_text = &"PLATFORM_SOLID_BELOW_TIP"
 	_solid_below.toggled.connect(func(_on: bool) -> void: _edited())
 	grid.add_child(_solid_below)
+	_home = CheckBox.new()
+	_home.text = &"PLATFORM_HOME"
+	_home.tooltip_text = &"PLATFORM_HOME_TIP"
+	_home.toggled.connect(func(_on: bool) -> void: _edited())
+	column.add_child(_home)
 	var ok := Button.new()
 	ok.text = &"EDITOR_OK"
 	ok.focus_mode = Control.FOCUS_NONE
@@ -91,6 +97,7 @@ func props() -> Dictionary:
 		"max_speed": int(_max_speed.value),
 		"delay": int(_delay.value),
 		"solid_below": _solid_below.button_pressed,
+		"home": _home.button_pressed,
 	}
 
 
@@ -103,6 +110,7 @@ func _show(props_now: Dictionary) -> void:
 	_max_speed.set_value_no_signal(props_now.max_speed)
 	_delay.set_value_no_signal(props_now.delay)
 	_solid_below.set_pressed_no_signal(props_now.solid_below)
+	_home.set_pressed_no_signal(props_now.home)
 	_preset.select(MovingPlatform.PRESETS.values().find(props_now) + 1)
 
 

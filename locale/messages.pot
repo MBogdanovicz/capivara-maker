@@ -1234,3 +1234,15 @@ msgstr ""
 
 msgid "PLATFORM_HINT"
 msgstr ""
+
+msgid "PLATFORM_PRESET_DIP"
+msgstr ""
+
+msgid "PLATFORM_PRESET_BOUNCE_ON_LEAVE"
+msgstr ""
+
+msgid "PLATFORM_HOME"
+msgstr ""
+
+msgid "PLATFORM_HOME_TIP"
+msgstr ""
