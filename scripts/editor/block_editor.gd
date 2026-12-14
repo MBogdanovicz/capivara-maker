@@ -332,7 +332,8 @@ func _show_palette() -> void:
 		_slot_users = AsciiLevel.slot_users()
 	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % _users_text(BlockArt.BASE_USERS[_shown_palette])
 	if _color > 0:
-		_palette_users.text = tr(&"BLOCKS_COLOR_USERS") % _color_users(_color)  # The more useful line.
+		# The palette line helps find the palette, this one the color in it.
+		_palette_users.text += "\n" + tr(&"BLOCKS_COLOR_USERS") % _color_users(_color)
 	for index in range(1, _swatches.size()):
 		_swatches[index].tooltip_text = tr(&"BLOCKS_COLOR_USERS") % _color_users(index)
 	var colors := editor.level.palettes[_shown_palette]
