@@ -1097,3 +1097,39 @@ msgstr "Valor no começo da fase"
 
 msgid "STATE_REMOVE_TIP"
 msgstr "Remove o último (regras que apontam para ele não fazem nada)"
+
+msgid "RULES_TRIGGER_SPRITE_TOP"
+msgstr "Sprite em cima"
+
+msgid "RULES_TRIGGER_SPRITE_BELOW"
+msgstr "Sprite por baixo"
+
+msgid "RULES_TRIGGER_SPRITE_SIDE"
+msgstr "Sprite do lado"
+
+msgid "RULES_TRIGGER_SPRITE_BODY"
+msgstr "Sprite dentro"
+
+msgid "RULES_COND_SPRITE_IS"
+msgstr "Sprite é"
+
+msgid "RULES_COND_SPRITE_KICKED"
+msgstr "Sprite chutado ou arremessado"
+
+msgid "RULES_COND_SPRITE_CARRIED"
+msgstr "Sprite carregado"
+
+msgid "RULES_ACTION_SPRITE_KILL"
+msgstr "Derrubar o sprite"
+
+msgid "RULES_ACTION_SPRITE_STUN"
+msgstr "Atordoar o sprite"
+
+msgid "RULES_ACTION_SPRITE_BOUNCE"
+msgstr "Quicar o sprite"
+
+msgid "RULES_ACTION_SPRITE_TURN"
+msgstr "Virar o sprite"
+
+msgid "RULES_ACTION_SPRITE_COIN"
+msgstr "Sprite vira moeda"

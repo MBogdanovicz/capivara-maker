@@ -145,9 +145,15 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   every N frames), running for every copy of the block in the room. Events
   are capped per frame (`BlockRules.MAX_EVENTS`) so blocks that set each
   other off cannot hang the game. Switch palaces and overworld events will
-  add pack-wide flags next to it. Next steps: sprite triggers and actions
-  (with moving platforms Marcelo asked for: move when stood on, falling
-  platform, sink then rise, rise when left), then templates. Not done yet: freeze input,
+  add pack-wide flags next to it.
+- Sprite contacts (step 4a): triggers sprite on top / from below / at a
+  side / inside (GPS SpriteV/SpriteH), checked once a frame for every
+  living sprite in the "enemies" group; conditions on the touching sprite
+  (its type, kicked or thrown, carried) and actions on it (knock out, stun,
+  bounce, turn around, turn into a coin). Sprites made by SpriteFactory
+  carry their type as meta "sprite_type". Next: 4b moving platforms
+  (Marcelo, Dec 14: move when stood on, the original's falling platform,
+  sink a little then rise until gone, rise when left), then templates. Not done yet: freeze input,
   spawning sprites, picking offsets on the map.
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like

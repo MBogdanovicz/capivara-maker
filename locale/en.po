@@ -1102,3 +1102,39 @@ msgstr "Value at the start of the level"
 
 msgid "STATE_REMOVE_TIP"
 msgstr "Removes the last one (rules pointing at it do nothing)"
+
+msgid "RULES_TRIGGER_SPRITE_TOP"
+msgstr "Sprite on top"
+
+msgid "RULES_TRIGGER_SPRITE_BELOW"
+msgstr "Sprite from below"
+
+msgid "RULES_TRIGGER_SPRITE_SIDE"
+msgstr "Sprite at a side"
+
+msgid "RULES_TRIGGER_SPRITE_BODY"
+msgstr "Sprite inside"
+
+msgid "RULES_COND_SPRITE_IS"
+msgstr "Sprite is"
+
+msgid "RULES_COND_SPRITE_KICKED"
+msgstr "Sprite kicked or thrown"
+
+msgid "RULES_COND_SPRITE_CARRIED"
+msgstr "Sprite is carried"
+
+msgid "RULES_ACTION_SPRITE_KILL"
+msgstr "Knock out the sprite"
+
+msgid "RULES_ACTION_SPRITE_STUN"
+msgstr "Stun the sprite"
+
+msgid "RULES_ACTION_SPRITE_BOUNCE"
+msgstr "Bounce the sprite"
+
+msgid "RULES_ACTION_SPRITE_TURN"
+msgstr "Turn the sprite around"
+
+msgid "RULES_ACTION_SPRITE_COIN"
+msgstr "Turn the sprite into a coin"
