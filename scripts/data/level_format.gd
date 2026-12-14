@@ -7,11 +7,12 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 4 added drawn blocks; version 2 kept the time in each room (the start room's
+## Layout (version 5 added open block rules (BlockRules, older rules are
+## converted) and solidity per kind of thing; version 4 added drawn blocks; version 2 kept the time in each room (the start room's
 ## counted); version 1 files had a room "messages" list and one block id per
 ## variation; older files are converted on load):
 ## {
-##   "format": "capivara-level", "version": 3,
+##   "format": "capivara-level", "version": 5,
 ##   "name": "...", "author": "...", "start_room": "main", "time": 300, "options": {...},
 ##   "palettes": [["#rrggbb" x 15] x 8],   (colors of drawn blocks, BlockArt)
 ##   "blocks": [{"id": "level:1", "name": "...", "acts_like": "base:block", "palette": 0,
@@ -38,7 +39,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 4
+const VERSION := 5
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -442,6 +443,8 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			"palette": block.palette, "speed": block.speed, "frames": frames,
 			"used": String(block.get("used", &"")), "pixel_hitbox": block.get("pixel_hitbox", false),
 			"rules": (block.get("rules", []) as Array).map(BlockRules.to_data),
+			"solid_player": String(block.get("solid_player", &"acts_like")),
+			"solid_sprites": String(block.get("solid_sprites", &"acts_like")),
 		})
 	return out
 
@@ -517,10 +520,13 @@ static func _read_block(entry: Variant) -> Variant:
 	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
 	var used := StringName(str(entry.get("used", "")))
 	var rules: Variant = _read_rules(entry.get("rules", []))
-	if rules == null:
+	var solid_player := StringName(str(entry.get("solid_player", "acts_like")))
+	var solid_sprites := StringName(str(entry.get("solid_sprites", "acts_like")))
+	if rules == null or not solid_player in BlockArt.SOLIDITY or not solid_sprites in BlockArt.SOLIDITY:
 		return null
 	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
-		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules}
+		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules,
+		"solid_player": solid_player, "solid_sprites": solid_sprites}
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

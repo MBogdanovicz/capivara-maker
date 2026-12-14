@@ -136,12 +136,12 @@ func _collide(c: Capybara, level: AsciiLevel) -> void:
 		var point := Vector2(ax, row)
 		for i in level.collect_coins(Rect2(point, Vector2(0.01, 0.01))):
 			c.add_coin()
-		if level.is_solid(point):
+		if level.is_solid(point, true):
 			level.hit_from_below(level.cell_at(point), c)
 			fall_off(c)
 			return
 	var wall := Vector2(x - 1.0 if side < 0 else x, row)
-	if level.is_block(wall):
+	if level.is_block(wall, true):
 		_snap(c)
 	else:
 		type -= 2

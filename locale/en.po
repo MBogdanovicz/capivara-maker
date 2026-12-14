@@ -536,7 +536,6 @@ msgstr "Platform (drag the width)"
 msgid "BLOCK_SOIL"
 msgstr "Solid earth"
 
-
 msgid "BLOCK_SPIKES"
 msgstr "Spikes"
 
@@ -670,28 +669,13 @@ msgid "RULES_TITLE"
 msgstr "Block rules"
 
 msgid "RULES_HINT"
-msgstr "When the event happens, the action runs. A block can have up to 8 rules and still behaves as its Acts like block."
+msgstr "When the trigger happens and every condition holds, the actions run from top to bottom. A block can have up to 16 rules and still acts like its Acts like block."
 
 msgid "RULES_ADD"
 msgstr "+ Rule"
 
 msgid "RULES_DELETE"
 msgstr "Deletes this rule"
-
-msgid "RULES_EVENT_TOP"
-msgstr "When stood on"
-
-msgid "RULES_EVENT_BELOW"
-msgstr "When hit from below"
-
-msgid "RULES_EVENT_SIDE"
-msgstr "When touched on a side"
-
-msgid "RULES_EVENT_SPIN_TOP"
-msgstr "When spin-landed on"
-
-msgid "RULES_EVENT_TOUCH"
-msgstr "When touched"
 
 msgid "RULES_ACTION_TELEPORT"
 msgstr "Teleport"
@@ -737,3 +721,165 @@ msgstr "How many coins"
 
 msgid "RULES_NOTHING"
 msgstr "Nothing (vanishes)"
+
+msgid "RULES_WHEN"
+msgstr "When"
+
+msgid "RULES_IF"
+msgstr "if"
+
+msgid "RULES_NOT"
+msgstr "not"
+
+msgid "RULES_NOT_TIP"
+msgstr "Inverts the condition"
+
+msgid "RULES_ADD_CONDITION"
+msgstr "+ Condition"
+
+msgid "RULES_ADD_ACTION"
+msgstr "+ Action"
+
+msgid "RULES_DELETE_LINE"
+msgstr "Removes this line"
+
+msgid "RULES_MOVE_UP"
+msgstr "Moves this rule up (rules run in order)"
+
+msgid "RULES_TRIGGER_TIP"
+msgstr "Which point of the capybara touches the block (GPS: MarioAbove, MarioBelow, MarioSide, MarioBody, MarioHead)"
+
+msgid "RULES_TRIGGER_TOP"
+msgstr "Feet on top"
+
+msgid "RULES_TRIGGER_BELOW"
+msgstr "Head from below"
+
+msgid "RULES_TRIGGER_SIDE"
+msgstr "Side"
+
+msgid "RULES_TRIGGER_BODY"
+msgstr "Body inside"
+
+msgid "RULES_TRIGGER_HEAD"
+msgstr "Head inside"
+
+msgid "RULES_TRIGGER_TOUCH"
+msgstr "Any touch"
+
+msgid "RULES_TIMING_START"
+msgstr "when it starts"
+
+msgid "RULES_TIMING_EVERY"
+msgstr "every frame"
+
+msgid "RULES_TIMING_END"
+msgstr "when it ends"
+
+msgid "RULES_COND_FORM"
+msgstr "Form is"
+
+msgid "RULES_COND_SPINNING"
+msgstr "Spin jumping"
+
+msgid "RULES_COND_RIDING"
+msgstr "Riding"
+
+msgid "RULES_COND_CARRYING"
+msgstr "Carrying something"
+
+msgid "RULES_COND_ON_GROUND"
+msgstr "On the ground"
+
+msgid "RULES_COND_INVULNERABLE"
+msgstr "Invulnerable"
+
+msgid "RULES_COND_MOVING_UP"
+msgstr "Moving up"
+
+msgid "RULES_COND_MOVING_DOWN"
+msgstr "Moving down"
+
+msgid "RULES_COND_FACING"
+msgstr "Facing"
+
+msgid "RULES_COND_HELD"
+msgstr "Button held"
+
+msgid "RULES_COND_PRESSED"
+msgstr "Button pressed"
+
+msgid "RULES_COND_X_SPEED_ABOVE"
+msgstr "X speed above"
+
+msgid "RULES_COND_Y_SPEED_ABOVE"
+msgstr "Y speed above"
+
+msgid "RULES_COND_RANDOM"
+msgstr "Chance (%)"
+
+msgid "RULES_SPEED_TIP"
+msgstr "Subpixels per frame (16 = 1 pixel per frame). Y: positive = falling"
+
+msgid "RULES_FORM_SMALL"
+msgstr "Small"
+
+msgid "RULES_FORM_BIG"
+msgstr "Big"
+
+msgid "RULES_FORM_PEPPER"
+msgstr "Pepper"
+
+msgid "RULES_FORM_KITE"
+msgstr "Kite"
+
+msgid "RULES_FACING_LEFT"
+msgstr "Left"
+
+msgid "RULES_FACING_RIGHT"
+msgstr "Right"
+
+msgid "RULES_BUTTON_JUMP"
+msgstr "Jump"
+
+msgid "RULES_BUTTON_SPIN"
+msgstr "Spin jump"
+
+msgid "RULES_BUTTON_RUN"
+msgstr "Run"
+
+msgid "RULES_BUTTON_UP"
+msgstr "Up"
+
+msgid "RULES_BUTTON_DOWN"
+msgstr "Down"
+
+msgid "RULES_BUTTON_LEFT"
+msgstr "Left"
+
+msgid "RULES_BUTTON_RIGHT"
+msgstr "Right"
+
+msgid "BLOCKS_SOLID"
+msgstr "Solid: capybara | sprites"
+
+msgid "BLOCKS_SOLID_PLAYER"
+msgstr "Solid for the capybara"
+
+msgid "BLOCKS_SOLID_SPRITES"
+msgstr "Solid for sprites"
+
+msgid "BLOCKS_SOLID_TIP"
+msgstr "What the block holds back, for the capybara and for sprites: Default (as its Acts like block), Solid, Top only (like a platform) or Passable"
+
+msgid "BLOCKS_SOLID_ACTS_LIKE"
+msgstr "Default"
+
+msgid "BLOCKS_SOLID_SOLID"
+msgstr "Solid"
+
+msgid "BLOCKS_SOLID_TOP"
+msgstr "Top only"
+
+msgid "BLOCKS_SOLID_NONE"
+msgstr "Passable"

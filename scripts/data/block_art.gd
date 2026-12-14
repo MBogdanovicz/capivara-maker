@@ -34,6 +34,11 @@ const ACTS_LIKE: Array[StringName] = [
 	&"base:message", &"base:dirt", &"base:spikes", &"base:lava",
 ]
 
+## How solid a drawn block is for the capybara and for sprites, apart from
+## each other: as its acts-like block, fully, from above only, or not at all
+## (sprite-only blocks, enemy walls, ghost floors).
+const SOLIDITY: Array[StringName] = [&"acts_like", &"solid", &"top", &"none"]
+
 ## Blocks whose touch effect can be limited to the drawn pixels.
 const TOUCH_EFFECTS: Array[StringName] = [&"base:spikes", &"base:lava", &"base:coin"]
 
@@ -105,6 +110,7 @@ static func new_block(block_name: String) -> Dictionary:
 	return {
 		"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()],
 		"speed": DEFAULT_SPEED, "used": &"", "pixel_hitbox": false, "rules": [],
+		"solid_player": &"acts_like", "solid_sprites": &"acts_like",
 	}
 
 

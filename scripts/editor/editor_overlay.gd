@@ -192,11 +192,12 @@ func _draw_teleport_spots() -> void:
 	var font := ThemeDB.fallback_font
 	for id: StringName in editor.level.blocks:
 		for rule: Dictionary in editor.level.blocks[id].get("rules", []):
-			if rule.action != &"teleport" or rule.room != editor.room.id:
-				continue
-			var feet := RoomData.feet_of(rule.cell)
-			draw_arc(feet - Vector2(0, 8), 7.0, 0.0, TAU, 16, SPOT, 1.5)
-			draw_string(font, feet + Vector2(-8, 6), editor.level.blocks[id].name.left(6), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE / 2, SPOT)
+			for action: Dictionary in rule.actions:
+				if action.action != &"teleport" or action.room != editor.room.id:
+					continue
+				var feet := RoomData.feet_of(action.cell)
+				draw_arc(feet - Vector2(0, 8), 7.0, 0.0, TAU, 16, SPOT, 1.5)
+				draw_string(font, feet + Vector2(-8, 6), editor.level.blocks[id].name.left(6), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE / 2, SPOT)
 
 
 static func sprite_name_key(type: StringName) -> StringName:

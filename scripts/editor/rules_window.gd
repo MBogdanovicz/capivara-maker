@@ -1,13 +1,17 @@
 class_name RulesWindow
 extends PopupPanel
-## The rules of one drawn block (BlockRules): one row per rule, "when <event>"
-## then "<action>" and what the action needs. Changes go out through
-## `changed` as a whole new list (one undo step each).
+## The rules of one drawn block (BlockRules), one card per rule that reads
+## like a sentence: "When <trigger> <timing>", then "if <condition>" lines,
+## then "→ <action>" lines, each with a + to add and a ✕ to remove. Changes
+## go out through `changed` as a whole new list (one undo step each).
 
 ## The rules after a change.
 signal changed(rules: Array)
-## The teleport spot of rule `index` should be picked on the map.
-signal pick_requested(index: int)
+## The teleport spot of action `action` of rule `index` should be picked on
+## the map.
+signal pick_requested(index: int, action: int)
+
+const CARD_COLOR := Color(0.18, 0.18, 0.25)
 
 var editor: LevelEditor
 
@@ -31,12 +35,12 @@ func _ready() -> void:
 	var hint := Label.new()
 	hint.text = &"RULES_HINT"
 	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint.custom_minimum_size = Vector2(240, 0)
+	hint.custom_minimum_size = Vector2(260, 0)
 	hint.modulate = Color(1, 1, 1, 0.7)
 	column.add_child(hint)
-	# Eight rules do not fit the screen: they scroll.
+	# Many rules do not fit the screen: they scroll.
 	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 120)
+	scroll.custom_minimum_size = Vector2(0, 140)
 	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	column.add_child(scroll)
 	_rows = VBoxContainer.new()
@@ -62,16 +66,16 @@ func show_rules(rules: Array) -> void:
 	for child in _rows.get_children():
 		child.queue_free()
 	for index in _rules.size():
-		_rows.add_child(_row(index))
+		_rows.add_child(_card(index))
 	_add.disabled = _rules.size() >= BlockRules.MAX_RULES
-	size = Vector2i.ZERO  # Shrinks to fit when rows go away.
+	size = Vector2i.ZERO  # Shrinks to fit when cards go away.
 
 
-## Sets the teleport spot of rule `index`.
-func set_spot(index: int, room_id: String, cell: Vector2i) -> void:
-	if index < _rules.size():
-		_rules[index].room = room_id
-		_rules[index].cell = cell
+## Sets the teleport spot of action `action` of rule `index`.
+func set_spot(index: int, action: int, room_id: String, cell: Vector2i) -> void:
+	if index < _rules.size() and action < _rules[index].actions.size():
+		_rules[index].actions[action].room = room_id
+		_rules[index].actions[action].cell = cell
 		_send()
 
 
@@ -79,56 +83,116 @@ func _send() -> void:
 	changed.emit(_rules.duplicate(true))
 
 
-## One rule as two lines: the event (and delete), then the action and what it
-## needs, so the window fits a phone's screen.
-func _row(index: int) -> VBoxContainer:
+## One rule as a card: the trigger line, the condition lines, the action
+## lines, short enough lines for a phone's screen.
+func _card(index: int) -> PanelContainer:
 	var rule: Dictionary = _rules[index]
+	var card := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = CARD_COLOR
+	style.set_content_margin_all(2)
+	card.add_theme_stylebox_override(&"panel", style)
 	var lines := VBoxContainer.new()
-	var top := HBoxContainer.new()
-	lines.add_child(top)
-	var row := HBoxContainer.new()
-	lines.add_child(row)
-	var arrow := Label.new()
-	arrow.text = "   →"
-	arrow.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	row.add_child(arrow)
-	var event := _options(top, BlockRules.EVENTS.map(func(e: StringName) -> String: return tr("RULES_EVENT_" + String(e).to_upper())))
-	event.select(BlockRules.EVENTS.find(rule.event))
-	event.item_selected.connect(func(i: int) -> void: _set_field(index, "event", BlockRules.EVENTS[i]))
-	var action := _options(row, BlockRules.ACTIONS.map(func(a: StringName) -> String: return tr("RULES_ACTION_" + String(a).to_upper())))
-	action.select(BlockRules.ACTIONS.find(rule.action))
-	action.item_selected.connect(func(i: int) -> void: _set_action(index, BlockRules.ACTIONS[i]))
-	match rule.action:
+	card.add_child(lines)
+	var top := _line(lines, &"RULES_WHEN")
+	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS))
+	trigger.select(BlockRules.TRIGGERS.find(rule.trigger))
+	trigger.tooltip_text = tr(&"RULES_TRIGGER_TIP")  # Options are not auto-translated.
+	trigger.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.trigger = BlockRules.TRIGGERS[i]))
+	var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
+	timing.select(BlockRules.TIMINGS.find(rule.timing))
+	timing.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.timing = BlockRules.TIMINGS[i]))
+	if index > 0:
+		_button(top, &"▲", func() -> void:
+			_rules.insert(index - 1, _rules.pop_at(index))
+			_send()).tooltip_text = &"RULES_MOVE_UP"
+	_button(top, &"✕", func() -> void:
+		_rules.remove_at(index)
+		_send()).tooltip_text = &"RULES_DELETE"
+	for c in rule.conditions.size():
+		_condition_line(lines, rule, c)
+	for a in rule.actions.size():
+		_action_line(lines, index, a)
+	var more := HBoxContainer.new()
+	lines.add_child(more)
+	_button(more, &"RULES_ADD_CONDITION", func() -> void:
+		_edit(func() -> void: rule.conditions.append(BlockRules.new_condition()))).disabled = \
+			rule.conditions.size() >= BlockRules.MAX_CONDITIONS
+	_button(more, &"RULES_ADD_ACTION", func() -> void:
+		_edit(func() -> void: rule.actions.append(BlockRules.new_action()))).disabled = \
+			rule.actions.size() >= BlockRules.MAX_ACTIONS
+	return card
+
+
+func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
+	var condition: Dictionary = rule.conditions[c]
+	var row := _line(lines, &"RULES_IF")
+	var negate := CheckBox.new()
+	negate.text = &"RULES_NOT"
+	negate.tooltip_text = &"RULES_NOT_TIP"
+	negate.focus_mode = Control.FOCUS_NONE
+	negate.button_pressed = condition.not
+	negate.toggled.connect(func(on: bool) -> void: _edit(func() -> void: condition.not = on))
+	row.add_child(negate)
+	var kind := _options(row, _labels("RULES_COND_", BlockRules.CONDITIONS))
+	kind.select(BlockRules.CONDITIONS.find(condition.kind))
+	kind.item_selected.connect(func(i: int) -> void:
+		_edit(func() -> void:
+			var fresh := BlockRules.new_condition(BlockRules.CONDITIONS[i])
+			fresh.not = condition.not
+			rule.conditions[c] = fresh))
+	var set_value := func(v: int) -> void: _edit(func() -> void: condition.value = v)
+	match condition.kind:
+		&"form":
+			_choice(row, _labels("RULES_FORM_", [&"small", &"big", &"pepper", &"kite"]), condition.value, set_value)
+		&"facing":
+			_choice(row, _labels("RULES_FACING_", [&"left", &"right"]), condition.value, set_value)
+		&"held", &"pressed":
+			_choice(row, _labels("RULES_BUTTON_", BlockRules.BUTTONS), condition.value, set_value)
+		&"x_speed_above", &"y_speed_above", &"random":
+			var values: Vector2i = BlockRules.CONDITION_RANGES[condition.kind]
+			var tip := &"" if condition.kind == &"random" else &"RULES_SPEED_TIP"
+			_number(row, values, condition.value, tip, set_value)
+	_button(row, &"✕", func() -> void: _edit(func() -> void: rule.conditions.remove_at(c))).tooltip_text = &"RULES_DELETE_LINE"
+
+
+func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
+	var rule: Dictionary = _rules[index]
+	var action: Dictionary = rule.actions[a]
+	var row := _line(lines, &"")
+	var kind := _options(row, _labels("RULES_ACTION_", BlockRules.ACTIONS))
+	kind.select(BlockRules.ACTIONS.find(action.action))
+	kind.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.actions[a] = _fresh_action(BlockRules.ACTIONS[i])))
+	match action.action:
 		&"teleport":
-			var text := tr(&"RULES_PICK") if rule.room == "" else tr(&"RULES_SPOT") % [rule.room, rule.cell.x, rule.cell.y]
-			var pick := _button(row, &"", func() -> void: pick_requested.emit(index))
+			var text := tr(&"RULES_PICK") if action.room == "" else tr(&"RULES_SPOT") % [action.room, action.cell.x, action.cell.y]
+			var pick := _button(row, &"", func() -> void: pick_requested.emit(index, a))
 			pick.text = text
 			pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			pick.tooltip_text = &"RULES_PICK_TIP"
+			pick.tooltip_text = tr(&"RULES_PICK_TIP")
 		&"bounce", &"push", &"coins":
-			var spin := SpinBox.new()
-			spin.min_value = 1
-			spin.max_value = BlockRules.MAX_COINS if rule.action == &"coins" else 3
-			spin.value = rule.value
-			spin.tooltip_text = &"RULES_COUNT_TIP" if rule.action == &"coins" else &"RULES_STRENGTH_TIP"
-			spin.value_changed.connect(func(value: float) -> void: _set_field(index, "value", int(value)))
-			row.add_child(spin)
+			var top_value := BlockRules.MAX_COINS if action.action == &"coins" else 3
+			var tip := &"RULES_COUNT_TIP" if action.action == &"coins" else &"RULES_STRENGTH_TIP"
+			_number(row, Vector2i(1, top_value), action.value, tip, func(v: int) -> void: _edit(func() -> void: action.value = v))
 		&"item":
-			var items := _options(row, BlockIds.CONTENTS.map(func(c: StringName) -> String: return tr(EditorOverlay.item_name_key(c))))
-			items.select(maxi(0, BlockIds.CONTENTS.find(rule.target)))
-			items.item_selected.connect(func(i: int) -> void: _set_field(index, "target", BlockIds.CONTENTS[i]))
+			_choice(row, BlockIds.CONTENTS.map(func(c: StringName) -> String: return tr(EditorOverlay.item_name_key(c))),
+				maxi(0, BlockIds.CONTENTS.find(action.target)),
+				func(i: int) -> void: _edit(func() -> void: action.target = BlockIds.CONTENTS[i]))
 		&"turn_into":
 			var ids := _turn_into_ids()
 			var labels: Array = ids.map(func(id: StringName) -> String:
 				return tr(&"RULES_NOTHING") if id == &"" else EditorOverlay.block_label(editor.level, id).get_slice(" (", 0))
-			var blocks := _options(row, labels)
-			blocks.select(maxi(0, ids.find(rule.target)))
-			blocks.item_selected.connect(func(i: int) -> void: _set_field(index, "target", ids[i]))
-	var remove := _button(top, &"✕", func() -> void:
-		_rules.remove_at(index)
-		_send())
-	remove.tooltip_text = &"RULES_DELETE"
-	return lines
+			_choice(row, labels, maxi(0, ids.find(action.target)), func(i: int) -> void: _edit(func() -> void: action.target = ids[i]))
+	if rule.actions.size() > 1:
+		_button(row, &"✕", func() -> void: _edit(func() -> void: rule.actions.remove_at(a))).tooltip_text = &"RULES_DELETE_LINE"
+
+
+## A new action starts from sensible values (an item needs one).
+static func _fresh_action(kind: StringName) -> Dictionary:
+	var action := BlockRules.new_action(kind)
+	if kind == &"item":
+		action.target = &"base:guava"
+	return action
 
 
 ## Blocks a rule can turn its block into: nothing, the game's blocks (no
@@ -143,17 +207,46 @@ func _turn_into_ids() -> Array[StringName]:
 	return ids
 
 
-func _set_field(index: int, key: String, value: Variant) -> void:
-	_rules[index][key] = value
+## Applies `change` to the edited copy and sends the new list.
+func _edit(change: Callable) -> void:
+	change.call()
 	_send()
 
 
-## A new action starts from sensible values (an item needs one).
-func _set_action(index: int, action: StringName) -> void:
-	_rules[index].action = action
-	_rules[index].value = clampi(_rules[index].value, 1, 3)
-	_rules[index].target = &"base:guava" if action == &"item" else &""
-	_send()
+## A line of a card, starting with `word` ("When", "if") or an arrow.
+func _line(lines: VBoxContainer, word: StringName) -> HBoxContainer:
+	var row := HBoxContainer.new()
+	lines.add_child(row)
+	var label := Label.new()
+	if word == &"":
+		label.text = "   →"
+		label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	else:
+		label.text = word
+	row.add_child(label)
+	return row
+
+
+func _labels(prefix: String, ids: Array) -> Array:
+	return ids.map(func(id: StringName) -> String: return tr(prefix + String(id).to_upper()))
+
+
+func _choice(row: HBoxContainer, labels: Array, selected: int, on_pick: Callable) -> OptionButton:
+	var options := _options(row, labels)
+	options.select(clampi(selected, 0, labels.size() - 1))
+	options.item_selected.connect(on_pick)
+	return options
+
+
+func _number(row: HBoxContainer, values: Vector2i, value: int, tip: StringName, on_change: Callable) -> SpinBox:
+	var spin := SpinBox.new()
+	spin.min_value = values.x
+	spin.max_value = values.y
+	spin.value = value
+	spin.tooltip_text = tip
+	spin.value_changed.connect(func(v: float) -> void: on_change.call(int(v)))
+	row.add_child(spin)
+	return spin
 
 
 func _options(row: HBoxContainer, labels: Array) -> OptionButton:

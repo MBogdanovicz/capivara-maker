@@ -87,7 +87,7 @@ func _tick_stun() -> bool:
 			_enter_timer = 0
 			mode = Mode.WALK
 			upside_down = false
-			collision_mask = 1
+			collision_mask = AsciiLevel.SPRITE_MASK
 			_face_player()  # ROM $01:9679.
 			return true
 	if stun_timer == 0:
@@ -133,7 +133,7 @@ func _lose_wings() -> void:
 ## Kicked by touching it (ROM $01:AA94-AAB1): it slides away from the
 ## capybara at the kick speed, keeping whatever is inside.
 func kick(toward: int) -> void:
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	_grace = RELEASE_GRACE_FRAMES
 	x_speed = kick_speed * toward
 	_start_kick()

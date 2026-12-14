@@ -105,7 +105,7 @@ func _lands() -> bool:
 		return false
 	var top := global_position.y - AsciiLevel.TILE_SIZE
 	var cell := level.cell_at(Vector2(global_position.x, top))
-	if not AsciiLevel.has_collision(level.tile_at(cell)):
+	if not AsciiLevel.has_collision(level.solid_tile(cell, false)):
 		return false
 	var tile_top := cell.y * AsciiLevel.TILE_SIZE
 	if top - tile_top >= LAND_DEPTH:

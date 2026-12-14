@@ -61,6 +61,10 @@ Units: speeds in subpixels/frame (16 per px), 60 Hz, horizontal speed stored as
   (`if WorldClock.is_frozen(): return`), add to its group, cite ROM addresses.
 - Art: primitives in `_draw()`, original designs only, no names from the
   reference game.
+- Collision with blocks: sprites use `collision_mask = AsciiLevel.SPRITE_MASK`,
+  the capybara `PLAYER_MASK` (never a bare 1: drawn blocks can be solid for
+  one kind only); tile point checks use `level.solid_tile(cell, for_player)`,
+  `is_block`/`is_solid(point, for_player)`, not `tile_at`.
 - New `.gd` files need their `.gd.uid`: the import step in the checks creates it; commit it.
 
 ## Tests

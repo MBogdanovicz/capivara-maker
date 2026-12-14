@@ -63,10 +63,10 @@ func _draw() -> void:
 	_draw_hitbox(size_px * scale_px)
 
 
-## The collision the block gets from what it acts like (AsciiLevel's tiles):
-## the whole cell, its top only, a ramp, or nothing.
+## The collision the capybara meets (its solidity, else what the block acts
+## like, AsciiLevel's tiles): the whole cell, its top only, a ramp, or nothing.
 func _draw_hitbox(side: float) -> void:
-	var tile := AsciiLevel.look_of(art.acts_like)
+	var tile: Vector2i = AsciiLevel.SOLID_LOOKS.get(art.get("solid_player", &"acts_like"), AsciiLevel.look_of(art.acts_like))
 	if tile == AsciiLevel.TRIANGLE_R:
 		draw_line(Vector2(0, side), Vector2(side, 0), HITBOX, 2.0)
 	elif tile in AsciiLevel.ONE_WAY_TILES:

@@ -44,7 +44,7 @@ var _last_advanced_frame: int = -1
 func _ready() -> void:
 	add_to_group(&"embers")
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
 	rect.size = SIZE

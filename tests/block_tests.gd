@@ -24,6 +24,9 @@ func run_all() -> void:
 	await test_blocks_editor()
 	await test_rules()
 	await test_rules_on_passable_blocks()
+	test_rules_data()
+	await test_rule_timing_and_conditions()
+	await test_solidity_per_kind()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -44,9 +47,10 @@ func _level_with_block() -> LevelData:
 	level.blocks[&"level:2"] = _art(&"base:surprise")
 	level.blocks[&"level:2"].used = &"level:1"
 	var rule := BlockRules.new_rule()
-	rule.action = &"teleport"
-	rule.room = "main"
-	rule.cell = Vector2i(7, 3)
+	rule.actions[0] = BlockRules.new_action(&"teleport")
+	rule.actions[0].room = "main"
+	rule.actions[0].cell = Vector2i(7, 3)
+	level.blocks[&"level:1"].solid_sprites = &"none"
 	level.blocks[&"level:2"].rules = [rule]
 	level.palettes[3][14] = Color(1, 0, 0)
 	level.first_room().set_block(Vector2i(4, 4), &"level:1")
@@ -232,13 +236,9 @@ func test_palettes_recolor_the_game_blocks() -> void:
 	level.queue_free()
 
 
+## A rule written in the old one-action shape (version 4), converted.
 static func _rule(event: StringName, action: StringName, value := 1, target: StringName = &"") -> Dictionary:
-	var rule := BlockRules.new_rule()
-	rule.event = event
-	rule.action = action
-	rule.value = value
-	rule.target = target
-	return rule
+	return BlockRules.from_data({"event": String(event), "action": String(action), "value": value, "target": String(target)})
 
 
 ## Rules of drawn blocks: a bounce pad, a teleporter, a block that gives coins
@@ -250,7 +250,7 @@ func test_rules() -> void:
 	pad.rules = [_rule(&"top", &"bounce", 3)]
 	var door := _art(&"base:dirt")
 	door.rules = [_rule(&"touch", &"teleport")]
-	door.rules[0].cell = Vector2i(10, 4)
+	door.rules[0].actions[0].cell = Vector2i(10, 4)
 	var coins := _art(&"base:block")
 	coins.rules = [_rule(&"below", &"coins", 3), _rule(&"below", &"turn_into", 1, &"base:used")]
 	level.use_level_art({&"level:1": pad, &"level:2": door, &"level:3": coins}, BlockArt.default_palettes())
@@ -282,16 +282,19 @@ func _test_rules_window(editor: LevelEditor, id: StringName) -> void:
 	var window: RulesWindow = blocks._rules_window
 	window.open([])
 	window._add.pressed.emit()
-	window._set_action(0, &"teleport")
-	t._check(editor.level.blocks[id].rules.size() == 1 and editor.level.blocks[id].rules[0].action == &"teleport", "the rules window adds a teleport rule")
-	blocks._pick_spot(0)
+	window._edit(func() -> void: window._rules[0].actions[0] = RulesWindow._fresh_action(&"teleport"))
+	var first: Dictionary = editor.level.blocks[id].rules[0]
+	t._check(editor.level.blocks[id].rules.size() == 1 and first.actions[0].action == &"teleport", "the rules window adds a teleport rule")
+	window._edit(func() -> void: window._rules[0].conditions.append(BlockRules.new_condition(&"held")))
+	t._check(editor.level.blocks[id].rules[0].conditions.size() == 1, "a card takes a condition")
+	blocks._pick_spot(0, 0)
 	t._check(not blocks.visible and editor.picking.is_valid(), "picking the spot hides the windows")
 	editor.picking.call("main", Vector2i(5, 6))
 	editor.picking = Callable()
-	var rule: Dictionary = editor.level.blocks[id].rules[0]
-	t._check(rule.room == "main" and rule.cell == Vector2i(5, 6) and blocks.visible, "the clicked cell becomes the spot")
+	var action: Dictionary = editor.level.blocks[id].rules[0].actions[0]
+	t._check(action.room == "main" and action.cell == Vector2i(5, 6) and blocks.visible, "the clicked cell becomes the spot")
 	editor.undo()
-	t._check(editor.level.blocks[id].rules[0].room == "", "undo takes the spot back")
+	t._check(editor.level.blocks[id].rules[0].actions[0].room == "", "undo takes the spot back")
 	window.hide()
 	blocks.hide()
 	await t._frames(1)
@@ -322,3 +325,90 @@ func test_rules_on_passable_blocks() -> void:
 	t._player.y_speed = -64.0
 	await t._wait_for(func() -> bool: return t._player.coins > before, 30)
 	t._check(t._player.coins == before + 5, "jumping up through a platform fires its hit-from-below rule")
+
+
+## Old rules convert (spin landing = feet on top + spinning) and new ones
+## survive a save; damaged ones are refused.
+func test_rules_data() -> void:
+	var old := _rule(&"spin_top", &"coins", 4)
+	t._check(old.trigger == &"top" and old.timing == &"start" and old.conditions.size() == 1 and old.conditions[0].kind == &"spinning",
+		"an old spin-landing rule becomes feet on top + spinning")
+	var rule := BlockRules.new_rule()
+	rule.timing = &"every"
+	rule.conditions = [BlockRules.new_condition(&"x_speed_above"), BlockRules.new_condition(&"held")]
+	rule.conditions[1].not = true
+	rule.actions.append(BlockRules.new_action(&"coins"))
+	t._check(BlockRules.from_data(JSON.parse_string(JSON.stringify(BlockRules.to_data(rule)))) == rule, "a rule with conditions and two actions survives a save")
+	var bad := BlockRules.to_data(rule)
+	bad.trigger = "nowhere"
+	t._check(BlockRules.from_data(bad).is_empty(), "an unknown trigger is refused")
+	bad = BlockRules.to_data(rule)
+	bad.conditions[0].kind = "mood"
+	t._check(BlockRules.from_data(bad).is_empty(), "an unknown condition is refused")
+
+
+## Timing and conditions: a floor block counts coins every frame the feet are
+## on it while Up is held, and gives 10 when they leave it.
+func test_rule_timing_and_conditions() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var floor := _art(&"base:ground")
+	var every := BlockRules.new_rule()
+	every.timing = &"every"
+	every.conditions = [BlockRules.new_condition(&"held")]
+	every.conditions[0].value = BlockRules.BUTTONS.find(&"up")
+	every.actions = [BlockRules.new_action(&"coins")]
+	var leave := BlockRules.new_rule()
+	leave.timing = &"end"
+	leave.actions = [BlockRules.new_action(&"coins")]
+	leave.actions[0].value = 10
+	floor.rules = [every, leave]
+	level.use_level_art({&"level:1": floor}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	for x in range(1, 13):
+		level.refresh_cell(Vector2i(x, 5), &"level:1")
+	t._player.global_position = Vector2(6 * 16 + 8, 5 * 16)
+	await t._frames(3)
+	var before := t._player.coins
+	await t._frames(5)
+	t._check(t._player.coins == before, "without Up held the every-frame rule waits")
+	t._input.up_held = true
+	await t._frames(5)
+	t._input.up_held = false
+	var gained := t._player.coins - before
+	t._check(gained >= 4 and gained <= 5, "with Up held it gives a coin each frame (%d)" % gained)
+	before = t._player.coins
+	t._player.global_position = Vector2(6 * 16 + 8, 2 * 16)
+	await t._frames(2)
+	t._check(t._player.coins - before == 10, "leaving the block fires its end rule (%d)" % (t._player.coins - before))
+
+
+## Solidity per kind of thing: a sprite-only floor lets the capybara fall
+## through and holds a walker; a capybara-only floor does the opposite.
+func test_solidity_per_kind() -> void:
+	var air := "#" + ".".repeat(12) + "#"
+	var rows := PackedStringArray([air, air, air, air, "#S" + ".".repeat(11) + "#", "#".repeat(14), air, "#".repeat(14)])
+	await t._setup(rows)
+	var level: AsciiLevel = t._level
+	var sprite_only := _art(&"base:ground")
+	sprite_only.solid_player = &"none"
+	var player_only := _art(&"base:ground")
+	player_only.solid_sprites = &"none"
+	level.use_level_art({&"level:1": sprite_only, &"level:2": player_only}, BlockArt.default_palettes())
+	level.build(rows)
+	for x in range(2, 7):
+		level.refresh_cell(Vector2i(x, 5), &"level:1")
+	for x in range(8, 13):
+		level.refresh_cell(Vector2i(x, 5), &"level:2")
+	t._check(level.solid_tile(Vector2i(3, 5)) == Vector2i(-1, -1) and level.solid_tile(Vector2i(3, 5), false) == AsciiLevel.GROUND,
+		"a sprite-only block is passable for the capybara only")
+	var walker := t._spawn_bug(Vector2(4 * 16 + 8, 5 * 16), 0)
+	var faller := t._spawn_bug(Vector2(10 * 16 + 8, 5 * 16), 0)
+	t._player.global_position = Vector2(4 * 16 + 8, 4 * 16)
+	await t._frames(40)
+	t._check(absf(t._player.global_position.y - 7 * 16) < 0.5, "the capybara falls through a sprite-only floor (%.1f)" % t._player.global_position.y)
+	t._check(absf(walker.global_position.y - 5 * 16) < 0.5, "a walker stands on it (%.1f)" % walker.global_position.y)
+	t._check(absf(faller.global_position.y - 7 * 16) < 0.5, "a walker falls through a capybara-only floor (%.1f)" % faller.global_position.y)
+	t._player.global_position = Vector2(10 * 16 + 8, 4 * 16)
+	await t._frames(30)
+	t._check(absf(t._player.global_position.y - 5 * 16) < 0.5, "the capybara stands on it (%.1f)" % t._player.global_position.y)

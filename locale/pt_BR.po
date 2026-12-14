@@ -531,7 +531,6 @@ msgstr "Plataforma (arraste a largura)"
 msgid "BLOCK_SOIL"
 msgstr "Terra sólida"
 
-
 msgid "BLOCK_SPIKES"
 msgstr "Espinhos"
 
@@ -665,28 +664,13 @@ msgid "RULES_TITLE"
 msgstr "Regras do bloco"
 
 msgid "RULES_HINT"
-msgstr "Quando o evento acontece, a ação é executada. Um bloco pode ter até 8 regras e continua se comportando como o bloco do Age como."
+msgstr "Quando o gatilho acontece e todas as condições valem, as ações rodam de cima para baixo. Um bloco pode ter até 16 regras e continua agindo como o bloco do Age como."
 
 msgid "RULES_ADD"
 msgstr "+ Regra"
 
 msgid "RULES_DELETE"
 msgstr "Apaga esta regra"
-
-msgid "RULES_EVENT_TOP"
-msgstr "Ao pisar em cima"
-
-msgid "RULES_EVENT_BELOW"
-msgstr "Ao bater de baixo"
-
-msgid "RULES_EVENT_SIDE"
-msgstr "Ao encostar do lado"
-
-msgid "RULES_EVENT_SPIN_TOP"
-msgstr "Ao cair girando em cima"
-
-msgid "RULES_EVENT_TOUCH"
-msgstr "Ao encostar"
 
 msgid "RULES_ACTION_TELEPORT"
 msgstr "Teleportar"
@@ -732,3 +716,165 @@ msgstr "Quantas moedas"
 
 msgid "RULES_NOTHING"
 msgstr "Nada (some)"
+
+msgid "RULES_WHEN"
+msgstr "Quando"
+
+msgid "RULES_IF"
+msgstr "se"
+
+msgid "RULES_NOT"
+msgstr "não"
+
+msgid "RULES_NOT_TIP"
+msgstr "Inverte a condição"
+
+msgid "RULES_ADD_CONDITION"
+msgstr "+ Condição"
+
+msgid "RULES_ADD_ACTION"
+msgstr "+ Ação"
+
+msgid "RULES_DELETE_LINE"
+msgstr "Remove esta linha"
+
+msgid "RULES_MOVE_UP"
+msgstr "Sobe esta regra (as regras rodam em ordem)"
+
+msgid "RULES_TRIGGER_TIP"
+msgstr "Qual ponto da capivara encosta no bloco (GPS: MarioAbove, MarioBelow, MarioSide, MarioBody, MarioHead)"
+
+msgid "RULES_TRIGGER_TOP"
+msgstr "Pés em cima"
+
+msgid "RULES_TRIGGER_BELOW"
+msgstr "Cabeça por baixo"
+
+msgid "RULES_TRIGGER_SIDE"
+msgstr "Lado"
+
+msgid "RULES_TRIGGER_BODY"
+msgstr "Corpo dentro"
+
+msgid "RULES_TRIGGER_HEAD"
+msgstr "Cabeça dentro"
+
+msgid "RULES_TRIGGER_TOUCH"
+msgstr "Qualquer toque"
+
+msgid "RULES_TIMING_START"
+msgstr "ao começar"
+
+msgid "RULES_TIMING_EVERY"
+msgstr "a cada quadro"
+
+msgid "RULES_TIMING_END"
+msgstr "ao terminar"
+
+msgid "RULES_COND_FORM"
+msgstr "Forma é"
+
+msgid "RULES_COND_SPINNING"
+msgstr "Girando"
+
+msgid "RULES_COND_RIDING"
+msgstr "Montada"
+
+msgid "RULES_COND_CARRYING"
+msgstr "Carregando algo"
+
+msgid "RULES_COND_ON_GROUND"
+msgstr "No chão"
+
+msgid "RULES_COND_INVULNERABLE"
+msgstr "Invulnerável"
+
+msgid "RULES_COND_MOVING_UP"
+msgstr "Subindo"
+
+msgid "RULES_COND_MOVING_DOWN"
+msgstr "Descendo"
+
+msgid "RULES_COND_FACING"
+msgstr "Virada para"
+
+msgid "RULES_COND_HELD"
+msgstr "Botão segurado"
+
+msgid "RULES_COND_PRESSED"
+msgstr "Botão apertado"
+
+msgid "RULES_COND_X_SPEED_ABOVE"
+msgstr "Velocidade X acima de"
+
+msgid "RULES_COND_Y_SPEED_ABOVE"
+msgstr "Velocidade Y acima de"
+
+msgid "RULES_COND_RANDOM"
+msgstr "Chance (%)"
+
+msgid "RULES_SPEED_TIP"
+msgstr "Subpixels por quadro (16 = 1 pixel por quadro). Y: positivo = caindo"
+
+msgid "RULES_FORM_SMALL"
+msgstr "Pequena"
+
+msgid "RULES_FORM_BIG"
+msgstr "Grande"
+
+msgid "RULES_FORM_PEPPER"
+msgstr "Pimenta"
+
+msgid "RULES_FORM_KITE"
+msgstr "Pipa"
+
+msgid "RULES_FACING_LEFT"
+msgstr "Esquerda"
+
+msgid "RULES_FACING_RIGHT"
+msgstr "Direita"
+
+msgid "RULES_BUTTON_JUMP"
+msgstr "Pulo"
+
+msgid "RULES_BUTTON_SPIN"
+msgstr "Pulo girando"
+
+msgid "RULES_BUTTON_RUN"
+msgstr "Correr"
+
+msgid "RULES_BUTTON_UP"
+msgstr "Cima"
+
+msgid "RULES_BUTTON_DOWN"
+msgstr "Baixo"
+
+msgid "RULES_BUTTON_LEFT"
+msgstr "Esquerda"
+
+msgid "RULES_BUTTON_RIGHT"
+msgstr "Direita"
+
+msgid "BLOCKS_SOLID"
+msgstr "Sólido: capivara | sprites"
+
+msgid "BLOCKS_SOLID_PLAYER"
+msgstr "Sólido p/ capivara"
+
+msgid "BLOCKS_SOLID_SPRITES"
+msgstr "Sólido p/ sprites"
+
+msgid "BLOCKS_SOLID_TIP"
+msgstr "O que o bloco segura, para a capivara e para os sprites: Padrão (como o bloco do Age como), Sólido, Só por cima (como uma plataforma) ou Atravessável"
+
+msgid "BLOCKS_SOLID_ACTS_LIKE"
+msgstr "Padrão"
+
+msgid "BLOCKS_SOLID_SOLID"
+msgstr "Sólido"
+
+msgid "BLOCKS_SOLID_TOP"
+msgstr "Só por cima"
+
+msgid "BLOCKS_SOLID_NONE"
+msgstr "Atravessável"

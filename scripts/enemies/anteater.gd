@@ -85,7 +85,7 @@ func _ready() -> void:
 	add_to_group(&"mounts")
 	process_physics_priority = 1  # After the capybara, like a sprite.
 	collision_layer = 0
-	collision_mask = 1
+	collision_mask = AsciiLevel.SPRITE_MASK
 	floor_snap_length = 2.0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()

@@ -75,7 +75,7 @@ func _physics_process(_delta: float) -> void:
 	move_and_slide()
 	y_speed = minf(y_speed + GRAVITY, MAX_FALL_SPEED)
 	if collision_mask == 0 and global_position.y <= _block_top:
-		collision_mask = 1
+		collision_mask = AsciiLevel.SPRITE_MASK
 		z_index = 0
 	_hide_under_block()
 	if is_on_floor() and y_speed > 0.0:
