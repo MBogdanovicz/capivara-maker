@@ -77,6 +77,10 @@ func _ready() -> void:
 	# Solid for sprites only: the capybara is held anyway, and the original
 	# skips the invisible block's sides while a note block bounces ($00:EC6F).
 	_level.set_cell(_cell, AsciiLevel.SOURCE_ID, AsciiLevel.HIDDEN_SOLID, AsciiLevel.SPRITE_SOLID_ALT)
+	if _mode == NOTE:
+		# Like every bounce block, it hits the sprites around it (SprBlkInteract
+		# $02:86ED: knocks out what stands on it, quake for items).
+		_level.bump_block(_cell, _capybara, false)
 	_level.update_internals()
 
 

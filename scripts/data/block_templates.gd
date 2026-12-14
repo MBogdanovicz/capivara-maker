@@ -64,6 +64,8 @@ static func apply(level: LevelData, id: StringName, template: StringName) -> boo
 			spring.mode = NoteBounce.NOTE if template == &"note_block" else NoteBounce.BOARD
 			spring.limit = 0 if template == &"note_block" else BOARD_HIGH
 			art.rules = [_rule(&"top", &"start", [], [spring])]
+			if template == &"note_block":  # Hit from below it bumps like any block.
+				art.rules.append(_rule(&"below", &"start", [], [BlockRules.new_action(&"bump")]))
 		&"conveyor_right", &"conveyor_left":
 			var move := BlockRules.new_action(&"move_x")
 			move.value = 16 if template == &"conveyor_right" else -16

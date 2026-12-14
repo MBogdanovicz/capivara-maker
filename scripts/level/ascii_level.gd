@@ -151,8 +151,7 @@ const GHOST_ALT := 1
 ## another block's used block (solid).
 const FLIP_ALT := 2
 const USED_ALT := 3
-## The invisible solid block solid only for sprites (a bouncing note block).
-const SPRITE_SOLID_ALT := 4
+const SPRITE_SOLID_ALT := 4  # Invisible block solid for sprites only (NoteBounce).
 const BOUNCE_SLOTS := 4
 const NO_SLOT := Vector2i(-9999, -9999)
 
@@ -643,11 +642,12 @@ func shatter(cell: Vector2i) -> bool:
 
 ## Plays the bump of a block hit from below at `cell` (a block rule's
 ## action): it bounces, then shows again; what stands on it is knocked.
-func bump_block(cell: Vector2i, hitter: Capybara) -> void:
+func bump_block(cell: Vector2i, hitter: Capybara, animate := true) -> void:
 	var tile := tile_at(cell)
 	if tile == Vector2i(-1, -1) or _bumps.has(cell):
 		return
-	_start_bump(cell, tile)
+	if animate:  # Else only the hit (a note block landed on, NoteBounce).
+		_start_bump(cell, tile)
 	_bump_things_on_top(cell, hitter)
 	_quakes[cell] = QUAKE_FRAMES
 

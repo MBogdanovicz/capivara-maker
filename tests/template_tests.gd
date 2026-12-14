@@ -23,6 +23,7 @@ func run_all() -> void:
 	await test_note_block_and_springboard()
 	test_presets()
 	await test_note_block_escape()
+	await test_note_block_hits()
 
 
 ## A level whose drawn block level:1 got `template`.
@@ -318,3 +319,25 @@ func test_note_block_escape() -> void:
 	t._input.direction = 0
 	t._input.run_held = false
 	t._check(t._player.global_position.x > 6 * 16, "walking while held reaches the next note block (%.0f)" % t._player.global_position.x)
+
+
+## A note block bumps like any block when hit from below, and landing on one
+## also knocks out what stands next to it (SprBlkInteract on every bounce).
+func test_note_block_hits() -> void:
+	var level := LevelData.new()
+	var note := BlockPresets.add(level, &"note_block")
+	await _play(level)
+	for x in range(5, 7):
+		t._level.refresh_cell(Vector2i(x, 5), note)
+	t._level.refresh_cell(Vector2i(10, 2), note)
+	t._level.hit_from_below(Vector2i(10, 2), t._player)
+	await t._frames(2)
+	t._check(t._level.bump_offset(Vector2i(10, 2)) < 0.0, "a note block hit from below bounces up (%.1f)" % t._level.bump_offset(Vector2i(10, 2)))
+	var bug := t._spawn_bug(Vector2(6 * 16 + 4, 5 * 16), 0)
+	await t._frames(2)
+	t._player.global_position = Vector2(5 * 16 + 4, 3 * 16)
+	t._player.y_speed = 0.0
+	await t._wait_for(func() -> bool: return _bounce_at(Vector2i(5, 5)) != null, 30)
+	await t._frames(1)
+	t._check(bug.mode == PillBug.Mode.STUNNED, "landing on a note block knocks out the enemy next to it")
+	bug.queue_free()

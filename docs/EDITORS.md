@@ -193,7 +193,10 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   needs Y speed >= 0. Note blocks run before the capybara like the
   original's bounce blocks ($00:C585): a jump pressed while held is pulled
   back next frame, one on the launch frame escapes (frame-perfect spin);
-  walking while held is free and the next note block takes over. Condition `carrying` takes a kind (anything, pill
+  walking while held is free and the next note block takes over.
+  Every bounce hits sprites around the block (SprBlkInteract $02:86ED):
+  landing on a note block knocks out what stands on/next to it; hit from
+  below it bumps like any block (rule below -> bump). Condition `carrying` takes a kind (anything, pill
   bug, jabuti shell, key). Note block and wall jump block are ready blocks
   in the level editor's list (the trampoline waits for a carryable
   springboard sprite; until then it is only a template) (`scripts/data/block_presets.gd`, own looks, added to the level on
