@@ -22,6 +22,7 @@ func run_all() -> void:
 	await test_sticky_ceiling_throw()
 	await test_note_block_and_springboard()
 	test_presets()
+	await test_note_block_escape()
 
 
 ## A level whose drawn block level:1 got `template`.
@@ -240,7 +241,9 @@ func test_note_block_and_springboard() -> void:
 	t._level.refresh_cell(Vector2i(5, 5), note)
 	t._level.refresh_cell(Vector2i(10, 5), board)
 	var frames := await _land_on(Vector2i(5, 5))
-	t._check(frames == NoteBounce.NOTE_FRAMES + 1 and t._player.y_speed == -BlockTemplates.NOTE_LAUNCH,
+	# The launch frame's gravity is in already, as in the original (bounce
+	# blocks run before the player).
+	t._check(frames == NoteBounce.NOTE_FRAMES + 1 and t._player.y_speed == 6 - BlockTemplates.NOTE_LAUNCH,
 		"note block: %d frames, launch %.0f" % [frames, t._player.y_speed])
 	await t._wait_for(func() -> bool: return t._player.y_speed > 0.0 and t._player.global_position.y > 70.0, 90)
 	t._input.direction = 1
@@ -272,3 +275,46 @@ func test_presets() -> void:
 	var ok: bool = again == ids[0] and level.blocks.size() == BlockPresets.NAMES.size() and back != null and back.blocks == level.blocks
 	t._check(ok and not (level.blocks[ids[0]].rules as Array).is_empty(), "ready blocks are added once and survive a save (%s)" % [errors])
 
+
+
+
+func _bounce_at(cell: Vector2i) -> NoteBounce:
+	for node in t._level.get_children():
+		if node is NoteBounce and (node as NoteBounce)._cell == cell:
+			return node
+	return null
+
+
+## Note block, as in the original (bounce blocks run before the player): a
+## spin pressed on the launch frame escapes as a spin jump, one pressed a
+## frame early is pulled back; walking while held is free, so the capybara
+## can reach the next note block, which takes it over.
+func test_note_block_escape() -> void:
+	var level := LevelData.new()
+	var note := BlockPresets.add(level, &"note_block")
+	await _play(level)
+	for x in range(5, 8):
+		t._level.refresh_cell(Vector2i(x, 5), note)
+	for early: bool in [true, false]:
+		t._player.global_position = Vector2(13 * 16, 5 * 16)
+		await t._frames(30)
+		t._player.global_position = Vector2(5 * 16 + 8, 3 * 16)
+		t._player.y_speed = 0.0
+		await t._wait_for(func() -> bool: return _bounce_at(Vector2i(5, 5)) != null and _bounce_at(Vector2i(5, 5))._frames == (2 if early else 1), 60)
+		t._input.spin_pressed = true
+		await t._frames(1)
+		if early:
+			await t._frames(1)
+			t._check(not t._player.is_spinning and t._player.y_speed == 6 - BlockTemplates.NOTE_LAUNCH, "a spin a frame early is pulled back")
+		else:
+			t._check(t._player.is_spinning and t._player.y_speed < -40.0, "a spin on the launch frame escapes spinning (%.0f)" % t._player.y_speed)
+	t._player.global_position = Vector2(13 * 16, 5 * 16)
+	await t._frames(60)
+	t._player.global_position = Vector2(5 * 16 + 4, 3 * 16)
+	t._player.y_speed = 0.0
+	t._input.direction = 1
+	t._input.run_held = true
+	await t._wait_for(func() -> bool: return t._player.y_speed < -40.0, 60)
+	t._input.direction = 0
+	t._input.run_held = false
+	t._check(t._player.global_position.x > 6 * 16, "walking while held reaches the next note block (%.0f)" % t._player.global_position.x)

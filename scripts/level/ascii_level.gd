@@ -543,6 +543,8 @@ func tile_at(cell: Vector2i) -> Vector2i:
 ## its own way for that kind of thing.
 func solid_tile(cell: Vector2i, for_player := true) -> Vector2i:
 	var tile := tile_at(cell)
+	if for_player and get_cell_alternative_tile(cell) == SPRITE_SOLID_ALT:
+		return Vector2i(-1, -1)  # A bouncing note block (NoteBounce).
 	if get_cell_source_id(cell) != DRAWN_SOURCE_ID or not _drawn_cells.has(cell):
 		return tile
 	var looks: Array = _drawn_solid.get(_drawn_cells[cell].get("id", &""), [])

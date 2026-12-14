@@ -578,7 +578,11 @@ func _touch_points(c: Capybara, now: Dictionary) -> void:
 	for dx: float in [-FEET_X, FEET_X]:
 		var under := _level.cell_at(feet + Vector2(dx, 1.0))
 		var inside := _level.cell_at(feet + Vector2(dx, -1.0))
-		if c.is_on_floor() and c.y_speed >= 0.0 and AsciiLevel.has_collision(_level.solid_tile(under)):
+		# Standing on it: on the floor, or feet on its top (put there by a
+		# push out of a block, as when a held capybara steps onto the next
+		# note block).
+		var resting := c.is_on_floor() or absf(feet.y - under.y * AsciiLevel.TILE_SIZE) < 1.0
+		if resting and c.y_speed >= 0.0 and AsciiLevel.has_collision(_level.solid_tile(under)):
 			_note(now, under, &"top")
 		if _passable_from(inside, true):
 			_note(now, inside, &"top")

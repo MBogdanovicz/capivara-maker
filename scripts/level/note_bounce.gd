@@ -27,6 +27,9 @@ const BOARD_FRAMES := 16
 const BOARD_DEPTH: Array[int] = [0, 3, 6, 6, 6, 4, 2, 1, 0]
 ## Bounces playing now, by level and cell, so one landing starts one.
 static var _active := {}
+## The bounce holding each capybara (by instance id): a newer one takes it
+## over, so running from one note block onto the next keeps it held there.
+static var _holder := {}
 
 var _level: AsciiLevel
 var _cell := Vector2i.ZERO
@@ -56,12 +59,18 @@ static func start(level: AsciiLevel, cell: Vector2i, capybara: Capybara, action:
 	bounce._launch = action.value
 	bounce._high = action.get("limit", 0)
 	_active[key] = bounce
+	_holder[capybara.get_instance_id()] = bounce
 	level.add_child(bounce)
 
 
 func _ready() -> void:
-	process_physics_priority = 1  # After the capybara, like the original's sprites.
+	# The original runs bounce blocks before the player ($00:C585), so a jump
+	# pressed while held works for that frame (pulled back the next one) and
+	# one on the launch frame escapes it; a step onto the next block stands.
+	# The springboard is a sprite: after the player.
+	process_physics_priority = -1 if _mode == NOTE else 1
 	position = Vector2(_cell * AsciiLevel.TILE_SIZE)
+	reset_physics_interpolation()
 	_source = _level.get_cell_source_id(_cell)
 	_look = _level.get_cell_atlas_coords(_cell)
 	_alt = _level.get_cell_alternative_tile(_cell)
@@ -74,6 +83,9 @@ func _ready() -> void:
 func _physics_process(_delta: float) -> void:
 	if WorldClock.is_frozen():
 		return
+	if _frames <= 0:
+		_finish()  # A frame after the launch, once the capybara is out of the cell.
+		return
 	_frames -= 1
 	if _mode == NOTE:
 		_sub += _speed
@@ -82,18 +94,27 @@ func _physics_process(_delta: float) -> void:
 		_sub = BOARD_DEPTH[_frames >> 1] * 16
 	var top := global_position.y + floorf(_sub / 16.0)
 	var c := _capybara
-	if is_instance_valid(c) and not c.pipe.is_active():
+	var mine: bool = is_instance_valid(c) and _holder.get(c.get_instance_id()) == self
+	if mine and not c.pipe.is_active():
 		c.stand_on(top)
 		if _mode == BOARD:
 			c.x_raw = 0
 		if _frames <= 0:
 			_throw(c, top)
+	if _frames <= 0 and _mode == NOTE:
+		_sub = 0  # Back in place (the original puts the tile back now).
 	queue_redraw()
-	if _frames <= 0:
-		if _level.get_cell_atlas_coords(_cell) == AsciiLevel.HIDDEN_SOLID:
-			_level.set_cell(_cell, _source, _look, _alt)
-			_level.update_internals()
-		queue_free()
+	if _frames <= 0 and _mode == BOARD:
+		_finish()
+
+
+func _finish() -> void:
+	if is_instance_valid(_capybara) and _holder.get(_capybara.get_instance_id()) == self:
+		_holder.erase(_capybara.get_instance_id())
+	if _level.get_cell_atlas_coords(_cell) == AsciiLevel.HIDDEN_SOLID:
+		_level.set_cell(_cell, _source, _look, _alt)
+		_level.update_internals()
+	queue_free()
 
 
 func _throw(c: Capybara, top: float) -> void:

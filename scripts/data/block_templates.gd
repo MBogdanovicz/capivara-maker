@@ -52,7 +52,10 @@ static func apply(level: LevelData, id: StringName, template: StringName) -> boo
 			var go_in := BlockRules.new_action(&"enter_pipe")
 			art.rules = [_rule(&"top", &"every", [_button(&"held", &"down")], [go_in, BlockRules.new_action(&"end_level")])]
 		&"wall_jump":
-			art.rules = [_wall_jump(&"spin", WALL_SPIN_Y), _wall_jump(&"jump", WALL_JUMP_Y)]
+			art.rules = []
+			for button: StringName in [&"jump", &"spin"]:
+				art.rules.append(_wall_jump(button, true))
+				art.rules.append(_wall_jump(button, false))
 		&"sticky_ceiling":
 			art.rules = _sticky()
 		&"note_block", &"trampoline":
@@ -103,15 +106,16 @@ static func _action(kind: StringName, value: int) -> Dictionary:
 
 ## Touching it in the air (not riding or carrying), `button` just pressed:
 ## up, away from the wall, and no holding toward it for a while. Unlike the
-## reference block it needs no direction held and works ducking (Marcelo).
-static func _wall_jump(button: StringName, y_speed: int) -> Dictionary:
-	var conditions := [_not(&"on_ground"), _not(&"riding"), _not(&"carrying"), _button(&"pressed", button)]
+## reference block it needs no direction held, works ducking, and keeps the
+## kind of jump (a spin stays a spin whichever button; Marcelo).
+static func _wall_jump(button: StringName, spinning: bool) -> Dictionary:
+	var spin := BlockRules.new_condition(&"spinning")
+	spin.not = not spinning
+	var conditions := [_not(&"on_ground"), _not(&"riding"), _not(&"carrying"), spin, _button(&"pressed", button)]
 	var away := _action(&"set_x", WALL_JUMP_X)
 	away.aim = BlockRules.AIMS.find(&"away")
-	var actions := [_action(&"set_y", y_speed), away, _action(&"lock_toward", WALL_LOCK)]
-	if button == &"spin":
-		actions.append(BlockRules.new_action(&"spin"))
-	return _rule(&"side", &"every", conditions, actions)
+	var up := _action(&"set_y", WALL_SPIN_Y if spinning else WALL_JUMP_Y)
+	return _rule(&"side", &"every", conditions, [up, away, _action(&"lock_toward", WALL_LOCK)])
 
 
 static func _sticky() -> Array:

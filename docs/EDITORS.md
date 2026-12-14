@@ -178,8 +178,9 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   state and follow the switch on change and on room load (start state);
   wall jump follows GreenHammerBro's walljump block (in the air, not
   riding/carrying, jump: Y -80, X 32 away, 24 frames without holding
-  toward it, `lock_toward`; spin: -74 and spin). Unlike it (Marcelo): no
-  direction needs holding and it works ducking;
+  toward it, `lock_toward`; spin: -74). Unlike it (Marcelo): no
+  direction needs holding, it works ducking, and either button keeps the
+  kind of jump (a spin stays a spin, a normal jump stays normal);
   sticky ceiling follows the sticky ceiling block (rising with jump held:
   Y -92, so leaving it by the side throws the capybara up; rising kicked
   or stunned sprites keep -32). Head hits now run block code after the
@@ -189,7 +190,10 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   frames by DATA_01E61A, launch 80, 128 with jump/spin held). While it
   bounces the cell is solid for sprites only (the capybara is held, and
   the original skips the invisible block's sides, $00:EC6F); top contact
-  needs Y speed >= 0. Condition `carrying` takes a kind (anything, pill
+  needs Y speed >= 0. Note blocks run before the capybara like the
+  original's bounce blocks ($00:C585): a jump pressed while held is pulled
+  back next frame, one on the launch frame escapes (frame-perfect spin);
+  walking while held is free and the next note block takes over. Condition `carrying` takes a kind (anything, pill
   bug, jabuti shell, key). Note block and wall jump block are ready blocks
   in the level editor's list (the trampoline waits for a carryable
   springboard sprite; until then it is only a template) (`scripts/data/block_presets.gd`, own looks, added to the level on
