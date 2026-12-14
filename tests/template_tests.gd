@@ -172,7 +172,7 @@ func test_on_off_start_state() -> void:
 ## nothing for 24 frames.
 func test_wall_jump_block() -> void:
 	var level := LevelData.new()
-	var id := BlockPresets.add(level, &"wall_jump")
+	var id := &"base:wall_jump"
 	await _play(level)
 	for y in range(1, 5):
 		t._level.refresh_cell(Vector2i(8, y), id)
@@ -234,7 +234,7 @@ func _land_on(cell: Vector2i) -> int:
 ## frames, then 80, or 128 with jump held.
 func test_note_block_and_springboard() -> void:
 	var level := LevelData.new()
-	var note := BlockPresets.add(level, &"note_block")
+	var note := &"base:note_block"
 	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
 	BlockTemplates.apply(level, &"level:9", &"trampoline")
 	var board := &"level:9"
@@ -262,22 +262,25 @@ func test_note_block_and_springboard() -> void:
 	t._check(t._player.y_speed == -BlockTemplates.BOARD_HIGH, "springboard with jump held: %.0f" % t._player.y_speed)
 
 
-## Ready blocks are added once, keep their mark through a save, and come
-## with their look and behavior.
+## Built-in blocks: in every level's drawn atlas without being stored, a
+## drawn block acting like one gets its behavior, and a copy is a new
+## editable block with its look and rules.
 func test_presets() -> void:
 	var level := LevelData.new()
 	var room := RoomData.from_ascii(PackedStringArray(["S..", "###"]))
 	room.id = "main"
 	level.add_room(room)
-	var ids := BlockPresets.NAMES.map(func(p: StringName) -> StringName: return BlockPresets.add(level, p))
-	var again := BlockPresets.add(level, &"wall_jump")
+	var copy := BlockPresets.copy_into(level, &"base:note_block")
+	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
+	level.blocks[&"level:9"].acts_like = &"base:wall_jump"
+	var all := BlockPresets.with_builtin(level.blocks)
+	var inherits: bool = all[&"level:9"].acts_like == &"base:ground" and not (all[&"level:9"].rules as Array).is_empty()
+	t._check(all.has(&"base:note_block") and all.has(&"base:wall_jump") and inherits, "built-ins are drawn blocks and lend their behavior")
+	t._check(not level.blocks.has(&"base:note_block") and not (level.blocks[copy].rules as Array).is_empty(), "a copy is a new block with the rules")
 	var errors: Array[String] = []
+	room.set_block(Vector2i(1, 0), &"base:note_block")
 	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
-	var ok: bool = again == ids[0] and level.blocks.size() == BlockPresets.NAMES.size() and back != null and back.blocks == level.blocks
-	t._check(ok and not (level.blocks[ids[0]].rules as Array).is_empty(), "ready blocks are added once and survive a save (%s)" % [errors])
-
-
-
+	t._check(back != null and errors.is_empty() and back.blocks == level.blocks, "a level with built-ins and copies survives a save (%s)" % [errors])
 
 func _bounce_at(cell: Vector2i) -> NoteBounce:
 	for node in t._level.get_children():
@@ -292,7 +295,7 @@ func _bounce_at(cell: Vector2i) -> NoteBounce:
 ## can reach the next note block, which takes it over.
 func test_note_block_escape() -> void:
 	var level := LevelData.new()
-	var note := BlockPresets.add(level, &"note_block")
+	var note := &"base:note_block"
 	await _play(level)
 	for x in range(5, 8):
 		t._level.refresh_cell(Vector2i(x, 5), note)
@@ -325,7 +328,7 @@ func test_note_block_escape() -> void:
 ## also knocks out what stands next to it (SprBlkInteract on every bounce).
 func test_note_block_hits() -> void:
 	var level := LevelData.new()
-	var note := BlockPresets.add(level, &"note_block")
+	var note := &"base:note_block"
 	await _play(level)
 	for x in range(5, 7):
 		t._level.refresh_cell(Vector2i(x, 5), note)
@@ -341,4 +344,5 @@ func test_note_block_hits() -> void:
 	await t._frames(AsciiLevel.QUAKE_FRAMES)
 	t._check(bug.mode == PillBug.Mode.STUNNED, "landing on a note block knocks out an enemy near it (quake box)")
 	bug.queue_free()
+
 

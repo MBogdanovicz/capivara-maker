@@ -268,7 +268,13 @@ func _build_windows() -> void:
 
 
 ## Opens the blocks editor on the selected drawn block (or the first one).
+## With a built-in block selected (BlockPresets) it opens a new copy of it.
 func open_blocks_editor() -> void:
+	if BlockPresets.is_builtin(editor.block):
+		var made: Array[StringName] = [&""]
+		editor.edit_level(func() -> void: made[0] = BlockPresets.copy_into(editor.level, editor.block))
+		if made[0] != &"":
+			editor.select_block(made[0])
 	_blocks.open(editor.block if BlockArt.is_custom(editor.block) else &"")
 
 
@@ -313,13 +319,7 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var drawn: Array = editor.level.blocks.keys() if editor.level != null else []
-	# Ready blocks keep their place in the list once in the level (as the
-	# level's copy); they are not listed again among the drawn blocks.
-	drawn = drawn.filter(func(id: StringName) -> bool: return not editor.level.blocks[id].has("preset"))
-	var presets: Array = [] if editor.level == null else BlockPresets.NAMES.map(func(p: StringName) -> StringName:
-		var made := BlockPresets.find(editor.level, p)
-		return made if made != &"" else BlockPresets.palette_id(p))
-	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + presets + drawn
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + drawn
 	for id: StringName in ids:
 		var key := StringName(EditorOverlay.block_label(editor.level, id))
 		var icon: Texture2D
@@ -329,10 +329,6 @@ func _fill_palette() -> void:
 		elif sprites:
 			key = EditorOverlay.sprite_name_key(id)
 			icon = _sprite_icon(id)
-		elif BlockPresets.of(id) != &"":
-			key = StringName("PRESET_" + String(BlockPresets.of(id)).to_upper())
-			var look := BlockArt.render(BlockPresets.art(BlockPresets.of(id)), editor.level.palettes)
-			icon = ImageTexture.create_from_image(look)
 		else:
 			icon = _block_icon(editor.block_tile(id))
 		var index := _palette.add_item(tr(key), icon)
@@ -486,12 +482,6 @@ func _on_palette_selected(index: int) -> void:
 		editor.select_item(_palette_ids[index])
 	elif editor.tool == LevelEditor.Tool.SPRITES:
 		editor.select_sprite(_palette_ids[index])
-	elif BlockPresets.of(_palette_ids[index]) != &"":
-		# A ready block: added to the level's drawn blocks the first time.
-		var made: Array[StringName] = [&""]
-		editor.edit_level(func() -> void: made[0] = BlockPresets.add(editor.level, BlockPresets.of(_palette_ids[index])))
-		if made[0] != &"":
-			editor.select_block(made[0])
 	else:
 		editor.select_block(_palette_ids[index])
 

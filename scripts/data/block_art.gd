@@ -31,7 +31,7 @@ const PREFIX := "level:"
 const ACTS_LIKE: Array[StringName] = [
 	&"base:ground", &"base:block", &"base:one_way", &"base:ledge", &"base:coin",
 	&"base:surprise", &"base:spinner", &"base:used", &"base:vine", &"base:triangle",
-	&"base:message", &"base:dirt", &"base:spikes", &"base:lava",
+	&"base:message", &"base:dirt", &"base:spikes", &"base:lava", &"base:note_block", &"base:wall_jump",
 ]
 
 ## How solid a drawn block is for the capybara and for sprites, apart from

@@ -1339,12 +1339,15 @@ msgstr ""
 msgid "TEMPLATE_NOTE_BLOCK"
 msgstr ""
 
-msgid "PRESET_WALL_JUMP"
+msgid "BLOCK_WALL_JUMP"
 msgstr ""
 
-msgid "PRESET_NOTE_BLOCK"
+msgid "BLOCK_NOTE_BLOCK"
 msgstr ""
 
 
 msgid "RULES_CARRY_ANY"
+msgstr ""
+
+msgid "BLOCKS_COPY_OF"
 msgstr ""

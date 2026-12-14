@@ -198,11 +198,14 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   landing on a note block knocks out what stands on/next to it; hit from
   below it bumps like any block (rule below -> bump). The quake box
   (24 x 24, ROM $02:9404) now hits enemies too, not only items (not for
-  broken blocks). Ready blocks keep their place in the editor list once
-  added and are not listed again among the drawn blocks. Condition `carrying` takes a kind (anything, pill
-  bug, jabuti shell, key). Note block and wall jump block are ready blocks
-  in the level editor's list (the trampoline waits for a carryable
-  springboard sprite; until then it is only a template) (`scripts/data/block_presets.gd`, own looks, added to the level on
+  broken blocks). Note block and wall jump block are built-in base blocks
+  (base:note_block, base:wall_jump; `scripts/data/block_presets.gd`): a
+  look plus template rules, added to the drawn atlas by
+  AsciiLevel.use_level_art and never stored in the level. A drawn block can
+  act like them (gets their solidity, and their rules when it has none);
+  opening the blocks editor with one selected makes an editable copy. Condition `carrying` takes a kind (anything, pill
+  bug, jabuti shell, key). The trampoline waits for a carryable
+  springboard sprite; until then it is only a template (`scripts/data/block_presets.gd`, own looks, added to the level on
   first pick, marked "preset"). Top contact rules see a landing the frame
   after it, one frame later than the original's block code.
   Not done yet: freeze input, spawning sprites, picking

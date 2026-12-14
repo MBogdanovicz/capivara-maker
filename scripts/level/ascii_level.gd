@@ -296,6 +296,7 @@ func load_room(room: RoomData) -> void:
 ## atlas, animated, with the collision of the block it acts like. Call before
 ## load_room().
 func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> void:
+	blocks = BlockPresets.with_builtin(blocks)  # Built-in blocks are drawn ones too.
 	clear()
 	if _decor != null:
 		_decor.clear()
@@ -525,8 +526,7 @@ func _physics_process(_delta: float) -> void:
 	for i in _slots.size():
 		if not _bumps.has(_slots[i]) and not _spin_timers.has(_slots[i]):
 			_slots[i] = NO_SLOT
-	if not _bumps.is_empty():
-		queue_redraw()
+	queue_redraw()  # Also on the frame the last bump ends, or its look lingers.
 
 
 ## Tile kind at a cell (atlas coordinates), or Vector2i(-1, -1) when empty.

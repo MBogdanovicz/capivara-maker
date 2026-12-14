@@ -172,7 +172,6 @@ static func _partner(level: LevelData, art: Dictionary, suffix: String) -> Strin
 static func _copy(art: Dictionary, copy_name: String) -> Dictionary:
 	var copy: Dictionary = art.duplicate(true)
 	copy.name = copy_name
-	copy.erase("preset")
 	return copy
 
 

@@ -1,15 +1,16 @@
 class_name BlockPresets
 extends RefCounted
-## Ready blocks in the editor's block list: a drawn block with its own look
-## and a template's behavior (BlockTemplates), added to the level the first
-## time it is picked (marked with "preset" so it is found again). Creators
-## can open it in the blocks editor and change anything.
+## Built-in blocks made of the same pieces as a creator's drawn block: a look
+## and a template's behavior (BlockTemplates). They are base blocks like any
+## other (ids base:note_block, base:wall_jump): fixed in the editor's list,
+## usable as a drawn block's acts-like, never stored in the level. AsciiLevel
+## adds them to the drawn atlas (with_builtin()). A creator who wants to
+## change one makes a copy, a new drawn block (copy_into()).
 
 const NAMES: Array[StringName] = [&"wall_jump", &"note_block"]
-## Palette ids for the list ("preset:wall_jump", ...).
-const PREFIX := "preset:"
-## Looks, 16 rows of 16: "." transparent, 1-9 and a-f a color of PALETTE.
+## The level palette each look uses.
 const PALETTE := {&"wall_jump": 3, &"note_block": 3}
+## Looks, 16 rows of 16: "." transparent, 1-9 and a-f a color of PALETTE.
 const LOOKS := {
 	# Light blue with a white star.
 	&"wall_jump": [
@@ -28,40 +29,55 @@ const LOOKS := {
 }
 
 
-static func palette_id(preset: StringName) -> StringName:
-	return StringName(PREFIX + String(preset))
+static func id_of(preset: StringName) -> StringName:
+	return StringName("base:" + String(preset))
 
 
-## The preset a palette id stands for, or &"".
+## The built-in a base id stands for, or &"".
 static func of(id: StringName) -> StringName:
-	var preset := StringName(String(id).trim_prefix(PREFIX))
-	return preset if String(id).begins_with(PREFIX) and preset in NAMES else &""
+	var preset := StringName(String(id).trim_prefix("base:"))
+	return preset if preset in NAMES and id == id_of(preset) else &""
 
 
-## The level's block made from `preset`, or &"" when it has none yet.
-static func find(level: LevelData, preset: StringName) -> StringName:
-	for id: StringName in level.blocks:
-		if level.blocks[id].get("preset", &"") == preset:
-			return id
-	return &""
+static func is_builtin(id: StringName) -> bool:
+	return of(id) != &""
 
 
-## The level's block made from `preset`, added when missing; &"" when the
-## level is full.
-static func add(level: LevelData, preset: StringName) -> StringName:
-	var id := find(level, preset)
-	if id != &"" or not preset in NAMES or level.blocks.size() >= BlockArt.MAX_BLOCKS - 1:
-		return id
-	id = level.next_block_id()
-	level.blocks[id] = art(preset)
-	BlockTemplates.apply(level, id, preset)
-	level.blocks[id].preset = preset
-	return id
+## `blocks` (a level's drawn blocks) plus the built-ins. A drawn block that
+## acts like a built-in gets its solidity and, when it has no rules of its
+## own, its rules (the original block's behavior with another look).
+static func with_builtin(blocks: Dictionary) -> Dictionary:
+	var all := {}
+	for preset in NAMES:
+		all[id_of(preset)] = art(preset)
+	for id: StringName in blocks:
+		var block: Dictionary = blocks[id]
+		if is_builtin(block.acts_like):
+			var base: Dictionary = all[block.acts_like]
+			block = block.duplicate()
+			block.acts_like = base.acts_like
+			if (block.get("rules", []) as Array).is_empty():
+				block.rules = base.rules
+		all[id] = block
+	return all
 
 
-## A new block with the preset's look (no behavior yet).
+## A new drawn block copying built-in `id` (look and behavior), for the
+## creator to change; &"" when the level is full.
+static func copy_into(level: LevelData, id: StringName) -> StringName:
+	if not is_builtin(id) or level.blocks.size() >= BlockArt.MAX_BLOCKS:
+		return &""
+	var copy := art(of(id))
+	copy.name = (TranslationServer.translate(&"BLOCKS_COPY_OF") % copy.name).left(LevelFormat.MAX_NAME)
+	var new_id := level.next_block_id()
+	level.blocks[new_id] = copy
+	return new_id
+
+
+## The built-in's block: its look with its template's behavior.
 static func art(preset: StringName) -> Dictionary:
-	var block := BlockArt.new_block(TranslationServer.translate(StringName("PRESET_" + String(preset).to_upper())))
+	var level := LevelData.new()
+	var block := BlockArt.new_block(TranslationServer.translate(StringName("BLOCK_" + String(preset).to_upper())))
 	block.palette = PALETTE[preset]
 	var frame := BlockArt.blank_frame()
 	var rows: Array = LOOKS[preset]
@@ -70,4 +86,6 @@ static func art(preset: StringName) -> Dictionary:
 		for x in BlockArt.SIZE:
 			frame[y * BlockArt.SIZE + x] = 0 if row[x] == "." else row[x].hex_to_int()
 	block.frames = [frame]
-	return block
+	level.blocks[&"level:1"] = block
+	BlockTemplates.apply(level, &"level:1", preset)
+	return level.blocks[&"level:1"]

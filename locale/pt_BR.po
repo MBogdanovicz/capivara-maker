@@ -1340,12 +1340,15 @@ msgstr "Velocidade do lançamento segurando pulo ou spin (0: a mesma; trampolim 
 msgid "TEMPLATE_NOTE_BLOCK"
 msgstr "Bloco de nota"
 
-msgid "PRESET_WALL_JUMP"
-msgstr "Bloco de parede de pulo"
+msgid "BLOCK_WALL_JUMP"
+msgstr "Parede de pulo"
 
-msgid "PRESET_NOTE_BLOCK"
+msgid "BLOCK_NOTE_BLOCK"
 msgstr "Bloco de nota"
 
 
 msgid "RULES_CARRY_ANY"
 msgstr "qualquer coisa"
+
+msgid "BLOCKS_COPY_OF"
+msgstr "%s (cópia)"

@@ -464,8 +464,6 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			"solid_player": String(block.get("solid_player", &"acts_like")),
 			"solid_sprites": String(block.get("solid_sprites", &"acts_like")),
 		}
-		if block.has("preset"):
-			entry.preset = String(block.preset)
 		out.append(entry)
 	return out
 
@@ -548,9 +546,6 @@ static func _read_block(entry: Variant) -> Variant:
 	var block := {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
 		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules,
 		"solid_player": solid_player, "solid_sprites": solid_sprites}
-	var preset := StringName(str(entry.get("preset", "")))
-	if preset in BlockPresets.NAMES:
-		block.preset = preset  # A ready block from the editor's list (BlockPresets).
 	return block
 
 
