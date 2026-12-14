@@ -13,12 +13,34 @@ var rooms: Dictionary = {}
 ## Gameplay options (deviations from the original that the creator turned on
 ## or off). Kept as given so newer options survive a round trip.
 var options: Dictionary = {}
+## Colors of the blocks drawn in the level (BlockArt.PALETTES x COLORS).
+var palettes: Array[PackedColorArray] = BlockArt.default_palettes()
+## Blocks drawn in the level: id ("level:N") -> BlockArt block.
+var blocks: Dictionary = {}
 
 
 func add_room(room: RoomData) -> void:
 	rooms[room.id] = room
 	if start_room == "":
 		start_room = room.id
+
+
+## An id no drawn block uses yet.
+func next_block_id() -> StringName:
+	var n := 1
+	while blocks.has(StringName(BlockArt.PREFIX + str(n))):
+		n += 1
+	return StringName(BlockArt.PREFIX + str(n))
+
+
+## The block a drawn block behaves as (BlockArt acts-like); other ids as they are.
+func acts_like(id: StringName) -> StringName:
+	return blocks[id].acts_like if blocks.has(id) else id
+
+
+## A block id the level can use: the game's own or one drawn in it.
+func knows_block(id: StringName) -> bool:
+	return BlockIds.is_known(id) or blocks.has(id)
 
 
 func room(id: String) -> RoomData:

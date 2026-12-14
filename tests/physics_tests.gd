@@ -26,6 +26,7 @@ const DuckTests := preload("res://tests/duck_tests.gd")
 const KiteTests := preload("res://tests/kite_tests.gd")
 const FormatTests := preload("res://tests/format_tests.gd")
 const EditorTests := preload("res://tests/editor_tests.gd")
+const BlockTests := preload("res://tests/block_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -102,6 +103,7 @@ func _run_all() -> void:
 	await AnteaterTests.new(self).run_all()
 	await FormatTests.new(self).run_all()
 	await EditorTests.new(self).run_all()
+	await BlockTests.new(self).run_all()
 	test_localization()
 
 

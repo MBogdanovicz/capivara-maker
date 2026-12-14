@@ -530,3 +530,127 @@ msgstr "Plataforma (arraste a largura)"
 
 msgid "BLOCK_SOIL"
 msgstr "Terra sólida"
+
+
+msgid "BLOCK_SPIKES"
+msgstr "Espinhos"
+
+msgid "BLOCK_LAVA"
+msgstr "Lava"
+
+msgid "EDITOR_BLOCKS"
+msgstr "Editor de blocos (Map16)…"
+
+msgid "EDITOR_DRAW"
+msgstr "Desenhar"
+
+msgid "EDITOR_DRAW_TIP"
+msgstr "Desenhe seus próprios blocos para esta fase (Lunar Magic: editor de Map16 com os gráficos)"
+
+msgid "BLOCKS_TITLE"
+msgstr "Blocos desenhados"
+
+msgid "BLOCKS_NEW"
+msgstr "Novo"
+
+msgid "BLOCKS_NEW_TIP"
+msgstr "Adiciona um bloco em branco a esta fase"
+
+msgid "BLOCKS_DELETE"
+msgstr "Apagar"
+
+msgid "BLOCKS_DELETE_TIP"
+msgstr "Apaga este bloco e todas as cópias colocadas na fase"
+
+msgid "BLOCKS_NAME"
+msgstr "Nome do bloco"
+
+msgid "BLOCKS_ACTS_LIKE"
+msgstr "Age como"
+
+msgid "BLOCKS_ACTS_LIKE_TIP"
+msgstr "Como o bloco se comporta no jogo (Lunar Magic: acts like)"
+
+msgid "BLOCKS_FRAME_TIP"
+msgstr "Quadro de animação mostrado / número de quadros"
+
+msgid "BLOCKS_FRAME_ADD"
+msgstr "Adiciona um quadro (cópia deste)"
+
+msgid "BLOCKS_FRAME_DELETE"
+msgstr "Apaga este quadro"
+
+msgid "BLOCKS_SPEED"
+msgstr "Velocidade"
+
+msgid "BLOCKS_SPEED_TIP"
+msgstr "Quadros do jogo que cada quadro da animação fica na tela (60 = um segundo)"
+
+msgid "BLOCKS_PENCIL"
+msgstr "Lápis"
+
+msgid "BLOCKS_PENCIL_TIP"
+msgstr "Pinta pixels. Botão direito: transparente"
+
+msgid "BLOCKS_FILL"
+msgstr "Balde"
+
+msgid "BLOCKS_FILL_TIP"
+msgstr "Preenche a área de uma cor"
+
+msgid "BLOCKS_PICKER"
+msgstr "Pegar"
+
+msgid "BLOCKS_PICKER_TIP"
+msgstr "Pega a cor de um pixel"
+
+msgid "BLOCKS_PREVIEW_TIP"
+msgstr "O bloco como fica no jogo"
+
+msgid "BLOCKS_PALETTE"
+msgstr "Paleta"
+
+msgid "BLOCKS_PALETTE_TIP"
+msgstr "A fase tem 8 paletas de 15 cores. Mudar uma cor muda todos os blocos que a usam, inclusive os blocos prontos do jogo"
+
+msgid "BLOCKS_TRANSPARENT"
+msgstr "Transparente"
+
+msgid "BLOCKS_RED"
+msgstr "R"
+
+msgid "BLOCKS_GREEN"
+msgstr "G"
+
+msgid "BLOCKS_BLUE"
+msgstr "B"
+
+msgid "BLOCKS_CHANNEL_TIP"
+msgstr "De 0 a 31, como as cores dos consoles de 16 bits"
+
+msgid "BLOCKS_CLOSE"
+msgstr "Fechar"
+
+msgid "BLOCKS_DEFAULT_NAME"
+msgstr "Bloco %d"
+
+msgid "BLOCKS_USED"
+msgstr "Depois de batido"
+
+msgid "BLOCKS_USED_TIP"
+msgstr "A aparência que o bloco ganha depois de soltar o item (Lunar Magic: o tile de bloco usado)"
+
+msgid "BLOCKS_USED_PLAIN"
+msgstr "Bloco usado comum"
+
+msgid "BLOCKS_PIXEL_HITBOX"
+msgstr "Efeito só nos pixels desenhados"
+
+msgid "BLOCKS_PIXEL_HITBOX_TIP"
+msgstr "Ferir, matar ou pegar a moeda só acontece quando a capivara encosta num pixel desenhado, como nos blocos customizados das hacks. A parte sólida continua vindo do Age como"
+
+msgid "BLOCKS_PALETTE_USERS"
+msgstr "Usada pelos blocos prontos: %s"
+
+msgid "BLOCKS_COLOR_USERS"
+msgstr "Esta cor é usada por: %s"

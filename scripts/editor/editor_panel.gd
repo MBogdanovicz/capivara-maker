@@ -4,7 +4,7 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS }
 enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
@@ -35,6 +35,8 @@ var _palette_box: PanelContainer
 var _actions: VBoxContainer
 var _paste: Button
 var _shown_tool := -1
+## Hash of the level's drawn blocks and palettes the palette list shows.
+var _shown_art := 0
 var _extra_row: HBoxContainer
 var _extra: SpinBox
 var _status: Label
@@ -51,6 +53,7 @@ var _room_menu: MenuButton
 var _link_window: PopupPanel
 var _link_chosen := false
 var _windows: LevelWindows
+var _blocks: BlockEditor
 
 
 func _ready() -> void:
@@ -101,6 +104,7 @@ func _build_tool_bar() -> void:
 	popup.add_separator()
 	popup.add_item(&"EDITOR_HEADER", FileItem.HEADER)
 	popup.add_item(&"EDITOR_RULES", FileItem.RULES)
+	popup.add_item(&"EDITOR_BLOCKS", FileItem.BLOCKS)
 	popup.id_pressed.connect(_on_file_item)
 	row.add_child(file)
 	_room_menu = MenuButton.new()
@@ -163,6 +167,7 @@ func _build_palette() -> void:
 	_box = _button(brush, &"EDITOR_BOX", editor.toggle_box_fill)
 	_box.toggle_mode = true
 	_box.tooltip_text = &"EDITOR_BOX_TIP"
+	_button(brush, &"EDITOR_DRAW", open_blocks_editor).tooltip_text = &"EDITOR_DRAW_TIP"
 	_extra_row = HBoxContainer.new()
 	column.add_child(_extra_row)
 	var label := Label.new()
@@ -244,10 +249,22 @@ func _build_windows() -> void:
 	_windows.editor = editor
 	add_child(_windows)
 
+	_blocks = BlockEditor.new()
+	_blocks.editor = editor
+	_blocks.visibility_changed.connect(func() -> void:
+		editor.covered = _blocks.visible
+		_refresh())
+	add_child(_blocks)
+
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
 	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
 	add_child(_confirm)
+
+
+## Opens the blocks editor on the selected drawn block (or the first one).
+func open_blocks_editor() -> void:
+	_blocks.open(editor.block if BlockArt.is_custom(editor.block) else &"")
 
 
 func _button(parent: Control, text: StringName, action: Callable) -> Button:
@@ -290,10 +307,10 @@ func _fill_palette() -> void:
 	_palette.clear()
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
-	var atlas := editor.tile_texture().get_image()
-	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks()
+	var drawn: Array = editor.level.blocks.keys() if editor.level != null else []
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + drawn
 	for id: StringName in ids:
-		var key := EditorOverlay.block_name_key(id)
+		var key := StringName(EditorOverlay.block_label(editor.level, id))
 		var icon: Texture2D
 		if sprites and _palette_ids.size() < BlockIds.CONTENTS.size():
 			key = EditorOverlay.item_name_key(id)
@@ -302,7 +319,7 @@ func _fill_palette() -> void:
 			key = EditorOverlay.sprite_name_key(id)
 			icon = _sprite_icon(id)
 		else:
-			icon = _block_icon(id, atlas)
+			icon = _block_icon(editor.block_tile(id))
 		var index := _palette.add_item(tr(key), icon)
 		_palette.set_item_tooltip(index, tr(key))
 		_palette_ids.append(id)
@@ -324,15 +341,15 @@ static func _dot_icon(color: Color) -> Texture2D:
 	return ImageTexture.create_from_image(image)
 
 
-## The block's tile.
-static func _block_icon(block: StringName, atlas: Image) -> Texture2D:
-	var look := object_look(block) if block in BlockIds.OBJECTS else AsciiLevel.look_of(block)
+## The block's tile (LevelEditor.block_tile()).
+static func _block_icon(look: Array) -> Texture2D:
 	var tile := RoomData.TILE
 	var image := Image.create_empty(tile, tile, false, Image.FORMAT_RGBA8)
-	if look != Vector2i(-1, -1):
-		image.blit_rect(atlas, Rect2i(look * tile, Vector2i(tile, tile)), Vector2i.ZERO)
-	else:
+	if look.is_empty():
 		image.fill(Color(1, 1, 1, 0.25))
+		return ImageTexture.create_from_image(image)
+	var region: Rect2 = look[1]
+	image.blit_rect((look[0] as Texture2D).get_image(), Rect2i(region), Vector2i.ZERO)
 	return ImageTexture.create_from_image(image)
 
 
@@ -379,11 +396,13 @@ func _refresh() -> void:
 	_flip.set_pressed_no_signal(editor.brush_flip)
 	_box.set_pressed_no_signal(editor.box_fill)
 	_box.visible = editor.tool == LevelEditor.Tool.BLOCKS and not editor.block in BlockIds.OBJECTS
-	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.block in BlockIds.FLIPPABLE
+	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.level.acts_like(editor.block) in BlockIds.FLIPPABLE
 	_undo.disabled = not editor.history.can_undo()
 	_redo.disabled = not editor.history.can_redo()
-	if editor.tool != _shown_tool:
+	var art := [editor.level.blocks, editor.level.palettes].hash()
+	if editor.tool != _shown_tool or art != _shown_art:
 		_shown_tool = editor.tool
+		_shown_art = art
 		_fill_palette()
 	var linking := editor.tool == LevelEditor.Tool.EXITS
 	_palette_box.visible = not linking and editor.tool != LevelEditor.Tool.ENTRANCE
@@ -426,7 +445,7 @@ func _status_text() -> String:
 	elif sprite >= 0:
 		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
 	elif editor.room.block_at(cell) != BlockIds.EMPTY:
-		what = tr(EditorOverlay.block_name_key(editor.room.block_at(cell)))
+		what = EditorOverlay.block_label(editor.level, editor.room.block_at(cell))
 	return tr(&"EDITOR_STATUS") % [title, cell.x, cell.y, cell.x / 16, what]
 
 
@@ -473,6 +492,8 @@ func _on_file_item(id: int) -> void:
 			_windows.show_header()
 		FileItem.RULES:
 			_windows.show_rules()
+		FileItem.BLOCKS:
+			open_blocks_editor()
 
 
 ## The room menu: the level's rooms (the start one marked), then new, remove

@@ -52,18 +52,19 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
      pipe links (Exits tool), level settings (name, time) and gameplay
      rules (`GameRules`, applied by the game to a copy of `PlayerPhysics`).
    - 2d: the gamepad-only interface.
-3. Blocks and graphics editor.
+3. Blocks editor (in progress): blocks drawn in the level, see below.
 4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
 5. Overworld editor.
 6. Boss editor.
 7. Music editor (can move earlier; it depends on nothing else).
 
-## Level format (version 3)
+## Level format (version 4)
 `LevelFormat` reads and writes JSON; its header documents the layout. A level
 has rooms (the original's sublevels); each room has a block palette, layer 1
 as run-length palette indices, block properties (item in a block, message
 text, flip, hidden point number), objects (pipes), sprites as
-`{type, x, y, extra}`, entrance, midway entrance and screen exits; pipes carry their links and the level its time (version 3). One block
+`{type, x, y, extra}`, entrance, midway entrance and screen exits; pipes carry their links and the level its time (version 3); the level's
+palettes and drawn blocks (version 4). One block
 id per kind of block: variations are properties (Marcelo, Dec 13: one message
 block, one surprise and one spinner block that take any item, one ramp that
 flips, one pipe that stretches). Version 1 files are converted on load. Block ids are in `BlockIds`
@@ -71,6 +72,41 @@ flips, one pipe that stretches). Version 1 files are converted on load. Block id
 `SpriteIds`; unknown ids, out-of-range sizes or damaged layers make the whole
 file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
 whenever the layout changes.
+
+## Blocks editor
+File menu > Blocks editor, or Draw under the palette (Lunar Magic: the Map16
+editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_editor.gd`.
+- Blocks are 16 x 16 pixels drawn directly (Marcelo, Dec 14: not four 8 x 8
+  pieces), up to 8 animation frames with a speed in game frames, and an
+  acts-like block for the behavior. Kept in the level (`blocks`, ids
+  `level:N`, at most 512); a drawn block is painted like any other block and
+  is listed at the end of the palette.
+- Colors work like the SNES: 8 level palettes of 15 colors (0 = transparent),
+  channels 0..31. Changing a color recolors every block using that palette.
+- The game's own blocks use the level palettes too (like the original editor):
+  each of their colors is a slot of `BlockArt.DEFAULT_COLORS` (`BASE_USERS`
+  lists the blocks per palette), so a yellow terrain is one color change. The
+  palettes can be edited in the blocks editor with no drawn block. Final base
+  art must keep drawing from these slots.
+- Pixel art is only made in the app: images are never imported (Dec 13).
+- Tools: pen (right button paints transparent), fill, pick a color; frames
+  add (copies the shown one) / delete; every change is one undo step.
+- Acts-like choices (`BlockArt.ACTS_LIKE`): the game's blocks plus two
+  hazards, spikes (solid, hurt when touched; a rider is safe) and lava
+  (passable, kills once the feet are in). In the game a drawn block is the
+  acts-like tile with the drawn look (`AsciiLevel.use_level_art`); bumps,
+  spins and ghosted cells keep the drawn look, a hit surprise block turns
+  into the plain used block.
+- A surprise/spinner block can take another drawn block's look once used
+  ("When hit"). The canvas outlines the solid hitbox from acts-like. Like the
+  custom blocks of ROM hacks (Marcelo, Dec 14), spikes, lava and coins can
+  limit their touch effect to the drawn pixels ("Effect only on drawn
+  pixels", `pixel_hitbox`; any frame's pixels count); solidity stays per
+  acts-like.
+- TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
+  (the hazards above are simplified) and add the remaining acts-like
+  behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.
+  Slopes and water wait for their physics.
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
