@@ -1142,6 +1142,9 @@ msgstr "Turn the sprite around"
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr "Turn the sprite into a coin"
 
+msgid "SPRITE_SPRINGBOARD"
+msgstr "Springboard"
+
 msgid "SPRITE_PLATFORM"
 msgstr "Platform"
 
@@ -1288,7 +1291,7 @@ msgid "TEMPLATE_STICKY_CEILING"
 msgstr "Sticky ceiling"
 
 msgid "TEMPLATE_TRAMPOLINE"
-msgstr "Trampoline"
+msgstr "Trampoline block"
 
 msgid "TEMPLATE_CONVEYOR_RIGHT"
 msgstr "Conveyor (right)"

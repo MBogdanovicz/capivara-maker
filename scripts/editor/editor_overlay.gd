@@ -40,6 +40,7 @@ const SPRITE_COLORS := {
 	&"base:hidden_guava": Color("#e8708a", 0.5),
 	&"base:goal_tape": Color("#d9412b"),
 	&"base:platform": Color("#9a6a3a"),
+	&"base:springboard": Color("#b5793a"),
 }
 
 var editor: LevelEditor

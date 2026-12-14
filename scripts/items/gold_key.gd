@@ -61,7 +61,13 @@ func _ready() -> void:
 ## start: a jump pressed together with run still grabs the key.
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if WorldClock.is_frozen() or mode != Mode.STUNNED or not can_touch_player():
+	if not WorldClock.is_frozen():
+		_own_turn()
+
+
+## The rest of its turn after the move: the capybara's contact.
+func _own_turn() -> void:
+	if mode != Mode.STUNNED or not can_touch_player():
 		return
 	var capybara := get_tree().get_first_node_in_group(&"player") as Capybara
 	if capybara == null or capybara.pipe.is_active():

@@ -95,14 +95,14 @@ func _physics_process(_delta: float) -> void:
 		_sub += _speed
 		_speed -= SLOW
 	else:
-		_sub = BOARD_DEPTH[_frames >> 1] * 16
+		_sub = BOARD_DEPTH[(_frames + 1) >> 1] * 16  # The original's timer runs 16..1.
 	var top := global_position.y + floorf(_sub / 16.0)
 	var c := _capybara
 	var mine: bool = is_instance_valid(c) and _holder.get(c.get_instance_id()) == self
 	if mine and not c.pipe.is_active():
 		c.stand_on(top)
 		if _mode == BOARD:
-			c.x_raw = 0
+			c.x_raw &= 0xFF  # Only the whole byte ($01:E678).
 		if _frames <= 0:
 			_throw(c, top)
 	if _frames <= 0 and _mode == NOTE:

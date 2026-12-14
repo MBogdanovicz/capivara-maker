@@ -509,6 +509,14 @@ and art are original.
 | Keyhole with the key in the anteater's mouth | the riding capybara's own box opens it | ROM `$01:E1DB-E1F1` (`YoshiHasKey`, `$01:F15D`) |
 | Keyhole | opens when the key in the capybara's hands touches its 1 x 2 px box (3 px right of its left edge, 7 px below its top): everything stops and the level ends through its secret exit | ROM `$01:E1C8-E239`, clipping 10 |
 
+## Springboard (carryable)
+
+| What | Value | Source |
+|---|---|---|
+| Springboard | moves, falls, lands, slides, is carried and let go like the key (same landing table, wall bounce, dropped with no direction); no contact with sprites; embers, kite spins, quakes and bumped blocks pass it; kept in the mount's mouth; the goal turns it into a coin | ROM sprite $2F `SpringBoard` `$01:E623`; $166E = 3A, $167A = BE, $1686 = 0A, $190F = C4, clipping 0 |
+| Contact | d = sprite Y - player Y + 4 (ROM positions). d < 28: run picks it up, and the capybara is pushed 1 px out with the whole byte of its X speed cleared; d >= 28 and falling: squash timer 17; below and rising: Y speed 0 | ROM `$01:E6B0-E6EE`, `$01:AB31` |
+| Squash | while the timer (16..1) runs the capybara stands on it, its feet 30 - DATA_01E61A[timer / 2] px (14, 11, 8, 8, 8, 10, 12, 13, 14) above the board's feet (18 px higher riding), whole byte of X speed cleared; timer < 7: Y speed -80, -128 with jump held, -128 and spin with spin held | ROM `$01:E640-E6AC`, tables `$01:E611`, `$01:E61A` |
+
 The box (ROM `$0DC2`) keeps one item, shown on the HUD. It is cleared only
 by a new game, so it survives a lost life.
 

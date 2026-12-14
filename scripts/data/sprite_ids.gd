@@ -21,6 +21,7 @@ const TYPES := {
 	&"base:hidden_guava": "",
 	&"base:goal_tape": "",
 	&"base:platform": "",
+	&"base:springboard": "",
 }
 
 

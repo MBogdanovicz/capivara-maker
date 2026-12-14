@@ -58,7 +58,7 @@ static func _is_living(sprite: Node2D) -> bool:
 ## the 1-up and loose coins do turn.
 static func _turns_into_coin(sprite: Node2D) -> bool:
 	if sprite is GoldKey:
-		return false
+		return sprite is Springboard  # Its $1686 bit 5 is clear.
 	var item := sprite as PowerItem
 	if item != null:
 		return item.kind in [PowerItem.Kind.ONE_UP, PowerItem.Kind.COIN]

@@ -208,8 +208,9 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   BlockTemplates.models() = the base blocks, then the templates; picking
   one sets acts-like and rules (base block: none) and is kept as the
   block's optional "model". Condition `carrying` takes a kind (anything, pill
-  bug, jabuti shell, key). The trampoline waits for a carryable
-  springboard sprite; until then it is only a template (`scripts/data/block_presets.gd`, own looks, added to the level on
+  bug, jabuti shell, key, springboard). The carryable springboard is now a
+  fixed sprite (`scripts/items/springboard.gd`); the "trampoline block"
+  stays a template (`scripts/data/block_presets.gd`, own looks, added to the level on
   first pick, marked "preset"). Top contact rules see a landing the frame
   after it, one frame later than the original's block code.
   Not done yet: freeze input, spawning sprites, picking
