@@ -994,3 +994,111 @@ msgstr "Lives to give (negative takes them)"
 
 msgid "RULES_FRAMES_TIP"
 msgstr "Frames (60 = 1 second)"
+
+msgid "RULES_TRIGGER_SWITCH_CHANGED"
+msgstr "Switch changed"
+
+msgid "RULES_TRIGGER_COUNTER_CHANGED"
+msgstr "Counter changed"
+
+msgid "RULES_TRIGGER_TIMER_ENDED"
+msgstr "Timer ran out"
+
+msgid "RULES_TRIGGER_ROOM_LOADS"
+msgstr "Room loads"
+
+msgid "RULES_TRIGGER_EVERY_N"
+msgstr "Every N frames"
+
+msgid "RULES_COND_SWITCH_ON"
+msgstr "Switch is on"
+
+msgid "RULES_COND_COUNTER_IS"
+msgstr "Counter"
+
+msgid "RULES_COND_TIMER_RUNNING"
+msgstr "Timer running"
+
+msgid "RULES_COMPARE_EQUAL"
+msgstr "is equal to"
+
+msgid "RULES_COMPARE_LESS"
+msgstr "is less than"
+
+msgid "RULES_COMPARE_MORE"
+msgstr "is more than"
+
+msgid "RULES_ACTION_SWITCH"
+msgstr "Switch"
+
+msgid "RULES_ACTION_COUNTER_SET"
+msgstr "Set counter"
+
+msgid "RULES_ACTION_COUNTER_ADD"
+msgstr "Add to counter"
+
+msgid "RULES_ACTION_TIMER_START"
+msgstr "Start timer"
+
+msgid "RULES_ACTION_TIMER_STOP"
+msgstr "Stop timer"
+
+msgid "RULES_SWITCH_ON"
+msgstr "turn on"
+
+msgid "RULES_SWITCH_OFF"
+msgstr "turn off"
+
+msgid "RULES_SWITCH_TOGGLE"
+msgstr "flip"
+
+msgid "RULES_STATE_NONE"
+msgstr "(none: add in Level state)"
+
+msgid "STATE_OPEN"
+msgstr "Level state…"
+
+msgid "STATE_OPEN_TIP"
+msgstr "Switches, counters and timers the rules of every block share"
+
+msgid "STATE_TITLE"
+msgstr "Level state"
+
+msgid "STATE_HINT"
+msgstr "Rules turn switches on and off, count with counters and start timers; other blocks react to them. Dying or restarting sets everything back to its start."
+
+msgid "STATE_SWITCHES"
+msgstr "Switches"
+
+msgid "STATE_COUNTERS"
+msgstr "Counters"
+
+msgid "STATE_TIMERS"
+msgstr "Timers"
+
+msgid "STATE_ADD_SWITCHES"
+msgstr "+ Switch"
+
+msgid "STATE_ADD_COUNTERS"
+msgstr "+ Counter"
+
+msgid "STATE_ADD_TIMERS"
+msgstr "+ Timer"
+
+msgid "STATE_DEFAULT_SWITCHES"
+msgstr "Switch %d"
+
+msgid "STATE_DEFAULT_COUNTERS"
+msgstr "Counter %d"
+
+msgid "STATE_DEFAULT_TIMERS"
+msgstr "Timer %d"
+
+msgid "STATE_STARTS_ON"
+msgstr "starts on"
+
+msgid "STATE_START_TIP"
+msgstr "Value at the start of the level"
+
+msgid "STATE_REMOVE_TIP"
+msgstr "Removes the last one (rules pointing at it do nothing)"

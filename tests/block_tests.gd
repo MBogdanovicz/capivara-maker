@@ -30,6 +30,10 @@ func run_all() -> void:
 	await test_growing_block()
 	await test_wall_jump_and_sticky_ceiling()
 	await test_exit_pipe()
+	test_level_state_data()
+	await test_switch_blocks()
+	await test_counters_and_timers()
+	await test_state_window()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -178,7 +182,7 @@ func test_blocks_editor() -> void:
 	var level: AsciiLevel = editor.get_node("Level")
 	t._check(level.tile_at(Vector2i(6, 10)) == AsciiLevel.GROUND, "the drawn block is painted in the room")
 	t._check(not editor.block_tile(id).is_empty(), "the palette has its art")
-	editor.set_palette_color(0, 2, Color(0, 0, 1))
+	editor.edit_level(func() -> void: editor.level.palettes[0][2] = Color(0, 0, 1))
 	t._check(editor.level.palettes[0][2] == Color(0, 0, 1), "palette colors can be changed")
 	editor.undo()
 	t._check(editor.level.palettes[0][2] != Color(0, 0, 1), "undo restores the color")
@@ -530,3 +534,123 @@ func test_exit_pipe() -> void:
 	t._check(t._player.pipe.is_entering() and ended.is_empty(), "down on the exit pipe goes in first")
 	await t._wait_for(func() -> bool: return not ended.is_empty(), 60)
 	t._check(ended == [false], "then the level ends through its normal exit")
+
+
+func _state_defs() -> Dictionary:
+	var defs := LevelState.new_state()
+	defs.switches = [{"name": "On", "on": true}]
+	defs.counters = [{"name": "Hits", "value": 0}]
+	defs.timers = [{"name": "Clock"}]
+	return defs
+
+
+## The level state survives a save; a damaged one is refused.
+func test_level_state_data() -> void:
+	var level := _level_with_block()
+	level.state = _state_defs()
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
+	t._check(back != null and back.state == level.state, "switches, counters and timers survive a save")
+	t._check(LevelState.from_data({"switches": [{"name": 3}]}) == null, "a damaged level state is refused")
+	var rule := BlockRules.new_rule()
+	rule.trigger = &"every_n"
+	rule.value = 30
+	rule.conditions = [BlockRules.new_condition(&"counter_is")]
+	rule.conditions[0].op = 2
+	rule.conditions[0].amount = 4
+	var switch := BlockRules.new_action(&"switch")
+	switch.mode = 2
+	rule.actions = [switch]
+	t._check(BlockRules.from_data(JSON.parse_string(JSON.stringify(BlockRules.to_data(rule)))) == rule, "a state rule survives a save")
+
+
+## On/off blocks: hitting the switch block flips switch 0; solid blocks turn
+## into passable ones while it is off, and back.
+func test_switch_blocks() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var flip := BlockRules.new_action(&"switch")
+	flip.mode = 2
+	var switch := _art(&"base:block")
+	switch.rules = [_rule_of(&"below", &"start", [flip])]
+	var to_off := BlockRules.new_action(&"turn_into")
+	to_off.target = &"level:3"
+	var solid := _art(&"base:block")
+	solid.rules = [_rule_of(&"switch_changed", &"start", [to_off])]
+	solid.rules[0].conditions = [BlockRules.new_condition(&"switch_on")]
+	solid.rules[0].conditions[0].not = true
+	var to_on := BlockRules.new_action(&"turn_into")
+	to_on.target = &"level:2"
+	var dotted := _art(&"base:dirt")
+	dotted.rules = [_rule_of(&"switch_changed", &"start", [to_on])]
+	dotted.rules[0].conditions = [BlockRules.new_condition(&"switch_on")]
+	level.use_level_art({&"level:1": switch, &"level:2": solid, &"level:3": dotted}, BlockArt.default_palettes())
+	level.rules.reset_state(_state_defs())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(3, 2), &"level:1")
+	for x in range(8, 11):
+		level.refresh_cell(Vector2i(x, 3), &"level:2")
+	level.hit_from_below(Vector2i(3, 2), t._player)
+	t._check(not level.rules.state.switch_on(0) and level.drawn_id(Vector2i(9, 3)) == &"level:3", "the switch turns the solid blocks passable")
+	await t._frames(20)
+	level.hit_from_below(Vector2i(3, 2), t._player)
+	t._check(level.rules.state.switch_on(0) and level.drawn_id(Vector2i(10, 3)) == &"level:2", "hit again, they come back")
+
+
+## A counter (3 hits give 10 coins once), a timer (runs out 30 frames after
+## being started) and an every-N-frames rule.
+func test_counters_and_timers() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var count := BlockRules.new_action(&"counter_add")
+	var start := BlockRules.new_action(&"timer_start")
+	start.amount = 30
+	var hits := _art(&"base:block")
+	var prize := BlockRules.new_action(&"coins")
+	prize.value = 10
+	var reached := _rule_of(&"counter_changed", &"start", [prize])
+	reached.conditions = [BlockRules.new_condition(&"counter_is")]
+	reached.conditions[0].amount = 3
+	var ring := BlockRules.new_action(&"coins")
+	ring.value = 7
+	hits.rules = [_rule_of(&"below", &"start", [count, start]), reached, _rule_of(&"timer_ended", &"start", [ring])]
+	var clock := _art(&"base:dirt")
+	var tick := _rule_of(&"every_n", &"start", [BlockRules.new_action(&"coins")])
+	tick.value = 10
+	clock.rules = [tick]
+	level.use_level_art({&"level:1": hits, &"level:2": clock}, BlockArt.default_palettes())
+	level.rules.reset_state(_state_defs())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(3, 2), &"level:1")
+	var before := t._player.coins
+	for i in 3:
+		level.hit_from_below(Vector2i(3, 2), t._player)
+		await t._frames(12)
+	t._check(level.rules.state.counter(0) == 3 and t._player.coins - before == 10, "the third hit reaches the counter's rule (%d)" % (t._player.coins - before))
+	before = t._player.coins
+	await t._frames(25)
+	t._check(t._player.coins - before == 7, "the timer runs out 30 frames after the last hit (%d)" % (t._player.coins - before))
+	level.refresh_cell(Vector2i(6, 3), &"level:2")
+	before = t._player.coins
+	await t._frames(40)
+	t._check(t._player.coins - before == 4, "an every-10-frames rule runs 4 times in 40 frames (%d)" % (t._player.coins - before))
+
+
+func test_state_window() -> void:
+	EditorSession.level = null
+	var editor: LevelEditor = EditorScene.instantiate()
+	t.add_child(editor)
+	await t._frames(1)
+	var window := StateWindow.new()
+	window.editor = editor
+	editor.add_child(window)
+	window.open()
+	window._add("switches")
+	window._add("counters")
+	t._check(editor.level.state.switches.size() == 1 and editor.level.state.counters[0].name != "", "the state window adds a named switch and counter")
+	window._set_entry("switches", 0, "on", true)
+	t._check(editor.level.state.switches[0].on, "a switch can start on")
+	editor.undo()
+	t._check(not editor.level.state.switches[0].on, "undo takes it back")
+	editor.queue_free()
+	await t._frames(1)

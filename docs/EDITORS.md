@@ -133,9 +133,21 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
     from there going up/right/down/left: give item, place block ("" =
     erase), bump, shatter.
   Version 4 rules (one event, one action) convert on load (spin landing =
-  feet on top + spinning). Next steps: switches/counters/timers (per level
-  now; switch palaces and overworld events come later and must fit), then
-  sprite triggers and actions, then templates. Not done yet: freeze input,
+  feet on top + spinning).
+- Level state (step 3, format v6): `LevelData.state` defines named
+  switches (start on/off), counters (start value) and timers, edited in the
+  "Level state" window (only the last of a list can be removed, so rule
+  indices keep their meaning). `LevelState` keeps them for one try: rooms
+  keep it, dying or restarting resets it. Rules read them (conditions:
+  switch on, counter =/</> N, timer running), change them (switch on/off/
+  flip, counter set/add, timer start/stop) and react without contact
+  (triggers: switch changed, counter changed, timer ran out, room loads,
+  every N frames), running for every copy of the block in the room. Events
+  are capped per frame (`BlockRules.MAX_EVENTS`) so blocks that set each
+  other off cannot hang the game. Switch palaces and overworld events will
+  add pack-wide flags next to it. Next steps: sprite triggers and actions
+  (with moving platforms Marcelo asked for: move when stood on, falling
+  platform, sink then rise, rise when left), then templates. Not done yet: freeze input,
   spawning sprites, picking offsets on the map.
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like

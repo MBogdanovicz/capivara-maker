@@ -496,7 +496,10 @@ func _apply_channels() -> void:
 	if _color == 0:
 		return
 	var color := Color(_channels[0].value / CHANNEL_MAX, _channels[1].value / CHANNEL_MAX, _channels[2].value / CHANNEL_MAX)
-	editor.set_palette_color(_shown_palette, _color - 1, color)
+	var palette := _shown_palette
+	var index := _color - 1
+	if editor.level.palettes[palette][index] != color:
+		editor.edit_level(func() -> void: editor.level.palettes[palette][index] = color)
 
 
 func _on_palette_changed(value: float) -> void:

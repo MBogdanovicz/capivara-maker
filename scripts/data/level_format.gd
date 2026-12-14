@@ -7,7 +7,8 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 5 added open block rules (BlockRules, older rules are
+## Layout (version 6 added the level state (switches, counters, timers,
+## LevelState.to_data); version 5 added open block rules (BlockRules, older rules are
 ## converted) and solidity per kind of thing; version 4 added drawn blocks; version 2 kept the time in each room (the start room's
 ## counted); version 1 files had a room "messages" list and one block id per
 ## variation; older files are converted on load):
@@ -39,7 +40,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 5
+const VERSION := 6
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -101,6 +102,7 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"options": level.options,
 		"palettes": _palettes_to_list(level.palettes),
 		"blocks": _blocks_to_list(level.blocks),
+		"state": LevelState.to_data(level.state),
 		"rooms": rooms,
 	}
 
@@ -127,6 +129,12 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 		_read_palettes(level, d.palettes, errors)
 	if d.has("blocks"):
 		_read_blocks(level, d.blocks, errors)
+	if d.has("state"):
+		var state: Variant = LevelState.from_data(d.state)
+		if state == null:
+			errors.append("the level state (switches, counters, timers) is damaged")
+		else:
+			level.state = state
 	var rooms: Variant = d.get("rooms")
 	if not rooms is Array or (rooms as Array).is_empty() or (rooms as Array).size() > MAX_ROOMS:
 		errors.append("a level needs 1 to %d rooms" % MAX_ROOMS)

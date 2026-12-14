@@ -203,6 +203,7 @@ func _on_player_died() -> void:
 ## Puts the capybara back at the start (or the midway point) and restores the
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
+	_level.rules.reset_state(_level_data.state)
 	_enter_room(_level_data.first_room())
 	time_left = _level_data.time
 	_time_frames = FRAMES_PER_SECOND - 1
@@ -219,6 +220,7 @@ func _enter_room(room: RoomData) -> void:
 	if _level_data != null:
 		_level.use_level_art(_level_data.blocks, _level_data.palettes)
 	_level.load_room(room)
+	_level.rules.room_loaded()
 	_camera.bounds = _level.bounds
 	if _midway_reached and room.id == _level_data.start_room:
 		_level.erase_midway_tape()
