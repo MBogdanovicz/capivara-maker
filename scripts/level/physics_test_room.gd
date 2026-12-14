@@ -63,6 +63,7 @@ func _ready() -> void:
 	_base_physics = _player.physics
 	_player.died.connect(_on_player_died)
 	_player.pipe.entered.connect(_on_pipe_entered)
+	_player.pipe.leads_somewhere = _pipe_leads_somewhere
 	_player.ground_pounded.connect(_camera.shake)
 	_level.midway_reached.connect(_on_midway_reached)
 	_level.message_requested.connect(_on_message_requested)
@@ -270,6 +271,18 @@ func _on_pipe_entered(_action: int) -> void:
 	_spawner.load_screen(_view_rect())
 	if entrance_type >= 1 and entrance_type <= 4:
 		_player.pipe.start_exit(_player, entrance_type)
+
+
+## A pipe can be entered when it is linked to another pipe (not as the way
+## out of a one-way link) or, if it was never linked, when its screen has an
+## exit (converted levels).
+func _pipe_leads_somewhere(door_cell: Vector2i, x: float) -> bool:
+	if not _linked_exit(door_cell).is_empty():
+		return true
+	var index := _room.object_at(door_cell)
+	if index >= 0 and _level_data.is_linked(_room.id, _room.objects[index]):
+		return false
+	return _room.exits.has(int(x / 256.0))
 
 
 ## Where the pipe at `door_cell` leads when it is linked to another pipe:
