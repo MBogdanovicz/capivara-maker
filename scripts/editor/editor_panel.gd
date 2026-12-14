@@ -4,7 +4,8 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES }
+enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
 const PALETTE_WIDTH := 110
@@ -14,6 +15,7 @@ const TOOLS := [
 	[&"EDITOR_TOOL_BLOCKS", LevelEditor.Tool.BLOCKS],
 	[&"EDITOR_TOOL_SPRITES", LevelEditor.Tool.SPRITES],
 	[&"EDITOR_TOOL_ENTRANCE", LevelEditor.Tool.ENTRANCE],
+	[&"EDITOR_TOOL_EXITS", LevelEditor.Tool.EXITS],
 ]
 
 var editor: LevelEditor
@@ -44,6 +46,10 @@ var _confirm: ConfirmationDialog
 var _after_confirm: Callable
 ## What the palette lists now: block ids or sprite types.
 var _palette_ids: Array[StringName] = []
+var _room_menu: MenuButton
+var _link_window: PopupPanel
+var _link_chosen := false
+var _windows: LevelWindows
 
 
 func _ready() -> void:
@@ -57,6 +63,7 @@ func _ready() -> void:
 	editor.changed.connect(_refresh)
 	editor.notice.connect(func(text: StringName) -> void: show_message(tr(text)))
 	editor.message_requested.connect(_show_message_editor)
+	editor.link_requested.connect(_show_link_choice)
 	GameSettings.locale_changed.connect(func(_locale: String) -> void: _fill_palette())
 	_fill_palette()
 	_refresh()
@@ -90,8 +97,16 @@ func _build_tool_bar() -> void:
 	popup.add_item(&"EDITOR_OPEN", FileItem.OPEN)
 	popup.add_item(&"EDITOR_SAVE", FileItem.SAVE)
 	popup.add_item(&"EDITOR_SAVE_AS", FileItem.SAVE_AS)
+	popup.add_separator()
+	popup.add_item(&"EDITOR_HEADER", FileItem.HEADER)
+	popup.add_item(&"EDITOR_RULES", FileItem.RULES)
 	popup.id_pressed.connect(_on_file_item)
 	row.add_child(file)
+	_room_menu = MenuButton.new()
+	_room_menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_room_menu.about_to_popup.connect(_fill_room_menu)
+	_room_menu.get_popup().id_pressed.connect(_on_room_item)
+	row.add_child(_room_menu)
 	var group := ButtonGroup.new()
 	for entry: Array in TOOLS:
 		var button := _button(row, entry[0], func() -> void: editor.select_tool(entry[1]))
@@ -105,8 +120,11 @@ func _build_tool_bar() -> void:
 	_flip = _button(row, &"EDITOR_FLIP", editor.toggle_flip)
 	_flip.toggle_mode = true
 	_flip.tooltip_text = &"EDITOR_FLIP_TIP"
-	_undo = _button(row, &"EDITOR_UNDO", editor.undo)
-	_redo = _button(row, &"EDITOR_REDO", editor.redo)
+	# Arrows save room in the bar; the names are in the tooltips.
+	_undo = _button(row, &"↶", editor.undo)
+	_undo.tooltip_text = &"EDITOR_UNDO"
+	_redo = _button(row, &"↷", editor.redo)
+	_redo.tooltip_text = &"EDITOR_REDO"
 	var spacer := Control.new()
 	spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -201,6 +219,24 @@ func _build_windows() -> void:
 	message_column.add_child(_message_text)
 	_button(message_column, &"EDITOR_OK", _save_message)
 
+	_link_window = PopupPanel.new()
+	_link_window.popup_hide.connect(func() -> void:
+		if not _link_chosen:
+			editor.cancel_link())
+	add_child(_link_window)
+	var link_column := VBoxContainer.new()
+	_link_window.add_child(link_column)
+	var link_title := Label.new()
+	link_title.text = &"EDITOR_LINK_HOW"
+	link_column.add_child(link_title)
+	_button(link_column, &"EDITOR_LINK_TWO_WAY", func() -> void: _choose_link(true)).tooltip_text = &"EDITOR_LINK_TWO_WAY_TIP"
+	_button(link_column, &"EDITOR_LINK_ONE_WAY", func() -> void: _choose_link(false)).tooltip_text = &"EDITOR_LINK_ONE_WAY_TIP"
+	_button(link_column, &"EDITOR_CANCEL", func() -> void: _link_window.hide())
+
+	_windows = LevelWindows.new()
+	_windows.editor = editor
+	add_child(_windows)
+
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
 	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
@@ -248,7 +284,7 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var atlas := editor.tile_texture().get_image()
-	var ids: Array = BlockIds.CONTENTS + SpriteIds.TYPES.keys() if sprites else _palette_blocks()
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks()
 	for id: StringName in ids:
 		var key := EditorOverlay.block_name_key(id)
 		var icon: Texture2D
@@ -283,7 +319,7 @@ static func _dot_icon(color: Color) -> Texture2D:
 
 ## The block's tile.
 static func _block_icon(block: StringName, atlas: Image) -> Texture2D:
-	var look := AsciiLevel.PIPE_DOOR_V if block == &"base:pipe" else AsciiLevel.look_of(block)
+	var look := object_look(block) if block in BlockIds.OBJECTS else AsciiLevel.look_of(block)
 	var tile := RoomData.TILE
 	var image := Image.create_empty(tile, tile, false, Image.FORMAT_RGBA8)
 	if look != Vector2i(-1, -1):
@@ -303,15 +339,28 @@ static func _sprite_icon(type: StringName) -> Texture2D:
 
 ## Blocks in palette order: every block but the pipe pieces (the pipe is
 ## dragged out whole) and the bottom half of a big coin (comes with the top).
+## Blocks, then the goal and checkpoint (the pipe is among the blocks).
 static func _palette_blocks() -> Array:
 	var blocks: Array = []
 	for block: StringName in BlockIds.BLOCKS:
-		if not block in [&"base:pipe_door_v", &"base:pipe_door_h", &"base:big_coin_bottom"]:
+		if not block in BlockIds.OBJECT_PARTS:
 			blocks.append(block)
-	return blocks
+	return blocks + [&"base:goal", &"base:checkpoint"]
+
+
+## Sprite types placed by hand (the goal tape comes with the goal object).
+static func _palette_sprites() -> Array:
+	return SpriteIds.TYPES.keys().filter(func(type: StringName) -> bool: return type != &"base:goal_tape")
+
+
+## The tile that stands for an object in the palette and under the pointer.
+static func object_look(object: StringName) -> Vector2i:
+	return {&"base:pipe": AsciiLevel.PIPE_DOOR_V, &"base:checkpoint": AsciiLevel.MIDWAY}.get(object, AsciiLevel.POST)
 
 
 func _refresh() -> void:
+	if editor.room == null:
+		return
 	for i in _tool_buttons.size():
 		_tool_buttons[i].set_pressed_no_signal(TOOLS[i][1] == editor.tool)
 	_eraser.set_pressed_no_signal(editor.erasing)
@@ -322,7 +371,11 @@ func _refresh() -> void:
 	if editor.tool != _shown_tool:
 		_shown_tool = editor.tool
 		_fill_palette()
-	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
+	var linking := editor.tool == LevelEditor.Tool.EXITS
+	_palette_box.visible = not linking and editor.tool != LevelEditor.Tool.ENTRANCE
+	# The menu shows a room id, so it translates its texts here.
+	_room_menu.text = tr(&"EDITOR_ROOM") % editor.room.id
+	_room_menu.tooltip_text = tr(&"EDITOR_ROOM_TIP")
 	var selecting := editor.tool == LevelEditor.Tool.SELECT
 	_palette.visible = not selecting
 	_actions.visible = selecting
@@ -344,11 +397,19 @@ func _status_text() -> String:
 	var title := EditorSession.file_name if EditorSession.file_name != "" else tr(&"EDITOR_UNTITLED")
 	if EditorSession.dirty:
 		title += "*"
+	if not editor.link_from.is_empty():
+		return tr(&"EDITOR_EXIT_LINKING")
 	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
 		return title
 	var what := ""
 	var sprite := editor.sprite_index_at(cell)
-	if sprite >= 0:
+	var pipe := editor.room.object_at(cell)
+	var other: Dictionary = editor.level.partner(editor.room.id, editor.room.objects[pipe]) if pipe >= 0 else {}
+	if not other.is_empty():
+		var link: Dictionary = editor.room.objects[pipe].link
+		var key := &"EDITOR_PIPE_LEADS" if link.enter else &"EDITOR_PIPE_WAY_OUT"
+		what = tr(key) % [editor.room.objects[pipe].get("label", ""), link.room]
+	elif sprite >= 0:
 		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
 	elif editor.room.block_at(cell) != BlockIds.EMPTY:
 		what = tr(EditorOverlay.block_name_key(editor.room.block_at(cell)))
@@ -394,6 +455,47 @@ func _on_file_item(id: int) -> void:
 				_show_save()
 		FileItem.SAVE_AS:
 			_show_save()
+		FileItem.HEADER:
+			_windows.show_header()
+		FileItem.RULES:
+			_windows.show_rules()
+
+
+## The room menu: the level's rooms (the start one marked), then new, remove
+## and "start here".
+func _fill_room_menu() -> void:
+	var popup := _room_menu.get_popup()
+	popup.clear()
+	var ids: Array = editor.level.rooms.keys()
+	for i in ids.size():
+		var label: String = tr(&"EDITOR_ROOM") % ids[i]
+		if ids[i] == editor.level.start_room:
+			label += " " + tr(&"EDITOR_START_MARK")
+		popup.add_radio_check_item(label, i)
+		popup.set_item_checked(i, ids[i] == editor.room.id)
+	popup.add_separator()
+	popup.add_item(tr(&"EDITOR_ROOM_SIZE"), RoomItem.SIZE)
+	popup.add_item(tr(&"EDITOR_ROOM_NEW"), RoomItem.NEW)
+	popup.add_item(tr(&"EDITOR_ROOM_DELETE"), RoomItem.DELETE)
+	popup.set_item_disabled(popup.get_item_index(RoomItem.DELETE), ids.size() <= 1)
+	popup.add_item(tr(&"EDITOR_ROOM_START"), RoomItem.START)
+	popup.set_item_disabled(popup.get_item_index(RoomItem.START), editor.room.id == editor.level.start_room)
+
+
+func _on_room_item(id: int) -> void:
+	match id:
+		RoomItem.NEW:
+			editor.add_room()
+		RoomItem.DELETE:
+			_after_confirm = func() -> void: editor.remove_room()
+			_confirm.dialog_text = tr(&"EDITOR_ROOM_DELETE_CONFIRM") % editor.room.id
+			_confirm.popup_centered()
+		RoomItem.START:
+			editor.set_start_room()
+		RoomItem.SIZE:
+			_windows.show_room_size()
+		_:
+			editor.show_room(editor.level.rooms.keys()[id])
 
 
 ## Runs `action` now, or after the player agrees to lose unsaved changes.
@@ -402,7 +504,20 @@ func _unless_unsaved(action: Callable) -> void:
 		action.call()
 		return
 	_after_confirm = action
+	_confirm.dialog_text = tr(&"EDITOR_DISCARD_CHANGES")
 	_confirm.popup_centered()
+
+
+func _show_link_choice() -> void:
+	_link_chosen = false
+	_link_window.reset_size()
+	_link_window.popup_centered()
+
+
+func _choose_link(two_way: bool) -> void:
+	_link_chosen = true
+	_link_window.hide()
+	editor.confirm_link(two_way)
 
 
 func _show_message_editor(cell: Vector2i) -> void:

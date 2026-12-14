@@ -21,12 +21,23 @@ const TOUCH_RECT := Rect2(-32, -8, 48, 32)
 ## The player's position is 32 px above its feet (ROM $00:E89C).
 const PLAYER_FEET_OFFSET := 32.0
 
+## Posts this tall (cells) give the original's travel; taller or shorter
+## goal objects scale it, 16 frames (1 px each) per cell.
+const POSTS_HEIGHT := 10
+
 var sprite_position := Vector2.ZERO
+## Frames before the tape turns around (its travel in pixels).
+var turn_frames := TURN_FRAMES
 var done := false
 var _base_y := 0.0
 var _timer := 0
 var _turns := 0
 var _broken := false
+
+
+## Travel for goal posts `height` cells tall (TURN_FRAMES at POSTS_HEIGHT).
+static func travel_for(height: int) -> int:
+	return maxi(TURN_FRAMES + (height - POSTS_HEIGHT) * 16, 8)
 
 
 ## `feet` is the bottom center of the cell where the tape was placed.
@@ -42,7 +53,7 @@ func _physics_process(_delta: float) -> void:
 	# Timer first: at 0 it restarts and the direction flips, so the tape starts
 	# going up (ROM $01:C0A7-C0B9).
 	if _timer == 0:
-		_timer = TURN_FRAMES
+		_timer = turn_frames
 		_turns += 1
 	_timer -= 1
 	sprite_position.y += SPEED if _turns % 2 == 0 else -SPEED

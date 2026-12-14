@@ -107,6 +107,8 @@ static func load_level(path: String = DEFAULT_PATH) -> LevelData:
 		var source: ReferenceLevel = files[file_path]
 		var room := source.to_room(file_path.get_file().get_basename())
 		level.add_room(room)
+		if file_path == path:
+			level.time = source.time
 		for screen: int in source.exits:
 			var target_path := path_for(source.exits[screen].level)
 			if not files.has(target_path) and exists(target_path):
@@ -121,7 +123,6 @@ static func load_level(path: String = DEFAULT_PATH) -> LevelData:
 func to_room(room_id: String) -> RoomData:
 	var room := RoomData.from_ascii(rows)
 	room.id = room_id
-	room.time = time
 	room.entrance = entrance
 	room.entrance_type = entrance_type
 	room.midway = midway

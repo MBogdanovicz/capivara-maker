@@ -154,10 +154,10 @@ msgid "EDITOR_ERASER_TIP"
 msgstr "Apaga em vez de pintar (o botão direito do mouse também apaga). Tecla E"
 
 msgid "EDITOR_UNDO"
-msgstr "Desfazer"
+msgstr "Desfazer (Ctrl+Z)"
 
 msgid "EDITOR_REDO"
-msgstr "Refazer"
+msgstr "Refazer (Ctrl+Y)"
 
 msgid "EDITOR_PLAY"
 msgstr "Jogar"
@@ -220,7 +220,7 @@ msgid "BLOCK_COIN"
 msgstr "Moeda"
 
 msgid "BLOCK_PIPE"
-msgstr "Cano (arraste para o tamanho)"
+msgstr "Cano (arraste para o tamanho e as curvas)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Entrada de cano, vertical"
@@ -371,3 +371,144 @@ msgstr "Colar"
 
 msgid "EDITOR_PASTE_TIP"
 msgstr "Colar: a cópia segue o cursor até você clicar. Ctrl+V, Esc cancela"
+
+msgid "EDITOR_TOOL_EXITS"
+msgstr "Saídas"
+
+msgid "EDITOR_TOOL_EXITS_TIP"
+msgstr "Ligar dois canos: clique num e depois no outro (em qualquer sala; troque de sala no meio) e escolha mão dupla ou só ida. Cada cano tem uma ligação. A borracha num cano ligado desfaz a ligação; de novo, apaga o cano. Tecla 5"
+
+msgid "EDITOR_HEADER"
+msgstr "Configurações da fase…"
+
+msgid "EDITOR_RULES"
+msgstr "Regras de jogo…"
+
+msgid "EDITOR_ROOM"
+msgstr "Sala %s"
+
+msgid "EDITOR_ROOM_TIP"
+msgstr "As salas da fase (Lunar Magic: subfases)"
+
+msgid "EDITOR_START_MARK"
+msgstr "(início)"
+
+msgid "EDITOR_ROOM_NEW"
+msgstr "Nova sala"
+
+msgid "EDITOR_ROOM_DELETE"
+msgstr "Apagar esta sala"
+
+msgid "EDITOR_ROOM_START"
+msgstr "Começar a fase nesta sala"
+
+msgid "EDITOR_ROOM_DELETE_CONFIRM"
+msgstr "Apagar a sala %s e as saídas que levam a ela?"
+
+msgid "EDITOR_TOO_MANY_ROOMS"
+msgstr "A fase não pode ter mais salas"
+
+msgid "EDITOR_EXIT_PICK_PIPE"
+msgstr "Clique num cano para ligá-lo"
+
+msgid "EDITOR_EXIT_LINKING"
+msgstr "Agora clique no outro cano (troque de sala no menu Sala se precisar; Esc cancela)"
+
+msgid "EDITOR_HEADER_TITLE"
+msgstr "Configurações da fase"
+
+msgid "EDITOR_LEVEL_NAME"
+msgstr "Nome"
+
+msgid "EDITOR_TIME"
+msgstr "Tempo"
+
+msgid "EDITOR_TIME_TIP"
+msgstr "Segundos para terminar a fase (0 = sem limite)"
+
+msgid "EDITOR_WIDTH"
+msgstr "Largura (telas)"
+
+msgid "EDITOR_WIDTH_TIP"
+msgstr "Largura desta sala em telas de 16 blocos"
+
+msgid "EDITOR_HEIGHT"
+msgstr "Altura (blocos)"
+
+msgid "EDITOR_HEIGHT_TIP"
+msgstr "Altura desta sala em blocos; o fundo fica no lugar, linhas entram ou saem no topo"
+
+msgid "EDITOR_RULES_TITLE"
+msgstr "Regras de jogo"
+
+msgid "EDITOR_RULES_HINT"
+msgstr "Mudanças em relação ao original para esta fase. Desligada = como no original."
+
+msgid "RULE_P_SPEED_JUMP"
+msgstr "Pulo consistente em velocidade máxima"
+
+msgid "RULE_P_SPEED_JUMP_INFO"
+msgstr "Um pulo na velocidade máxima de corrida sempre sai o mais alto. No original às vezes sai um pouco mais baixo."
+
+msgid "RULE_KITE_TURN"
+msgstr "Giro da pipa sempre vira"
+
+msgid "RULE_KITE_TURN_INFO"
+msgstr "Cada giro em voo vira a capivara uma vez. No original o lado depois do giro é sorte."
+
+msgid "RULE_KITE_FLOAT"
+msgstr "Planar da pipa constante"
+
+msgid "RULE_KITE_FLOAT_INFO"
+msgstr "Soltar o botão de pulo sempre começa a queda rápida depois do mesmo tempo (patch de planar de 8 quadros). No original varia de 0 a 16 quadros."
+
+msgid "EDITOR_EXIT_LINKED"
+msgstr "Canos ligados"
+
+msgid "EDITOR_PIPE_LEADS"
+msgstr "Cano %s → sala %s"
+
+msgid "EDITOR_ROOM_SIZE"
+msgstr "Tamanho da sala…"
+
+msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr "Tamanho da sala %s"
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr "Este cano já está ligado: desfaça a ligação antes (borracha)"
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr "Ligação desfeita"
+
+msgid "EDITOR_LINK_HOW"
+msgstr "Como esses canos se ligam?"
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr "Mão dupla"
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr "Cada cano leva ao outro"
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr "Só ida (primeiro → segundo)"
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr "O primeiro cano leva ao segundo; o segundo é só saída"
+
+msgid "EDITOR_CANCEL"
+msgstr "Cancelar"
+
+msgid "EDITOR_PIPE_WAY_OUT"
+msgstr "Cano %s: só saída (vem da sala %s)"
+
+msgid "BLOCK_GOAL"
+msgstr "Chegada (arraste para cima para a altura)"
+
+msgid "BLOCK_CHECKPOINT"
+msgstr "Checkpoint (arraste para cima para a altura)"
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr "Entrada de cano, para baixo"
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr "Entrada de cano, para a direita"

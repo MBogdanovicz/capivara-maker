@@ -14,8 +14,10 @@ signal changed
 signal message_requested(cell: Vector2i)
 ## Something the player should be told (a message id).
 signal notice(text: StringName)
+## Two pipes are picked: ask if the link is two-way (then confirm_link()).
+signal link_requested
 
-enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT }
+enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT, EXITS }
 
 ## A new level: 20 screens wide, as tall as the original's horizontal levels.
 const NEW_WIDTH := 320
@@ -25,6 +27,9 @@ const MAX_ZOOM := 4.0
 ## Keyboard and stick panning, in screen pixels per frame.
 const PAN_SPEED := 4.0
 const NO_CELL := Vector2i(-1, -1)
+## Goal posts and checkpoint: height when placed with a click, and the least.
+const DEFAULT_POSTS := {&"base:goal": GoalTape.POSTS_HEIGHT, &"base:checkpoint": 5}
+const MIN_POSTS := {&"base:goal": 3, &"base:checkpoint": 2}
 
 var level: LevelData
 var room: RoomData
@@ -44,13 +49,20 @@ var history := EditHistory.new()
 var selection := Rect2i()
 ## True while the clipboard follows the pointer, waiting to be placed.
 var pasting := false
+## The pipes being linked with the exits tool: {room, pipe: id}, or {}.
+var link_from: Dictionary = {}
+var link_to: Dictionary = {}
 
 var _stroke: Array = []
 var _stroke_active := false
 var _stroke_erase := false
+## Pipes unlinked by the eraser in this stroke (kept, not erased).
+var _unlinked := {}
 var _last_cell := NO_CELL
 var _pipe_from := NO_CELL
 var _pipe_to := NO_CELL
+## Unit steps (RoomData.STEPS) the pipe drag took from the mouth.
+var _pipe_path: Array = []
 var _message_cell := NO_CELL
 var _select_from := NO_CELL
 var _move_from := NO_CELL
@@ -84,16 +96,20 @@ func _ready() -> void:
 
 ## A blank level: ground along the bottom and the entrance at the left.
 static func blank_level() -> LevelData:
+	var data := LevelData.new()
+	data.add_room(blank_room("main"))
+	return data
+
+
+static func blank_room(id: String) -> RoomData:
 	var new_room := RoomData.new()
-	new_room.id = "main"
+	new_room.id = id
 	new_room.resize(NEW_WIDTH, NEW_HEIGHT)
 	for y in range(NEW_HEIGHT - 2, NEW_HEIGHT):
 		for x in NEW_WIDTH:
 			new_room.set_block(Vector2i(x, y), &"base:ground")
 	new_room.entrance = RoomData.feet_of(Vector2i(2, NEW_HEIGHT - 3))
-	var data := LevelData.new()
-	data.add_room(new_room)
-	return data
+	return new_room
 
 
 func new_level() -> void:
@@ -150,7 +166,10 @@ func _edit(data: LevelData, room_id: String) -> void:
 	room = data.room(room_id) if data.rooms.has(room_id) else data.first_room()
 	EditorSession.level = data
 	EditorSession.dirty = false
+	EditorSession.room_id = room.id
+	data.give_ids()
 	history.clear()
+	link_from = {}
 	_level.load_room(room)
 	_overlay.queue_redraw()
 	changed.emit()
@@ -160,6 +179,8 @@ func _edit(data: LevelData, room_id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	link_from = {}
+	link_to = {}
 	if tool != Tool.SELECT:
 		pasting = false
 		selection = Rect2i()
@@ -196,6 +217,7 @@ func begin_stroke(erase: bool) -> void:
 	_stroke = []
 	_stroke_active = true
 	_stroke_erase = erase or erasing
+	_unlinked = {}
 	_last_cell = NO_CELL
 	_pipe_from = NO_CELL
 	_select_from = NO_CELL
@@ -209,11 +231,16 @@ func stroke_to(cell: Vector2i) -> void:
 		return
 	if tool == Tool.SELECT:
 		_select_stroke(cell)
-	elif _drawing_pipe():
+	elif _drawing_object():
 		if _pipe_from == NO_CELL:
 			_pipe_from = cell
-		_pipe_to = cell
+			_pipe_to = cell
+			_pipe_path = []
+		_follow_drag(cell)
 		_overlay.queue_redraw()
+	elif tool == Tool.EXITS:
+		if _last_cell == NO_CELL:
+			_exit_click(cell)
 	elif _last_cell == NO_CELL or tool == Tool.ENTRANCE:
 		_apply_at(cell)
 	else:
@@ -227,13 +254,15 @@ func stroke_to(cell: Vector2i) -> void:
 func end_stroke() -> void:
 	if not _stroke_active:
 		return
-	var pipe := pipe_preview()
+	var pipe := object_preview()
 	if tool == Tool.SELECT:
 		_end_select_stroke()
 	_stroke_active = false
 	_pipe_from = NO_CELL
 	if not pipe.is_empty():
 		var objects := room.objects.duplicate(true)
+		if pipe.type == &"base:pipe":
+			pipe.id = level.next_object_id()
 		objects.append(pipe)
 		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
 	history.push(_stroke)
@@ -260,25 +289,57 @@ func drag(from: Vector2i, to: Vector2i) -> void:
 	end_stroke()
 
 
-## The pipe being dragged out (or {} when none): it faces away from the drag.
-func pipe_preview() -> Dictionary:
+## The object being dragged out (or {} when none). A pipe faces away from
+## the drag and turns where the drag turns (bends); goal posts and the
+## checkpoint grow upward from the pressed cell.
+func object_preview() -> Dictionary:
 	if not _stroke_active or _pipe_from == NO_CELL:
 		return {}
-	var delta := _pipe_to - _pipe_from
-	var dir := 0
-	var length := 2
-	if delta != Vector2i.ZERO:
-		if absi(delta.y) >= absi(delta.x):
-			dir = 0 if delta.y > 0 else 2
-			length = absi(delta.y) + 1
-		else:
-			dir = 3 if delta.x > 0 else 1
-			length = absi(delta.x) + 1
-	var pipe := {"type": &"base:pipe", "cell": _pipe_from, "dir": dir, "length": length}
-	for cell: Vector2i in RoomData.object_cells(pipe):
+	var object := {"type": block, "cell": _pipe_from, "dir": 0, "length": 2}
+	if block == &"base:pipe" and not _pipe_path.is_empty():
+		var segments := _segments(_pipe_path)
+		object.dir = (segments[0][0] + 2) % 4
+		object.length = segments[0][1] + 1
+		if segments.size() > 1:
+			object.bends = segments.slice(1)
+	elif block != &"base:pipe":
+		var rise := _pipe_from.y - _pipe_to.y + 1
+		var shortest: int = MIN_POSTS[block]
+		object.length = rise if rise >= shortest else DEFAULT_POSTS[block]
+	for cell: Vector2i in RoomData.object_cells(object):
 		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			return {}
-	return pipe
+	return object
+
+
+## Moves the drag end to `cell` one step at a time: along the way it is going
+## first, then across, so a diagonal move makes one turn. Going back undoes.
+func _follow_drag(cell: Vector2i) -> void:
+	while _pipe_to != cell:
+		var delta := cell - _pipe_to
+		var going: int = _pipe_path.back() if not _pipe_path.is_empty() else (2 if absi(delta.y) >= absi(delta.x) else 1)
+		var vertical := going % 2 == 0
+		var step := 0
+		if (vertical and delta.y != 0) or (not vertical and delta.x == 0):
+			step = 2 if delta.y > 0 else 0
+		else:
+			step = 1 if delta.x > 0 else 3
+		_pipe_to += RoomData.STEPS[step]
+		if not _pipe_path.is_empty() and _pipe_path.back() == (step + 2) % 4:
+			_pipe_path.pop_back()
+		else:
+			_pipe_path.append(step)
+
+
+## Unit steps -> [[dir, length], ...].
+static func _segments(path: Array) -> Array:
+	var segments: Array = []
+	for step: int in path:
+		if not segments.is_empty() and segments.back()[0] == step:
+			segments.back()[1] += 1
+		else:
+			segments.append([step, 1])
+	return segments
 
 
 ## Sets the text of the message block at `cell` (one undo step).
@@ -311,6 +372,161 @@ func _cancel_stroke() -> void:
 		_stroke_active = false
 		_pipe_from = NO_CELL
 		_message_cell = NO_CELL
+
+
+# --- Rooms, exits, header and rules ----------------------------------------------
+# These change the level as a whole: each change keeps the level before and
+# after (LevelFormat dictionaries), so undo also brings back removed rooms.
+
+## Shows another room of the level.
+func show_room(id: String) -> void:
+	if level.rooms.has(id) and id != room.id:
+		_cancel_stroke()
+		_show_room(id)
+
+
+## Adds a blank room and shows it.
+func add_room() -> void:
+	if level.rooms.size() >= LevelFormat.MAX_ROOMS:
+		notice.emit(&"EDITOR_TOO_MANY_ROOMS")
+		return
+	var id := level.new_room_id()
+	_change_level(func() -> void: level.add_room(blank_room(id)), id)
+
+
+## Removes the room shown (and the exits that lead to it); not the last one.
+func remove_room() -> bool:
+	if level.rooms.size() <= 1:
+		return false
+	var id := room.id
+	_change_level(func() -> void: level.remove_room(id))
+	return true
+
+
+## The level starts in the room shown.
+func set_start_room() -> void:
+	var id := room.id
+	if level.start_room != id:
+		_change_level(func() -> void: level.start_room = id)
+
+
+## The level's name and time.
+func set_header(level_name: String, time: int) -> void:
+	if level_name != level.name or time != level.time:
+		_change_level(func() -> void:
+			level.name = level_name
+			level.time = time)
+
+
+## The size of the room shown, in cells.
+func set_room_size(width: int, height: int) -> void:
+	var id := room.id
+	if width != room.width or height != room.height:
+		_change_level(func() -> void: level.resize_room(id, width, height))
+
+
+func set_option(key: String, value: bool) -> void:
+	if GameRules.value(level.options, key) != value:
+		_change_level(func() -> void: level.options[key] = value)
+
+
+## Exits tool: press one pipe, then another (in any room; switch rooms in
+## between); then confirm_link() says if the link is two-way. A pipe that is
+## already linked must be unlinked first: the eraser (or right button) on a
+## linked pipe unlinks it, a second time erases it.
+func _exit_click(cell: Vector2i) -> void:
+	var index := room.object_at(cell)
+	if index >= 0 and room.objects[index].type != &"base:pipe" and not _stroke_erase:
+		index = -1
+	var object: Dictionary = room.objects[index] if index >= 0 else {}
+	if _stroke_erase:
+		link_from = {}
+		link_to = {}
+		if index >= 0:
+			_erase_block(cell)
+	elif index < 0:
+		notice.emit(&"EDITOR_EXIT_PICK_PIPE")
+	elif level.is_linked(room.id, object):
+		notice.emit(&"EDITOR_PIPE_ALREADY_LINKED")
+	elif link_from.is_empty():
+		link_from = {"room": room.id, "pipe": object.id}
+	elif link_from.room == room.id and link_from.pipe == object.id:
+		link_from = {}
+	else:
+		link_to = {"room": room.id, "pipe": object.id}
+		link_requested.emit()
+	_overlay.queue_redraw()
+	changed.emit()
+
+
+## Links the two pipes picked with the exits tool (from link_from to link_to).
+func confirm_link(two_way: bool) -> void:
+	var from := link_from
+	var to := link_to
+	link_from = {}
+	link_to = {}
+	if from.is_empty() or to.is_empty():
+		return
+	_change_level(func() -> void: level.link_pipes(from.room, from.pipe, to.room, to.pipe, two_way))
+	notice.emit(&"EDITOR_EXIT_LINKED")
+
+
+func cancel_link() -> void:
+	link_from = {}
+	link_to = {}
+	_overlay.queue_redraw()
+	changed.emit()
+
+
+func _unlink(pipe_id: int) -> void:
+	var id := room.id
+	_change_level(func() -> void: level.unlink_pipe(id, pipe_id))
+	notice.emit(&"EDITOR_PIPE_UNLINKED")
+
+
+## Runs `edit` on the level as one undo step, then shows `view` (or the same
+## room, or the start room when that one is gone).
+func _change_level(edit: Callable, view := "") -> void:
+	var own_step := not _stroke_active
+	if own_step:
+		_stroke = []
+	# Deep copies: the dictionaries share some values with the level.
+	var before := LevelFormat.to_dict(level).duplicate(true)
+	var shown := room.id
+	edit.call()
+	if view == "":
+		view = shown if level.rooms.has(shown) else level.start_room
+	_record({"kind": "level", "before": before, "after": LevelFormat.to_dict(level).duplicate(true), "view": [shown, view]})
+	if own_step:
+		history.push(_stroke)
+		_stroke = []
+		changed.emit()
+
+
+func _apply_level(data: Dictionary, view: String) -> void:
+	var errors: Array[String] = []
+	var restored := LevelFormat.from_dict(data.duplicate(true), errors)
+	if restored == null:
+		push_error("Level change did not apply: %s" % "; ".join(errors))
+		return
+	var same_room := view == room.id
+	level = restored
+	EditorSession.level = restored
+	room = null
+	_show_room(view if restored.rooms.has(view) else restored.start_room, not same_room)
+
+
+func _show_room(id: String, move_camera := true) -> void:
+	room = level.room(id)
+	EditorSession.room_id = id
+	selection = Rect2i()
+	pasting = false
+	_level.load_room(room)
+	if move_camera:
+		_camera.position = room.entrance - Vector2(0, 48)
+	_clamp_camera()
+	_overlay.queue_redraw()
+	changed.emit()
 
 
 # --- Select tool -----------------------------------------------------------------
@@ -406,7 +622,14 @@ func paste_at(cell: Vector2i) -> void:
 
 
 func _paste_at(cell: Vector2i) -> void:
-	var clip: Dictionary = EditorSession.clipboard
+	var clip: Dictionary = EditorSession.clipboard.duplicate(true)
+	# Pasted pipes are new pipes: their own ids, no links.
+	var next := level.next_object_id()
+	for object: Dictionary in clip.objects:
+		object.erase("link")
+		object.erase("label")
+		object.id = next
+		next += 1
 	_place_clip(clip, cell)
 	selection = Rect2i(cell, clip.size).intersection(Rect2i(0, 0, room.width, room.height))
 	pasting = false
@@ -447,8 +670,8 @@ func _place_clip(clip: Dictionary, at: Vector2i) -> void:
 		_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": EditSelection.sprites_with(room, clip, at)})
 
 
-func _drawing_pipe() -> bool:
-	return tool == Tool.BLOCKS and block == &"base:pipe" and not _stroke_erase
+func _drawing_object() -> bool:
+	return tool == Tool.BLOCKS and block in BlockIds.OBJECTS and not _stroke_erase
 
 
 func _apply_at(cell: Vector2i) -> void:
@@ -505,6 +728,12 @@ func _paint_block(cell: Vector2i) -> void:
 
 func _erase_block(cell: Vector2i) -> void:
 	var object := room.object_at(cell)
+	# A linked pipe is unlinked first (erased by a later stroke).
+	if object >= 0 and (level.is_linked(room.id, room.objects[object]) or _unlinked.has(room.objects[object].get("id", 0))):
+		if not _unlinked.has(room.objects[object].get("id", 0)):
+			_unlinked[room.objects[object].id] = true
+			_unlink(room.objects[object].id)
+		return
 	if object >= 0:
 		var objects := room.objects.duplicate(true)
 		objects.remove_at(object)
@@ -566,6 +795,8 @@ func sprite_index_at(cell: Vector2i) -> int:
 
 
 func _record(change: Dictionary) -> void:
+	if not change.has("room"):
+		change.room = room.id
 	_apply(change, true)
 	_stroke.append(change)
 	EditorSession.dirty = true
@@ -586,6 +817,11 @@ func _apply_step(step: Array, forward: bool) -> void:
 
 func _apply(change: Dictionary, forward: bool) -> void:
 	var value: Variant = change.after if forward else change.before
+	if change.kind == "level":
+		_apply_level(value, change.view[1 if forward else 0])
+		return
+	if change.room != room.id:
+		_show_room(change.room)
 	match change.kind:
 		"block":
 			room.set_block(change.cell, value[0])
@@ -735,6 +971,8 @@ func _key_input(event: InputEventKey) -> void:
 			select_tool(Tool.ENTRANCE)
 		KEY_4:
 			select_tool(Tool.SELECT)
+		KEY_5:
+			select_tool(Tool.EXITS)
 		KEY_C when ctrl:
 			copy_selection()
 		KEY_X when ctrl:
@@ -744,6 +982,8 @@ func _key_input(event: InputEventKey) -> void:
 		KEY_DELETE, KEY_BACKSPACE:
 			delete_selection()
 		KEY_ESCAPE:
+			link_from = {}
+			link_to = {}
 			pasting = false
 			selection = Rect2i()
 			_overlay.queue_redraw()

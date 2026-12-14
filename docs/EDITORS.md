@@ -46,7 +46,9 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
    - 2a (done): direct Map16 painting, sprites with extra, entrance, undo/redo,
      save/open (`user://levels/*.json`), playtest (F2 both ways).
    - 2b: objects (resizable, kept as objects in the file).
-   - 2c: rooms and exits, level header (size, time), gameplay options.
+   - 2c (done): rooms (Room menu: switch, new, delete, size, start room),
+     pipe links (Exits tool), level settings (name, time) and gameplay
+     rules (`GameRules`, applied by the game to a copy of `PlayerPhysics`).
    - 2d: the gamepad-only interface.
 3. Blocks and graphics editor.
 4. Sprite editor (properties, graphics, behavior rules), power-ups, characters.
@@ -54,12 +56,12 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
 6. Boss editor.
 7. Music editor (can move earlier; it depends on nothing else).
 
-## Level format (version 2)
+## Level format (version 3)
 `LevelFormat` reads and writes JSON; its header documents the layout. A level
 has rooms (the original's sublevels); each room has a block palette, layer 1
 as run-length palette indices, block properties (item in a block, message
 text, flip, hidden point number), objects (pipes), sprites as
-`{type, x, y, extra}`, entrance, midway entrance and screen exits. One block
+`{type, x, y, extra}`, entrance, midway entrance and screen exits; pipes carry their links and the level its time (version 3). One block
 id per kind of block: variations are properties (Marcelo, Dec 13: one message
 block, one surprise and one spinner block that take any item, one ramp that
 flips, one pipe that stretches). Version 1 files are converted on load. Block ids are in `BlockIds`
@@ -68,19 +70,34 @@ flips, one pipe that stretches). Version 1 files are converted on load. Block id
 file fail to load. Bump `LevelFormat.VERSION` and keep reading older versions
 whenever the layout changes.
 
-## Level editor controls (2a)
+## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|
 | Paint | Left button (drag paints a line) | One finger |
 | Erase | Right button, or Eraser (E) + left | Eraser + one finger |
 | Move the view | Middle button or Space + left drag; arrows/WASD; stick | Two fingers |
 | Zoom | Wheel, + / - | Pinch |
-| Tools | 1 blocks, 2 sprites, 3 start, 4 select | Tool bar |
+| Tools | 1 blocks, 2 sprites, 3 start, 4 select, 5 exits | Tool bar |
 | Select | Select tool: drag a box (a pipe touching it comes whole); drag inside it to move; Esc drops it | Same |
 | Copy / cut / paste / erase selection | Ctrl+C / Ctrl+X / Ctrl+V (follows the pointer until a click) / Delete | Buttons in the side panel |
 | Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
 | Mirror a ramp or hill side | R (Flip) | Flip button |
-| Pipe | Press at the mouth, drag to the length (it faces away from the drag) | Same |
+| Pipe | Press at the mouth, drag to the length (it faces away from the drag); turn the drag to bend it (stays 2 wide), drag back to undo a bend | Same |
+| Goal / checkpoint | One palette entry each (posts + tape, the original's object $15): press where the left post stands, drag up for the height. Loose posts, midway tape and goal tape sprite are kept only for converted levels | Same |
 | Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
 | Message text | Asked when placing a message block; click it again to edit | Same |
+| Rooms | Room menu (tool bar): switch, new, delete, start the level here | Same |
+| Link pipes | Exits tool: press one pipe, then the other (any room; switch rooms in between), then choose two-way or one-way (first → second). A linked pipe must be unlinked first. Eraser on a linked pipe unlinks it; again erases it. Esc cancels | Same |
+| Level settings / rules | File menu | Same |
 | Playtest / back | F2 | Play button |
+
+Pipe links work like the maker games, not like the original's screen exits
+(Marcelo, Dec 14): links are always one to one, each with its own two-way or
+one-way choice, and both pipes show the pair's letter. Pipes have ids unique
+in the level; each linked pipe has `link` = {room, pipe: partner id, enter}
+(enter = false on the way out of a one-way link) and `label`. A link whose
+partner is gone counts as no link (`LevelData.partner`). Out of a pipe the
+capybara starts inside the mouth (`RoomData.pipe_exit`) and walks out like
+the original's pipe exit. Screen exits stay in the format for converted
+levels and are used when the pipe entered has no link. A taller
+room grows upward (its bottom rows stay). Every room and level change is one undo step (the level before and after).

@@ -370,3 +370,144 @@ msgstr ""
 
 msgid "EDITOR_PASTE_TIP"
 msgstr ""
+
+msgid "EDITOR_TOOL_EXITS"
+msgstr ""
+
+msgid "EDITOR_TOOL_EXITS_TIP"
+msgstr ""
+
+msgid "EDITOR_HEADER"
+msgstr ""
+
+msgid "EDITOR_RULES"
+msgstr ""
+
+msgid "EDITOR_ROOM"
+msgstr ""
+
+msgid "EDITOR_ROOM_TIP"
+msgstr ""
+
+msgid "EDITOR_START_MARK"
+msgstr ""
+
+msgid "EDITOR_ROOM_NEW"
+msgstr ""
+
+msgid "EDITOR_ROOM_DELETE"
+msgstr ""
+
+msgid "EDITOR_ROOM_START"
+msgstr ""
+
+msgid "EDITOR_ROOM_DELETE_CONFIRM"
+msgstr ""
+
+msgid "EDITOR_TOO_MANY_ROOMS"
+msgstr ""
+
+msgid "EDITOR_EXIT_PICK_PIPE"
+msgstr ""
+
+msgid "EDITOR_EXIT_LINKING"
+msgstr ""
+
+msgid "EDITOR_HEADER_TITLE"
+msgstr ""
+
+msgid "EDITOR_LEVEL_NAME"
+msgstr ""
+
+msgid "EDITOR_TIME"
+msgstr ""
+
+msgid "EDITOR_TIME_TIP"
+msgstr ""
+
+msgid "EDITOR_WIDTH"
+msgstr ""
+
+msgid "EDITOR_WIDTH_TIP"
+msgstr ""
+
+msgid "EDITOR_HEIGHT"
+msgstr ""
+
+msgid "EDITOR_HEIGHT_TIP"
+msgstr ""
+
+msgid "EDITOR_RULES_TITLE"
+msgstr ""
+
+msgid "EDITOR_RULES_HINT"
+msgstr ""
+
+msgid "RULE_P_SPEED_JUMP"
+msgstr ""
+
+msgid "RULE_P_SPEED_JUMP_INFO"
+msgstr ""
+
+msgid "RULE_KITE_TURN"
+msgstr ""
+
+msgid "RULE_KITE_TURN_INFO"
+msgstr ""
+
+msgid "RULE_KITE_FLOAT"
+msgstr ""
+
+msgid "RULE_KITE_FLOAT_INFO"
+msgstr ""
+
+msgid "EDITOR_EXIT_LINKED"
+msgstr ""
+
+msgid "EDITOR_PIPE_LEADS"
+msgstr ""
+
+msgid "EDITOR_ROOM_SIZE"
+msgstr ""
+
+msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr ""
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr ""
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr ""
+
+msgid "EDITOR_LINK_HOW"
+msgstr ""
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr ""
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr ""
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr ""
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr ""
+
+msgid "EDITOR_CANCEL"
+msgstr ""
+
+msgid "EDITOR_PIPE_WAY_OUT"
+msgstr ""
+
+msgid "BLOCK_GOAL"
+msgstr ""
+
+msgid "BLOCK_CHECKPOINT"
+msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr ""

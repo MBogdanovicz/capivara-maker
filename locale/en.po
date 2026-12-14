@@ -159,10 +159,10 @@ msgid "EDITOR_ERASER_TIP"
 msgstr "Erase instead of painting (right mouse button also erases). Key E"
 
 msgid "EDITOR_UNDO"
-msgstr "Undo"
+msgstr "Undo (Ctrl+Z)"
 
 msgid "EDITOR_REDO"
-msgstr "Redo"
+msgstr "Redo (Ctrl+Y)"
 
 msgid "EDITOR_PLAY"
 msgstr "Play"
@@ -225,7 +225,7 @@ msgid "BLOCK_COIN"
 msgstr "Coin"
 
 msgid "BLOCK_PIPE"
-msgstr "Pipe (drag to size)"
+msgstr "Pipe (drag for length and turns)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Pipe entrance, vertical"
@@ -376,3 +376,144 @@ msgstr "Paste"
 
 msgid "EDITOR_PASTE_TIP"
 msgstr "Paste: the copy follows the pointer until you click. Ctrl+V, Esc cancels"
+
+msgid "EDITOR_TOOL_EXITS"
+msgstr "Exits"
+
+msgid "EDITOR_TOOL_EXITS_TIP"
+msgstr "Link two pipes: press one, then the other (in any room; switch rooms in between), then choose two-way or one-way. Each pipe has one link. The eraser on a linked pipe unlinks it; again, erases it. Key 5"
+
+msgid "EDITOR_HEADER"
+msgstr "Level settings…"
+
+msgid "EDITOR_RULES"
+msgstr "Gameplay rules…"
+
+msgid "EDITOR_ROOM"
+msgstr "Room %s"
+
+msgid "EDITOR_ROOM_TIP"
+msgstr "The rooms of the level (Lunar Magic: sublevels)"
+
+msgid "EDITOR_START_MARK"
+msgstr "(start)"
+
+msgid "EDITOR_ROOM_NEW"
+msgstr "New room"
+
+msgid "EDITOR_ROOM_DELETE"
+msgstr "Delete this room"
+
+msgid "EDITOR_ROOM_START"
+msgstr "Start the level in this room"
+
+msgid "EDITOR_ROOM_DELETE_CONFIRM"
+msgstr "Delete room %s and the exits that lead to it?"
+
+msgid "EDITOR_TOO_MANY_ROOMS"
+msgstr "A level can't have more rooms"
+
+msgid "EDITOR_EXIT_PICK_PIPE"
+msgstr "Press a pipe to link it"
+
+msgid "EDITOR_EXIT_LINKING"
+msgstr "Now press the other pipe (switch rooms in the Room menu if needed; Esc cancels)"
+
+msgid "EDITOR_HEADER_TITLE"
+msgstr "Level settings"
+
+msgid "EDITOR_LEVEL_NAME"
+msgstr "Name"
+
+msgid "EDITOR_TIME"
+msgstr "Time"
+
+msgid "EDITOR_TIME_TIP"
+msgstr "Seconds to finish the level (0 = no limit)"
+
+msgid "EDITOR_WIDTH"
+msgstr "Width (screens)"
+
+msgid "EDITOR_WIDTH_TIP"
+msgstr "Width of this room in screens of 16 blocks"
+
+msgid "EDITOR_HEIGHT"
+msgstr "Height (blocks)"
+
+msgid "EDITOR_HEIGHT_TIP"
+msgstr "Height of this room in blocks; the bottom stays in place, rows are added or removed at the top"
+
+msgid "EDITOR_RULES_TITLE"
+msgstr "Gameplay rules"
+
+msgid "EDITOR_RULES_HINT"
+msgstr "Changes from the original for this level. Off = as in the original."
+
+msgid "RULE_P_SPEED_JUMP"
+msgstr "Consistent full-speed jump"
+
+msgid "RULE_P_SPEED_JUMP_INFO"
+msgstr "A jump at full running speed always gets the highest jump. In the original it is sometimes a little lower."
+
+msgid "RULE_KITE_TURN"
+msgstr "Kite twirl always turns around"
+
+msgid "RULE_KITE_TURN_INFO"
+msgstr "Each twirl in flight turns the capybara around once. In the original the facing after a twirl is a coin toss."
+
+msgid "RULE_KITE_FLOAT"
+msgstr "Steady kite float"
+
+msgid "RULE_KITE_FLOAT_INFO"
+msgstr "Releasing the jump button always starts the fast fall after the same delay (the 8-frame float patch). In the original it varies from 0 to 16 frames."
+
+msgid "EDITOR_EXIT_LINKED"
+msgstr "Pipes linked"
+
+msgid "EDITOR_PIPE_LEADS"
+msgstr "Pipe %s → room %s"
+
+msgid "EDITOR_ROOM_SIZE"
+msgstr "Room size…"
+
+msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr "Size of room %s"
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr "This pipe is already linked: unlink it first (eraser)"
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr "Pipes unlinked"
+
+msgid "EDITOR_LINK_HOW"
+msgstr "How do these pipes connect?"
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr "Two-way"
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr "Each pipe leads to the other"
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr "One-way (first → second)"
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr "The first pipe leads to the second; the second is only a way out"
+
+msgid "EDITOR_CANCEL"
+msgstr "Cancel"
+
+msgid "EDITOR_PIPE_WAY_OUT"
+msgstr "Pipe %s: way out only (from room %s)"
+
+msgid "BLOCK_GOAL"
+msgstr "Goal (drag up for the height)"
+
+msgid "BLOCK_CHECKPOINT"
+msgstr "Checkpoint (drag up for the height)"
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr "Pipe mouth (facing down)"
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr "Pipe mouth (facing right)"

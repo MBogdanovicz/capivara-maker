@@ -5,13 +5,15 @@ extends RefCounted
 ## builds the playable room from it and LevelFormat reads and writes it.
 
 const TILE := 16
+## A screen is 256 px wide: pipes on one screen share its exit.
+const SCREEN := 256
+## A step in each direction (0 up, 1 right, 2 down, 3 left).
+const STEPS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 var id := ""
 ## Size in 16 px cells.
 var width := 0
 var height := 0
-## Level time in seconds (0 = no limit). Only the start room's time is used.
-var time := 0
 ## Block ids used in this room; index 0 is always empty space. `layer1`
 ## stores indices into it, row by row.
 var palette: Array[StringName] = [BlockIds.EMPTY]
@@ -21,6 +23,9 @@ var layer1 := PackedInt32Array()
 var props: Dictionary = {}
 ## Objects: blocks drawn from a few values, kept as objects so they stay
 ## editable. A pipe: {type: &"base:pipe", cell, dir, length}; see pipe_cells().
+## A pipe may also have an id (unique in the level), an exit ({room, pipe: id},
+## the pipe it leads to) and a label (letter shown on the pipes that lead to
+## it); see LevelData.
 var objects: Array[Dictionary] = []
 ## Each sprite: {type: StringName, cell: Vector2i, extra: int}.
 var sprites: Array[Dictionary] = []
@@ -134,16 +139,144 @@ static func pipe_cells(cell: Vector2i, dir: int, length: int) -> Dictionary:
 		for j in 2:
 			var at: Vector2i = cell + along * i + across * j
 			if i == 0:
-				cells[at] = &"base:pipe_door_v" if vertical else &"base:pipe_door_h"
+				cells[at] = [&"base:pipe_door_v", &"base:pipe_door_right", &"base:pipe_door_down", &"base:pipe_door_h"][dir]
 			else:
 				cells[at] = &"base:pipe"
+	return cells
+
+
+## Where the capybara comes out of a pipe whose mouth is at `cell` facing
+## `dir` (as in pipe_cells): {position: feet, type: entrance type}. The feet
+## start inside the pipe so the exit walk (PipeTravel.start_exit) ends just
+## outside the mouth: up = 30 px, sideways = 14 px.
+static func pipe_exit(cell: Vector2i, dir: int) -> Dictionary:
+	var seam := float((cell.x + 1) * TILE)
+	match dir:
+		0:
+			return {"position": Vector2(seam, (cell.y + 2) * TILE), "type": 3}
+		2:
+			return {"position": Vector2(seam, (cell.y + 1) * TILE), "type": 4}
+		1:
+			return {"position": Vector2((cell.x + 1) * TILE - 7.0, (cell.y + 2) * TILE), "type": 2}
+	return {"position": Vector2(cell.x * TILE + 7.0, (cell.y + 2) * TILE), "type": 1}
+
+
+## The screen (256 px) whose exit a pipe uses: the one the capybara stands on
+## when it goes in (centered on a vertical mouth, beside a sideways one).
+static func pipe_screen(object: Dictionary) -> int:
+	var cell: Vector2i = object.cell
+	var x := float((cell.x + 1) * TILE) - 1.0
+	if object.dir == 1:
+		x = cell.x * TILE - 7.0
+	elif object.dir == 3:
+		x = (cell.x + 1) * TILE + 7.0
+	return maxi(int(x / SCREEN), 0)
+
+
+## The screen `cell` is on.
+static func screen_of(cell: Vector2i) -> int:
+	return cell.x * TILE / SCREEN
+
+
+## A copy of this room with a new size. The bottom rows stay at the bottom
+## (taller rooms grow upward), so everything moves down by the height change;
+## what no longer fits is dropped.
+func resized(new_width: int, new_height: int) -> RoomData:
+	var copy := RoomData.new()
+	copy.id = id
+	copy.palette = palette.duplicate()
+	copy.width = new_width
+	copy.height = new_height
+	copy.layer1.resize(new_width * new_height)
+	var shift := Vector2i(0, new_height - height)
+	for y in height:
+		for x in mini(width, new_width):
+			var to := Vector2i(x, y) + shift
+			if to.y >= 0 and to.y < new_height:
+				copy.layer1[to.y * new_width + to.x] = layer1[y * width + x]
+	for cell: Vector2i in props:
+		if copy.contains(cell + shift):
+			copy.props[cell + shift] = props[cell].duplicate()
+	for object in objects:
+		var moved := object.duplicate()
+		moved.cell = object.cell + shift
+		if object_cells(moved).keys().all(copy.contains):
+			copy.objects.append(moved)
+	for sprite in sprites:
+		if copy.contains(sprite.cell + shift):
+			copy.add_sprite(sprite.type, sprite.cell + shift, sprite.extra)
+	var offset := Vector2(shift * TILE)
+	copy.entrance = copy.clamp_point(entrance + offset)
+	copy.entrance_type = entrance_type
+	copy.midway = Vector2.ZERO if midway == Vector2.ZERO else copy.clamp_point(midway + offset)
+	for screen: int in exits:
+		if screen * SCREEN < new_width * TILE:
+			copy.exits[screen] = exits[screen].duplicate()
+	copy._merge_palette()
+	return copy
+
+
+func contains(cell: Vector2i) -> bool:
+	return cell.x >= 0 and cell.y >= 0 and cell.x < width and cell.y < height
+
+
+## `point` (pixels) kept inside the room.
+func clamp_point(point: Vector2) -> Vector2:
+	return point.clamp(Vector2(TILE / 2.0, TILE), Vector2(width * TILE - TILE / 2.0, height * TILE))
+
+
+## A pipe's bends: after its straight part (pipe_cells, at least 2 long) it
+## goes on in `bends` [[dir, length], ...] (dir: 0 up, 1 right, 2 down,
+## 3 left), sweeping a 2 x 2 square one cell per step, so turns stay 2 wide.
+static func bent_pipe_cells(cell: Vector2i, dir: int, length: int, bends: Array) -> Dictionary:
+	var cells := pipe_cells(cell, dir, length)
+	if bends.is_empty() or length < 2:
+		return cells
+	var along: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][dir]
+	var across := Vector2i.RIGHT if dir % 2 == 0 else Vector2i.DOWN
+	# Top-left of the last two slices of the straight part.
+	var corner := cell + along * (length - 1)
+	corner = Vector2i(mini(corner.x, (corner - along).x), mini(corner.y, (corner - along).y))
+	corner = Vector2i(mini(corner.x, corner.x + across.x), mini(corner.y, corner.y + across.y))
+	for bend: Array in bends:
+		var step: Vector2i = STEPS[bend[0]]
+		for i in bend[1]:
+			corner += step
+			for square: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+				if not cells.has(corner + square):
+					cells[corner + square] = &"base:pipe"
+	return cells
+
+
+## Goal posts and checkpoint (the original's object $15): two posts `height`
+## cells tall standing on `cell` (the left post's bottom), one cell apart.
+## The goal tape moves in the middle column (a sprite, see GoalTape); the
+## checkpoint's tape is a tile there, one cell above the bottom.
+static func post_cells(object: Dictionary) -> Dictionary:
+	var cells := {}
+	var bottom: Vector2i = object.cell
+	for i in object.length:
+		cells[bottom + Vector2i(0, -i)] = &"base:post"
+		cells[bottom + Vector2i(2, -i)] = &"base:post"
+	if object.type == &"base:checkpoint" and object.length >= 2:
+		cells[bottom + Vector2i(1, -1)] = &"base:midway"
 	return cells
 
 
 ## Every cell an object covers -> its block.
 static func object_cells(object: Dictionary) -> Dictionary:
 	if object.type == &"base:pipe":
-		return pipe_cells(object.cell, object.dir, object.length)
+		return bent_pipe_cells(object.cell, object.dir, object.length, object.get("bends", []))
+	if object.type in [&"base:goal", &"base:checkpoint"]:
+		return post_cells(object)
+	return {}
+
+
+## The object with id `id`, or {}.
+func object_with_id(id: int) -> Dictionary:
+	for object in objects:
+		if object.get("id", 0) == id:
+			return object
 	return {}
 
 

@@ -24,9 +24,16 @@ func run_all() -> void:
 	_test_big_coin_is_two_cells(editor)
 	_test_sprites_and_entrance(editor)
 	_test_save_and_open(editor)
+	_test_rooms_and_exits(editor)
+	_test_header_resizes_from_the_bottom(editor)
+	_test_rules(editor)
+	_test_pipe_bends(editor)
+	_test_goal_and_checkpoint(editor)
 	editor.queue_free()
 	EditorSession.level = null
 	await test_playtest_plays_the_edited_level()
+	await test_pipe_exit_leads_to_the_linked_pipe()
+	await test_goal_object_spawns_its_tape()
 
 
 func _open_editor() -> LevelEditor:
@@ -94,7 +101,12 @@ func _test_pipe_is_dragged_out(editor: LevelEditor) -> void:
 	var mouth := _tile(editor, Vector2i(21, 10)) == AsciiLevel.PIPE_DOOR_V
 	t._check(mouth and _tile(editor, Vector2i(21, 13)) == AsciiLevel.PIPE, "two cells wide, the mouth enterable")
 	editor.drag(Vector2i(30, 10), Vector2i(27, 10))
-	t._check(editor.room.objects[-1].dir == 1 and _tile(editor, Vector2i(30, 11)) == AsciiLevel.PIPE_DOOR_H, "dragging left makes a pipe facing right")
+	t._check(editor.room.objects[-1].dir == 1 and _tile(editor, Vector2i(30, 11)) == AsciiLevel.PIPE_DOOR_RIGHT, "dragging left makes a pipe facing right")
+	editor.drag(Vector2i(40, 14), Vector2i(40, 11))
+	var level: AsciiLevel = editor.get_node("Level")
+	var down: bool = _tile(editor, Vector2i(41, 14)) == AsciiLevel.PIPE_DOOR_DOWN and level.is_pipe_door(Vector2i(41, 14), true)
+	t._check(down and level.is_pipe_door(Vector2i(30, 11), false), "pipes facing down or right have their rim on that side and stay enterable")
+	editor.paint(Vector2i(40, 12), true)
 	editor.paint(Vector2i(21, 12), true)
 	t._check(editor.room.objects.size() == 1 and _tile(editor, Vector2i(20, 10)) == Vector2i(-1, -1), "erasing any part removes the pipe")
 	editor.undo()
@@ -216,6 +228,98 @@ func _test_save_and_open(editor: LevelEditor) -> void:
 	t._check(errors.is_empty() and editor.room.width == 132, "the test room opens as a copy")
 
 
+func _test_rooms_and_exits(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:pipe")
+	editor.drag(Vector2i(10, 22), Vector2i(10, 24))
+	editor.drag(Vector2i(14, 22), Vector2i(14, 24))
+	editor.add_room()
+	t._check(editor.room.id == "2" and editor.level.rooms.size() == 2, "a new room is added and shown")
+	editor.drag(Vector2i(20, 22), Vector2i(20, 24))
+	var level := editor.level
+	var ids: Array = [level.room("main").objects[0].id, level.room("main").objects[1].id, level.room("2").objects[0].id]
+	t._check(ids[0] != ids[1] and ids[1] != ids[2] and ids[2] > 0, "every pipe gets its own id")
+	var asked := [0]
+	editor.link_requested.connect(func() -> void: asked[0] += 1)
+	editor.show_room("main")
+	editor.select_tool(LevelEditor.Tool.EXITS)
+	editor.paint(Vector2i(11, 23))
+	t._check(editor.link_from.get("pipe", 0) == ids[0], "pressing any part of a pipe picks it")
+	editor.show_room("2")
+	editor.paint(Vector2i(21, 22))
+	t._check(asked[0] == 1 and editor.link_to.get("pipe", 0) == ids[2], "picking the second pipe asks how they link")
+	editor.confirm_link(false)
+	level = editor.level
+	var a := level.pipe("main", ids[0])
+	var b := level.pipe("2", ids[2])
+	var one_way: bool = level.pipe_target("main", a) == b and level.pipe_target("2", b).is_empty()
+	t._check(one_way and a.label == "A" and b.label == "A", "a one-way link: the first pipe leads to the second, both show A")
+	t._check(level.pipe_target("main", level.pipe("main", ids[1])).is_empty(), "the other pipe on that screen stays free")
+	editor.paint(Vector2i(20, 23))
+	t._check(editor.link_from.is_empty(), "a linked pipe cannot be picked again")
+	editor.show_room("main")
+	editor.paint(Vector2i(14, 22))
+	editor.show_room("2")
+	editor.paint(Vector2i(20, 22))
+	t._check(asked[0] == 1, "nor linked to another pipe")
+	editor.undo()
+	t._check(not editor.level.is_linked("main", editor.level.pipe("main", ids[0])), "undo unlinks")
+	editor.redo()
+	editor.cancel_link()
+	editor.paint(Vector2i(20, 23), true)
+	level = editor.level
+	t._check(not level.is_linked("2", level.pipe("2", ids[2])) and editor.room.objects.size() == 1, "the eraser on a linked pipe unlinks it and keeps it")
+	editor.paint(Vector2i(20, 23), true)
+	t._check(editor.room.objects.is_empty(), "the eraser again erases it")
+	editor.undo()
+	editor.undo()
+	editor.remove_room()
+	t._check(editor.level.rooms.size() == 1 and not editor.level.room("main").objects[0].has("link"), "removing a room removes the links to it")
+	t._check(editor.room.id == "main", "and shows another room")
+	editor.undo()
+	t._check(editor.level.rooms.has("2") and editor.level.is_linked("main", editor.level.pipe("main", ids[0])), "undo brings the room and its links back")
+	editor.show_room("main")
+	editor.paint(Vector2i(11, 22), true)
+	editor.paint(Vector2i(11, 22))
+	editor.paint(Vector2i(14, 22))
+	editor.confirm_link(true)
+	level = editor.level
+	var two_way: bool = level.pipe_target("main", level.pipe("main", ids[0])) == level.pipe("main", ids[1])
+	two_way = two_way and level.pipe_target("main", level.pipe("main", ids[1])) == level.pipe("main", ids[0])
+	t._check(two_way and level.pipe("main", ids[0]).label == "A", "after unlinking, a pipe links again, here two-way")
+	editor.show_room("2")
+	editor.set_start_room()
+	t._check(editor.level.start_room == "2", "the level can start in another room")
+	editor.undo()
+	t._check(editor.level.start_room == "main", "undo moves the start back")
+
+
+func _test_header_resizes_from_the_bottom(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:coin")
+	editor.paint(Vector2i(3, 20))
+	var entrance := editor.room.entrance
+	editor.set_room_size(320, 30)
+	var room := editor.room
+	var grown: bool = room.height == 30 and room.block_at(Vector2i(3, 23)) == &"base:coin" and room.block_at(Vector2i(0, 29)) == &"base:ground"
+	t._check(grown and room.entrance == entrance + Vector2(0, 48), "a taller room grows upward and keeps its contents on the ground")
+	editor.set_header("Hills", 200)
+	t._check(editor.level.name == "Hills" and editor.level.time == 200, "the level settings set the name and time")
+	editor.undo()
+	editor.undo()
+	t._check(editor.room.height == 27 and editor.room.block_at(Vector2i(3, 20)) == &"base:coin", "undo restores the size")
+	editor.set_room_size(160, 27)
+	t._check(editor.room.width == 160, "a room can be made narrower")
+
+
+func _test_rules(editor: LevelEditor) -> void:
+	editor.set_option("consistent_p_speed_jump", true)
+	var physics := GameRules.physics_for(editor.level.options, PlayerPhysics.new())
+	t._check(physics.consistent_p_speed_jump and physics.kite_consistent_float, "a level's rules change only what it sets")
+	editor.undo()
+	t._check(not editor.level.options.get("consistent_p_speed_jump", false), "undo turns a rule back")
+
+
 ## The game plays the level from the editor, starting at its entrance.
 func test_playtest_plays_the_edited_level() -> void:
 	var level := LevelEditor.blank_level()
@@ -227,6 +331,109 @@ func test_playtest_plays_the_edited_level() -> void:
 	await t._frames(2)
 	var player: Capybara = game.get_node("Capybara")
 	t._check(absf(player.global_position.x - level.first_room().entrance.x) < 2.0, "the playtest starts at the edited entrance")
+	game.queue_free()
+	EditorSession.level = null
+	EditorSession.playtesting = false
+	await t._frames(1)
+
+
+## A linked pipe takes the capybara to the other room and out of that pipe's
+## mouth, standing on top of it.
+func test_pipe_exit_leads_to_the_linked_pipe() -> void:
+	var level := LevelEditor.blank_level()
+	level.first_room().objects.append({"type": &"base:pipe", "cell": Vector2i(5, 22), "dir": 0, "length": 3, "id": 1})
+	var other := LevelEditor.blank_room("2")
+	other.objects.append({"type": &"base:pipe", "cell": Vector2i(20, 22), "dir": 0, "length": 3, "id": 2})
+	level.add_room(other)
+	level.link_pipes("main", 1, "2", 2, false)
+	EditorSession.level = level
+	EditorSession.playtesting = true
+	var game := MainScene.instantiate()
+	t.add_child(game)
+	await t._frames(2)
+	var player: Capybara = game.get_node("Capybara")
+	player.visible = false
+	player.pipe.door_cell = Vector2i(5, 22)
+	game.call("_on_pipe_entered", PipeTravel.DOWN)
+	await t._frames(45)
+	var on_top := absf(player.global_position.x - 21 * 16) < 1.0 and absf(player.global_position.y - 22 * 16) < 1.0
+	t._check(on_top and player.is_on_floor() and not player.pipe.is_active(), "the capybara comes out of the linked pipe onto its top")
+	var can_go_back: bool = game.call("_pipe_leads_somewhere", Vector2i(20, 22), 21 * 16.0)
+	player.pipe.try_enter(player, _press_down(), game.get_node("Level"))
+	t._check(not can_go_back and not player.pipe.is_active(), "the way out of a one-way link cannot be entered")
+	game.queue_free()
+	EditorSession.level = null
+	EditorSession.playtesting = false
+	await t._frames(1)
+
+
+static func _press_down() -> PlayerInput:
+	var input := PlayerInput.new()
+	input.down_held = true
+	return input
+
+
+func _test_pipe_bends(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:pipe")
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(10, 15))
+	editor.stroke_to(Vector2i(10, 19))
+	editor.stroke_to(Vector2i(14, 19))
+	editor.end_stroke()
+	var pipe: Dictionary = editor.room.objects[0]
+	t._check(pipe.dir == 0 and pipe.length == 5 and pipe.get("bends") == [[1, 4]], "a drag that turns makes a pipe with a bend (%s)" % [pipe])
+	var cells := RoomData.object_cells(pipe)
+	var wide: bool = cells.has(Vector2i(15, 18)) and cells.has(Vector2i(15, 19)) and not cells.has(Vector2i(16, 19))
+	t._check(wide and cells.get(Vector2i(10, 15)) == &"base:pipe_door_v" and cells.size() == 18, "the bend stays two cells wide (%d cells)" % cells.size())
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(30, 15))
+	editor.stroke_to(Vector2i(30, 18))
+	editor.stroke_to(Vector2i(33, 18))
+	editor.stroke_to(Vector2i(30, 18))
+	editor.end_stroke()
+	t._check(not editor.room.objects[1].has("bends") and editor.room.objects[1].length == 4, "dragging back takes the bend away")
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(editor.level), errors)
+	t._check(back != null and back.first_room().objects[0].get("bends") == [[1, 4]], "bends are saved (%s)" % "; ".join(errors))
+
+
+func _test_goal_and_checkpoint(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:goal")
+	editor.paint(Vector2i(40, 24))
+	var goal: Dictionary = editor.room.objects[0]
+	t._check(goal.type == &"base:goal" and goal.length == GoalTape.POSTS_HEIGHT, "a click places goal posts of the usual height")
+	var room := editor.room
+	var post: bool = RoomData.object_cells(goal).get(Vector2i(42, 20)) == &"base:post"
+	t._check(room.block_at(Vector2i(40, 24)) == BlockIds.EMPTY and post, "the posts are part of the object, not loose blocks")
+	editor.select_block(&"base:checkpoint")
+	editor.drag(Vector2i(20, 24), Vector2i(20, 21))
+	var checkpoint: Dictionary = editor.room.objects[1]
+	var level: AsciiLevel = editor.get_node("Level")
+	var tape_at := RoomData.feet_of(Vector2i(21, 23))
+	t._check(checkpoint.length == 4 and level.midway_position == tape_at, "the checkpoint grows upward with its tape one cell above the ground")
+	editor.paint(Vector2i(22, 22), true)
+	t._check(editor.room.objects.size() == 1, "the eraser takes the whole checkpoint")
+	var blocks := EditorPanel._palette_blocks()
+	t._check(not &"base:post" in blocks and not &"base:midway" in blocks and &"base:goal" in blocks, "loose posts and tape are not in the palette")
+	t._check(not &"base:goal_tape" in EditorPanel._palette_sprites(), "nor the loose goal tape")
+
+
+## Goal posts made in the editor bring their tape, which travels their height.
+func test_goal_object_spawns_its_tape() -> void:
+	var level := LevelEditor.blank_level()
+	level.first_room().objects.append({"type": &"base:goal", "cell": Vector2i(20, 24), "dir": 0, "length": 6})
+	EditorSession.level = level
+	EditorSession.playtesting = true
+	var game := MainScene.instantiate()
+	t.add_child(game)
+	await t._frames(2)
+	var tapes := game.get_node("Goals").get_children()
+	var tape: GoalTape = tapes[0] if tapes.size() == 1 else null
+	var placed := tape != null and tape.sprite_position.x == 21 * 16 and absf(tape.sprite_position.y - 23 * 16) <= 4.0
+	var travel := tape != null and tape.turn_frames == GoalTape.TURN_FRAMES - 64
+	t._check(placed and travel, "the tape starts in the middle, one cell up, and travels 4 cells less")
 	game.queue_free()
 	EditorSession.level = null
 	EditorSession.playtesting = false

@@ -94,12 +94,16 @@ const MESSAGE := Vector2i(24, 0)
 ## the ramp at its center point, like the original's slope code.
 const TRIANGLE_R := Vector2i(25, 0)
 const TRIANGLE_L := Vector2i(26, 0)
-const ATLAS_SIZE := 27
+## Mouths of pipes facing down and facing right (the rim on that side).
+const PIPE_DOOR_DOWN := Vector2i(27, 0)
+const PIPE_DOOR_RIGHT := Vector2i(28, 0)
+const ATLAS_SIZE := 29
 ## Blocks drawn with one tile on this layer, and decoration blocks (Decor layer).
 const BLOCK_LOOKS := {
 	&"base:ground": GROUND, &"base:block": BLOCK, &"base:one_way": ONE_WAY, &"base:ledge": LEDGE,
 	&"base:spinner": SPINNER, &"base:used": USED, &"base:coin": COIN, &"base:pipe": PIPE,
 	&"base:pipe_door_v": PIPE_DOOR_V, &"base:pipe_door_h": PIPE_DOOR_H, &"base:vine": VINE,
+	&"base:pipe_door_down": PIPE_DOOR_DOWN, &"base:pipe_door_right": PIPE_DOOR_RIGHT,
 	&"base:triangle": TRIANGLE_R,
 	&"base:big_coin_top": BIG_COIN_TOP, &"base:big_coin_bottom": BIG_COIN_BOTTOM, &"base:midway": MIDWAY,
 }
@@ -337,7 +341,7 @@ func content_at(cell: Vector2i) -> Content:
 
 ## True for the enterable end of a vertical (or sideways) pipe.
 func is_pipe_door(cell: Vector2i, vertical: bool) -> bool:
-	return tile_at(cell) == (PIPE_DOOR_V if vertical else PIPE_DOOR_H)
+	return tile_at(cell) in ([PIPE_DOOR_V, PIPE_DOOR_DOWN] if vertical else [PIPE_DOOR_H, PIPE_DOOR_RIGHT])
 
 
 ## True for tiles whose hit from below does something.
@@ -731,6 +735,10 @@ static func create_tile_set() -> TileSet:
 	_paint_tile(image, PIPE_DOOR_V, Color("#3c9b4a"), Color("#2d6e36"))
 	_paint_tile(image, PIPE_DOOR_H, Color("#3c9b4a"), Color("#6fd17a"))
 	image.fill_rect(Rect2i(PIPE_DOOR_H * TILE_SIZE, Vector2i(4, TILE_SIZE)), Color("#2d6e36"))
+	_paint_tile(image, PIPE_DOOR_DOWN, Color("#3c9b4a"), Color("#6fd17a"))
+	image.fill_rect(Rect2i(PIPE_DOOR_DOWN * TILE_SIZE + Vector2i(0, TILE_SIZE - 4), Vector2i(TILE_SIZE, 4)), Color("#2d6e36"))
+	_paint_tile(image, PIPE_DOOR_RIGHT, Color("#3c9b4a"), Color("#6fd17a"))
+	image.fill_rect(Rect2i(PIPE_DOOR_RIGHT * TILE_SIZE + Vector2i(TILE_SIZE - 4, 0), Vector2i(4, TILE_SIZE)), Color("#2d6e36"))
 	for i in range(0, TILE_SIZE, 2):
 		for edge: Vector2i in [Vector2i(i, 0), Vector2i(i, TILE_SIZE - 1), Vector2i(0, i), Vector2i(TILE_SIZE - 1, i)]:
 			image.set_pixelv(DOTTED * TILE_SIZE + edge, Color("#e6d36a"))

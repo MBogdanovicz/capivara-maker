@@ -11,6 +11,7 @@ const CURSOR := Color(1, 1, 1, 0.9)
 const ERASE_CURSOR := Color(1, 0.3, 0.3, 0.9)
 const ENTRANCE := Color("#a8743f")
 const SELECTION := Color(0.3, 0.8, 1.0, 0.9)
+const EXIT := Color("#58d0c8")
 const SCREEN_CELLS := 16
 const FONT_SIZE := 8
 ## Dot colors for what a surprise block (or a disguised spinner) holds.
@@ -63,6 +64,7 @@ func _draw() -> void:
 	for sprite in room.sprites:
 		_draw_sprite(sprite)
 	_draw_entrance(room.entrance)
+	_draw_exits()
 	_draw_selection()
 	_draw_cursor()
 
@@ -88,7 +90,7 @@ func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 			var cell := Vector2i(x, y)
 			if room.block_at(cell) == &"base:surprise" and not room.props.has(cell):
 				draw_circle(Vector2(cell * RoomData.TILE) + Vector2(12, 4), 2.5, content_color(&"base:coin"))
-	var pipe := editor.pipe_preview()
+	var pipe := editor.object_preview()
 	if not pipe.is_empty():
 		for cell: Vector2i in RoomData.object_cells(pipe):
 			draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(0.3, 0.8, 0.4, 0.5))
@@ -115,6 +117,31 @@ func _draw_entrance(feet: Vector2) -> void:
 	draw_rect(body, ENTRANCE)
 	draw_rect(body, Color.BLACK, false, 1.0)
 	draw_circle(feet - Vector2(-3, 10), 1.5, Color.BLACK)
+
+
+## Linked pipes show their pair's letter at the mouth: a filled tag leads to
+## the other pipe, an outlined one is only the way out of a one-way link. The
+## pipes being linked are lit.
+func _draw_exits() -> void:
+	var room := editor.room
+	var font := ThemeDB.fallback_font
+	for object in room.objects:
+		var id: int = object.get("id", 0)
+		var picked := [editor.link_from, editor.link_to].any(func(pick: Dictionary) -> bool: return pick.get("room") == room.id and pick.get("pipe") == id)
+		if picked:
+			for cell: Vector2i in RoomData.object_cells(object):
+				draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(EXIT, 0.45))
+		if not editor.level.is_linked(room.id, object):
+			continue
+		var leads: bool = object.link.enter
+		var tag := Rect2(Vector2(object.cell * RoomData.TILE) + _mouth_center(object.dir) - Vector2(6, 5), Vector2(12, 10))
+		draw_rect(tag, EXIT if leads else Color(0, 0, 0, 0.6))
+		draw_rect(tag, Color.BLACK if leads else EXIT, false, 1.0)
+		draw_string(font, tag.position + Vector2(0, 8), object.get("label", ""), HORIZONTAL_ALIGNMENT_CENTER, 12, FONT_SIZE, Color.BLACK if leads else EXIT)
+
+
+static func _mouth_center(dir: int) -> Vector2:
+	return [Vector2(16, 4), Vector2(12, 16), Vector2(16, 12), Vector2(4, 16)][dir]
 
 
 func _draw_selection() -> void:
@@ -148,8 +175,8 @@ func _draw_cursor() -> void:
 		return
 	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
 		var look := AsciiLevel.look_of(editor.block, {"flip": editor.brush_flip})
-		if editor.block == &"base:pipe":
-			look = AsciiLevel.PIPE_DOOR_V
+		if editor.block in BlockIds.OBJECTS:
+			look = EditorPanel.object_look(editor.block)
 		if look != Vector2i(-1, -1):
 			draw_texture_rect_region(editor.tile_texture(), rect, Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE), Color(1, 1, 1, 0.5))
 	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)

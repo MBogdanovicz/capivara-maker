@@ -26,11 +26,11 @@ func run_all() -> void:
 func _sample_level() -> LevelData:
 	var room := RoomData.from_ascii(PackedStringArray(ALL_BLOCKS))
 	room.id = "main"
-	room.time = 300
 	room.midway = Vector2(40, 32)
 	room.set_props(Vector2i(20, 0), {"text": "Olá"})
 	room.set_block(Vector2i(20, 0), &"base:message")
-	room.objects.append({"type": &"base:pipe", "cell": Vector2i(14, 1), "dir": 0, "length": 2})
+	var link := {"room": "main", "pipe": 1, "enter": true}
+	room.objects.append({"type": &"base:pipe", "cell": Vector2i(14, 1), "dir": 0, "length": 2, "id": 1, "label": "A", "link": link})
 	room.add_sprite(&"base:quero_quero", Vector2i(3, 1), 1)
 	var bonus := RoomData.from_ascii(PackedStringArray(["S..", "###"]))
 	bonus.id = "bonus"
@@ -39,6 +39,7 @@ func _sample_level() -> LevelData:
 	var level := LevelData.new()
 	level.name = "Sample"
 	level.author = "Tester"
+	level.time = 300
 	level.options = {"coyote_frames": 3, "keep_dismount_speed": true}
 	level.add_room(room)
 	level.add_room(bonus)
@@ -61,7 +62,7 @@ func test_round_trip_keeps_everything() -> void:
 	t._check(same_blocks, "every block survives the round trip")
 	t._check(a.block_at(Vector2i(0, 2)) == &"base:big_coin_bottom", "a big coin fills the cell below it")
 	t._check(b.sprites == a.sprites and b.sprites.size() == 4, "sprites keep type, cell and extra (%d)" % b.sprites.size())
-	t._check(b.entrance == a.entrance and b.midway == a.midway and b.time == 300, "entrance, midway and time survive")
+	t._check(b.entrance == a.entrance and b.midway == a.midway and back.time == 300, "entrance, midway and time survive")
 	t._check(b.props == a.props and b.prop(Vector2i(20, 0), "text") == "Olá" and back.options == level.options, "block properties and options survive")
 	t._check(b.objects == a.objects and b.prop(Vector2i(5, 0), "content") == &"base:guava", "objects survive, old surprise blocks hold their item")
 	var ramp: bool = b.block_at(Vector2i(19, 0)) == &"base:triangle" and b.prop(Vector2i(19, 0), "flip") == true
@@ -81,6 +82,7 @@ func test_rejects_damaged_files() -> void:
 		"a cell past the palette": _changed(good, func(d: Dictionary) -> void: d.rooms[0].layer1[1] = 999),
 		"a sprite outside the room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].sprites[0].x = 9999),
 		"an unknown sprite": _changed(good, func(d: Dictionary) -> void: d.rooms[0].sprites[0].type = "evil:sprite"),
+		"a pipe linked to a missing room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].objects[0].link.room = "nowhere"),
 		"an exit to a missing room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].exits[0].room = "nowhere"),
 		"a huge room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].width = 100000),
 		"a missing start room": _changed(good, func(d: Dictionary) -> void: d.start_room = "nowhere"),

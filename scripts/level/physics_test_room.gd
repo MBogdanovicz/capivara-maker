@@ -30,6 +30,8 @@ var _factory: SpriteFactory
 var _missing_sprites: Dictionary = {}
 ## The level being played and the room the capybara is in.
 var _level_data: LevelData
+## The capybara's own settings; each level's options apply to a copy (GameRules).
+var _base_physics: PlayerPhysics
 var _room: RoomData
 ## True while the test-only reference level is loaded (F4).
 var _playing_reference := false
@@ -58,8 +60,10 @@ func _ready() -> void:
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
 	_camera.set_target(_player)
+	_base_physics = _player.physics
 	_player.died.connect(_on_player_died)
 	_player.pipe.entered.connect(_on_pipe_entered)
+	_player.pipe.leads_somewhere = _pipe_leads_somewhere
 	_player.ground_pounded.connect(_camera.shake)
 	_level.midway_reached.connect(_on_midway_reached)
 	_level.message_requested.connect(_on_message_requested)
@@ -127,6 +131,7 @@ func _restart_level() -> void:
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
+	_player.physics = GameRules.physics_for(_level_data.options, _base_physics)
 	_reset_player()
 
 
@@ -195,7 +200,7 @@ func _on_player_died() -> void:
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
 	_enter_room(_level_data.first_room())
-	time_left = _room.time
+	time_left = _level_data.time
 	_time_frames = FRAMES_PER_SECOND - 1
 	_player.reset_state()
 	_player.global_position = _start_position()
@@ -221,10 +226,13 @@ func _enter_room(room: RoomData) -> void:
 	_spawner.setup(sprites)
 
 
-## Went into a pipe: the exit of the screen it is on (256 px wide, like the
-## original's screen exits) says where to go; the level's time keeps running.
+## Went into a pipe: a pipe linked in the editor leads out of the pipe it is
+## linked to; otherwise the exit of the screen it is on (256 px wide, the
+## original's screen exits) says where to go. The level's time keeps running.
 func _on_pipe_entered(_action: int) -> void:
-	var target: Dictionary = _room.exits.get(int(_player.global_position.x / 256.0), {})
+	var target := _linked_exit(_player.pipe.door_cell)
+	if target.is_empty():
+		target = _room.exits.get(int(_player.global_position.x / 256.0), {})
 	var room: RoomData = null
 	if not target.is_empty():
 		room = _level_data.room(target.room)
@@ -265,6 +273,31 @@ func _on_pipe_entered(_action: int) -> void:
 		_player.pipe.start_exit(_player, entrance_type)
 
 
+## A pipe can be entered when it is linked to another pipe (not as the way
+## out of a one-way link) or, if it was never linked, when its screen has an
+## exit (converted levels).
+func _pipe_leads_somewhere(door_cell: Vector2i, x: float) -> bool:
+	if not _linked_exit(door_cell).is_empty():
+		return true
+	var index := _room.object_at(door_cell)
+	if index >= 0 and _level_data.is_linked(_room.id, _room.objects[index]):
+		return false
+	return _room.exits.has(int(x / 256.0))
+
+
+## Where the pipe at `door_cell` leads when it is linked to another pipe:
+## {room, position, type} like a screen exit, or {}.
+func _linked_exit(door_cell: Vector2i) -> Dictionary:
+	var index := _room.object_at(door_cell)
+	if index < 0:
+		return {}
+	var target := _level_data.pipe_target(_room.id, _room.objects[index])
+	if target.is_empty():
+		return {}
+	var out := RoomData.pipe_exit(target.cell, target.dir)
+	return {"room": _room.objects[index].link.room, "position": out.position, "type": out.type}
+
+
 ## The part of the level on screen.
 func _view_rect() -> Rect2:
 	var size := get_viewport_rect().size
@@ -303,4 +336,13 @@ func _spawn_goals() -> void:
 			var tape := GoalTape.new()
 			_goals.add_child(tape)
 			tape.setup(RoomData.feet_of(sprite.cell))
+			tape.reached.connect(_on_goal_reached)
+	# Goal objects: the tape starts in the middle column one cell above the
+	# bottom (as the reference level places it) and travels to the top.
+	for object in _room.objects:
+		if object.type == &"base:goal":
+			var tape := GoalTape.new()
+			_goals.add_child(tape)
+			tape.turn_frames = GoalTape.travel_for(object.length)
+			tape.setup(RoomData.feet_of(object.cell + Vector2i(1, -1)))
 			tape.reached.connect(_on_goal_reached)
