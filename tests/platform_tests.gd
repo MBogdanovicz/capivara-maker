@@ -202,6 +202,7 @@ func test_boost_platform() -> void:
 	await t._frames(1)
 	t._check(platform.speed == 38, "then 2 less a frame (%d)" % platform.speed)
 	t._input.jump_held = false
+	p.global_position = Vector2(300, 144)  # Away, so it does not land on it again.
 	await t._wait_for(func() -> bool: return not platform.moving, 120)
 	t._check(platform.global_position.y == 94.0 and platform.speed == 0, "snaps back in place (%.0f)" % platform.global_position.y)
 	await t._setup(PackedStringArray(ROOM))
@@ -219,6 +220,19 @@ func test_boost_platform() -> void:
 	await t._wait_for(func() -> bool: return not platform.stood, 10)
 	await t._frames(1)
 	t._check(platform.speed == 40 and speed_before != 40, "gold: jumps again when left in the air (%d -> %d)" % [speed_before, platform.speed])
+	await t._setup(PackedStringArray(ROOM))
+	platform = _platform(64, 32, MovingPlatform.PRESETS[&"boost_gold"])
+	await _drop_on(platform, 80)
+	await t._press_jump()
+	await t._wait_for(func() -> bool: return platform.moving, 10)
+	await t._wait_for(func() -> bool: return platform.stood, 120)
+	var stays := true
+	for i in 120:
+		await t._frames(1)
+		stays = stays and platform.stood
+	# Back in place with the capybara on it, it dips again (30 + 2).
+	t._check(stays and not platform.moving and platform.global_position.y == 32.0,
+		"gold: standing still rides it back down without a new boost (%.0f)" % platform.global_position.y)
 
 
 func test_props_data() -> void:

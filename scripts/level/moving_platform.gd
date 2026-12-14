@@ -309,8 +309,9 @@ func _leave_room() -> void:
 func _touch(c: Capybara, dx: float) -> bool:
 	if c.pipe.is_active():
 		return false
+	# The overlap uses the player's position after its move (`$94`/`$96`,
+	# GetMarioClipping); the side checks its screen Y from before it.
 	var theirs := c.get_contact_rect()
-	theirs.position += c._frame_start_pos - c.global_position
 	var top := global_position.y
 	if not theirs.intersects(Rect2(global_position.x, top + CLIP_TOP, width * TILE, CLIP_HEIGHT)):
 		return false
