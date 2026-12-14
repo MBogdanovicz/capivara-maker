@@ -52,11 +52,14 @@ const PRESETS := {
 		"dip": 0,
 		"rearm": false,
 	},
+	# Upward falling platform (community megapack, used as a behavior
+	# reference only): stood on, it starts at 32 down and loses 1 a frame
+	# down to -32, so it sinks 31 px, then rises until it is gone.
 	&"sink_rise": {
-		"width": 3,
+		"width": 4,
 		"start": &"stood_on",
 		"dir": &"down",
-		"speed": 16,
+		"speed": 32,
 		"accel": -1,
 		"max_speed": 32,
 		"delay": 0,
@@ -75,19 +78,6 @@ const PRESETS := {
 		"delay": 0,
 		"solid_below": false,
 		"home": false,
-		"dip": 0,
-		"rearm": false,
-	},
-	&"dip": {
-		"width": 3,
-		"start": &"stood_on",
-		"dir": &"down",
-		"speed": 16,
-		"accel": -2,
-		"max_speed": 32,
-		"delay": 0,
-		"solid_below": false,
-		"home": true,
 		"dip": 0,
 		"rearm": false,
 	},

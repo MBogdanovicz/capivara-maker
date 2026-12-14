@@ -1158,7 +1158,7 @@ msgid "PLATFORM_PRESET_FALLING"
 msgstr "Falls when stood on (classic)"
 
 msgid "PLATFORM_PRESET_SINK_RISE"
-msgstr "Sinks, then rises away"
+msgstr "Sinks, then rises away (rising)"
 
 msgid "PLATFORM_PRESET_RISE_ON_LEAVE"
 msgstr "Rises when left"
@@ -1241,8 +1241,6 @@ msgstr "Off (the classic platform): the capybara jumps through it from below and
 msgid "PLATFORM_HINT"
 msgstr "It goes through blocks and disappears once it leaves the room above or below."
 
-msgid "PLATFORM_PRESET_DIP"
-msgstr "Dips when stood on, then comes back"
 
 
 msgid "PLATFORM_HOME"

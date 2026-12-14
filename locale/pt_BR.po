@@ -1236,8 +1236,6 @@ msgstr "Desligada (como a clássica): a capivara atravessa por baixo e pelos lad
 msgid "PLATFORM_HINT"
 msgstr "Atravessa blocos e some ao sair da sala por cima ou por baixo."
 
-msgid "PLATFORM_PRESET_DIP"
-msgstr "Afunda um pouco ao subir e volta"
 
 
 msgid "PLATFORM_HOME"

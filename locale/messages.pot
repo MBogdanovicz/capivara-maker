@@ -1235,8 +1235,6 @@ msgstr ""
 msgid "PLATFORM_HINT"
 msgstr ""
 
-msgid "PLATFORM_PRESET_DIP"
-msgstr ""
 
 
 msgid "PLATFORM_HOME"

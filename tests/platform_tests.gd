@@ -156,7 +156,7 @@ func test_sink_then_rise_leaves_room() -> void:
 	for i in 60:
 		await t._frames(1)
 		lowest = maxf(lowest, platform.global_position.y)
-	t._check(lowest > 100.0 and lowest < 120.0, "sinks a little (%.0f)" % lowest)
+	t._check(lowest == 96.0 + 31.0, "sinks 31 px (%.0f)" % lowest)
 	await t._wait_for(func() -> bool: return not is_instance_valid(instance_from_id(id)), 600)
 	t._check(not is_instance_valid(instance_from_id(id)), "rises away and disappears above the room")
 
@@ -165,7 +165,9 @@ func test_sink_then_rise_leaves_room() -> void:
 ## start again.
 func test_dip_and_bounce_come_back() -> void:
 	await t._setup(PackedStringArray(ROOM))
-	var platform := _platform(64, 96, MovingPlatform.PRESETS[&"dip"])
+	var props := MovingPlatform.default_props()
+	props.merge({"width": 3, "speed": 16, "accel": -2, "max_speed": 32, "delay": 0, "home": true}, true)
+	var platform := _platform(64, 96, props)
 	await _drop_on(platform, 80)
 	var lowest := platform.global_position.y
 	for i in 40:
