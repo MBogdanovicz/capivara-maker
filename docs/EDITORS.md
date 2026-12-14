@@ -82,7 +82,8 @@ whenever the layout changes.
 | Copy / cut / paste / erase selection | Ctrl+C / Ctrl+X / Ctrl+V (follows the pointer until a click) / Delete | Buttons in the side panel |
 | Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
 | Mirror a ramp or hill side | R (Flip) | Flip button |
-| Pipe | Press at the mouth, drag to the length (it faces away from the drag) | Same |
+| Pipe | Press at the mouth, drag to the length (it faces away from the drag); turn the drag to bend it (stays 2 wide), drag back to undo a bend | Same |
+| Goal / checkpoint | One palette entry each (posts + tape, the original's object $15): press where the left post stands, drag up for the height. Loose posts, midway tape and goal tape sprite are kept only for converted levels | Same |
 | Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
 | Message text | Asked when placing a message block; click it again to edit | Same |
 | Rooms | Room menu (tool bar): switch, new, delete, start the level here | Same |

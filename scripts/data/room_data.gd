@@ -7,6 +7,8 @@ extends RefCounted
 const TILE := 16
 ## A screen is 256 px wide: pipes on one screen share its exit.
 const SCREEN := 256
+## A step in each direction (0 up, 1 right, 2 down, 3 left).
+const STEPS: Array[Vector2i] = [Vector2i.UP, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.LEFT]
 
 var id := ""
 ## Size in 16 px cells.
@@ -223,10 +225,50 @@ func clamp_point(point: Vector2) -> Vector2:
 	return point.clamp(Vector2(TILE / 2.0, TILE), Vector2(width * TILE - TILE / 2.0, height * TILE))
 
 
+## A pipe's bends: after its straight part (pipe_cells, at least 2 long) it
+## goes on in `bends` [[dir, length], ...] (dir: 0 up, 1 right, 2 down,
+## 3 left), sweeping a 2 x 2 square one cell per step, so turns stay 2 wide.
+static func bent_pipe_cells(cell: Vector2i, dir: int, length: int, bends: Array) -> Dictionary:
+	var cells := pipe_cells(cell, dir, length)
+	if bends.is_empty() or length < 2:
+		return cells
+	var along: Vector2i = [Vector2i.DOWN, Vector2i.LEFT, Vector2i.UP, Vector2i.RIGHT][dir]
+	var across := Vector2i.RIGHT if dir % 2 == 0 else Vector2i.DOWN
+	# Top-left of the last two slices of the straight part.
+	var corner := cell + along * (length - 1)
+	corner = Vector2i(mini(corner.x, (corner - along).x), mini(corner.y, (corner - along).y))
+	corner = Vector2i(mini(corner.x, corner.x + across.x), mini(corner.y, corner.y + across.y))
+	for bend: Array in bends:
+		var step: Vector2i = STEPS[bend[0]]
+		for i in bend[1]:
+			corner += step
+			for square: Vector2i in [Vector2i.ZERO, Vector2i.RIGHT, Vector2i.DOWN, Vector2i.ONE]:
+				if not cells.has(corner + square):
+					cells[corner + square] = &"base:pipe"
+	return cells
+
+
+## Goal posts and checkpoint (the original's object $15): two posts `height`
+## cells tall standing on `cell` (the left post's bottom), one cell apart.
+## The goal tape moves in the middle column (a sprite, see GoalTape); the
+## checkpoint's tape is a tile there, one cell above the bottom.
+static func post_cells(object: Dictionary) -> Dictionary:
+	var cells := {}
+	var bottom: Vector2i = object.cell
+	for i in object.length:
+		cells[bottom + Vector2i(0, -i)] = &"base:post"
+		cells[bottom + Vector2i(2, -i)] = &"base:post"
+	if object.type == &"base:checkpoint" and object.length >= 2:
+		cells[bottom + Vector2i(1, -1)] = &"base:midway"
+	return cells
+
+
 ## Every cell an object covers -> its block.
 static func object_cells(object: Dictionary) -> Dictionary:
 	if object.type == &"base:pipe":
-		return pipe_cells(object.cell, object.dir, object.length)
+		return bent_pipe_cells(object.cell, object.dir, object.length, object.get("bends", []))
+	if object.type in [&"base:goal", &"base:checkpoint"]:
+		return post_cells(object)
 	return {}
 
 

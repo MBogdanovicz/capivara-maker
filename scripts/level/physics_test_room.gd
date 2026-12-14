@@ -337,3 +337,12 @@ func _spawn_goals() -> void:
 			_goals.add_child(tape)
 			tape.setup(RoomData.feet_of(sprite.cell))
 			tape.reached.connect(_on_goal_reached)
+	# Goal objects: the tape starts in the middle column one cell above the
+	# bottom (as the reference level places it) and travels to the top.
+	for object in _room.objects:
+		if object.type == &"base:goal":
+			var tape := GoalTape.new()
+			_goals.add_child(tape)
+			tape.turn_frames = GoalTape.travel_for(object.length)
+			tape.setup(RoomData.feet_of(object.cell + Vector2i(1, -1)))
+			tape.reached.connect(_on_goal_reached)

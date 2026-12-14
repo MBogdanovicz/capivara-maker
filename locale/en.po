@@ -225,7 +225,7 @@ msgid "BLOCK_COIN"
 msgstr "Coin"
 
 msgid "BLOCK_PIPE"
-msgstr "Pipe (drag to size)"
+msgstr "Pipe (drag for length and turns)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Pipe entrance, vertical"
@@ -505,3 +505,9 @@ msgstr "Cancel"
 
 msgid "EDITOR_PIPE_WAY_OUT"
 msgstr "Pipe %s: way out only (from room %s)"
+
+msgid "BLOCK_GOAL"
+msgstr "Goal (drag up for the height)"
+
+msgid "BLOCK_CHECKPOINT"
+msgstr "Checkpoint (drag up for the height)"

@@ -27,6 +27,9 @@ const MAX_ZOOM := 4.0
 ## Keyboard and stick panning, in screen pixels per frame.
 const PAN_SPEED := 4.0
 const NO_CELL := Vector2i(-1, -1)
+## Goal posts and checkpoint: height when placed with a click, and the least.
+const DEFAULT_POSTS := {&"base:goal": GoalTape.POSTS_HEIGHT, &"base:checkpoint": 5}
+const MIN_POSTS := {&"base:goal": 3, &"base:checkpoint": 2}
 
 var level: LevelData
 var room: RoomData
@@ -58,6 +61,8 @@ var _unlinked := {}
 var _last_cell := NO_CELL
 var _pipe_from := NO_CELL
 var _pipe_to := NO_CELL
+## Unit steps (RoomData.STEPS) the pipe drag took from the mouth.
+var _pipe_path: Array = []
 var _message_cell := NO_CELL
 var _select_from := NO_CELL
 var _move_from := NO_CELL
@@ -226,10 +231,12 @@ func stroke_to(cell: Vector2i) -> void:
 		return
 	if tool == Tool.SELECT:
 		_select_stroke(cell)
-	elif _drawing_pipe():
+	elif _drawing_object():
 		if _pipe_from == NO_CELL:
 			_pipe_from = cell
-		_pipe_to = cell
+			_pipe_to = cell
+			_pipe_path = []
+		_follow_drag(cell)
 		_overlay.queue_redraw()
 	elif tool == Tool.EXITS:
 		if _last_cell == NO_CELL:
@@ -247,14 +254,15 @@ func stroke_to(cell: Vector2i) -> void:
 func end_stroke() -> void:
 	if not _stroke_active:
 		return
-	var pipe := pipe_preview()
+	var pipe := object_preview()
 	if tool == Tool.SELECT:
 		_end_select_stroke()
 	_stroke_active = false
 	_pipe_from = NO_CELL
 	if not pipe.is_empty():
 		var objects := room.objects.duplicate(true)
-		pipe.id = level.next_object_id()
+		if pipe.type == &"base:pipe":
+			pipe.id = level.next_object_id()
 		objects.append(pipe)
 		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
 	history.push(_stroke)
@@ -281,25 +289,57 @@ func drag(from: Vector2i, to: Vector2i) -> void:
 	end_stroke()
 
 
-## The pipe being dragged out (or {} when none): it faces away from the drag.
-func pipe_preview() -> Dictionary:
+## The object being dragged out (or {} when none). A pipe faces away from
+## the drag and turns where the drag turns (bends); goal posts and the
+## checkpoint grow upward from the pressed cell.
+func object_preview() -> Dictionary:
 	if not _stroke_active or _pipe_from == NO_CELL:
 		return {}
-	var delta := _pipe_to - _pipe_from
-	var dir := 0
-	var length := 2
-	if delta != Vector2i.ZERO:
-		if absi(delta.y) >= absi(delta.x):
-			dir = 0 if delta.y > 0 else 2
-			length = absi(delta.y) + 1
-		else:
-			dir = 3 if delta.x > 0 else 1
-			length = absi(delta.x) + 1
-	var pipe := {"type": &"base:pipe", "cell": _pipe_from, "dir": dir, "length": length}
-	for cell: Vector2i in RoomData.object_cells(pipe):
+	var object := {"type": block, "cell": _pipe_from, "dir": 0, "length": 2}
+	if block == &"base:pipe" and not _pipe_path.is_empty():
+		var segments := _segments(_pipe_path)
+		object.dir = (segments[0][0] + 2) % 4
+		object.length = segments[0][1] + 1
+		if segments.size() > 1:
+			object.bends = segments.slice(1)
+	elif block != &"base:pipe":
+		var rise := _pipe_from.y - _pipe_to.y + 1
+		var shortest: int = MIN_POSTS[block]
+		object.length = rise if rise >= shortest else DEFAULT_POSTS[block]
+	for cell: Vector2i in RoomData.object_cells(object):
 		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			return {}
-	return pipe
+	return object
+
+
+## Moves the drag end to `cell` one step at a time: along the way it is going
+## first, then across, so a diagonal move makes one turn. Going back undoes.
+func _follow_drag(cell: Vector2i) -> void:
+	while _pipe_to != cell:
+		var delta := cell - _pipe_to
+		var going: int = _pipe_path.back() if not _pipe_path.is_empty() else (2 if absi(delta.y) >= absi(delta.x) else 1)
+		var vertical := going % 2 == 0
+		var step := 0
+		if (vertical and delta.y != 0) or (not vertical and delta.x == 0):
+			step = 2 if delta.y > 0 else 0
+		else:
+			step = 1 if delta.x > 0 else 3
+		_pipe_to += RoomData.STEPS[step]
+		if not _pipe_path.is_empty() and _pipe_path.back() == (step + 2) % 4:
+			_pipe_path.pop_back()
+		else:
+			_pipe_path.append(step)
+
+
+## Unit steps -> [[dir, length], ...].
+static func _segments(path: Array) -> Array:
+	var segments: Array = []
+	for step: int in path:
+		if not segments.is_empty() and segments.back()[0] == step:
+			segments.back()[1] += 1
+		else:
+			segments.append([step, 1])
+	return segments
 
 
 ## Sets the text of the message block at `cell` (one undo step).
@@ -396,6 +436,8 @@ func set_option(key: String, value: bool) -> void:
 ## linked pipe unlinks it, a second time erases it.
 func _exit_click(cell: Vector2i) -> void:
 	var index := room.object_at(cell)
+	if index >= 0 and room.objects[index].type != &"base:pipe" and not _stroke_erase:
+		index = -1
 	var object: Dictionary = room.objects[index] if index >= 0 else {}
 	if _stroke_erase:
 		link_from = {}
@@ -628,8 +670,8 @@ func _place_clip(clip: Dictionary, at: Vector2i) -> void:
 		_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": EditSelection.sprites_with(room, clip, at)})
 
 
-func _drawing_pipe() -> bool:
-	return tool == Tool.BLOCKS and block == &"base:pipe" and not _stroke_erase
+func _drawing_object() -> bool:
+	return tool == Tool.BLOCKS and block in BlockIds.OBJECTS and not _stroke_erase
 
 
 func _apply_at(cell: Vector2i) -> void:

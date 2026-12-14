@@ -220,7 +220,7 @@ msgid "BLOCK_COIN"
 msgstr "Moeda"
 
 msgid "BLOCK_PIPE"
-msgstr "Cano (arraste para o tamanho)"
+msgstr "Cano (arraste para o tamanho e as curvas)"
 
 msgid "BLOCK_PIPE_DOOR_V"
 msgstr "Entrada de cano, vertical"
@@ -500,3 +500,9 @@ msgstr "Cancelar"
 
 msgid "EDITOR_PIPE_WAY_OUT"
 msgstr "Cano %s: só saída (vem da sala %s)"
+
+msgid "BLOCK_GOAL"
+msgstr "Chegada (arraste para cima para a altura)"
+
+msgid "BLOCK_CHECKPOINT"
+msgstr "Checkpoint (arraste para cima para a altura)"

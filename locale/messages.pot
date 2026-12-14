@@ -499,3 +499,9 @@ msgstr ""
 
 msgid "EDITOR_PIPE_WAY_OUT"
 msgstr ""
+
+msgid "BLOCK_GOAL"
+msgstr ""
+
+msgid "BLOCK_CHECKPOINT"
+msgstr ""

@@ -90,7 +90,7 @@ func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 			var cell := Vector2i(x, y)
 			if room.block_at(cell) == &"base:surprise" and not room.props.has(cell):
 				draw_circle(Vector2(cell * RoomData.TILE) + Vector2(12, 4), 2.5, content_color(&"base:coin"))
-	var pipe := editor.pipe_preview()
+	var pipe := editor.object_preview()
 	if not pipe.is_empty():
 		for cell: Vector2i in RoomData.object_cells(pipe):
 			draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(0.3, 0.8, 0.4, 0.5))
@@ -175,8 +175,8 @@ func _draw_cursor() -> void:
 		return
 	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
 		var look := AsciiLevel.look_of(editor.block, {"flip": editor.brush_flip})
-		if editor.block == &"base:pipe":
-			look = AsciiLevel.PIPE_DOOR_V
+		if editor.block in BlockIds.OBJECTS:
+			look = EditorPanel.object_look(editor.block)
 		if look != Vector2i(-1, -1):
 			draw_texture_rect_region(editor.tile_texture(), rect, Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE), Color(1, 1, 1, 0.5))
 	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)

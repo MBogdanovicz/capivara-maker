@@ -284,7 +284,7 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var atlas := editor.tile_texture().get_image()
-	var ids: Array = BlockIds.CONTENTS + SpriteIds.TYPES.keys() if sprites else _palette_blocks()
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks()
 	for id: StringName in ids:
 		var key := EditorOverlay.block_name_key(id)
 		var icon: Texture2D
@@ -319,7 +319,7 @@ static func _dot_icon(color: Color) -> Texture2D:
 
 ## The block's tile.
 static func _block_icon(block: StringName, atlas: Image) -> Texture2D:
-	var look := AsciiLevel.PIPE_DOOR_V if block == &"base:pipe" else AsciiLevel.look_of(block)
+	var look := object_look(block) if block in BlockIds.OBJECTS else AsciiLevel.look_of(block)
 	var tile := RoomData.TILE
 	var image := Image.create_empty(tile, tile, false, Image.FORMAT_RGBA8)
 	if look != Vector2i(-1, -1):
@@ -339,12 +339,23 @@ static func _sprite_icon(type: StringName) -> Texture2D:
 
 ## Blocks in palette order: every block but the pipe pieces (the pipe is
 ## dragged out whole) and the bottom half of a big coin (comes with the top).
+## Blocks, then the goal and checkpoint (the pipe is among the blocks).
 static func _palette_blocks() -> Array:
 	var blocks: Array = []
 	for block: StringName in BlockIds.BLOCKS:
-		if not block in [&"base:pipe_door_v", &"base:pipe_door_h", &"base:big_coin_bottom"]:
+		if not block in BlockIds.OBJECT_PARTS:
 			blocks.append(block)
-	return blocks
+	return blocks + [&"base:goal", &"base:checkpoint"]
+
+
+## Sprite types placed by hand (the goal tape comes with the goal object).
+static func _palette_sprites() -> Array:
+	return SpriteIds.TYPES.keys().filter(func(type: StringName) -> bool: return type != &"base:goal_tape")
+
+
+## The tile that stands for an object in the palette and under the pointer.
+static func object_look(object: StringName) -> Vector2i:
+	return {&"base:pipe": AsciiLevel.PIPE_DOOR_V, &"base:checkpoint": AsciiLevel.MIDWAY}.get(object, AsciiLevel.POST)
 
 
 func _refresh() -> void:

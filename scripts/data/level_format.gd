@@ -22,7 +22,9 @@ extends RefCounted
 ##                  "id": 4, "label": "A", "link": {"room": "2", "pipe": 7, "enter": true}}],
 ##       (id: unique in the level; link: the pipe it is linked with, and if
 ##       going in leads there (false: way out of a one-way link); label: the
-##       pair's letter)
+##       pair's letter; bends: [[dir, length], ...] after the straight part)
+##     Also {"type": "base:goal" or "base:checkpoint", "x", "y", "dir": 0,
+##     "length"}: posts standing on (x, y), `length` tall.
 ##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
 ##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
 ##     "midway": {"x": 0.0, "y": 0.0},
@@ -47,6 +49,7 @@ const MAX_TEXT := 1000
 const MAX_NAME := 64
 const MAX_TIME := 999
 const MAX_LABEL := 3
+const MAX_BENDS := 64
 const MAX_ENTRANCE_TYPE := 4
 
 
@@ -163,7 +166,7 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	for object in room.objects:
 		var cell: Vector2i = object.cell
 		var entry := {"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length}
-		for key: String in ["id", "label", "link"]:
+		for key: String in ["id", "label", "link", "bends"]:
 			if object.has(key):
 				entry[key] = object[key].duplicate() if object[key] is Dictionary else object[key]
 		objects.append(entry)
@@ -271,24 +274,46 @@ static func _read_objects(room: RoomData, data: Variant, where: String, errors: 
 		errors.append(where + "too many objects")
 		return
 	for entry: Variant in data:
-		if not entry is Dictionary or entry.get("type") != "base:pipe":
+		if not entry is Dictionary or not StringName(str(entry.get("type", ""))) in BlockIds.OBJECTS:
 			errors.append(where + "unknown object")
 			continue
 		var object := {
-			"type": &"base:pipe",
+			"type": StringName(entry.type),
 			"cell": Vector2i(_int(entry.get("x"), -1), _int(entry.get("y"), -1)),
 			"dir": _int(entry.get("dir"), -1),
 			"length": _int(entry.get("length"), 0),
 		}
 		var inside: bool = object.dir >= 0 and object.dir <= 3 and object.length >= 1 and object.length <= MAX_LENGTH
+		if inside and object.type == &"base:pipe" and entry.has("bends"):
+			var bends: Variant = _read_bends(entry.bends)
+			inside = bends != null
+			if inside:
+				object.bends = bends
 		if inside:
 			for cell: Vector2i in RoomData.object_cells(object):
 				inside = inside and cell.x >= 0 and cell.y >= 0 and cell.x < room.width and cell.y < room.height
 		if not inside:
 			errors.append(where + "a pipe is outside the room or has a bad size")
 			continue
-		_read_pipe_link(object, entry, where, errors)
+		if object.type == &"base:pipe":
+			_read_pipe_link(object, entry, where, errors)
 		room.objects.append(object)
+
+
+## [[dir, length], ...] or null when damaged.
+static func _read_bends(data: Variant) -> Variant:
+	if not data is Array or (data as Array).size() > MAX_BENDS:
+		return null
+	var bends: Array = []
+	for bend: Variant in data:
+		if not bend is Array or (bend as Array).size() != 2:
+			return null
+		var dir := _int(bend[0], -1)
+		var length := _int(bend[1], 0)
+		if dir < 0 or dir > 3 or length < 1 or length > MAX_LENGTH:
+			return null
+		bends.append([dir, length])
+	return bends
 
 
 ## A pipe's id, label and exit (LevelData pipe links); checked against the

@@ -21,6 +21,13 @@ const BLOCKS: Array[StringName] = [
 	&"base:big_coin_top", &"base:big_coin_bottom", &"base:midway",
 	&"base:dirt", &"base:post", &"base:dotted", &"base:dirt_front", &"base:hill_side",
 ]
+## Objects (RoomData.objects): placed and resized as a whole. In the editor
+## they are painted like blocks.
+const OBJECTS: Array[StringName] = [&"base:pipe", &"base:goal", &"base:checkpoint"]
+## Blocks that only objects place: not in the editor's palette.
+const OBJECT_PARTS: Array[StringName] = [
+	&"base:pipe_door_v", &"base:pipe_door_h", &"base:big_coin_bottom", &"base:post", &"base:midway",
+]
 ## Blocks that can be mirrored (`flip`): a ramp with its wall on the left, a
 ## hill's right side.
 const FLIPPABLE: Array[StringName] = [&"base:triangle", &"base:hill_side"]

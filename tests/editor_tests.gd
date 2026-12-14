@@ -27,10 +27,13 @@ func run_all() -> void:
 	_test_rooms_and_exits(editor)
 	_test_header_resizes_from_the_bottom(editor)
 	_test_rules(editor)
+	_test_pipe_bends(editor)
+	_test_goal_and_checkpoint(editor)
 	editor.queue_free()
 	EditorSession.level = null
 	await test_playtest_plays_the_edited_level()
 	await test_pipe_exit_leads_to_the_linked_pipe()
+	await test_goal_object_spawns_its_tape()
 
 
 func _open_editor() -> LevelEditor:
@@ -363,3 +366,70 @@ static func _press_down() -> PlayerInput:
 	var input := PlayerInput.new()
 	input.down_held = true
 	return input
+
+
+func _test_pipe_bends(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:pipe")
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(10, 15))
+	editor.stroke_to(Vector2i(10, 19))
+	editor.stroke_to(Vector2i(14, 19))
+	editor.end_stroke()
+	var pipe: Dictionary = editor.room.objects[0]
+	t._check(pipe.dir == 0 and pipe.length == 5 and pipe.get("bends") == [[1, 4]], "a drag that turns makes a pipe with a bend (%s)" % [pipe])
+	var cells := RoomData.object_cells(pipe)
+	var wide: bool = cells.has(Vector2i(15, 18)) and cells.has(Vector2i(15, 19)) and not cells.has(Vector2i(16, 19))
+	t._check(wide and cells.get(Vector2i(10, 15)) == &"base:pipe_door_v" and cells.size() == 18, "the bend stays two cells wide (%d cells)" % cells.size())
+	editor.begin_stroke(false)
+	editor.stroke_to(Vector2i(30, 15))
+	editor.stroke_to(Vector2i(30, 18))
+	editor.stroke_to(Vector2i(33, 18))
+	editor.stroke_to(Vector2i(30, 18))
+	editor.end_stroke()
+	t._check(not editor.room.objects[1].has("bends") and editor.room.objects[1].length == 4, "dragging back takes the bend away")
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(editor.level), errors)
+	t._check(back != null and back.first_room().objects[0].get("bends") == [[1, 4]], "bends are saved (%s)" % "; ".join(errors))
+
+
+func _test_goal_and_checkpoint(editor: LevelEditor) -> void:
+	editor.new_level()
+	editor.select_block(&"base:goal")
+	editor.paint(Vector2i(40, 24))
+	var goal: Dictionary = editor.room.objects[0]
+	t._check(goal.type == &"base:goal" and goal.length == GoalTape.POSTS_HEIGHT, "a click places goal posts of the usual height")
+	var room := editor.room
+	var post: bool = RoomData.object_cells(goal).get(Vector2i(42, 20)) == &"base:post"
+	t._check(room.block_at(Vector2i(40, 24)) == BlockIds.EMPTY and post, "the posts are part of the object, not loose blocks")
+	editor.select_block(&"base:checkpoint")
+	editor.drag(Vector2i(20, 24), Vector2i(20, 21))
+	var checkpoint: Dictionary = editor.room.objects[1]
+	var level: AsciiLevel = editor.get_node("Level")
+	var tape_at := RoomData.feet_of(Vector2i(21, 23))
+	t._check(checkpoint.length == 4 and level.midway_position == tape_at, "the checkpoint grows upward with its tape one cell above the ground")
+	editor.paint(Vector2i(22, 22), true)
+	t._check(editor.room.objects.size() == 1, "the eraser takes the whole checkpoint")
+	var blocks := EditorPanel._palette_blocks()
+	t._check(not &"base:post" in blocks and not &"base:midway" in blocks and &"base:goal" in blocks, "loose posts and tape are not in the palette")
+	t._check(not &"base:goal_tape" in EditorPanel._palette_sprites(), "nor the loose goal tape")
+
+
+## Goal posts made in the editor bring their tape, which travels their height.
+func test_goal_object_spawns_its_tape() -> void:
+	var level := LevelEditor.blank_level()
+	level.first_room().objects.append({"type": &"base:goal", "cell": Vector2i(20, 24), "dir": 0, "length": 6})
+	EditorSession.level = level
+	EditorSession.playtesting = true
+	var game := MainScene.instantiate()
+	t.add_child(game)
+	await t._frames(2)
+	var tapes := game.get_node("Goals").get_children()
+	var tape: GoalTape = tapes[0] if tapes.size() == 1 else null
+	var placed := tape != null and tape.sprite_position.x == 21 * 16 and absf(tape.sprite_position.y - 23 * 16) <= 4.0
+	var travel := tape != null and tape.turn_frames == GoalTape.TURN_FRAMES - 64
+	t._check(placed and travel, "the tape starts in the middle, one cell up, and travels 4 cells less")
+	game.queue_free()
+	EditorSession.level = null
+	EditorSession.playtesting = false
+	await t._frames(1)
