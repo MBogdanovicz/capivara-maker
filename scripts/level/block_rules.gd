@@ -102,12 +102,23 @@ func check(c: Capybara) -> void:
 	var size := c.body_size()
 	var feet := c.global_position
 	var body := Rect2(feet - Vector2(size.x / 2.0, size.y), size)
-	if c.is_on_floor():
-		for dx: float in [-FEET_X, FEET_X]:
-			var cell := _level.cell_at(feet + Vector2(dx, 1.0))
-			_note(now, cell, &"top")
-			if c.is_spinning:
-				_note(now, cell, &"spin_top")
+	# Like the original's block code, a point touching the block fires it,
+	# solid or not: feet standing on a solid block, or inside a passable or
+	# top-only one; the head hitting a top-only or passable block from below
+	# (solid ones fire from AsciiLevel.hit_from_below).
+	for dx: float in [-FEET_X, FEET_X]:
+		var under := _level.cell_at(feet + Vector2(dx, 1.0))
+		var inside := _level.cell_at(feet + Vector2(dx, -1.0))
+		for cell: Vector2i in [under, inside]:
+			var standing := cell == under and c.is_on_floor()
+			if standing or (cell == inside and _passable_from(cell, true)):
+				_note(now, cell, &"top")
+				if c.is_spinning:
+					_note(now, cell, &"spin_top")
+	if c.y_speed < 0.0:
+		var head := _level.cell_at(feet - Vector2(0, size.y - 1.0))
+		if _passable_from(head, false):
+			_note(now, head, &"below")
 	for side: float in [-1.0, 1.0]:
 		var point := Vector2(feet.x + side * (size.x / 2.0 + 1.0), feet.y - 6.0)
 		_note(now, _level.cell_at(point), &"side")
@@ -130,6 +141,13 @@ func fire(cell: Vector2i, event: StringName, c: Capybara) -> void:
 	for rule: Dictionary in _rules.get(id, []):
 		if rule.event == event and is_instance_valid(c):
 			_run(rule, cell, c)
+
+
+## True when the capybara can be inside the block at `cell`: it has no
+## collision, or (from below) it is solid from above only.
+func _passable_from(cell: Vector2i, from_above: bool) -> bool:
+	var tile := _level.tile_at(cell)
+	return not AsciiLevel.has_collision(tile) or (not from_above and tile in AsciiLevel.ONE_WAY_TILES)
 
 
 func _note(now: Dictionary, cell: Vector2i, event: StringName) -> void:

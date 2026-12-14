@@ -23,6 +23,7 @@ func run_all() -> void:
 	await test_pixel_hitbox()
 	await test_blocks_editor()
 	await test_rules()
+	await test_rules_on_passable_blocks()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -294,3 +295,30 @@ func _test_rules_window(editor: LevelEditor, id: StringName) -> void:
 	window.hide()
 	blocks.hide()
 	await t._frames(1)
+
+
+## Rules of passable and top-only blocks: a vine fires "stood on" while the
+## feet are in it (spinning too), a platform fires "hit from below" when the
+## head passes up through it.
+func test_rules_on_passable_blocks() -> void:
+	await t._setup(t._flat_map(14))
+	var level: AsciiLevel = t._level
+	var vine := _art(&"base:vine")
+	vine.rules = [_rule(&"spin_top", &"coins", 2)]
+	var platform := _art(&"base:one_way")
+	platform.rules = [_rule(&"below", &"coins", 5)]
+	level.use_level_art({&"level:1": vine, &"level:2": platform}, BlockArt.default_palettes())
+	level.build(t._flat_map(14))
+	level.refresh_cell(Vector2i(3, 4), &"level:1")
+	var before := t._player.coins
+	t._player.is_spinning = true
+	t._player.global_position = Vector2(3 * 16 + 8, 5 * 16)
+	await t._frames(2)
+	t._check(t._player.coins == before + 2, "spinning inside a vine fires its rule (%d)" % (t._player.coins - before))
+	t._player.is_spinning = false
+	level.refresh_cell(Vector2i(8, 2), &"level:2")
+	before = t._player.coins
+	t._player.global_position = Vector2(8 * 16 + 8, 5 * 16)
+	t._player.y_speed = -64.0
+	await t._wait_for(func() -> bool: return t._player.coins > before, 30)
+	t._check(t._player.coins == before + 5, "jumping up through a platform fires its hit-from-below rule")
