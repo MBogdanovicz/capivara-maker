@@ -1355,5 +1355,3 @@ msgstr "Note block"
 msgid "RULES_CARRY_ANY"
 msgstr "anything"
 
-msgid "BLOCKS_COPY_OF"
-msgstr "%s (copy)"

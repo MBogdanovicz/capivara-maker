@@ -268,13 +268,7 @@ func _build_windows() -> void:
 
 
 ## Opens the blocks editor on the selected drawn block (or the first one).
-## With a built-in block selected (BlockPresets) it opens a new copy of it.
 func open_blocks_editor() -> void:
-	if BlockPresets.is_builtin(editor.block):
-		var made: Array[StringName] = [&""]
-		editor.edit_level(func() -> void: made[0] = BlockPresets.copy_into(editor.level, editor.block))
-		if made[0] != &"":
-			editor.select_block(made[0])
 	_blocks.open(editor.block if BlockArt.is_custom(editor.block) else &"")
 
 

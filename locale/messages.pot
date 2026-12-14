@@ -1349,5 +1349,3 @@ msgstr ""
 msgid "RULES_CARRY_ANY"
 msgstr ""
 
-msgid "BLOCKS_COPY_OF"
-msgstr ""

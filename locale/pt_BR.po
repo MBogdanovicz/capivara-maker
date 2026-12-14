@@ -1350,5 +1350,3 @@ msgstr "Bloco de nota"
 msgid "RULES_CARRY_ANY"
 msgstr "qualquer coisa"
 
-msgid "BLOCKS_COPY_OF"
-msgstr "%s (cópia)"

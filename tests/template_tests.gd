@@ -262,25 +262,23 @@ func test_note_block_and_springboard() -> void:
 	t._check(t._player.y_speed == -BlockTemplates.BOARD_HIGH, "springboard with jump held: %.0f" % t._player.y_speed)
 
 
-## Built-in blocks: in every level's drawn atlas without being stored, a
-## drawn block acting like one gets its behavior, and a copy is a new
-## editable block with its look and rules.
+## Built-in blocks: in every level's drawn atlas without being stored, and a
+## drawn block acting like one gets its behavior.
 func test_presets() -> void:
 	var level := LevelData.new()
 	var room := RoomData.from_ascii(PackedStringArray(["S..", "###"]))
 	room.id = "main"
 	level.add_room(room)
-	var copy := BlockPresets.copy_into(level, &"base:note_block")
 	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
 	level.blocks[&"level:9"].acts_like = &"base:wall_jump"
 	var all := BlockPresets.with_builtin(level.blocks)
 	var inherits: bool = all[&"level:9"].acts_like == &"base:ground" and not (all[&"level:9"].rules as Array).is_empty()
 	t._check(all.has(&"base:note_block") and all.has(&"base:wall_jump") and inherits, "built-ins are drawn blocks and lend their behavior")
-	t._check(not level.blocks.has(&"base:note_block") and not (level.blocks[copy].rules as Array).is_empty(), "a copy is a new block with the rules")
+	t._check(not level.blocks.has(&"base:note_block"), "built-ins are not stored in the level")
 	var errors: Array[String] = []
 	room.set_block(Vector2i(1, 0), &"base:note_block")
 	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
-	t._check(back != null and errors.is_empty() and back.blocks == level.blocks, "a level with built-ins and copies survives a save (%s)" % [errors])
+	t._check(back != null and errors.is_empty() and back.blocks == level.blocks, "a level with built-ins survives a save (%s)" % [errors])
 
 func _bounce_at(cell: Vector2i) -> NoteBounce:
 	for node in t._level.get_children():

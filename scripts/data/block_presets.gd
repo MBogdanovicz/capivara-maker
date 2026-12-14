@@ -4,8 +4,9 @@ extends RefCounted
 ## and a template's behavior (BlockTemplates). They are base blocks like any
 ## other (ids base:note_block, base:wall_jump): fixed in the editor's list,
 ## usable as a drawn block's acts-like, never stored in the level. AsciiLevel
-## adds them to the drawn atlas (with_builtin()). A creator who wants to
-## change one makes a copy, a new drawn block (copy_into()).
+## adds them to the drawn atlas (with_builtin()). Like every base block, a
+## creator changes one by drawing a new block that acts like it (and the
+## Template menu gives that block the same rules to edit).
 
 const NAMES: Array[StringName] = [&"wall_jump", &"note_block"]
 ## The level palette each look uses.
@@ -60,18 +61,6 @@ static func with_builtin(blocks: Dictionary) -> Dictionary:
 				block.rules = base.rules
 		all[id] = block
 	return all
-
-
-## A new drawn block copying built-in `id` (look and behavior), for the
-## creator to change; &"" when the level is full.
-static func copy_into(level: LevelData, id: StringName) -> StringName:
-	if not is_builtin(id) or level.blocks.size() >= BlockArt.MAX_BLOCKS:
-		return &""
-	var copy := art(of(id))
-	copy.name = (TranslationServer.translate(&"BLOCKS_COPY_OF") % copy.name).left(LevelFormat.MAX_NAME)
-	var new_id := level.next_block_id()
-	level.blocks[new_id] = copy
-	return new_id
 
 
 ## The built-in's block: its look with its template's behavior.
