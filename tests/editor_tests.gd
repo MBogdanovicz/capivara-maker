@@ -101,7 +101,12 @@ func _test_pipe_is_dragged_out(editor: LevelEditor) -> void:
 	var mouth := _tile(editor, Vector2i(21, 10)) == AsciiLevel.PIPE_DOOR_V
 	t._check(mouth and _tile(editor, Vector2i(21, 13)) == AsciiLevel.PIPE, "two cells wide, the mouth enterable")
 	editor.drag(Vector2i(30, 10), Vector2i(27, 10))
-	t._check(editor.room.objects[-1].dir == 1 and _tile(editor, Vector2i(30, 11)) == AsciiLevel.PIPE_DOOR_H, "dragging left makes a pipe facing right")
+	t._check(editor.room.objects[-1].dir == 1 and _tile(editor, Vector2i(30, 11)) == AsciiLevel.PIPE_DOOR_RIGHT, "dragging left makes a pipe facing right")
+	editor.drag(Vector2i(40, 14), Vector2i(40, 11))
+	var level: AsciiLevel = editor.get_node("Level")
+	var down: bool = _tile(editor, Vector2i(41, 14)) == AsciiLevel.PIPE_DOOR_DOWN and level.is_pipe_door(Vector2i(41, 14), true)
+	t._check(down and level.is_pipe_door(Vector2i(30, 11), false), "pipes facing down or right have their rim on that side and stay enterable")
+	editor.paint(Vector2i(40, 12), true)
 	editor.paint(Vector2i(21, 12), true)
 	t._check(editor.room.objects.size() == 1 and _tile(editor, Vector2i(20, 10)) == Vector2i(-1, -1), "erasing any part removes the pipe")
 	editor.undo()

@@ -506,3 +506,9 @@ msgstr "Chegada (arraste para cima para a altura)"
 
 msgid "BLOCK_CHECKPOINT"
 msgstr "Checkpoint (arraste para cima para a altura)"
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr "Entrada de cano, para baixo"
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr "Entrada de cano, para a direita"

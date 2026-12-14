@@ -139,7 +139,7 @@ static func pipe_cells(cell: Vector2i, dir: int, length: int) -> Dictionary:
 		for j in 2:
 			var at: Vector2i = cell + along * i + across * j
 			if i == 0:
-				cells[at] = &"base:pipe_door_v" if vertical else &"base:pipe_door_h"
+				cells[at] = [&"base:pipe_door_v", &"base:pipe_door_right", &"base:pipe_door_down", &"base:pipe_door_h"][dir]
 			else:
 				cells[at] = &"base:pipe"
 	return cells

@@ -505,3 +505,9 @@ msgstr ""
 
 msgid "BLOCK_CHECKPOINT"
 msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr ""
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr ""

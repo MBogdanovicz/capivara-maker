@@ -511,3 +511,9 @@ msgstr "Goal (drag up for the height)"
 
 msgid "BLOCK_CHECKPOINT"
 msgstr "Checkpoint (drag up for the height)"
+
+msgid "BLOCK_PIPE_DOOR_DOWN"
+msgstr "Pipe mouth (facing down)"
+
+msgid "BLOCK_PIPE_DOOR_RIGHT"
+msgstr "Pipe mouth (facing right)"
