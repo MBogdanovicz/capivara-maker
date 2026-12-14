@@ -12,6 +12,8 @@ signal stroke_ended
 const GRID := Color(1, 1, 1, 0.12)
 const BACK_LIGHT := Color(0.42, 0.42, 0.48)
 const BACK_DARK := Color(0.32, 0.32, 0.38)
+## Outline of the hitbox the acts-like block gives.
+const HITBOX := Color(1.0, 0.85, 0.2, 0.9)
 
 var art: Dictionary = {}
 var palettes: Array[PackedColorArray] = []
@@ -58,6 +60,19 @@ func _draw() -> void:
 		var at := i * scale_px
 		draw_line(Vector2(at, 0), Vector2(at, size_px * scale_px), GRID)
 		draw_line(Vector2(0, at), Vector2(size_px * scale_px, at), GRID)
+	_draw_hitbox(size_px * scale_px)
+
+
+## The collision the block gets from what it acts like (AsciiLevel's tiles):
+## the whole cell, its top only, a ramp, or nothing.
+func _draw_hitbox(side: float) -> void:
+	var tile := AsciiLevel.look_of(art.acts_like)
+	if tile == AsciiLevel.TRIANGLE_R:
+		draw_line(Vector2(0, side), Vector2(side, 0), HITBOX, 2.0)
+	elif tile in AsciiLevel.ONE_WAY_TILES:
+		draw_line(Vector2(0, 1), Vector2(side, 1), HITBOX, 2.0)
+	elif AsciiLevel.has_collision(tile):
+		draw_rect(Rect2(Vector2.ONE, Vector2.ONE * (side - 2.0)), HITBOX, false, 2.0)
 
 
 func _gui_input(event: InputEvent) -> void:

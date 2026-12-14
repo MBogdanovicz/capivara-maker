@@ -37,6 +37,8 @@ static func _art(acts_like: StringName) -> Dictionary:
 func _level_with_block() -> LevelData:
 	var level := LevelEditor.blank_level()
 	level.blocks[&"level:1"] = _art(&"base:ground")
+	level.blocks[&"level:2"] = _art(&"base:surprise")
+	level.blocks[&"level:2"].used = &"level:1"
 	level.palettes[3][14] = Color(1, 0, 0)
 	level.first_room().set_block(Vector2i(4, 4), &"level:1")
 	return level
@@ -49,7 +51,7 @@ func test_round_trip_keeps_drawn_blocks() -> void:
 	t._check(back != null and errors.is_empty(), "a level with drawn blocks loads again (%s)" % "; ".join(errors))
 	if back == null:
 		return
-	t._check(back.blocks == level.blocks, "drawn blocks keep name, acts-like, palette, frames and speed")
+	t._check(back.blocks == level.blocks, "drawn blocks keep name, acts-like, palette, frames, speed and used look")
 	t._check(back.palettes == level.palettes and back.palettes[3][14] == Color(1, 0, 0), "the level's palettes survive")
 	t._check(back.first_room().block_at(Vector2i(4, 4)) == &"level:1", "a placed drawn block survives")
 
@@ -105,6 +107,19 @@ func test_drawn_block_acts_like_its_block() -> void:
 	await t._frames(AsciiLevel.SPIN_FRAMES + 2)
 	var back: bool = level.tile_at(spinner) == AsciiLevel.SPINNER and level.get_cell_source_id(spinner) == AsciiLevel.DRAWN_SOURCE_ID
 	t._check(back, "a drawn spinner gets its own look back after spinning")
+	var surprise := _art(&"base:surprise")
+	surprise.used = &"level:1"
+	blocks[&"level:4"] = surprise
+	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.build(t._flat_map(12))
+	var crate := Vector2i(9, 1)
+	level.refresh_cell(crate, &"level:4")
+	level.hit_from_below(crate, t._player)
+	await t._frames(AsciiLevel.BUMP_FRAMES + 2)
+	var used: bool = level.tile_at(crate) == AsciiLevel.USED and level.get_cell_atlas_coords(crate) == Vector2i(level.drawn_region(&"level:1").position / 16)
+	t._check(used and level.get_cell_alternative_tile(crate) == AsciiLevel.USED_ALT, "a hit drawn surprise block takes the look chosen for it")
+	var data := level.get_cell_tile_data(crate)
+	t._check(data != null and data.get_collision_polygons_count(0) == 1, "and stays solid")
 
 
 func test_spikes_hurt() -> void:

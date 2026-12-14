@@ -633,3 +633,12 @@ msgstr "Fechar"
 
 msgid "BLOCKS_DEFAULT_NAME"
 msgstr "Bloco %d"
+
+msgid "BLOCKS_USED"
+msgstr "Depois de batido"
+
+msgid "BLOCKS_USED_TIP"
+msgstr "A aparência que o bloco ganha depois de soltar o item (Lunar Magic: o tile de bloco usado)"
+
+msgid "BLOCKS_USED_PLAIN"
+msgstr "Bloco usado comum"

@@ -11,7 +11,9 @@ extends RefCounted
 ##
 ## A block: {name: String, acts_like: StringName, palette: int,
 ## frames: Array[PackedByteArray] (SIZE * SIZE pixels, row by row),
-## speed: int (frames of the game per animation frame)}. Ids: "level:N".
+## speed: int (frames of the game per animation frame), used: StringName (the
+## drawn block whose look a hit surprise or item spinner block takes; "" =
+## the plain used block)}. Ids: "level:N".
 
 const SIZE := 16
 const PALETTES := 8
@@ -73,7 +75,7 @@ static func blank_frame() -> PackedByteArray:
 
 ## A new block: one transparent frame, acting like a solid block.
 static func new_block(block_name: String) -> Dictionary:
-	return {"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()], "speed": DEFAULT_SPEED}
+	return {"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()], "speed": DEFAULT_SPEED, "used": &""}
 
 
 ## The block's frames side by side (SIZE * frames x SIZE).

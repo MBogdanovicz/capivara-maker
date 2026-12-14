@@ -29,6 +29,10 @@ var _ids: Array[StringName] = []
 var _list: ItemList
 var _name: LineEdit
 var _acts: OptionButton
+var _used_label: Label
+var _used: OptionButton
+## Ids in _used's order ("" = the plain used block).
+var _used_ids: Array[StringName] = []
 var _canvas: PixelCanvas
 var _preview: PixelCanvas
 var _frame_label: Label
@@ -103,6 +107,17 @@ func _build_list(row: HBoxContainer) -> void:
 	_acts.item_selected.connect(func(index: int) -> void: _change("acts_like", BlockArt.ACTS_LIKE[index]))
 	column.add_child(_acts)
 	_body.append(_acts)
+	_used_label = Label.new()
+	_used_label.text = &"BLOCKS_USED"
+	_used_label.tooltip_text = &"BLOCKS_USED_TIP"
+	_used_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(_used_label)
+	_used = OptionButton.new()
+	_used.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_used.focus_mode = Control.FOCUS_NONE
+	_used.item_selected.connect(func(index: int) -> void: _change("used", _used_ids[index]))
+	column.add_child(_used)
+	_body.append(_used)
 
 
 func _build_canvas(row: HBoxContainer) -> void:
@@ -182,6 +197,7 @@ func _build_colors(row: HBoxContainer) -> void:
 	for index in BlockArt.COLORS + 1:
 		var swatch := Button.new()
 		swatch.custom_minimum_size = Vector2.ONE * SWATCH
+		swatch.clip_text = true
 		swatch.focus_mode = Control.FOCUS_NONE
 		swatch.toggle_mode = true
 		swatch.button_group = swatch_group
@@ -241,6 +257,7 @@ func _reload() -> void:
 		elif control is SpinBox:
 			(control as SpinBox).editable = not _art.is_empty()
 	_fill_acts()
+	_fill_used()
 	if _art.is_empty():
 		_canvas.art = {}
 		_preview.art = {}
@@ -260,6 +277,22 @@ func _fill_acts() -> void:
 		_acts.add_item(EditorOverlay.block_label(null, block))
 
 
+## The looks a hit surprise or item spinner block can take: the plain used
+## block or any drawn block. Shown only for blocks that get used.
+func _fill_used() -> void:
+	var shown: bool = not _art.is_empty() and _art.acts_like in BlockIds.CONTAINERS
+	_used_label.visible = shown
+	_used.visible = shown
+	_used.clear()
+	_used_ids.assign([&""])
+	_used.add_item(tr(&"BLOCKS_USED_PLAIN"))
+	for id in _ids:
+		_used.add_item(editor.level.blocks[id].name)
+		_used_ids.append(id)
+	if shown:
+		_used.select(maxi(0, _used_ids.find(_art.get("used", &""))))
+
+
 func _show_art() -> void:
 	for canvas: PixelCanvas in [_canvas, _preview]:
 		canvas.art = _art
@@ -273,10 +306,12 @@ func _show_art() -> void:
 		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
 			var box := StyleBoxFlat.new()
 			box.bg_color = color
+			box.set_content_margin_all(0)  # A border must not make it grow.
 			box.set_border_width_all(2 if state.contains("pressed") else 0)
 			box.border_color = Color.WHITE
 			_swatches[index].add_theme_stylebox_override(state, box)
-	_swatches[_color].set_pressed_no_signal(true)
+	for index in _swatches.size():
+		_swatches[index].set_pressed_no_signal(index == _color)
 	for spin in _channels:
 		spin.editable = _color > 0
 	if _color > 0:

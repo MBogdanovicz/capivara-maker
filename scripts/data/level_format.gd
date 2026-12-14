@@ -440,6 +440,7 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 		out.append({
 			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
 			"palette": block.palette, "speed": block.speed, "frames": frames,
+			"used": String(block.get("used", &"")),
 		})
 	return out
 
@@ -476,6 +477,9 @@ static func _read_blocks(level: LevelData, data: Variant, errors: Array[String])
 			errors.append("drawn block '%s' appears twice" % id)
 			continue
 		level.blocks[id] = block
+	for block: Dictionary in level.blocks.values():
+		if not level.blocks.has(block.used):
+			block.used = &""  # A look that is gone: the plain used block.
 
 
 ## A BlockArt block, or null.
@@ -497,7 +501,8 @@ static func _read_block(entry: Variant) -> Variant:
 			return null
 		pixels.append(frame)
 	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
-	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed}
+	var used := StringName(str(entry.get("used", "")))
+	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used}
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

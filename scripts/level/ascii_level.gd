@@ -133,8 +133,10 @@ const DRAWN_SOURCE_ID := 1
 ## collision (this alternative tile) while the original's point rules push it
 ## out (BlockOverlap).
 const GHOST_ALT := 1
-## Drawn blocks: the mirrored look (a flipped ramp).
+## Drawn blocks: the mirrored look (a flipped ramp), and the look worn as
+## another block's used block (solid).
 const FLIP_ALT := 2
+const USED_ALT := 3
 const BOUNCE_SLOTS := 4
 const NO_SLOT := Vector2i(-9999, -9999)
 
@@ -203,6 +205,8 @@ var _decor: TileMapLayer
 var _drawn: Dictionary = {}
 var _drawn_acts: Dictionary = {}
 var _drawn_cells: Dictionary = {}
+## Drawn block id -> atlas coords of the look it takes once used.
+var _drawn_used: Dictionary = {}
 
 
 func _ready() -> void:
@@ -269,6 +273,7 @@ func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> 
 		tile_set.remove_source(DRAWN_SOURCE_ID)
 	_drawn.clear()
 	_drawn_acts.clear()
+	_drawn_used.clear()
 	if blocks.is_empty():
 		return
 	var ids: Array = blocks.keys()
@@ -293,10 +298,17 @@ func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> 
 			for f in frames:
 				source.set_tile_animation_frame_duration(coords, f, block.speed / 60.0)
 		_set_up_collision(source, coords, look_of(block.acts_like))
+		if not source.has_alternative_tile(coords, GHOST_ALT):
+			source.create_alternative_tile(coords, GHOST_ALT)
 		source.create_alternative_tile(coords, FLIP_ALT)
 		source.get_tile_data(coords, FLIP_ALT).flip_h = true
+		source.create_alternative_tile(coords, USED_ALT)
+		_set_up_collision(source, coords, USED, USED_ALT)
 		_drawn[ids[row]] = coords
 		_drawn_acts[ids[row]] = block.acts_like
+	for id: StringName in ids:
+		if _drawn.has(blocks[id].get("used", &"")):
+			_drawn_used[id] = _drawn[blocks[id].used]
 
 
 ## The drawn blocks' atlas (use_drawn_blocks()), or null.
@@ -366,6 +378,8 @@ func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
 	if _drawn.has(block):
 		_place_block(cell, _drawn_acts[block], props)
 		_dress(cell, _drawn[block], FLIP_ALT if props.get("flip", false) else 0)
+		if _drawn_cells.has(cell) and _drawn_used.has(block):
+			_drawn_cells[cell].used = _drawn_used[block]
 		return
 	var content: Content = CONTENTS.get(props.get("content", &""), Content.NONE)
 	match block:
@@ -434,6 +448,10 @@ func _show(cell: Vector2i, tile: Vector2i, ghost := false) -> void:
 	var drawn: Dictionary = _drawn_cells.get(cell, {})
 	if not drawn.is_empty() and drawn.tile == tile:
 		set_cell(cell, DRAWN_SOURCE_ID, drawn.coords, GHOST_ALT if ghost else drawn.alt)
+	elif tile == USED and drawn.has("used"):
+		# A hit block takes the look its drawn block was given for "used".
+		_drawn_cells[cell] = {"tile": USED, "coords": drawn.used, "alt": USED_ALT}
+		set_cell(cell, DRAWN_SOURCE_ID, drawn.used, GHOST_ALT if ghost else USED_ALT)
 	else:
 		set_cell(cell, SOURCE_ID, tile, GHOST_ALT if ghost else 0)
 
@@ -890,8 +908,9 @@ static func create_tile_set() -> TileSet:
 	return tiles
 
 
-## Gives the tile at `coords` the collision of the game's tile `like`.
-static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i) -> void:
+## Gives the tile at `coords` (its `alternative`) the collision of the game's
+## tile `like`.
+static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i, alternative := 0) -> void:
 	if like in PASSABLE or like == Vector2i(-1, -1):
 		return  # No collision.
 	var half := TILE_SIZE / 2.0
@@ -901,12 +920,12 @@ static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like
 	var top_slab := PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, -half + 4), Vector2(-half, -half + 4)
 	])
-	var data := source.get_tile_data(coords, 0)
+	var data := source.get_tile_data(coords, alternative)
 	data.add_collision_polygon(0)
 	data.set_collision_polygon_points(0, 0, top_slab if like in ONE_WAY_TILES else full_square)
 	if like in ONE_WAY_TILES:
 		data.set_collision_polygon_one_way(0, 0, true)
-	else:
+	elif alternative == 0:
 		source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
 
 
