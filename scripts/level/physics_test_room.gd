@@ -67,6 +67,7 @@ func _ready() -> void:
 	_player.ground_pounded.connect(_camera.shake)
 	_level.midway_reached.connect(_on_midway_reached)
 	_level.message_requested.connect(_on_message_requested)
+	_level.teleport_requested.connect(_on_teleport_requested)
 	_message_box = MessageBox.new()
 	add_child(_message_box)
 	_level_data = EditorSession.level if EditorSession.playtesting else _load_test_room()
@@ -247,6 +248,30 @@ func _on_pipe_entered(_action: int) -> void:
 	if feet == Vector2.ZERO:
 		feet = room.entrance
 		entrance_type = room.entrance_type
+	_move_to_room(room, feet)
+	if entrance_type >= 1 and entrance_type <= 4:
+		_player.pipe.start_exit(_player, entrance_type)
+
+
+## A block rule's teleport: to `feet` in room `room_id` (this room when it is
+## the same or ""), standing still. Unknown rooms are ignored.
+func _on_teleport_requested(room_id: String, feet: Vector2) -> void:
+	var room: RoomData = _room if room_id == "" or room_id == _room.id else _level_data.room(room_id)
+	if room == null:
+		return
+	_player.x_raw = 0
+	_player.y_speed = 0.0
+	if room == _room:
+		_player.global_position = feet
+		_player.reset_physics_interpolation()
+		_camera.snap_to_target()
+		_spawner.load_screen(_view_rect())
+	else:
+		_move_to_room.call_deferred(room, feet)  # Not while the level runs its frame.
+
+
+## Takes the capybara (and what it carries or rides) to `feet` in `room`.
+func _move_to_room(room: RoomData, feet: Vector2) -> void:
 	# What the capybara carries comes along (kept out of the sprites freed below).
 	var held := _player.carried
 	var held_offset := Vector2.ZERO
@@ -271,8 +296,6 @@ func _on_pipe_entered(_action: int) -> void:
 		mount.global_position = feet
 		mount.reset_physics_interpolation()
 	_spawner.load_screen(_view_rect())
-	if entrance_type >= 1 and entrance_type <= 4:
-		_player.pipe.start_exit(_player, entrance_type)
 
 
 ## A pipe can be entered when it is linked to another pipe (not as the way

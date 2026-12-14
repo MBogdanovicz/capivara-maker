@@ -654,3 +654,81 @@ msgstr "Usada pelos blocos prontos: %s"
 
 msgid "BLOCKS_COLOR_USERS"
 msgstr "Esta cor é usada por: %s"
+
+msgid "RULES_BUTTON"
+msgstr "Regras (%d)…"
+
+msgid "RULES_TIP"
+msgstr "O que o bloco faz quando a capivara encosta nele (sem código)"
+
+msgid "RULES_TITLE"
+msgstr "Regras do bloco"
+
+msgid "RULES_HINT"
+msgstr "Quando o evento acontece, a ação é executada. Um bloco pode ter até 8 regras e continua se comportando como o bloco do Age como."
+
+msgid "RULES_ADD"
+msgstr "+ Regra"
+
+msgid "RULES_DELETE"
+msgstr "Apaga esta regra"
+
+msgid "RULES_EVENT_TOP"
+msgstr "Ao pisar em cima"
+
+msgid "RULES_EVENT_BELOW"
+msgstr "Ao bater de baixo"
+
+msgid "RULES_EVENT_SIDE"
+msgstr "Ao encostar do lado"
+
+msgid "RULES_EVENT_SPIN_TOP"
+msgstr "Ao cair girando em cima"
+
+msgid "RULES_EVENT_TOUCH"
+msgstr "Ao encostar"
+
+msgid "RULES_ACTION_TELEPORT"
+msgstr "Teleportar"
+
+msgid "RULES_ACTION_BOUNCE"
+msgstr "Quicar para cima"
+
+msgid "RULES_ACTION_PUSH"
+msgstr "Empurrar para longe"
+
+msgid "RULES_ACTION_HURT"
+msgstr "Ferir"
+
+msgid "RULES_ACTION_KILL"
+msgstr "Matar"
+
+msgid "RULES_ACTION_COINS"
+msgstr "Dar moedas"
+
+msgid "RULES_ACTION_ITEM"
+msgstr "Dar item"
+
+msgid "RULES_ACTION_TURN_INTO"
+msgstr "Virar"
+
+msgid "RULES_PICK"
+msgstr "Escolher o destino…"
+
+msgid "RULES_SPOT"
+msgstr "Sala %s (%d, %d)"
+
+msgid "RULES_PICK_TIP"
+msgstr "Clique onde a capivara deve aparecer, em qualquer sala"
+
+msgid "RULES_PICK_NOTICE"
+msgstr "Clique onde a capivara deve aparecer (o menu Sala troca de sala)"
+
+msgid "RULES_STRENGTH_TIP"
+msgstr "Força: de 1 a 3"
+
+msgid "RULES_COUNT_TIP"
+msgstr "Quantas moedas"
+
+msgid "RULES_NOTHING"
+msgstr "Nada (some)"

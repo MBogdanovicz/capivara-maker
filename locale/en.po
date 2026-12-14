@@ -659,3 +659,81 @@ msgstr "Used by the game blocks: %s"
 
 msgid "BLOCKS_COLOR_USERS"
 msgstr "This color is used by: %s"
+
+msgid "RULES_BUTTON"
+msgstr "Rules (%d)…"
+
+msgid "RULES_TIP"
+msgstr "What the block does when the capybara touches it (no code)"
+
+msgid "RULES_TITLE"
+msgstr "Block rules"
+
+msgid "RULES_HINT"
+msgstr "When the event happens, the action runs. A block can have up to 8 rules and still behaves as its Acts like block."
+
+msgid "RULES_ADD"
+msgstr "+ Rule"
+
+msgid "RULES_DELETE"
+msgstr "Deletes this rule"
+
+msgid "RULES_EVENT_TOP"
+msgstr "When stood on"
+
+msgid "RULES_EVENT_BELOW"
+msgstr "When hit from below"
+
+msgid "RULES_EVENT_SIDE"
+msgstr "When touched on a side"
+
+msgid "RULES_EVENT_SPIN_TOP"
+msgstr "When spin-landed on"
+
+msgid "RULES_EVENT_TOUCH"
+msgstr "When touched"
+
+msgid "RULES_ACTION_TELEPORT"
+msgstr "Teleport"
+
+msgid "RULES_ACTION_BOUNCE"
+msgstr "Bounce up"
+
+msgid "RULES_ACTION_PUSH"
+msgstr "Push away"
+
+msgid "RULES_ACTION_HURT"
+msgstr "Hurt"
+
+msgid "RULES_ACTION_KILL"
+msgstr "Kill"
+
+msgid "RULES_ACTION_COINS"
+msgstr "Give coins"
+
+msgid "RULES_ACTION_ITEM"
+msgstr "Give item"
+
+msgid "RULES_ACTION_TURN_INTO"
+msgstr "Turn into"
+
+msgid "RULES_PICK"
+msgstr "Pick the spot…"
+
+msgid "RULES_SPOT"
+msgstr "Room %s (%d, %d)"
+
+msgid "RULES_PICK_TIP"
+msgstr "Click where the capybara should appear, in any room"
+
+msgid "RULES_PICK_NOTICE"
+msgstr "Click where the capybara should appear (the Room menu switches rooms)"
+
+msgid "RULES_STRENGTH_TIP"
+msgstr "Strength: 1 to 3"
+
+msgid "RULES_COUNT_TIP"
+msgstr "How many coins"
+
+msgid "RULES_NOTHING"
+msgstr "Nothing (vanishes)"

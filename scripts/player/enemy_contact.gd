@@ -94,6 +94,7 @@ static func check_hazards(c: Capybara) -> void:
 	var level := c.get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null:
 		return
+	level.rules.check(c)
 	var size := c.body_size()
 	var body := Rect2(c.global_position - Vector2(size.x / 2.0, size.y), size)
 	if level.touches_tile(Rect2(c.global_position - Vector2(1, 2), Vector2(2, 1)), AsciiLevel.LAVA):

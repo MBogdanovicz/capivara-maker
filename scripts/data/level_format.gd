@@ -441,6 +441,7 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
 			"palette": block.palette, "speed": block.speed, "frames": frames,
 			"used": String(block.get("used", &"")), "pixel_hitbox": block.get("pixel_hitbox", false),
+			"rules": (block.get("rules", []) as Array).map(BlockRules.to_data),
 		})
 	return out
 
@@ -482,6 +483,19 @@ static func _read_blocks(level: LevelData, data: Variant, errors: Array[String])
 			block.used = &""  # A look that is gone: the plain used block.
 
 
+## A drawn block's rules (BlockRules), or null when they are damaged.
+static func _read_rules(data: Variant) -> Variant:
+	if not data is Array or (data as Array).size() > BlockRules.MAX_RULES:
+		return null
+	var rules: Array = []
+	for entry: Variant in data:
+		var rule := BlockRules.from_data(entry)
+		if rule.is_empty():
+			return null
+		rules.append(rule)
+	return rules
+
+
 ## A BlockArt block, or null.
 static func _read_block(entry: Variant) -> Variant:
 	if not entry is Dictionary or not BlockArt.is_custom(StringName(str(entry.get("id", "")))):
@@ -502,8 +516,11 @@ static func _read_block(entry: Variant) -> Variant:
 		pixels.append(frame)
 	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
 	var used := StringName(str(entry.get("used", "")))
+	var rules: Variant = _read_rules(entry.get("rules", []))
+	if rules == null:
+		return null
 	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
-		"pixel_hitbox": entry.get("pixel_hitbox", false) == true}
+		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules}
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

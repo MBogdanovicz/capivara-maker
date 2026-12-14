@@ -49,6 +49,9 @@ var hover_cell := NO_CELL
 ## A full-screen editor window (the blocks editor) is open: the room ignores
 ## the pointer, touches and panning; key shortcuts (undo) still work.
 var covered := false
+## Set by a window that asks for a cell (a block rule's teleport spot): the
+## next click calls it with (room id, cell) instead of using the tool.
+var picking := Callable()
 var history := EditHistory.new()
 ## Select tool: the selected cells (empty size = none).
 var selection := Rect2i()
@@ -975,6 +978,10 @@ func _mouse_button(event: InputEventMouseButton) -> void:
 		MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT:
 			if event.pressed and event.button_index == MOUSE_BUTTON_LEFT and Input.is_physical_key_pressed(KEY_SPACE):
 				_dragging_view = true
+			elif event.pressed and picking.is_valid():
+				var pick := picking
+				picking = Callable()
+				pick.call(room.id, cell_at_screen(event.position))
 			elif event.pressed:
 				begin_stroke(event.button_index == MOUSE_BUTTON_RIGHT)
 				stroke_to(cell_at_screen(event.position))

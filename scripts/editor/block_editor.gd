@@ -34,6 +34,8 @@ var _used: OptionButton
 ## Ids in _used's order ("" = the plain used block).
 var _used_ids: Array[StringName] = []
 var _pixel_hitbox: CheckBox
+var _rules_button: Button
+var _rules_window: RulesWindow
 var _canvas: PixelCanvas
 var _preview: PixelCanvas
 var _frame_label: Label
@@ -132,6 +134,15 @@ func _build_list(row: HBoxContainer) -> void:
 	_pixel_hitbox.toggled.connect(func(on: bool) -> void: _change("pixel_hitbox", on))
 	column.add_child(_pixel_hitbox)
 	_body.append(_pixel_hitbox)
+	_rules_button = _button(column, &"", func() -> void: _rules_window.open(_art.get("rules", [])))
+	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rules_button.tooltip_text = &"RULES_TIP"
+	_body.append(_rules_button)
+	_rules_window = RulesWindow.new()
+	_rules_window.editor = editor
+	_rules_window.changed.connect(func(rules: Array) -> void: _change("rules", rules))
+	_rules_window.pick_requested.connect(_pick_spot)
+	add_child(_rules_window)
 
 
 func _build_canvas(row: HBoxContainer) -> void:
@@ -311,6 +322,9 @@ func _fill_used() -> void:
 		_used_ids.append(id)
 	if shown:
 		_used.select(maxi(0, _used_ids.find(_art.get("used", &""))))
+	_rules_button.text = tr(&"RULES_BUTTON") % (_art.get("rules", []) as Array).size()
+	if _rules_window.visible and not _art.is_empty():
+		_rules_window.show_rules(_art.get("rules", []))
 	_pixel_hitbox.visible = not _art.is_empty() and _art.acts_like in BlockArt.TOUCH_EFFECTS
 	_pixel_hitbox.set_pressed_no_signal(_art.get("pixel_hitbox", false))
 
@@ -409,6 +423,19 @@ func _change(key: String, value: Variant) -> void:
 		return
 	_art[key] = value
 	editor.set_drawn_block(_id, _art)
+
+
+## A teleport rule's spot: the windows step aside and the next click on the
+## room (any room: the Room menu still works) sets it.
+func _pick_spot(index: int) -> void:
+	_rules_window.hide()
+	hide()
+	editor.notice.emit(&"RULES_PICK_NOTICE")
+	editor.picking = func(room_id: String, cell: Vector2i) -> void:
+		show()
+		_reload()
+		_rules_window.open(_art.get("rules", []))
+		_rules_window.set_spot(index, room_id, cell)
 
 
 func _add_frame() -> void:
