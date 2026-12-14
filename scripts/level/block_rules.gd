@@ -68,7 +68,7 @@ const CONDITION_RANGES := {
 const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
 const BUTTONS: Array[StringName] = [&"jump", &"spin", &"run", &"up", &"down", &"left", &"right"]
 const ACTIONS: Array[StringName] = [
-	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"no_gravity", &"stop",
+	&"teleport", &"bounce", &"push", &"jump", &"set_x", &"add_x", &"set_y", &"add_y", &"move_x", &"no_gravity", &"stop",
 	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
@@ -82,7 +82,7 @@ const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shat
 ## (PipeTravel LEFT/RIGHT/UP/DOWN), exit (0 normal, 1 secret).
 const ACTION_RANGES := {
 	&"bounce": Vector2i(1, 3), &"push": Vector2i(1, 3), &"set_x": Vector2i(-127, 127), &"add_x": Vector2i(-127, 127),
-	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"set_form": Vector2i(0, 3),
+	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"move_x": Vector2i(-64, 64), &"set_form": Vector2i(0, 3),
 	&"invulnerable": Vector2i(1, 255), &"coins": Vector2i(1, 99), &"lives": Vector2i(-9, 9),
 	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
@@ -140,6 +140,8 @@ var _frame := 0
 var _sprites_touching: Dictionary = {}
 ## The sprite whose contact runs the rules now (sprite triggers), or null.
 var _sprite: PillBug = null
+## Every-frame capybara rules that ran this frame ("id index").
+var _ran_every: Dictionary = {}
 
 
 func _init(level: AsciiLevel) -> void:
@@ -162,6 +164,8 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = 120
 		&"enter_pipe":
 			value = PipeTravel.DOWN
+		&"move_x":
+			value = 16
 		&"shake":
 			value = 16
 		&"sprite_bounce":
@@ -463,6 +467,7 @@ func check(c: Capybara, input: PlayerInput = null) -> void:
 	var ended: Array = _touching.keys().filter(func(key: String) -> bool: return not now.has(key))
 	var before := _touching
 	_touching = now
+	_ran_every.clear()
 	for key: String in now:
 		_fire_key(key, &"start" if not before.has(key) else &"", c)
 	for key: String in ended:
@@ -493,6 +498,12 @@ func _fire_key(key: String, timing: StringName, c: Capybara) -> void:
 		if not is_instance_valid(c) or rule.trigger != trigger:
 			continue
 		var due: bool = rule.timing == timing or (rule.timing == &"every" and timing != &"end")
+		if due and rule.timing == &"every" and trigger in CONTACT_TRIGGERS:
+			# A capybara touching two copies at once (both feet) runs an
+			# every-frame rule once: a conveyor does not double its push.
+			var once := "%s %d" % [id, (_rules[id] as Array).find(rule)]
+			due = not _ran_every.has(once)
+			_ran_every[once] = true
 		if due and _passes(rule.conditions, c):
 			_run_all(rule.actions, cell, c)
 
@@ -678,6 +689,9 @@ func _run(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
 			c.y_speed = value
 		&"add_y":
 			c.y_speed += value
+		&"move_x":
+			# Moves it without changing its speed (conveyors), stopped by walls.
+			c.move_and_collide(Vector2(value / 16.0, 0.0))
 		&"no_gravity":
 			c.y_speed -= _gravity_now(c)
 		&"stop":

@@ -890,6 +890,9 @@ msgstr ""
 msgid "RULES_ACTION_SET_Y"
 msgstr ""
 
+msgid "RULES_ACTION_MOVE_X"
+msgstr ""
+
 msgid "RULES_ACTION_ADD_Y"
 msgstr ""
 
@@ -1259,4 +1262,43 @@ msgid "PLATFORM_REARM"
 msgstr ""
 
 msgid "PLATFORM_REARM_TIP"
+msgstr ""
+
+msgid "TEMPLATES_PICK"
+msgstr ""
+
+msgid "TEMPLATES_TIP"
+msgstr ""
+
+msgid "TEMPLATES_FULL"
+msgstr ""
+
+msgid "TEMPLATE_GROWING"
+msgstr ""
+
+msgid "TEMPLATE_EXIT_PIPE"
+msgstr ""
+
+msgid "TEMPLATE_WALL_JUMP"
+msgstr ""
+
+msgid "TEMPLATE_STICKY_CEILING"
+msgstr ""
+
+msgid "TEMPLATE_TRAMPOLINE"
+msgstr ""
+
+msgid "TEMPLATE_CONVEYOR_RIGHT"
+msgstr ""
+
+msgid "TEMPLATE_CONVEYOR_LEFT"
+msgstr ""
+
+msgid "TEMPLATE_ON_OFF_SWITCH"
+msgstr ""
+
+msgid "TEMPLATE_ON_OFF_BLOCK"
+msgstr ""
+
+msgid "TEMPLATE_KEY_GATE"
 msgstr ""

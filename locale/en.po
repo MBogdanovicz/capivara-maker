@@ -896,6 +896,9 @@ msgstr "Add to X speed"
 msgid "RULES_ACTION_SET_Y"
 msgstr "Set Y speed"
 
+msgid "RULES_ACTION_MOVE_X"
+msgstr "Move sideways (1/16 px)"
+
 msgid "RULES_ACTION_ADD_Y"
 msgstr "Add to Y speed"
 
@@ -1266,3 +1269,42 @@ msgstr "Restarts while moving"
 
 msgid "PLATFORM_REARM_TIP"
 msgstr "Starts again whenever it is stood on or left, even while moving (e.g. jump off it again in the air)."
+
+msgid "TEMPLATES_PICK"
+msgstr "Template…"
+
+msgid "TEMPLATES_TIP"
+msgstr "Gives this block a ready-made behavior (its look stays). You can change its rules afterwards."
+
+msgid "TEMPLATES_FULL"
+msgstr "No room for another block."
+
+msgid "TEMPLATE_GROWING"
+msgstr "Growing block"
+
+msgid "TEMPLATE_EXIT_PIPE"
+msgstr "Exit pipe"
+
+msgid "TEMPLATE_WALL_JUMP"
+msgstr "Wall-jump wall"
+
+msgid "TEMPLATE_STICKY_CEILING"
+msgstr "Sticky ceiling"
+
+msgid "TEMPLATE_TRAMPOLINE"
+msgstr "Trampoline"
+
+msgid "TEMPLATE_CONVEYOR_RIGHT"
+msgstr "Conveyor (right)"
+
+msgid "TEMPLATE_CONVEYOR_LEFT"
+msgstr "Conveyor (left)"
+
+msgid "TEMPLATE_ON_OFF_SWITCH"
+msgstr "On/off switch"
+
+msgid "TEMPLATE_ON_OFF_BLOCK"
+msgstr "On/off block (+ its off copy)"
+
+msgid "TEMPLATE_KEY_GATE"
+msgstr "Opens when touched carrying something"

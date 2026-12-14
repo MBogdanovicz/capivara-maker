@@ -164,7 +164,15 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   `GreyFallingPlat`), sink then rise away, rise when left, move while
   stood on, boost (jumps up when left; gold: also in the air). Solid like the original's platform sprites (`InvisBlkMainRt`
   $01:B457). It goes through blocks and erases itself outside the room.
-  Next: templates. Not done yet: freeze input, spawning sprites, picking
+- Templates (step 5, `scripts/data/block_templates.gd`): the blocks editor's
+  Template menu gives a drawn block a ready-made behavior built from normal
+  rules (growing block, exit pipe, wall-jump wall, sticky ceiling,
+  trampoline, conveyors, on/off switch, on/off block + its passable copy,
+  gate opened carrying something). The look stays; acts-like, solidity and
+  rules are replaced (one undo step). New action move_x (moves the capybara
+  without changing its speed). Every-frame contact rules run once a frame
+  per block kind, however many copies the capybara touches.
+  Not done yet: freeze input, spawning sprites, picking
   offsets on the map, platforms driven by block rules (paths, on/off).
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like

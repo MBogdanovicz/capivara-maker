@@ -891,6 +891,9 @@ msgstr "Somar na velocidade X"
 msgid "RULES_ACTION_SET_Y"
 msgstr "Velocidade Y ="
 
+msgid "RULES_ACTION_MOVE_X"
+msgstr "Mover para o lado (1/16 px)"
+
 msgid "RULES_ACTION_ADD_Y"
 msgstr "Somar na velocidade Y"
 
@@ -1261,3 +1264,42 @@ msgstr "Recomeça em movimento"
 
 msgid "PLATFORM_REARM_TIP"
 msgstr "Começa de novo sempre que a capivara pisa ou sai, mesmo em movimento (ex.: pular dela de novo no ar)."
+
+msgid "TEMPLATES_PICK"
+msgstr "Modelo…"
+
+msgid "TEMPLATES_TIP"
+msgstr "Dá a este bloco um comportamento pronto (o desenho continua). Depois dá para mudar as regras."
+
+msgid "TEMPLATES_FULL"
+msgstr "Não cabe mais nenhum bloco."
+
+msgid "TEMPLATE_GROWING"
+msgstr "Bloco que cresce"
+
+msgid "TEMPLATE_EXIT_PIPE"
+msgstr "Cano de saída"
+
+msgid "TEMPLATE_WALL_JUMP"
+msgstr "Parede de pulo"
+
+msgid "TEMPLATE_STICKY_CEILING"
+msgstr "Teto grudento"
+
+msgid "TEMPLATE_TRAMPOLINE"
+msgstr "Trampolim"
+
+msgid "TEMPLATE_CONVEYOR_RIGHT"
+msgstr "Esteira (direita)"
+
+msgid "TEMPLATE_CONVEYOR_LEFT"
+msgstr "Esteira (esquerda)"
+
+msgid "TEMPLATE_ON_OFF_SWITCH"
+msgstr "Interruptor liga/desliga"
+
+msgid "TEMPLATE_ON_OFF_BLOCK"
+msgstr "Bloco liga/desliga (+ cópia desligada)"
+
+msgid "TEMPLATE_KEY_GATE"
+msgstr "Abre ao tocar carregando algo"

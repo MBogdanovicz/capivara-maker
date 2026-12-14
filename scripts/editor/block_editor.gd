@@ -36,6 +36,7 @@ var _used_ids: Array[StringName] = []
 var _pixel_hitbox: CheckBox
 var _rules_button: Button
 var _rules_window: RulesWindow
+var _templates: OptionButton
 ## Solidity for the capybara and for sprites (BlockArt.SOLIDITY).
 var _solid: Array[OptionButton] = []
 var _canvas: PixelCanvas
@@ -163,6 +164,17 @@ func _build_list(row: HBoxContainer) -> void:
 	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_rules_button.tooltip_text = tr(&"RULES_TIP")  # Not auto-translated: the text has a count.
 	_body.append(_rules_button)
+	_templates = OptionButton.new()
+	_templates.focus_mode = Control.FOCUS_NONE
+	_templates.fit_to_longest_item = false
+	_templates.clip_text = true
+	_templates.tooltip_text = &"TEMPLATES_TIP"
+	_templates.add_item(&"TEMPLATES_PICK")
+	for template in BlockTemplates.NAMES:
+		_templates.add_item("TEMPLATE_" + String(template).to_upper())
+	_templates.item_selected.connect(_use_template)
+	column.add_child(_templates)
+	_body.append(_templates)
 	_rules_window = RulesWindow.new()
 	_rules_window.editor = editor
 	_rules_window.changed.connect(func(rules: Array) -> void: _change("rules", rules))
@@ -432,6 +444,19 @@ func _show_frame(frame: int) -> void:
 
 
 # --- Editing ------------------------------------------------------------------
+
+## Fills the block with a ready-made behavior (one undo step).
+func _use_template(index: int) -> void:
+	_templates.select(0)
+	if index <= 0 or _art.is_empty():
+		return
+	var template := BlockTemplates.NAMES[index - 1]
+	var done := [false]
+	editor.edit_level(func() -> void: done[0] = BlockTemplates.apply(editor.level, _id, template))
+	if not done[0]:
+		editor.notice.emit(&"TEMPLATES_FULL")
+	_reload()
+
 
 func _add_block() -> void:
 	var id := editor.add_drawn_block(tr(&"BLOCKS_DEFAULT_NAME") % (editor.level.blocks.size() + 1))
