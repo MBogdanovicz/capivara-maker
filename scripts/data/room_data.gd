@@ -263,12 +263,37 @@ static func post_cells(object: Dictionary) -> Dictionary:
 	return cells
 
 
-## Every cell an object covers -> its block.
+## A box object (BlockIds.AREAS), `width` x `length` cells from `cell` (its
+## top-left): terrain = a ground top over solid soil; hill = the reference
+## level's ledge, a one-way top over its sides and a fill drawn in front
+## (passable); platform = a row of one-way platforms (one cell tall).
+static func area_cells(object: Dictionary) -> Dictionary:
+	var cells := {}
+	var width: int = object.get("width", 1)
+	var height: int = 1 if object.type == &"base:platform" else object.length
+	for y in height:
+		for x in width:
+			var block: Variant = &"base:one_way"
+			if object.type == &"base:terrain":
+				block = &"base:ground" if y == 0 else &"base:soil"
+			elif object.type == &"base:hill":
+				block = &"base:ledge" if y == 0 else &"base:dirt_front"
+				if y > 0 and x == 0:
+					block = &"base:hill_side"
+				elif y > 0 and x == width - 1:
+					block = [&"base:hill_side", {"flip": true}]
+			cells[object.cell + Vector2i(x, y)] = block
+	return cells
+
+
+## Every cell an object covers -> its block (or [block, properties]).
 static func object_cells(object: Dictionary) -> Dictionary:
 	if object.type == &"base:pipe":
 		return bent_pipe_cells(object.cell, object.dir, object.length, object.get("bends", []))
 	if object.type in [&"base:goal", &"base:checkpoint"]:
 		return post_cells(object)
+	if object.type in BlockIds.AREAS:
+		return area_cells(object)
 	return {}
 
 

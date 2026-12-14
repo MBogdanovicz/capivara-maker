@@ -23,6 +23,7 @@ var editor: LevelEditor
 var _tool_buttons: Array[Button] = []
 var _eraser: Button
 var _flip: Button
+var _box: Button
 var _message_window: PopupPanel
 var _message_text: TextEdit
 var _message_cell := Vector2i.ZERO
@@ -117,9 +118,6 @@ func _build_tool_bar() -> void:
 	_eraser = _button(row, &"EDITOR_ERASER", _on_eraser_pressed)
 	_eraser.toggle_mode = true
 	_eraser.tooltip_text = &"EDITOR_ERASER_TIP"
-	_flip = _button(row, &"EDITOR_FLIP", editor.toggle_flip)
-	_flip.toggle_mode = true
-	_flip.tooltip_text = &"EDITOR_FLIP_TIP"
 	# Arrows save room in the bar; the names are in the tooltips.
 	_undo = _button(row, &"↶", editor.undo)
 	_undo.tooltip_text = &"EDITOR_UNDO"
@@ -156,6 +154,15 @@ func _build_palette() -> void:
 	_button(_actions, &"EDITOR_DELETE", editor.delete_selection).tooltip_text = &"EDITOR_DELETE_TIP"
 	_paste = _button(column, &"EDITOR_PASTE", editor.start_paste)
 	_paste.tooltip_text = &"EDITOR_PASTE_TIP"
+	# Brush options of the blocks tool, under the palette.
+	var brush := HBoxContainer.new()
+	column.add_child(brush)
+	_flip = _button(brush, &"EDITOR_FLIP", editor.toggle_flip)
+	_flip.toggle_mode = true
+	_flip.tooltip_text = &"EDITOR_FLIP_TIP"
+	_box = _button(brush, &"EDITOR_BOX", editor.toggle_box_fill)
+	_box.toggle_mode = true
+	_box.tooltip_text = &"EDITOR_BOX_TIP"
 	_extra_row = HBoxContainer.new()
 	column.add_child(_extra_row)
 	var label := Label.new()
@@ -339,13 +346,14 @@ static func _sprite_icon(type: StringName) -> Texture2D:
 
 ## Blocks in palette order: every block but the pipe pieces (the pipe is
 ## dragged out whole) and the bottom half of a big coin (comes with the top).
-## Blocks, then the goal and checkpoint (the pipe is among the blocks).
+## Terrain, hill and platform first, then the blocks (the pipe among them),
+## then the goal and checkpoint.
 static func _palette_blocks() -> Array:
 	var blocks: Array = []
 	for block: StringName in BlockIds.BLOCKS:
 		if not block in BlockIds.OBJECT_PARTS:
 			blocks.append(block)
-	return blocks + [&"base:goal", &"base:checkpoint"]
+	return [&"base:terrain", &"base:hill", &"base:platform"] + blocks + [&"base:goal", &"base:checkpoint"]
 
 
 ## Sprite types placed by hand (the goal tape comes with the goal object).
@@ -355,7 +363,11 @@ static func _palette_sprites() -> Array:
 
 ## The tile that stands for an object in the palette and under the pointer.
 static func object_look(object: StringName) -> Vector2i:
-	return {&"base:pipe": AsciiLevel.PIPE_DOOR_V, &"base:checkpoint": AsciiLevel.MIDWAY}.get(object, AsciiLevel.POST)
+	var looks := {
+		&"base:pipe": AsciiLevel.PIPE_DOOR_V, &"base:checkpoint": AsciiLevel.MIDWAY, &"base:terrain": AsciiLevel.GROUND,
+		&"base:hill": AsciiLevel.LEDGE, &"base:platform": AsciiLevel.ONE_WAY,
+	}
+	return looks.get(object, AsciiLevel.POST)
 
 
 func _refresh() -> void:
@@ -365,6 +377,8 @@ func _refresh() -> void:
 		_tool_buttons[i].set_pressed_no_signal(TOOLS[i][1] == editor.tool)
 	_eraser.set_pressed_no_signal(editor.erasing)
 	_flip.set_pressed_no_signal(editor.brush_flip)
+	_box.set_pressed_no_signal(editor.box_fill)
+	_box.visible = editor.tool == LevelEditor.Tool.BLOCKS and not editor.block in BlockIds.OBJECTS
 	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.block in BlockIds.FLIPPABLE
 	_undo.disabled = not editor.history.can_undo()
 	_redo.disabled = not editor.history.can_redo()

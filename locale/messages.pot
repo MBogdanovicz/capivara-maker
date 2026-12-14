@@ -511,3 +511,21 @@ msgstr ""
 
 msgid "BLOCK_PIPE_DOOR_RIGHT"
 msgstr ""
+
+msgid "EDITOR_BOX"
+msgstr ""
+
+msgid "EDITOR_BOX_TIP"
+msgstr ""
+
+msgid "BLOCK_TERRAIN"
+msgstr ""
+
+msgid "BLOCK_HILL"
+msgstr ""
+
+msgid "BLOCK_PLATFORM"
+msgstr ""
+
+msgid "BLOCK_SOIL"
+msgstr ""

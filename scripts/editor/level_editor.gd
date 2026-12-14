@@ -43,6 +43,8 @@ var sprite_extra := 0
 var item: StringName = &""
 ## Mirror what the brush paints (ramps, hill sides).
 var brush_flip := false
+## Blocks tool: a drag fills a box with the block instead of a line.
+var box_fill := false
 var hover_cell := NO_CELL
 var history := EditHistory.new()
 ## Select tool: the selected cells (empty size = none).
@@ -207,6 +209,12 @@ func select_item(content: StringName) -> void:
 
 
 ## Mirrors the brush (ramps, hill sides); painting over a placed one mirrors it.
+## Box fill on or off (key B): drags fill a box instead of drawing a line.
+func toggle_box_fill() -> void:
+	box_fill = not box_fill
+	changed.emit()
+
+
 func toggle_flip() -> void:
 	brush_flip = not brush_flip
 	_overlay.queue_redraw()
@@ -255,10 +263,14 @@ func end_stroke() -> void:
 	if not _stroke_active:
 		return
 	var pipe := object_preview()
+	var box := box_preview() if box_fill and _drawing_object() and not block in BlockIds.OBJECTS else Rect2i()
 	if tool == Tool.SELECT:
 		_end_select_stroke()
 	_stroke_active = false
 	_pipe_from = NO_CELL
+	for y in range(box.position.y, box.end.y):
+		for x in range(box.position.x, box.end.x):
+			_apply_at(Vector2i(x, y))
 	if not pipe.is_empty():
 		var objects := room.objects.duplicate(true)
 		if pipe.type == &"base:pipe":
@@ -295,14 +307,21 @@ func drag(from: Vector2i, to: Vector2i) -> void:
 func object_preview() -> Dictionary:
 	if not _stroke_active or _pipe_from == NO_CELL:
 		return {}
+	if not block in BlockIds.OBJECTS:
+		return {}
 	var object := {"type": block, "cell": _pipe_from, "dir": 0, "length": 2}
-	if block == &"base:pipe" and not _pipe_path.is_empty():
+	if block in BlockIds.AREAS:
+		var box := box_preview()
+		object.cell = box.position
+		object.width = box.size.x
+		object.length = 1 if block == &"base:platform" else box.size.y
+	elif block == &"base:pipe" and not _pipe_path.is_empty():
 		var segments := _segments(_pipe_path)
 		object.dir = (segments[0][0] + 2) % 4
 		object.length = segments[0][1] + 1
 		if segments.size() > 1:
 			object.bends = segments.slice(1)
-	elif block != &"base:pipe":
+	elif block in DEFAULT_POSTS:
 		var rise := _pipe_from.y - _pipe_to.y + 1
 		var shortest: int = MIN_POSTS[block]
 		object.length = rise if rise >= shortest else DEFAULT_POSTS[block]
@@ -310,6 +329,14 @@ func object_preview() -> Dictionary:
 		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			return {}
 	return object
+
+
+## The box being dragged (area objects and box fill), or an empty rect.
+func box_preview() -> Rect2i:
+	if not _stroke_active or _pipe_from == NO_CELL:
+		return Rect2i()
+	var corner := Vector2i(mini(_pipe_from.x, _pipe_to.x), mini(_pipe_from.y, _pipe_to.y))
+	return Rect2i(corner, (_pipe_from - _pipe_to).abs() + Vector2i.ONE)
 
 
 ## Moves the drag end to `cell` one step at a time: along the way it is going
@@ -670,8 +697,9 @@ func _place_clip(clip: Dictionary, at: Vector2i) -> void:
 		_record({"kind": "sprites", "before": room.sprites.duplicate(true), "after": EditSelection.sprites_with(room, clip, at)})
 
 
+## Dragging out an object, or a box of blocks (box_fill).
 func _drawing_object() -> bool:
-	return tool == Tool.BLOCKS and block in BlockIds.OBJECTS and not _stroke_erase
+	return tool == Tool.BLOCKS and (block in BlockIds.OBJECTS or box_fill) and not _stroke_erase
 
 
 func _apply_at(cell: Vector2i) -> void:
@@ -850,7 +878,7 @@ func _redraw_cells(cells: Array) -> void:
 		var covered := RoomData.object_cells(object)
 		for cell: Vector2i in covered:
 			if wanted.has(cell):
-				_level.refresh_cell(cell, covered[cell], {}, false)
+				_level.refresh_object_cell(cell, covered[cell])
 	_level.update_internals()
 
 
@@ -993,6 +1021,8 @@ func _key_input(event: InputEventKey) -> void:
 			changed.emit()
 		KEY_R:
 			toggle_flip()
+		KEY_B:
+			toggle_box_fill()
 		KEY_EQUAL, KEY_KP_ADD:
 			_zoom_at(1.25, get_viewport_rect().size / 2.0)
 		KEY_MINUS, KEY_KP_SUBTRACT:

@@ -517,3 +517,21 @@ msgstr "Pipe mouth (facing down)"
 
 msgid "BLOCK_PIPE_DOOR_RIGHT"
 msgstr "Pipe mouth (facing right)"
+
+msgid "EDITOR_BOX"
+msgstr "Box"
+
+msgid "EDITOR_BOX_TIP"
+msgstr "Drag to fill a box with the block instead of a line. B"
+
+msgid "BLOCK_TERRAIN"
+msgstr "Terrain (drag a box)"
+
+msgid "BLOCK_HILL"
+msgstr "Hill (drag a box)"
+
+msgid "BLOCK_PLATFORM"
+msgstr "Platform (drag the width)"
+
+msgid "BLOCK_SOIL"
+msgstr "Solid earth"
