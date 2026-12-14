@@ -85,4 +85,6 @@ func make(entry: Dictionary) -> Node2D:
 			parent.add_child(hidden)
 			hidden.global_position = feet
 			node = hidden
+	if node != null:
+		node.set_meta(&"sprite_type", entry.type)  # Block rules ask which sprite touched them.
 	return node

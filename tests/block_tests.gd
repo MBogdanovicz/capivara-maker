@@ -34,6 +34,7 @@ func run_all() -> void:
 	await test_switch_blocks()
 	await test_counters_and_timers()
 	await test_state_window()
+	await test_sprite_rules()
 
 
 static func _art(acts_like: StringName) -> Dictionary:
@@ -654,3 +655,34 @@ func test_state_window() -> void:
 	t._check(not editor.level.state.switches[0].on, "undo takes it back")
 	editor.queue_free()
 	await t._frames(1)
+
+
+## Sprite contacts: a passable trap knocks out the walkers that walk into it,
+## and a block breaks when a kicked shell hits its side (not a walker).
+func test_sprite_rules() -> void:
+	await t._setup(t._flat_map(16))
+	var level: AsciiLevel = t._level
+	var trap := _art(&"base:dirt")
+	trap.rules = [_rule_of(&"sprite_body", &"start", [BlockRules.new_action(&"sprite_kill")])]
+	var breaks := _rule_of(&"sprite_side", &"start", [BlockRules.new_action(&"shatter")])
+	breaks.conditions = [BlockRules.new_condition(&"sprite_kicked")]
+	var wall := _art(&"base:block")
+	wall.rules = [breaks]
+	level.use_level_art({&"level:1": trap, &"level:2": wall}, BlockArt.default_palettes())
+	level.build(t._flat_map(16))
+	level.refresh_cell(Vector2i(4, 4), &"level:1")
+	level.refresh_cell(Vector2i(12, 4), &"level:2")
+	t._player.global_position = Vector2(14 * 16, 5 * 16)
+	var walker := t._spawn_bug(Vector2(7 * 16 + 8, 5 * 16), -1)
+	await t._wait_for(func() -> bool: return walker.mode == PillBug.Mode.DEAD, 120)
+	t._check(walker.mode == PillBug.Mode.DEAD, "a walker that walks into the trap is knocked out")
+	var bumper := t._spawn_bug(Vector2(10 * 16 + 8, 5 * 16), 1)
+	await t._frames(40)
+	t._check(level.drawn_id(Vector2i(12, 4)) == &"level:2", "a walker against the block does not break it")
+	bumper.queue_free()
+	var shell := t._spawn_bug(Vector2(11 * 16, 5 * 16), 0)
+	await t._frames(2)
+	shell.stomp()
+	shell.kick(1)
+	await t._wait_for(func() -> bool: return level.tile_at(Vector2i(12, 4)) == Vector2i(-1, -1), 60)
+	t._check(level.tile_at(Vector2i(12, 4)) == Vector2i(-1, -1), "a kicked shell breaks it")

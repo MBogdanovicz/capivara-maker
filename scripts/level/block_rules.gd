@@ -24,12 +24,17 @@ extends RefCounted
 ## it from below, a side point against it, the body center inside it, the
 ## head inside it, or any of those.
 const CONTACT_TRIGGERS: Array[StringName] = [&"top", &"below", &"side", &"body", &"head", &"touch"]
+## Sprite contacts (GPS SpriteV / SpriteH): a sprite on top, hitting it from
+## below, against a side, its center inside. The touching sprite is the one
+## the sprite conditions and actions work on.
+const SPRITE_TRIGGERS: Array[StringName] = [&"sprite_top", &"sprite_below", &"sprite_side", &"sprite_body"]
 ## Triggers with no contact, run for every copy of the block in the room: a
 ## switch changed, a counter changed, a timer ran out (rule value = which
 ## one), the room was loaded, every N frames (value = N).
 const GLOBAL_TRIGGERS: Array[StringName] = [&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n"]
 const TRIGGERS: Array[StringName] = [
 	&"top", &"below", &"side", &"body", &"head", &"touch",
+	&"sprite_top", &"sprite_below", &"sprite_side", &"sprite_body",
 	&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n",
 ]
 const TRIGGER_RANGES := {
@@ -42,6 +47,12 @@ const CONDITIONS: Array[StringName] = [
 	&"form", &"spinning", &"riding", &"carrying", &"on_ground", &"invulnerable",
 	&"moving_up", &"moving_down", &"facing", &"held", &"pressed",
 	&"x_speed_above", &"y_speed_above", &"random", &"switch_on", &"counter_is", &"timer_running",
+	&"sprite_is", &"sprite_kicked", &"sprite_carried",
+]
+## Sprite types sprite_is can name (its value is an index here).
+const SPRITE_TYPES: Array[StringName] = [
+	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
+	&"base:fire_lily", &"base:macaco", &"base:gold_key",
 ]
 ## Value range of the conditions that take a value: form (Capybara.Power),
 ## facing (0 left, 1 right), held/pressed (BUTTONS), speeds in
@@ -51,7 +62,7 @@ const CONDITION_RANGES := {
 	&"form": Vector2i(0, 3), &"facing": Vector2i(0, 1), &"held": Vector2i(0, 6), &"pressed": Vector2i(0, 6),
 	&"x_speed_above": Vector2i(0, 127), &"y_speed_above": Vector2i(-128, 127), &"random": Vector2i(1, 99),
 	&"switch_on": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_is": Vector2i(0, LevelState.MAX_COUNTERS - 1),
-	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1),
+	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_is": Vector2i(0, 7),
 }
 ## counter_is compares (`op`) the counter with `amount`: equal, less, more.
 const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
@@ -61,6 +72,7 @@ const ACTIONS: Array[StringName] = [
 	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
+	&"sprite_kill", &"sprite_stun", &"sprite_bounce", &"sprite_turn", &"sprite_coin",
 ]
 ## Actions on a cell (offset / search).
 const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter"]
@@ -75,7 +87,7 @@ const ACTION_RANGES := {
 	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"counter_add": Vector2i(0, LevelState.MAX_COUNTERS - 1), &"timer_start": Vector2i(0, LevelState.MAX_TIMERS - 1),
-	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1),
+	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_bounce": Vector2i(1, 127),
 }
 ## What a switch action does (`mode`): on, off, the other way.
 const SWITCH_MODES: Array[StringName] = [&"on", &"off", &"toggle"]
@@ -124,6 +136,10 @@ var _global: Dictionary = {}
 ## [trigger, value] events waiting to run.
 var _events: Array = []
 var _frame := 0
+## "trigger x y sprite-id" keys of sprites touching last frame.
+var _sprites_touching: Dictionary = {}
+## The sprite whose contact runs the rules now (sprite triggers), or null.
+var _sprite: PillBug = null
 
 
 func _init(level: AsciiLevel) -> void:
@@ -148,6 +164,8 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = PipeTravel.DOWN
 		&"shake":
 			value = 16
+		&"sprite_bounce":
+			value = 48
 		&"end_level", &"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop":
 			value = 0
 	return {
@@ -293,6 +311,7 @@ func load(blocks: Dictionary) -> void:
 	_random.seed = 0
 	_global.clear()
 	_events.clear()
+	_sprites_touching.clear()
 	for id: StringName in blocks:
 		var rules: Array = blocks[id].get("rules", [])
 		if not rules.is_empty():
@@ -319,6 +338,7 @@ func room_loaded() -> void:
 ## down, "every N frames" rules run, then the events of the frame.
 func tick() -> void:
 	_frame += 1
+	_check_sprites()
 	for index in state.tick():
 		_events.append([&"timer_ended", index])
 	for id: StringName in _global.get(&"every_n", []):
@@ -337,6 +357,85 @@ func _run_events() -> void:
 			for rule: Dictionary in _rules[id]:
 				if rule.trigger == event[0] and (event[0] == &"room_loads" or rule.value == event[1]):
 					_run_on_cells(id, rule)
+
+
+# --- Sprites --------------------------------------------------------------------
+
+## Once a frame: runs the sprite-contact rules of the blocks the sprites'
+## points touch, by timing, like check() does for the capybara.
+func _check_sprites() -> void:
+	if _rules.is_empty() or not _level.is_inside_tree():
+		return
+	var c := _level.get_tree().get_first_node_in_group(&"player") as Capybara
+	if c == null:
+		return
+	var now := {}
+	var sprites := {}
+	for node in _level.get_tree().get_nodes_in_group(&"enemies"):
+		var bug := node as PillBug
+		if bug != null and bug.mode != PillBug.Mode.DEAD:
+			sprites[bug.get_instance_id()] = bug
+			_sprite_points(bug, now)
+	var before := _sprites_touching
+	_sprites_touching = now
+	for key: String in now:
+		_fire_sprite_key(key, &"start" if not before.has(key) else &"", sprites, c)
+	for key: String in before:
+		if not now.has(key):
+			_fire_sprite_key(key, &"end", sprites, c)
+	_sprite = null
+
+
+func _sprite_points(bug: PillBug, now: Dictionary) -> void:
+	var rect := bug.get_rect()
+	var feet := bug.global_position
+	var id := bug.get_instance_id()
+	for dx: float in [-rect.size.x / 2.0 + 1.0, rect.size.x / 2.0 - 1.0]:
+		var under := _level.cell_at(feet + Vector2(dx, 1.0))
+		if bug.is_on_floor() and AsciiLevel.has_collision(_level.solid_tile(under, false)):
+			_note_sprite(now, under, &"sprite_top", id)
+		var inside := _level.cell_at(feet + Vector2(dx, -1.0))
+		if not AsciiLevel.has_collision(_level.solid_tile(inside, false)):
+			_note_sprite(now, inside, &"sprite_top", id)
+	if bug.y_speed < 0.0:
+		_note_sprite(now, _level.cell_at(Vector2(feet.x, rect.position.y - 1.0)), &"sprite_below", id)
+	for side: float in [-1.0, 1.0]:
+		_note_sprite(now, _level.cell_at(Vector2(feet.x + side * (rect.size.x / 2.0 + 1.0), feet.y - 4.0)), &"sprite_side", id)
+	_note_sprite(now, _level.cell_at(rect.get_center()), &"sprite_body", id)
+
+
+func _note_sprite(now: Dictionary, cell: Vector2i, trigger: StringName, id: int) -> void:
+	if _rules.has(_level.drawn_id(cell)):
+		now["%s %d %d %d" % [trigger, cell.x, cell.y, id]] = true
+
+
+func _fire_sprite_key(key: String, timing: StringName, sprites: Dictionary, c: Capybara) -> void:
+	var parts := key.split(" ")
+	var bug: PillBug = sprites.get(int(parts[3]))
+	if bug == null or not is_instance_valid(bug):
+		return
+	_sprite = bug
+	_fire_key("%s %s %s" % [parts[0], parts[1], parts[2]], timing, c)
+	_sprite = null
+
+
+## Actions on the touching sprite (nothing when a capybara contact runs).
+func _run_on_sprite(action: Dictionary) -> void:
+	if _sprite == null or not is_instance_valid(_sprite) or _sprite.mode == PillBug.Mode.DEAD:
+		return
+	var away := -1 if _sprite.direction < 0 else 1
+	match action.action:
+		&"sprite_kill":
+			_sprite.knock_out(away)
+		&"sprite_stun":
+			_sprite.bump_from_below(_sprite.global_position.x - away)
+		&"sprite_bounce":
+			_sprite.y_speed = -action.value
+		&"sprite_turn":
+			_sprite.direction = -_sprite.direction
+			_sprite.x_speed = -_sprite.x_speed
+		&"sprite_coin":
+			_sprite.turn_into_coin(away)
 
 
 ## Runs `rule` (a global trigger's) for every copy of block `id` in the room.
@@ -499,6 +598,12 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 			result = _compare(state.counter(value), condition.op, condition.amount)
 		&"timer_running":
 			result = state.timer_running(value)
+		&"sprite_is":
+			result = _sprite != null and _sprite.get_meta(&"sprite_type", &"") == SPRITE_TYPES[clampi(value, 0, SPRITE_TYPES.size() - 1)]
+		&"sprite_kicked":
+			result = _sprite != null and _sprite.is_projectile()  # Kicked, thrown or sliding.
+		&"sprite_carried":
+			result = _sprite != null and _sprite.mode == PillBug.Mode.CARRIED
 	return result
 
 
@@ -618,6 +723,8 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 			state.set_timer(value, action.amount)
 		&"timer_stop":
 			state.set_timer(value, 0)
+		_:
+			_run_on_sprite(action)
 
 
 ## 1 when the capybara is right of the block's center, else -1.

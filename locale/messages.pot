@@ -1096,3 +1096,39 @@ msgstr ""
 
 msgid "STATE_REMOVE_TIP"
 msgstr ""
+
+msgid "RULES_TRIGGER_SPRITE_TOP"
+msgstr ""
+
+msgid "RULES_TRIGGER_SPRITE_BELOW"
+msgstr ""
+
+msgid "RULES_TRIGGER_SPRITE_SIDE"
+msgstr ""
+
+msgid "RULES_TRIGGER_SPRITE_BODY"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_IS"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_KICKED"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_CARRIED"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_KILL"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_STUN"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_BOUNCE"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_TURN"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_COIN"
+msgstr ""
