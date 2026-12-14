@@ -860,6 +860,9 @@ msgstr "Left"
 msgid "RULES_BUTTON_RIGHT"
 msgstr "Right"
 
+msgid "BLOCKS_SOLID"
+msgstr "Solid: capybara | sprites"
+
 msgid "BLOCKS_SOLID_PLAYER"
 msgstr "Solid for the capybara"
 
@@ -867,10 +870,10 @@ msgid "BLOCKS_SOLID_SPRITES"
 msgstr "Solid for sprites"
 
 msgid "BLOCKS_SOLID_TIP"
-msgstr "What the block holds back: as its Acts like block, fully, from above only (like a platform) or nothing"
+msgstr "What the block holds back, for the capybara and for sprites: Default (as its Acts like block), Solid, Top only (like a platform) or Passable"
 
 msgid "BLOCKS_SOLID_ACTS_LIKE"
-msgstr "As Acts like"
+msgstr "Default"
 
 msgid "BLOCKS_SOLID_SOLID"
 msgstr "Solid"

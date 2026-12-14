@@ -854,6 +854,9 @@ msgstr ""
 msgid "RULES_BUTTON_RIGHT"
 msgstr ""
 
+msgid "BLOCKS_SOLID"
+msgstr ""
+
 msgid "BLOCKS_SOLID_PLAYER"
 msgstr ""
 

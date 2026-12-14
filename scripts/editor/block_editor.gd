@@ -118,18 +118,23 @@ func _build_list(row: HBoxContainer) -> void:
 	_acts.item_selected.connect(func(index: int) -> void: _change("acts_like", BlockArt.ACTS_LIKE[index]))
 	column.add_child(_acts)
 	_body.append(_acts)
-	var solid := GridContainer.new()
-	solid.columns = 2
+	# Solid for the capybara | for sprites, side by side in the narrow
+	# column (full names in the tooltips).
+	var solid_label := Label.new()
+	solid_label.text = &"BLOCKS_SOLID"
+	solid_label.tooltip_text = &"BLOCKS_SOLID_TIP"
+	solid_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(solid_label)
+	var solid := HBoxContainer.new()
 	column.add_child(solid)
 	for key: String in ["solid_player", "solid_sprites"]:
-		var label := Label.new()
-		label.text = "BLOCKS_" + key.to_upper()
-		label.tooltip_text = &"BLOCKS_SOLID_TIP"
-		label.mouse_filter = Control.MOUSE_FILTER_PASS
-		solid.add_child(label)
 		var options := OptionButton.new()
 		options.focus_mode = Control.FOCUS_NONE
-		options.tooltip_text = &"BLOCKS_SOLID_TIP"
+		options.fit_to_longest_item = false
+		options.clip_text = true
+		options.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		options.custom_minimum_size = Vector2(SIDE_WIDTH / 2.0 - 2.0, 0)
+		options.tooltip_text = "BLOCKS_" + key.to_upper()
 		for kind in BlockArt.SOLIDITY:
 			options.add_item("BLOCKS_SOLID_" + String(kind).to_upper())
 		options.item_selected.connect(func(index: int) -> void: _change(key, BlockArt.SOLIDITY[index]))
@@ -156,7 +161,7 @@ func _build_list(row: HBoxContainer) -> void:
 	_body.append(_pixel_hitbox)
 	_rules_button = _button(column, &"", func() -> void: _rules_window.open(_art.get("rules", [])))
 	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_rules_button.tooltip_text = &"RULES_TIP"
+	_rules_button.tooltip_text = tr(&"RULES_TIP")  # Not auto-translated: the text has a count.
 	_body.append(_rules_button)
 	_rules_window = RulesWindow.new()
 	_rules_window.editor = editor
@@ -180,7 +185,7 @@ func _build_canvas(row: HBoxContainer) -> void:
 	_frame_label = Label.new()
 	_frame_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_frame_label.mouse_filter = Control.MOUSE_FILTER_PASS
-	_frame_label.tooltip_text = &"BLOCKS_FRAME_TIP"
+	_frame_label.tooltip_text = tr(&"BLOCKS_FRAME_TIP")
 	frames.add_child(_frame_label)
 	_body.append(_button(frames, &"▶", func() -> void: _show_frame(_frame + 1)))
 	var add := _button(frames, &"+", _add_frame)

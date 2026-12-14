@@ -855,6 +855,9 @@ msgstr "Esquerda"
 msgid "RULES_BUTTON_RIGHT"
 msgstr "Direita"
 
+msgid "BLOCKS_SOLID"
+msgstr "Sólido: capivara | sprites"
+
 msgid "BLOCKS_SOLID_PLAYER"
 msgstr "Sólido p/ capivara"
 
@@ -862,10 +865,10 @@ msgid "BLOCKS_SOLID_SPRITES"
 msgstr "Sólido p/ sprites"
 
 msgid "BLOCKS_SOLID_TIP"
-msgstr "O que o bloco segura: como o bloco do Age como, por completo, só por cima (como uma plataforma) ou nada"
+msgstr "O que o bloco segura, para a capivara e para os sprites: Padrão (como o bloco do Age como), Sólido, Só por cima (como uma plataforma) ou Atravessável"
 
 msgid "BLOCKS_SOLID_ACTS_LIKE"
-msgstr "Como Age como"
+msgstr "Padrão"
 
 msgid "BLOCKS_SOLID_SOLID"
 msgstr "Sólido"

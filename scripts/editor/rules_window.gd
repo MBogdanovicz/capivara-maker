@@ -97,7 +97,7 @@ func _card(index: int) -> PanelContainer:
 	var top := _line(lines, &"RULES_WHEN")
 	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS))
 	trigger.select(BlockRules.TRIGGERS.find(rule.trigger))
-	trigger.tooltip_text = &"RULES_TRIGGER_TIP"
+	trigger.tooltip_text = tr(&"RULES_TRIGGER_TIP")  # Options are not auto-translated.
 	trigger.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.trigger = BlockRules.TRIGGERS[i]))
 	var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
 	timing.select(BlockRules.TIMINGS.find(rule.timing))
@@ -169,7 +169,7 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 			var pick := _button(row, &"", func() -> void: pick_requested.emit(index, a))
 			pick.text = text
 			pick.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-			pick.tooltip_text = &"RULES_PICK_TIP"
+			pick.tooltip_text = tr(&"RULES_PICK_TIP")
 		&"bounce", &"push", &"coins":
 			var top_value := BlockRules.MAX_COINS if action.action == &"coins" else 3
 			var tip := &"RULES_COUNT_TIP" if action.action == &"coins" else &"RULES_STRENGTH_TIP"
