@@ -877,3 +877,114 @@ msgstr ""
 
 msgid "BLOCKS_SOLID_NONE"
 msgstr ""
+
+msgid "RULES_ACTION_JUMP"
+msgstr ""
+
+msgid "RULES_ACTION_SET_X"
+msgstr ""
+
+msgid "RULES_ACTION_ADD_X"
+msgstr ""
+
+msgid "RULES_ACTION_SET_Y"
+msgstr ""
+
+msgid "RULES_ACTION_ADD_Y"
+msgstr ""
+
+msgid "RULES_ACTION_NO_GRAVITY"
+msgstr ""
+
+msgid "RULES_ACTION_STOP"
+msgstr ""
+
+msgid "RULES_ACTION_SET_FORM"
+msgstr ""
+
+msgid "RULES_ACTION_INVULNERABLE"
+msgstr ""
+
+msgid "RULES_ACTION_LIVES"
+msgstr ""
+
+msgid "RULES_ACTION_ENTER_PIPE"
+msgstr ""
+
+msgid "RULES_ACTION_BUMP"
+msgstr ""
+
+msgid "RULES_ACTION_SHATTER"
+msgstr ""
+
+msgid "RULES_ACTION_MESSAGE"
+msgstr ""
+
+msgid "RULES_ACTION_SHAKE"
+msgstr ""
+
+msgid "RULES_ACTION_END_LEVEL"
+msgstr ""
+
+msgid "RULES_PIPE_LEFT"
+msgstr ""
+
+msgid "RULES_PIPE_RIGHT"
+msgstr ""
+
+msgid "RULES_PIPE_UP"
+msgstr ""
+
+msgid "RULES_PIPE_DOWN"
+msgstr ""
+
+msgid "RULES_EXIT_NORMAL"
+msgstr ""
+
+msgid "RULES_EXIT_SECRET"
+msgstr ""
+
+msgid "RULES_MESSAGE_TEXT"
+msgstr ""
+
+msgid "RULES_AIM_FIXED"
+msgstr ""
+
+msgid "RULES_AIM_AWAY"
+msgstr ""
+
+msgid "RULES_AIM_FACING"
+msgstr ""
+
+msgid "RULES_AT"
+msgstr ""
+
+msgid "RULES_OFFSET_X_TIP"
+msgstr ""
+
+msgid "RULES_OFFSET_Y_TIP"
+msgstr ""
+
+msgid "RULES_SEARCH_NONE"
+msgstr ""
+
+msgid "RULES_SEARCH_UP"
+msgstr ""
+
+msgid "RULES_SEARCH_RIGHT"
+msgstr ""
+
+msgid "RULES_SEARCH_DOWN"
+msgstr ""
+
+msgid "RULES_SEARCH_LEFT"
+msgstr ""
+
+msgid "RULES_SEARCH_TIP"
+msgstr ""
+
+msgid "RULES_LIVES_TIP"
+msgstr ""
+
+msgid "RULES_FRAMES_TIP"
+msgstr ""

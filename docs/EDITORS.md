@@ -119,13 +119,24 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   (MarioHead), any touch. Timing: when contact starts, every frame, when it
   ends. Up to 8 conditions (form, spinning, riding, carrying, on the ground,
   invulnerable, moving up/down, facing, button held/pressed, x/y speed above,
-  random %; each can be negated). Up to 8 actions, run in order: teleport
-  (spot picked on the map, ring in the editor), bounce, push away, hurt,
-  kill, coins, item, turn into a block. Version 4 rules (one event, one
-  action) convert on load (spin landing = feet on top + spinning). Next
-  steps: more capybara/world actions with offsets and pipes/end level, then
-  switches/counters/timers (per level now; switch palaces and overworld
-  events come later and must fit), then sprite triggers, then templates.
+  random %; each can be negated). Up to 8 actions, run in order:
+  - capybara (step 2): teleport (spot picked on the map, ring in the
+    editor), bounce, push away, real jump (jump table, this frame's gravity
+    included), set/add X speed (as written, away from the block, or where
+    it faces), set/add Y speed, no gravity this frame (rules run after
+    gravity, before the move), stop, hurt, kill, set form, invulnerable N
+    frames, coins, lives +/-, enter like a pipe (the rest of the actions
+    run once it is in, `PipeTravel.then`), message, shake the screen, end
+    the level (normal/secret; both end it like the keyhole until there is
+    an overworld);
+  - world, on a cell at an offset from the block or the first free cell
+    from there going up/right/down/left: give item, place block ("" =
+    erase), bump, shatter.
+  Version 4 rules (one event, one action) convert on load (spin landing =
+  feet on top + spinning). Next steps: switches/counters/timers (per level
+  now; switch palaces and overworld events come later and must fit), then
+  sprite triggers and actions, then templates. Not done yet: freeze input,
+  spawning sprites, picking offsets on the map.
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
   behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.

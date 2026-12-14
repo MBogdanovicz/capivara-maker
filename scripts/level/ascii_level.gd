@@ -51,6 +51,8 @@ signal midway_reached
 signal message_requested(text: String)
 ## A block rule sends the capybara to `feet` in room `room` (BlockRules).
 signal teleport_requested(room: String, feet: Vector2)
+## A block rule ends the level (through its secret exit when `secret`).
+signal end_requested(secret: bool)
 
 enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
 
@@ -368,35 +370,6 @@ func drawn_region(id: StringName) -> Rect2:
 	return Rect2(_drawn[id] * TILE_SIZE, Vector2.ONE * TILE_SIZE)
 
 
-## Palette slot (Vector2i(palette, index)) -> the game's blocks drawn with
-## that color, for the blocks editor.
-static func slot_users() -> Dictionary:
-	var names := {
-		SURPRISE: &"base:surprise", SPINNER: &"base:spinner", SPINNING: &"base:spinner", DISGUISED: &"base:spinner",
-		MESSAGE: &"base:message", TRIANGLE_R: &"base:triangle", TRIANGLE_L: &"base:triangle",
-		HILL_LEFT: &"base:hill_side", HILL_RIGHT: &"base:hill_side", PIPE_DOOR_V: &"base:pipe",
-		PIPE_DOOR_H: &"base:pipe", PIPE_DOOR_DOWN: &"base:pipe", PIPE_DOOR_RIGHT: &"base:pipe",
-		POST: &"base:goal", MIDWAY: &"base:checkpoint", BIG_COIN_BOTTOM: &"base:big_coin_top",
-	}
-	for looks: Dictionary in [BLOCK_LOOKS, DECOR_LOOKS]:
-		for block: StringName in looks:
-			if not names.has(looks[block]):
-				names[looks[block]] = block
-	var slots := BlockArt.base_slots()
-	var image: Image = create_tile_set().get_meta(&"base_image")
-	var users := {}
-	for y in image.get_height():
-		for x in image.get_width():
-			var color := image.get_pixel(x, y)
-			var block: StringName = names.get(Vector2i(x / TILE_SIZE, 0), &"")
-			if color.a < 1.0 or not slots.has(color) or block == &"":
-				continue
-			var list: Array = users.get_or_add(slots[color], [])
-			if not block in list:
-				list.append(block)
-	return users
-
-
 ## Paints the game's own tiles with `palettes` (from the tile set's original
 ## image, kept as metadata by create_tile_set()).
 func _recolor(palettes: Array[PackedColorArray]) -> void:
@@ -628,15 +601,42 @@ func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
 func break_block(cell: Vector2i) -> bool:
 	if tile_at(cell) != SPINNER:
 		return false
+	shatter(cell)
+	return true
+
+
+## Shatters whatever block is at `cell`, like a broken spinner block (a
+## block rule's action). Returns false for an empty cell.
+func shatter(cell: Vector2i) -> bool:
+	if tile_at(cell) == Vector2i(-1, -1) or _bumps.has(cell):
+		return false
 	_quakes[cell] = QUAKE_FRAMES
 	_bump_enemies_on_top(cell, _player_x(cell))
 	erase_cell(cell)
+	_drawn_cells.erase(cell)
 	update_internals()
 	var debris := BlockDebris.new()
 	_effects.add_child(debris)
 	debris.position = _cell_center(cell)
 	debris.reset_physics_interpolation()
 	return true
+
+
+## Plays the bump of a block hit from below at `cell` (a block rule's
+## action): it bounces, then shows again; what stands on it is knocked.
+func bump_block(cell: Vector2i, hitter: Capybara) -> void:
+	var tile := tile_at(cell)
+	if tile == Vector2i(-1, -1) or _bumps.has(cell):
+		return
+	_start_bump(cell, tile)
+	_bump_things_on_top(cell, hitter)
+	_quakes[cell] = QUAKE_FRAMES
+
+
+## True for a cell inside the room with no block on the level layer.
+func is_free_cell(cell: Vector2i) -> bool:
+	var inside := bounds.has_point((Vector2(cell) + Vector2(0.5, 0.5)) * TILE_SIZE)
+	return inside and tile_at(cell) == Vector2i(-1, -1)
 
 
 ## Removes every coin tile touching `rect` (global coordinates) and returns how many.

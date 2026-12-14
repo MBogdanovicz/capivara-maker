@@ -46,7 +46,7 @@ var _palette: SpinBox
 ## The palette the swatches show and edit (the block's, when one is shown).
 var _shown_palette := 0
 var _palette_users: Label
-## AsciiLevel.slot_users(), filled when first shown.
+## slot_users(), filled when first shown.
 var _slot_users: Dictionary = {}
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
@@ -371,7 +371,7 @@ func _show_art() -> void:
 func _show_palette() -> void:
 	_palette.set_value_no_signal(_shown_palette + 1)
 	if _slot_users.is_empty():
-		_slot_users = AsciiLevel.slot_users()
+		_slot_users = slot_users()
 	_palette_users.text = tr(&"BLOCKS_PALETTE_USERS") % _users_text(BlockArt.BASE_USERS[_shown_palette])
 	if _color > 0:
 		# With a color picked the line tells who uses that color; with the
@@ -550,3 +550,34 @@ static func fill(pixels: PackedByteArray, start: Vector2i, color: int) -> Packed
 		pixels[pixel.y * size + pixel.x] = color
 		todo.append_array([pixel + Vector2i.LEFT, pixel + Vector2i.RIGHT, pixel + Vector2i.UP, pixel + Vector2i.DOWN])
 	return pixels
+
+
+## Palette slot (Vector2i(palette, index)) -> the game's blocks drawn with
+## that color, for the blocks editor.
+static func slot_users() -> Dictionary:
+	var names := {
+		AsciiLevel.SURPRISE: &"base:surprise", AsciiLevel.SPINNER: &"base:spinner",
+		AsciiLevel.SPINNING: &"base:spinner", AsciiLevel.DISGUISED: &"base:spinner", AsciiLevel.MESSAGE: &"base:message",
+		AsciiLevel.TRIANGLE_R: &"base:triangle", AsciiLevel.TRIANGLE_L: &"base:triangle",
+		AsciiLevel.HILL_LEFT: &"base:hill_side", AsciiLevel.HILL_RIGHT: &"base:hill_side",
+		AsciiLevel.PIPE_DOOR_V: &"base:pipe", AsciiLevel.PIPE_DOOR_H: &"base:pipe",
+		AsciiLevel.PIPE_DOOR_DOWN: &"base:pipe", AsciiLevel.PIPE_DOOR_RIGHT: &"base:pipe",
+		AsciiLevel.POST: &"base:goal", AsciiLevel.MIDWAY: &"base:checkpoint", AsciiLevel.BIG_COIN_BOTTOM: &"base:big_coin_top",
+	}
+	for looks: Dictionary in [AsciiLevel.BLOCK_LOOKS, AsciiLevel.DECOR_LOOKS]:
+		for block: StringName in looks:
+			if not names.has(looks[block]):
+				names[looks[block]] = block
+	var slots := BlockArt.base_slots()
+	var image: Image = AsciiLevel.create_tile_set().get_meta(&"base_image")
+	var users := {}
+	for y in image.get_height():
+		for x in image.get_width():
+			var color := image.get_pixel(x, y)
+			var block: StringName = names.get(Vector2i(x / AsciiLevel.TILE_SIZE, 0), &"")
+			if color.a < 1.0 or not slots.has(color) or block == &"":
+				continue
+			var list: Array = users.get_or_add(slots[color], [])
+			if not block in list:
+				list.append(block)
+	return users
