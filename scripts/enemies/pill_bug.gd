@@ -115,6 +115,7 @@ func _physics_process(_delta: float) -> void:
 func _process_mode() -> void:
 	match mode:
 		Mode.CARRIED:
+			Carry.held_turn(self)
 			_tick_stun()  # The timer keeps running in the hands (ROM $01:A002).
 		Mode.DEAD:
 			_process_dead()

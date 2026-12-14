@@ -30,6 +30,7 @@ func run_all() -> void:
 	await test_high_bounces()
 	await test_side_push_and_carry()
 	await test_hit_from_below()
+	await test_double_carry()
 
 
 func _board_at(x: float) -> Springboard:
@@ -118,3 +119,41 @@ func test_hit_from_below() -> void:
 	await t._press_jump()
 	await t._wait_for(func() -> bool: return p.y_speed >= 0.0, 30)
 	t._check(p.global_position.y > board.global_position.y + 8.0, "a jump into it from below stops under it (%.1f)" % p.global_position.y)
+
+
+## $01:E6D7: grabbing the board leaves the carrying flag clear, so a key
+## touched later in the same frame is grabbed too (double carry); the other
+## way round the key's grab sets the flag ($01:AA42) and the board stays.
+func test_double_carry() -> void:
+	await t._setup(PackedStringArray(ROOM))
+	var p := t._player
+	var board := _board_at(60)
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = board.global_position
+	await t._frames(2)
+	t._input.run_held = true
+	p.global_position.x = 52.0  # Touching both in the same frame.
+	await t._wait_for(func() -> bool: return p.carried != null, 10)
+	t._check(p.carried == board and p.carried_too == key, "board then key in one frame: both carried")
+	t._input.direction = 0
+	await t._frames(10)
+	t._check(board.mode == PillBug.Mode.CARRIED and key.mode == PillBug.Mode.CARRIED, "both stay in the hands")
+	t._input.run_held = false
+	await t._frames(1)
+	t._check(p.carried == null and p.carried_too == null and board.mode == PillBug.Mode.STUNNED and key.mode == PillBug.Mode.STUNNED,
+		"let go: both dropped")
+	await t._setup(PackedStringArray(ROOM))
+	p = t._player
+	key = GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(60, FLOOR_Y)
+	board = _board_at(60)
+	t._input.run_held = true
+	t._input.direction = 1
+	await t._wait_for(func() -> bool: return p.carried != null, 60)
+	t._input.direction = 0
+	await t._frames(5)
+	t._check(p.carried == key and p.carried_too == null and board.mode == PillBug.Mode.STUNNED, "key then board: only the key")
+	t._input.run_held = false
+	await t._frames(1)

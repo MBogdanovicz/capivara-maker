@@ -33,7 +33,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 	var riding := c.mount != null
 	for node in c.get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
-		if bug == null or bug == c.carried or not bug.can_touch_player() \
+		if bug == null or bug == c.carried or bug == c.carried_too or not bug.can_touch_player() \
 				or not bug.player_contact_due():
 			continue
 		var rect := bug.get_contact_rect()
@@ -80,7 +80,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 				# spin jump can grab it: the spin goes on (the flag stays set).
 				if spin and c.y_speed >= 0.0:
 					spin_kill(c, bug, input)
-				elif input.run_held and c.carried == null and not riding:
+				elif input.run_held and not c.carry_flag and not riding:
 					c.grab(bug)
 				else:
 					bug.kick(-1 if c.global_position.x >= bug.global_position.x else 1)

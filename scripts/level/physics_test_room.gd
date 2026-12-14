@@ -278,12 +278,14 @@ func _on_teleport_requested(room_id: String, feet: Vector2) -> void:
 ## Takes the capybara (and what it carries or rides) to `feet` in `room`.
 func _move_to_room(room: RoomData, feet: Vector2) -> void:
 	# What the capybara carries comes along (kept out of the sprites freed below).
-	var held := _player.carried
-	var held_offset := Vector2.ZERO
-	if held != null and is_instance_valid(held):
-		held_offset = held.global_position - _player.global_position
-		_spawner.forget(held)
-		held.get_parent().remove_child(held)
+	var held: Array[PillBug] = []
+	var offsets: Array[Vector2] = []
+	for thing: PillBug in [_player.carried, _player.carried_too]:
+		if thing != null and is_instance_valid(thing):
+			held.append(thing)
+			offsets.append(thing.global_position - _player.global_position)
+			_spawner.forget(thing)
+			thing.get_parent().remove_child(thing)
 	var mount := _player.mount
 	if mount != null:
 		mount.get_parent().remove_child(mount)
@@ -292,10 +294,10 @@ func _move_to_room(room: RoomData, feet: Vector2) -> void:
 	_player.reset_physics_interpolation()
 	_player.visible = true
 	_camera.snap_to_target()
-	if held != null and is_instance_valid(held):
-		_enemies.add_child(held)
-		held.global_position = feet + held_offset
-		held.reset_physics_interpolation()
+	for i in held.size():
+		_enemies.add_child(held[i])
+		held[i].global_position = feet + offsets[i]
+		held[i].reset_physics_interpolation()
 	if mount != null:
 		_level.add_effect(mount)
 		mount.global_position = feet

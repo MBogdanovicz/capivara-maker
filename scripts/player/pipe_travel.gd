@@ -165,11 +165,11 @@ func step(capybara: Capybara) -> void:
 	var move := Vector2(SPEED_X[dir], SPEED_Y[dir]) / PlayerPhysics.SUBPIXELS_PER_PIXEL
 	capybara.global_position += move
 	# What it carries goes through the pipe with it, like in the original.
-	var held := capybara.carried
-	if held != null and is_instance_valid(held):
-		held.global_position += move
-		held.z_index = capybara.z_index
-		held.visible = capybara.visible
+	for held: PillBug in [capybara.carried, capybara.carried_too]:
+		if held != null and is_instance_valid(held):
+			held.global_position += move
+			held.z_index = capybara.z_index
+			held.visible = capybara.visible
 
 
 ## Out of a pipe with the feet a little inside a solid tile (the original's
