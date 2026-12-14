@@ -12,6 +12,10 @@ signal changed(rules: Array)
 signal pick_requested(index: int, action: int)
 
 const CARD_COLOR := Color(0.18, 0.18, 0.25)
+## Fixed menu widths (long names end in "…", the full one is in the list),
+## so the window fits a 384 px wide screen.
+const KIND_WIDTH := 100.0
+const MENU_WIDTH := 76.0
 ## Capybara.Power, in order.
 const FORMS: Array[StringName] = [&"small", &"big", &"pepper", &"kite"]
 ## PipeTravel LEFT, RIGHT, UP, DOWN.
@@ -61,6 +65,7 @@ func _ready() -> void:
 ## Shows `rules` (a copy is edited).
 func open(rules: Array) -> void:
 	show_rules(rules)
+	max_size = Vector2i(get_parent().get_viewport().get_visible_rect().size)  # Never wider than the screen.
 	popup_centered()
 
 
@@ -99,7 +104,7 @@ func _card(index: int) -> PanelContainer:
 	var lines := VBoxContainer.new()
 	card.add_child(lines)
 	var top := _line(lines, &"RULES_WHEN")
-	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS))
+	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS), KIND_WIDTH)
 	trigger.select(BlockRules.TRIGGERS.find(rule.trigger))
 	trigger.tooltip_text = tr(&"RULES_TRIGGER_TIP")  # Options are not auto-translated.
 	trigger.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.trigger = BlockRules.TRIGGERS[i]))
@@ -138,7 +143,7 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 	negate.button_pressed = condition.not
 	negate.toggled.connect(func(on: bool) -> void: _edit(func() -> void: condition.not = on))
 	row.add_child(negate)
-	var kind := _options(row, _labels("RULES_COND_", BlockRules.CONDITIONS))
+	var kind := _options(row, _labels("RULES_COND_", BlockRules.CONDITIONS), KIND_WIDTH)
 	kind.select(BlockRules.CONDITIONS.find(condition.kind))
 	kind.item_selected.connect(func(i: int) -> void:
 		_edit(func() -> void:
@@ -164,7 +169,7 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 	var rule: Dictionary = _rules[index]
 	var action: Dictionary = rule.actions[a]
 	var row := _line(lines, &"")
-	var kind := _options(row, _labels("RULES_ACTION_", BlockRules.ACTIONS))
+	var kind := _options(row, _labels("RULES_ACTION_", BlockRules.ACTIONS), KIND_WIDTH)
 	kind.select(BlockRules.ACTIONS.find(action.action))
 	kind.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.actions[a] = _fresh_action(BlockRules.ACTIONS[i])))
 	var set_value := func(v: int) -> void: _edit(func() -> void: action.value = v)
@@ -195,7 +200,7 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 			text.max_length = BlockRules.MAX_MESSAGE
 			text.text = action.text
 			text.placeholder_text = &"RULES_MESSAGE_TEXT"
-			text.custom_minimum_size = Vector2(110, 0)
+			text.custom_minimum_size = Vector2(KIND_WIDTH, 0)
 			text.focus_exited.connect(func() -> void: _edit(func() -> void: action.text = text.text))
 			text.text_submitted.connect(func(_t: String) -> void: text.release_focus())
 			row.add_child(text)
@@ -296,8 +301,12 @@ func _number(row: HBoxContainer, values: Vector2i, value: int, tip: StringName, 
 	return spin
 
 
-func _options(row: HBoxContainer, labels: Array) -> OptionButton:
+func _options(row: HBoxContainer, labels: Array, width := MENU_WIDTH) -> OptionButton:
 	var options := OptionButton.new()
+	options.fit_to_longest_item = false
+	options.clip_text = true
+	options.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	options.custom_minimum_size = Vector2(width, 0)
 	options.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	options.focus_mode = Control.FOCUS_NONE
 	for label: String in labels:
