@@ -276,14 +276,13 @@ func _on_pipe_entered(_action: int) -> void:
 ## {room, position, type} like a screen exit, or {}.
 func _linked_exit(door_cell: Vector2i) -> Dictionary:
 	var index := _room.object_at(door_cell)
-	if index < 0 or not _room.objects[index].has("exit"):
+	if index < 0:
 		return {}
-	var link: Dictionary = _room.objects[index].exit
-	var target := _level_data.pipe(link.room, link.pipe)
+	var target := _level_data.pipe_target(_room.id, _room.objects[index])
 	if target.is_empty():
 		return {}
 	var out := RoomData.pipe_exit(target.cell, target.dir)
-	return {"room": link.room, "position": out.position, "type": out.type}
+	return {"room": _room.objects[index].link.room, "position": out.position, "type": out.type}
 
 
 ## The part of the level on screen.

@@ -19,9 +19,10 @@ extends RefCounted
 ##     "layer1": [run, index, run, index, ...], (row by row, run-length)
 ##     "props": [{"x": 5, "y": 24, "content": "base:kite"}, {"x": 9, "y": 20, "text": "Hi"}],
 ##     "objects": [{"type": "base:pipe", "x": 60, "y": 26, "dir": 0, "length": 3,
-##                  "id": 4, "label": "A", "exit": {"room": "2", "pipe": 7}}],
-##       (id: unique in the level; exit: the pipe this one leads to; label:
-##       the letter of a pipe other pipes lead to)
+##                  "id": 4, "label": "A", "link": {"room": "2", "pipe": 7, "enter": true}}],
+##       (id: unique in the level; link: the pipe it is linked with, and if
+##       going in leads there (false: way out of a one-way link); label: the
+##       pair's letter)
 ##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
 ##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
 ##     "midway": {"x": 0.0, "y": 0.0},
@@ -162,7 +163,7 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	for object in room.objects:
 		var cell: Vector2i = object.cell
 		var entry := {"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length}
-		for key: String in ["id", "label", "exit"]:
+		for key: String in ["id", "label", "link"]:
 			if object.has(key):
 				entry[key] = object[key].duplicate() if object[key] is Dictionary else object[key]
 		objects.append(entry)
@@ -303,11 +304,11 @@ static func _read_pipe_link(object: Dictionary, entry: Dictionary, where: String
 		object.label = label
 	elif label != null:
 		errors.append(where + "a pipe has a bad label")
-	var link: Variant = entry.get("exit")
-	if link is Dictionary and link.get("room") is String and _int(link.get("pipe"), -1) > 0:
-		object.exit = {"room": link.room, "pipe": _int(link.pipe, 0)}
+	var link: Variant = entry.get("link")
+	if link is Dictionary and link.get("room") is String and _int(link.get("pipe"), -1) > 0 and link.get("enter") is bool:
+		object.link = {"room": link.room, "pipe": _int(link.pipe, 0), "enter": link.enter}
 	elif link != null:
-		errors.append(where + "a pipe has a bad exit")
+		errors.append(where + "a pipe has a bad link")
 
 
 ## Pipe ids are unique in the level and exits lead to rooms that exist (the
@@ -320,8 +321,8 @@ static func _check_pipe_links(level: LevelData, errors: Array[String]) -> void:
 			if id > 0 and seen.has(id):
 				errors.append("room '%s': pipe id %d is used twice" % [room.id, id])
 			seen[id] = true
-			if object.has("exit") and not level.rooms.has(object.exit.room):
-				errors.append("room '%s': a pipe leads to the missing room '%s'" % [room.id, object.exit.room])
+			if object.has("link") and not level.rooms.has(object.link.room):
+				errors.append("room '%s': a pipe leads to the missing room '%s'" % [room.id, object.link.room])
 
 
 static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String]) -> bool:

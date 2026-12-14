@@ -29,7 +29,8 @@ func _sample_level() -> LevelData:
 	room.midway = Vector2(40, 32)
 	room.set_props(Vector2i(20, 0), {"text": "Olá"})
 	room.set_block(Vector2i(20, 0), &"base:message")
-	room.objects.append({"type": &"base:pipe", "cell": Vector2i(14, 1), "dir": 0, "length": 2, "id": 1, "label": "A", "exit": {"room": "main", "pipe": 1}})
+	var link := {"room": "main", "pipe": 1, "enter": true}
+	room.objects.append({"type": &"base:pipe", "cell": Vector2i(14, 1), "dir": 0, "length": 2, "id": 1, "label": "A", "link": link})
 	room.add_sprite(&"base:quero_quero", Vector2i(3, 1), 1)
 	var bonus := RoomData.from_ascii(PackedStringArray(["S..", "###"]))
 	bonus.id = "bonus"
@@ -81,7 +82,7 @@ func test_rejects_damaged_files() -> void:
 		"a cell past the palette": _changed(good, func(d: Dictionary) -> void: d.rooms[0].layer1[1] = 999),
 		"a sprite outside the room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].sprites[0].x = 9999),
 		"an unknown sprite": _changed(good, func(d: Dictionary) -> void: d.rooms[0].sprites[0].type = "evil:sprite"),
-		"a pipe linked to a missing room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].objects[0].exit.room = "nowhere"),
+		"a pipe linked to a missing room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].objects[0].link.room = "nowhere"),
 		"an exit to a missing room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].exits[0].room = "nowhere"),
 		"a huge room": _changed(good, func(d: Dictionary) -> void: d.rooms[0].width = 100000),
 		"a missing start room": _changed(good, func(d: Dictionary) -> void: d.start_room = "nowhere"),

@@ -228,53 +228,62 @@ func _test_rooms_and_exits(editor: LevelEditor) -> void:
 	editor.add_room()
 	t._check(editor.room.id == "2" and editor.level.rooms.size() == 2, "a new room is added and shown")
 	editor.drag(Vector2i(20, 22), Vector2i(20, 24))
-	var main := editor.level.room("main")
-	var first: Dictionary = main.objects[0]
-	var second: Dictionary = main.objects[1]
-	var far: Dictionary = editor.room.objects[0]
-	t._check(first.id != second.id and second.id != far.id and far.id > 0, "every pipe gets its own id")
+	var level := editor.level
+	var ids: Array = [level.room("main").objects[0].id, level.room("main").objects[1].id, level.room("2").objects[0].id]
+	t._check(ids[0] != ids[1] and ids[1] != ids[2] and ids[2] > 0, "every pipe gets its own id")
+	var asked := [0]
+	editor.link_requested.connect(func() -> void: asked[0] += 1)
 	editor.show_room("main")
 	editor.select_tool(LevelEditor.Tool.EXITS)
 	editor.paint(Vector2i(11, 23))
-	t._check(editor.link_from.get("pipe", 0) == first.id, "pressing any part of a pipe picks it")
+	t._check(editor.link_from.get("pipe", 0) == ids[0], "pressing any part of a pipe picks it")
 	editor.show_room("2")
 	editor.paint(Vector2i(21, 22))
-	main = editor.level.room("main")
-	far = editor.level.room("2").objects[0]
-	first = main.objects[0]
-	second = main.objects[1]
-	var leads: bool = first.get("exit") == {"room": "2", "pipe": far.id} and far.get("exit") == {"room": "main", "pipe": first.id}
-	t._check(leads and not second.has("exit"), "two pipes link both ways; the other pipe on that screen stays free")
-	var letter := editor.level.pipe_label(first)
-	t._check(letter == "A" and editor.level.pipe_label(far) == "A" and editor.level.pipe_label(second) == "", "a linked pair shows one letter")
-	editor.two_way = false
-	editor.show_room("main")
-	editor.paint(Vector2i(15, 23))
-	editor.show_room("2")
+	t._check(asked[0] == 1 and editor.link_to.get("pipe", 0) == ids[2], "picking the second pipe asks how they link")
+	editor.confirm_link(false)
+	level = editor.level
+	var a := level.pipe("main", ids[0])
+	var b := level.pipe("2", ids[2])
+	var one_way: bool = level.pipe_target("main", a) == b and level.pipe_target("2", b).is_empty()
+	t._check(one_way and a.label == "A" and b.label == "A", "a one-way link: the first pipe leads to the second, both show A")
+	t._check(level.pipe_target("main", level.pipe("main", ids[1])).is_empty(), "the other pipe on that screen stays free")
 	editor.paint(Vector2i(20, 23))
-	main = editor.level.room("main")
-	far = editor.level.room("2").objects[0]
-	var one_way: bool = main.objects[1].get("exit") == {"room": "2", "pipe": far.id} and far.exit.pipe == main.objects[0].id
-	t._check(one_way and editor.level.pipe_label(main.objects[1]) == "A", "a one-way link joins the letter of the pipe it leads to")
+	t._check(editor.link_from.is_empty(), "a linked pipe cannot be picked again")
+	editor.show_room("main")
+	editor.paint(Vector2i(14, 22))
+	editor.show_room("2")
+	editor.paint(Vector2i(20, 22))
+	t._check(asked[0] == 1, "nor linked to another pipe")
 	editor.undo()
-	t._check(not editor.level.room("main").objects[1].has("exit"), "undo unlinks")
+	t._check(not editor.level.is_linked("main", editor.level.pipe("main", ids[0])), "undo unlinks")
 	editor.redo()
+	editor.cancel_link()
 	editor.paint(Vector2i(20, 23), true)
-	main = editor.level.room("main")
-	t._check(not main.objects[0].has("exit") and not main.objects[1].has("exit"), "unlinking a pipe removes the links to it")
-	t._check(editor.level.pipe_label(main.objects[0]) == "", "and its letter")
+	level = editor.level
+	t._check(not level.is_linked("2", level.pipe("2", ids[2])) and editor.room.objects.size() == 1, "the eraser on a linked pipe unlinks it and keeps it")
+	editor.paint(Vector2i(20, 23), true)
+	t._check(editor.room.objects.is_empty(), "the eraser again erases it")
+	editor.undo()
 	editor.undo()
 	editor.remove_room()
-	t._check(editor.level.rooms.size() == 1 and not editor.level.room("main").objects[0].has("exit"), "removing a room removes the links to it")
+	t._check(editor.level.rooms.size() == 1 and not editor.level.room("main").objects[0].has("link"), "removing a room removes the links to it")
 	t._check(editor.room.id == "main", "and shows another room")
 	editor.undo()
-	t._check(editor.level.rooms.has("2") and editor.level.room("main").objects[0].has("exit"), "undo brings the room and its links back")
+	t._check(editor.level.rooms.has("2") and editor.level.is_linked("main", editor.level.pipe("main", ids[0])), "undo brings the room and its links back")
+	editor.show_room("main")
+	editor.paint(Vector2i(11, 22), true)
+	editor.paint(Vector2i(11, 22))
+	editor.paint(Vector2i(14, 22))
+	editor.confirm_link(true)
+	level = editor.level
+	var two_way: bool = level.pipe_target("main", level.pipe("main", ids[0])) == level.pipe("main", ids[1])
+	two_way = two_way and level.pipe_target("main", level.pipe("main", ids[1])) == level.pipe("main", ids[0])
+	t._check(two_way and level.pipe("main", ids[0]).label == "A", "after unlinking, a pipe links again, here two-way")
 	editor.show_room("2")
 	editor.set_start_room()
 	t._check(editor.level.start_room == "2", "the level can start in another room")
 	editor.undo()
 	t._check(editor.level.start_room == "main", "undo moves the start back")
-	editor.two_way = true
 
 
 func _test_header_resizes_from_the_bottom(editor: LevelEditor) -> void:

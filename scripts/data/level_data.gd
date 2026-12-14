@@ -48,11 +48,11 @@ func remove_room(id: String) -> bool:
 			if other.exits[screen].room == id:
 				other.exits.erase(screen)
 		for object in other.objects:
-			if object.get("exit", {}).get("room") == id:
-				object.erase("exit")
+			if object.get("link", {}).get("room") == id:
+				object.erase("link")
+				object.erase("label")
 	if start_room == id:
 		start_room = rooms.keys()[0]
-	tidy_labels()
 	return true
 
 
@@ -72,8 +72,11 @@ func resize_room(id: String, new_width: int, new_height: int) -> void:
 				target.position = copy.clamp_point(target.position + offset)
 
 
-# --- Pipe links (like the maker games: pipe to pipe, each pair or group
-# marked by a letter) ---------------------------------------------------------
+# --- Pipe links (like the maker games: two pipes linked one to one, marked
+# by the same letter) -----------------------------------------------------------
+# Each linked pipe has `link` = {room, pipe: id of its partner, enter: true
+# when going into it leads to the partner} and the pair's `label`. A one-way
+# link: only the way in has enter = true.
 
 ## An id no pipe of the level uses yet.
 func next_object_id() -> int:
@@ -101,65 +104,63 @@ func give_ids() -> void:
 				next += 1
 
 
-## Pipe `from` (in room `from_room`) leads to pipe `to` (in `to_room`); both
-## have ids. Two-way: `to` also leads back. Pipes that lead to each other
-## share a letter: the target keeps its own, takes the one its own exit shows,
-## or gets a free one.
-func link_pipes(from_room: String, from: int, to_room: String, to: int, two_way: bool) -> void:
+## The partner of pipe `object` (in room `room_id`) when the two are linked
+## to each other, or {}. A link whose partner was erased or relinked counts
+## as no link.
+func partner(room_id: String, object: Dictionary) -> Dictionary:
+	var link: Dictionary = object.get("link", {})
+	var other := pipe(link.get("room", ""), link.get("pipe", 0))
+	var back: Dictionary = other.get("link", {})
+	if other.is_empty() or back.get("room") != room_id or back.get("pipe") != object.get("id", 0):
+		return {}
+	return other
+
+
+func is_linked(room_id: String, object: Dictionary) -> bool:
+	return not partner(room_id, object).is_empty()
+
+
+## Links pipe `from` (room `from_room`, the way in) with pipe `to`; two-way
+## links lead back too. False when either is missing, the same pipe, or
+## already linked (unlink it first).
+func link_pipes(from_room: String, from: int, to_room: String, to: int, two_way: bool) -> bool:
 	var source := pipe(from_room, from)
 	var target := pipe(to_room, to)
 	if source.is_empty() or target.is_empty() or (from_room == to_room and from == to):
-		return
-	source.exit = {"room": to_room, "pipe": to}
-	if two_way:
-		target.exit = {"room": from_room, "pipe": from}
-	tidy_labels()
+		return false
+	if is_linked(from_room, source) or is_linked(to_room, target):
+		return false
+	var label := _free_label()
+	source.link = {"room": to_room, "pipe": to, "enter": true}
+	target.link = {"room": from_room, "pipe": from, "enter": two_way}
+	source.label = label
+	target.label = label
+	return true
 
 
-## Removes every link of pipe `id`: where it leads and the pipes leading to it.
+## Unlinks pipe `id` and its partner.
 func unlink_pipe(room_id: String, id: int) -> void:
-	pipe(room_id, id).erase("exit")
-	for each: RoomData in rooms.values():
-		for object in each.objects:
-			var link: Dictionary = object.get("exit", {})
-			if link.get("room") == room_id and link.get("pipe") == id:
-				object.erase("exit")
-	tidy_labels()
+	var object := pipe(room_id, id)
+	var other := partner(room_id, object)
+	for each in [object, other]:
+		each.erase("link")
+		each.erase("label")
 
 
-## The letter shown on a pipe: its own (other pipes lead to it) or the one of
-## the pipe it leads to; "" when it is not linked.
-func pipe_label(object: Dictionary) -> String:
-	if object.has("label"):
-		return object.label
-	var link: Dictionary = object.get("exit", {})
-	return pipe(link.get("room", ""), link.get("pipe", 0)).get("label", "")
-
-
-## Drops the letters of pipes nobody leads to and gives one to each pipe
-## something leads to (the letter its own exit shows, or a free one).
-func tidy_labels() -> void:
-	var targets := {}
-	for each: RoomData in rooms.values():
-		for object in each.objects:
-			if object.has("exit"):
-				targets[[object.exit.room, object.exit.pipe]] = true
-	for each: RoomData in rooms.values():
-		for object in each.objects:
-			if object.has("label") and not targets.has([each.id, object.get("id", 0)]):
-				object.erase("label")
-	for key: Array in targets:
-		var target := pipe(key[0], key[1])
-		if not target.is_empty() and not target.has("label"):
-			var shown := pipe_label(target)
-			target.label = shown if shown != "" else _free_label()
+## Where going into pipe `object` leads: its partner, or {} when it is not
+## linked or is the way out of a one-way link.
+func pipe_target(room_id: String, object: Dictionary) -> Dictionary:
+	if not object.get("link", {}).get("enter", false):
+		return {}
+	return partner(room_id, object)
 
 
 func _free_label() -> String:
 	var used := {}
 	for each: RoomData in rooms.values():
 		for object in each.objects:
-			used[object.get("label", "")] = true
+			if is_linked(each.id, object):
+				used[object.get("label", "")] = true
 	var label := ""
 	var n := 0
 	while label == "" or used.has(label):

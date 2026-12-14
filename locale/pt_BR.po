@@ -376,7 +376,7 @@ msgid "EDITOR_TOOL_EXITS"
 msgstr "Saídas"
 
 msgid "EDITOR_TOOL_EXITS_TIP"
-msgstr "Ligar canos: clique no cano de entrada e depois no de saída (em qualquer sala; troque de sala no meio). Canos ligados mostram a mesma letra. Botão direito desfaz a ligação. Tecla 5"
+msgstr "Ligar dois canos: clique num e depois no outro (em qualquer sala; troque de sala no meio) e escolha mão dupla ou só ida. Cada cano tem uma ligação. A borracha num cano ligado desfaz a ligação; de novo, apaga o cano. Tecla 5"
 
 msgid "EDITOR_HEADER"
 msgstr "Configurações da fase…"
@@ -411,14 +411,8 @@ msgstr "A fase não pode ter mais salas"
 msgid "EDITOR_EXIT_PICK_PIPE"
 msgstr "Clique num cano para ligá-lo"
 
-msgid "EDITOR_EXIT_PICK_TARGET"
-msgstr "Isso não é um cano: clique no cano de saída"
-
-
 msgid "EDITOR_EXIT_LINKING"
-msgstr "Agora clique no cano de saída (troque de sala no menu Sala se precisar; Esc cancela)"
-
-
+msgstr "Agora clique no outro cano (troque de sala no menu Sala se precisar; Esc cancela)"
 
 msgid "EDITOR_HEADER_TITLE"
 msgstr "Configurações da fase"
@@ -471,12 +465,6 @@ msgstr "Soltar o botão de pulo sempre começa a queda rápida depois do mesmo t
 msgid "EDITOR_EXIT_LINKED"
 msgstr "Canos ligados"
 
-msgid "EDITOR_TWO_WAY"
-msgstr "Mão dupla"
-
-msgid "EDITOR_TWO_WAY_TIP"
-msgstr "Ligado: o cano de saída também leva de volta. Desligado: só ida"
-
 msgid "EDITOR_PIPE_LEADS"
 msgstr "Cano %s → sala %s"
 
@@ -485,3 +473,30 @@ msgstr "Tamanho da sala…"
 
 msgid "EDITOR_ROOM_SIZE_TITLE"
 msgstr "Tamanho da sala %s"
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr "Este cano já está ligado: desfaça a ligação antes (borracha)"
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr "Ligação desfeita"
+
+msgid "EDITOR_LINK_HOW"
+msgstr "Como esses canos se ligam?"
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr "Mão dupla"
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr "Cada cano leva ao outro"
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr "Só ida (primeiro → segundo)"
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr "O primeiro cano leva ao segundo; o segundo é só saída"
+
+msgid "EDITOR_CANCEL"
+msgstr "Cancelar"
+
+msgid "EDITOR_PIPE_WAY_OUT"
+msgstr "Cano %s: só saída (vem da sala %s)"

@@ -47,7 +47,8 @@ var _after_confirm: Callable
 ## What the palette lists now: block ids or sprite types.
 var _palette_ids: Array[StringName] = []
 var _room_menu: MenuButton
-var _two_way: CheckButton
+var _link_window: PopupPanel
+var _link_chosen := false
 var _windows: LevelWindows
 
 
@@ -62,6 +63,7 @@ func _ready() -> void:
 	editor.changed.connect(_refresh)
 	editor.notice.connect(func(text: StringName) -> void: show_message(tr(text)))
 	editor.message_requested.connect(_show_message_editor)
+	editor.link_requested.connect(_show_link_choice)
 	GameSettings.locale_changed.connect(func(_locale: String) -> void: _fill_palette())
 	_fill_palette()
 	_refresh()
@@ -152,12 +154,6 @@ func _build_palette() -> void:
 	_button(_actions, &"EDITOR_COPY", editor.copy_selection).tooltip_text = &"EDITOR_COPY_TIP"
 	_button(_actions, &"EDITOR_CUT", editor.cut_selection).tooltip_text = &"EDITOR_CUT_TIP"
 	_button(_actions, &"EDITOR_DELETE", editor.delete_selection).tooltip_text = &"EDITOR_DELETE_TIP"
-	_two_way = CheckButton.new()
-	_two_way.text = &"EDITOR_TWO_WAY"
-	_two_way.tooltip_text = &"EDITOR_TWO_WAY_TIP"
-	_two_way.focus_mode = Control.FOCUS_NONE
-	_two_way.toggled.connect(func(on: bool) -> void: editor.two_way = on)
-	column.add_child(_two_way)
 	_paste = _button(column, &"EDITOR_PASTE", editor.start_paste)
 	_paste.tooltip_text = &"EDITOR_PASTE_TIP"
 	_extra_row = HBoxContainer.new()
@@ -222,6 +218,20 @@ func _build_windows() -> void:
 	_message_text.wrap_mode = TextEdit.LINE_WRAPPING_BOUNDARY
 	message_column.add_child(_message_text)
 	_button(message_column, &"EDITOR_OK", _save_message)
+
+	_link_window = PopupPanel.new()
+	_link_window.popup_hide.connect(func() -> void:
+		if not _link_chosen:
+			editor.cancel_link())
+	add_child(_link_window)
+	var link_column := VBoxContainer.new()
+	_link_window.add_child(link_column)
+	var link_title := Label.new()
+	link_title.text = &"EDITOR_LINK_HOW"
+	link_column.add_child(link_title)
+	_button(link_column, &"EDITOR_LINK_TWO_WAY", func() -> void: _choose_link(true)).tooltip_text = &"EDITOR_LINK_TWO_WAY_TIP"
+	_button(link_column, &"EDITOR_LINK_ONE_WAY", func() -> void: _choose_link(false)).tooltip_text = &"EDITOR_LINK_ONE_WAY_TIP"
+	_button(link_column, &"EDITOR_CANCEL", func() -> void: _link_window.hide())
 
 	_windows = LevelWindows.new()
 	_windows.editor = editor
@@ -351,14 +361,12 @@ func _refresh() -> void:
 		_shown_tool = editor.tool
 		_fill_palette()
 	var linking := editor.tool == LevelEditor.Tool.EXITS
-	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
-	_two_way.visible = linking
-	_two_way.set_pressed_no_signal(editor.two_way)
+	_palette_box.visible = not linking and editor.tool != LevelEditor.Tool.ENTRANCE
 	# The menu shows a room id, so it translates its texts here.
 	_room_menu.text = tr(&"EDITOR_ROOM") % editor.room.id
 	_room_menu.tooltip_text = tr(&"EDITOR_ROOM_TIP")
 	var selecting := editor.tool == LevelEditor.Tool.SELECT
-	_palette.visible = not selecting and not linking
+	_palette.visible = not selecting
 	_actions.visible = selecting
 	_paste.visible = selecting
 	var has_selection := editor.selection.has_area()
@@ -385,9 +393,11 @@ func _status_text() -> String:
 	var what := ""
 	var sprite := editor.sprite_index_at(cell)
 	var pipe := editor.room.object_at(cell)
-	var link: Dictionary = editor.room.objects[pipe].get("exit", {}) if pipe >= 0 else {}
-	if not editor.level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty():
-		what = tr(&"EDITOR_PIPE_LEADS") % [editor.level.pipe_label(editor.room.objects[pipe]), link.room]
+	var other: Dictionary = editor.level.partner(editor.room.id, editor.room.objects[pipe]) if pipe >= 0 else {}
+	if not other.is_empty():
+		var link: Dictionary = editor.room.objects[pipe].link
+		var key := &"EDITOR_PIPE_LEADS" if link.enter else &"EDITOR_PIPE_WAY_OUT"
+		what = tr(key) % [editor.room.objects[pipe].get("label", ""), link.room]
 	elif sprite >= 0:
 		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
 	elif editor.room.block_at(cell) != BlockIds.EMPTY:
@@ -485,6 +495,18 @@ func _unless_unsaved(action: Callable) -> void:
 	_after_confirm = action
 	_confirm.dialog_text = tr(&"EDITOR_DISCARD_CHANGES")
 	_confirm.popup_centered()
+
+
+func _show_link_choice() -> void:
+	_link_chosen = false
+	_link_window.reset_size()
+	_link_window.popup_centered()
+
+
+func _choose_link(two_way: bool) -> void:
+	_link_chosen = true
+	_link_window.hide()
+	editor.confirm_link(two_way)
 
 
 func _show_message_editor(cell: Vector2i) -> void:

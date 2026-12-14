@@ -14,6 +14,8 @@ signal changed
 signal message_requested(cell: Vector2i)
 ## Something the player should be told (a message id).
 signal notice(text: StringName)
+## Two pipes are picked: ask if the link is two-way (then confirm_link()).
+signal link_requested
 
 enum Tool { BLOCKS, SPRITES, ENTRANCE, SELECT, EXITS }
 
@@ -44,14 +46,15 @@ var history := EditHistory.new()
 var selection := Rect2i()
 ## True while the clipboard follows the pointer, waiting to be placed.
 var pasting := false
-## The pipe being linked with the exits tool: {room, pipe: id}, or {}.
+## The pipes being linked with the exits tool: {room, pipe: id}, or {}.
 var link_from: Dictionary = {}
-## New pipe links lead both ways.
-var two_way := true
+var link_to: Dictionary = {}
 
 var _stroke: Array = []
 var _stroke_active := false
 var _stroke_erase := false
+## Pipes unlinked by the eraser in this stroke (kept, not erased).
+var _unlinked := {}
 var _last_cell := NO_CELL
 var _pipe_from := NO_CELL
 var _pipe_to := NO_CELL
@@ -172,6 +175,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
 	link_from = {}
+	link_to = {}
 	if tool != Tool.SELECT:
 		pasting = false
 		selection = Rect2i()
@@ -208,6 +212,7 @@ func begin_stroke(erase: bool) -> void:
 	_stroke = []
 	_stroke_active = true
 	_stroke_erase = erase or erasing
+	_unlinked = {}
 	_last_cell = NO_CELL
 	_pipe_from = NO_CELL
 	_select_from = NO_CELL
@@ -385,41 +390,56 @@ func set_option(key: String, value: bool) -> void:
 		_change_level(func() -> void: level.options[key] = value)
 
 
-## Links the pipe in `from` ({room, pipe: id}) to the pipe at `cell` of the
-## room shown (two_way: that one leads back too).
-func link_pipe(from: Dictionary, cell: Vector2i) -> void:
+## Exits tool: press one pipe, then another (in any room; switch rooms in
+## between); then confirm_link() says if the link is two-way. A pipe that is
+## already linked must be unlinked first: the eraser (or right button) on a
+## linked pipe unlinks it, a second time erases it.
+func _exit_click(cell: Vector2i) -> void:
 	var index := room.object_at(cell)
+	var object: Dictionary = room.objects[index] if index >= 0 else {}
+	if _stroke_erase:
+		link_from = {}
+		link_to = {}
+		if index >= 0:
+			_erase_block(cell)
+	elif index < 0:
+		notice.emit(&"EDITOR_EXIT_PICK_PIPE")
+	elif level.is_linked(room.id, object):
+		notice.emit(&"EDITOR_PIPE_ALREADY_LINKED")
+	elif link_from.is_empty():
+		link_from = {"room": room.id, "pipe": object.id}
+	elif link_from.room == room.id and link_from.pipe == object.id:
+		link_from = {}
+	else:
+		link_to = {"room": room.id, "pipe": object.id}
+		link_requested.emit()
+	_overlay.queue_redraw()
+	changed.emit()
+
+
+## Links the two pipes picked with the exits tool (from link_from to link_to).
+func confirm_link(two_way: bool) -> void:
+	var from := link_from
+	var to := link_to
 	link_from = {}
-	if index < 0:
-		notice.emit(&"EDITOR_EXIT_PICK_TARGET")
+	link_to = {}
+	if from.is_empty() or to.is_empty():
 		return
-	var to: int = room.objects[index].id
-	if from.room == room.id and from.pipe == to:
-		return
-	var id := room.id
-	var both := two_way
-	_change_level(func() -> void: level.link_pipes(from.room, from.pipe, id, to, both))
+	_change_level(func() -> void: level.link_pipes(from.room, from.pipe, to.room, to.pipe, two_way))
 	notice.emit(&"EDITOR_EXIT_LINKED")
 
 
-## Exits tool: press a pipe (the way in), then another one (the way out), in
-## any room (switch rooms in between). Right button or eraser: unlink a pipe.
-func _exit_click(cell: Vector2i) -> void:
-	var index := room.object_at(cell)
-	if _stroke_erase:
-		link_from = {}
-		if index >= 0:
-			var id := room.id
-			var pipe_id: int = room.objects[index].id
-			_change_level(func() -> void: level.unlink_pipe(id, pipe_id))
-	elif not link_from.is_empty():
-		link_pipe(link_from, cell)
-	elif index < 0:
-		notice.emit(&"EDITOR_EXIT_PICK_PIPE")
-	else:
-		link_from = {"room": room.id, "pipe": room.objects[index].id}
+func cancel_link() -> void:
+	link_from = {}
+	link_to = {}
 	_overlay.queue_redraw()
 	changed.emit()
+
+
+func _unlink(pipe_id: int) -> void:
+	var id := room.id
+	_change_level(func() -> void: level.unlink_pipe(id, pipe_id))
+	notice.emit(&"EDITOR_PIPE_UNLINKED")
 
 
 ## Runs `edit` on the level as one undo step, then shows `view` (or the same
@@ -564,7 +584,7 @@ func _paste_at(cell: Vector2i) -> void:
 	# Pasted pipes are new pipes: their own ids, no links.
 	var next := level.next_object_id()
 	for object: Dictionary in clip.objects:
-		object.erase("exit")
+		object.erase("link")
 		object.erase("label")
 		object.id = next
 		next += 1
@@ -666,6 +686,12 @@ func _paint_block(cell: Vector2i) -> void:
 
 func _erase_block(cell: Vector2i) -> void:
 	var object := room.object_at(cell)
+	# A linked pipe is unlinked first (erased by a later stroke).
+	if object >= 0 and (level.is_linked(room.id, room.objects[object]) or _unlinked.has(room.objects[object].get("id", 0))):
+		if not _unlinked.has(room.objects[object].get("id", 0)):
+			_unlinked[room.objects[object].id] = true
+			_unlink(room.objects[object].id)
+		return
 	if object >= 0:
 		var objects := room.objects.duplicate(true)
 		objects.remove_at(object)
@@ -915,6 +941,7 @@ func _key_input(event: InputEventKey) -> void:
 			delete_selection()
 		KEY_ESCAPE:
 			link_from = {}
+			link_to = {}
 			pasting = false
 			selection = Rect2i()
 			_overlay.queue_redraw()

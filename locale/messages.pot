@@ -410,14 +410,8 @@ msgstr ""
 msgid "EDITOR_EXIT_PICK_PIPE"
 msgstr ""
 
-msgid "EDITOR_EXIT_PICK_TARGET"
-msgstr ""
-
-
 msgid "EDITOR_EXIT_LINKING"
 msgstr ""
-
-
 
 msgid "EDITOR_HEADER_TITLE"
 msgstr ""
@@ -470,12 +464,6 @@ msgstr ""
 msgid "EDITOR_EXIT_LINKED"
 msgstr ""
 
-msgid "EDITOR_TWO_WAY"
-msgstr ""
-
-msgid "EDITOR_TWO_WAY_TIP"
-msgstr ""
-
 msgid "EDITOR_PIPE_LEADS"
 msgstr ""
 
@@ -483,4 +471,31 @@ msgid "EDITOR_ROOM_SIZE"
 msgstr ""
 
 msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr ""
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr ""
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr ""
+
+msgid "EDITOR_LINK_HOW"
+msgstr ""
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr ""
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr ""
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr ""
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr ""
+
+msgid "EDITOR_CANCEL"
+msgstr ""
+
+msgid "EDITOR_PIPE_WAY_OUT"
 msgstr ""

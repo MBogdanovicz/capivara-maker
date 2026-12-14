@@ -381,7 +381,7 @@ msgid "EDITOR_TOOL_EXITS"
 msgstr "Exits"
 
 msgid "EDITOR_TOOL_EXITS_TIP"
-msgstr "Link pipes: press the pipe to go in, then the pipe to come out of (in any room; switch rooms in between). Linked pipes show the same letter. Right button unlinks. Key 5"
+msgstr "Link two pipes: press one, then the other (in any room; switch rooms in between), then choose two-way or one-way. Each pipe has one link. The eraser on a linked pipe unlinks it; again, erases it. Key 5"
 
 msgid "EDITOR_HEADER"
 msgstr "Level settings…"
@@ -416,14 +416,8 @@ msgstr "A level can't have more rooms"
 msgid "EDITOR_EXIT_PICK_PIPE"
 msgstr "Press a pipe to link it"
 
-msgid "EDITOR_EXIT_PICK_TARGET"
-msgstr "That is not a pipe: press the pipe to come out of"
-
-
 msgid "EDITOR_EXIT_LINKING"
-msgstr "Now press the pipe to come out of (switch rooms in the Room menu if needed; Esc cancels)"
-
-
+msgstr "Now press the other pipe (switch rooms in the Room menu if needed; Esc cancels)"
 
 msgid "EDITOR_HEADER_TITLE"
 msgstr "Level settings"
@@ -476,12 +470,6 @@ msgstr "Releasing the jump button always starts the fast fall after the same del
 msgid "EDITOR_EXIT_LINKED"
 msgstr "Pipes linked"
 
-msgid "EDITOR_TWO_WAY"
-msgstr "Two-way"
-
-msgid "EDITOR_TWO_WAY_TIP"
-msgstr "On: the pipe you come out of also leads back. Off: one way only"
-
 msgid "EDITOR_PIPE_LEADS"
 msgstr "Pipe %s → room %s"
 
@@ -490,3 +478,30 @@ msgstr "Room size…"
 
 msgid "EDITOR_ROOM_SIZE_TITLE"
 msgstr "Size of room %s"
+
+msgid "EDITOR_PIPE_ALREADY_LINKED"
+msgstr "This pipe is already linked: unlink it first (eraser)"
+
+msgid "EDITOR_PIPE_UNLINKED"
+msgstr "Pipes unlinked"
+
+msgid "EDITOR_LINK_HOW"
+msgstr "How do these pipes connect?"
+
+msgid "EDITOR_LINK_TWO_WAY"
+msgstr "Two-way"
+
+msgid "EDITOR_LINK_TWO_WAY_TIP"
+msgstr "Each pipe leads to the other"
+
+msgid "EDITOR_LINK_ONE_WAY"
+msgstr "One-way (first → second)"
+
+msgid "EDITOR_LINK_ONE_WAY_TIP"
+msgstr "The first pipe leads to the second; the second is only a way out"
+
+msgid "EDITOR_CANCEL"
+msgstr "Cancel"
+
+msgid "EDITOR_PIPE_WAY_OUT"
+msgstr "Pipe %s: way out only (from room %s)"

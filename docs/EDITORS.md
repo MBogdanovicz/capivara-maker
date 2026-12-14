@@ -86,15 +86,17 @@ whenever the layout changes.
 | Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
 | Message text | Asked when placing a message block; click it again to edit | Same |
 | Rooms | Room menu (tool bar): switch, new, delete, start the level here | Same |
-| Link pipes | Exits tool: press the pipe to go in, then the pipe to come out of (any room; switch rooms in between). Two-way (side panel) makes it lead back too. Right button unlinks a pipe; Esc cancels | Same |
+| Link pipes | Exits tool: press one pipe, then the other (any room; switch rooms in between), then choose two-way or one-way (first → second). A linked pipe must be unlinked first. Eraser on a linked pipe unlinks it; again erases it. Esc cancels | Same |
 | Level settings / rules | File menu | Same |
 | Playtest / back | F2 | Play button |
 
 Pipe links work like the maker games, not like the original's screen exits
-(Marcelo, Dec 14): each pipe leads to one pipe, several pipes may lead to the
-same one, and linked pipes show one letter. Pipes have ids unique in the
-level; `exit` = {room, pipe}, `label` on the pipes others lead to. Out of a
-pipe the capybara starts inside the mouth (`RoomData.pipe_exit`) and walks
-out like the original's pipe exit. Screen exits stay in the format for
-converted levels and are used when the pipe entered has no link. A taller
+(Marcelo, Dec 14): links are always one to one, each with its own two-way or
+one-way choice, and both pipes show the pair's letter. Pipes have ids unique
+in the level; each linked pipe has `link` = {room, pipe: partner id, enter}
+(enter = false on the way out of a one-way link) and `label`. A link whose
+partner is gone counts as no link (`LevelData.partner`). Out of a pipe the
+capybara starts inside the mouth (`RoomData.pipe_exit`) and walks out like
+the original's pipe exit. Screen exits stay in the format for converted
+levels and are used when the pipe entered has no link. A taller
 room grows upward (its bottom rows stay). Every room and level change is one undo step (the level before and after).

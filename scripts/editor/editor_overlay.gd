@@ -119,32 +119,25 @@ func _draw_entrance(feet: Vector2) -> void:
 	draw_circle(feet - Vector2(-3, 10), 1.5, Color.BLACK)
 
 
-## Linked pipes show their letter at the mouth: a filled tag leads
-## somewhere, an outlined one is only a way out. The pipe being linked is lit.
+## Linked pipes show their pair's letter at the mouth: a filled tag leads to
+## the other pipe, an outlined one is only the way out of a one-way link. The
+## pipes being linked are lit.
 func _draw_exits() -> void:
 	var room := editor.room
-	var level := editor.level
 	var font := ThemeDB.fallback_font
-	var targets := {}
-	for each: RoomData in level.rooms.values():
-		for object in each.objects:
-			var link: Dictionary = object.get("exit", {})
-			if not level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty():
-				targets[[link.room, link.pipe]] = true
 	for object in room.objects:
-		var link: Dictionary = object.get("exit", {})
-		var leads := not level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty()
 		var id: int = object.get("id", 0)
-		if editor.link_from.get("room") == room.id and editor.link_from.get("pipe") == id:
+		var picked := [editor.link_from, editor.link_to].any(func(pick: Dictionary) -> bool: return pick.get("room") == room.id and pick.get("pipe") == id)
+		if picked:
 			for cell: Vector2i in RoomData.object_cells(object):
 				draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(EXIT, 0.45))
-		if not leads and not targets.has([room.id, id]):
+		if not editor.level.is_linked(room.id, object):
 			continue
-		var label := level.pipe_label(object)
+		var leads: bool = object.link.enter
 		var tag := Rect2(Vector2(object.cell * RoomData.TILE) + _mouth_center(object.dir) - Vector2(6, 5), Vector2(12, 10))
 		draw_rect(tag, EXIT if leads else Color(0, 0, 0, 0.6))
 		draw_rect(tag, Color.BLACK if leads else EXIT, false, 1.0)
-		draw_string(font, tag.position + Vector2(0, 8), label, HORIZONTAL_ALIGNMENT_CENTER, 12, FONT_SIZE, Color.BLACK if leads else EXIT)
+		draw_string(font, tag.position + Vector2(0, 8), object.get("label", ""), HORIZONTAL_ALIGNMENT_CENTER, 12, FONT_SIZE, Color.BLACK if leads else EXIT)
 
 
 static func _mouth_center(dir: int) -> Vector2:
