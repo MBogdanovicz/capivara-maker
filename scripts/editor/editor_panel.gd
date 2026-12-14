@@ -249,6 +249,11 @@ func _build_windows() -> void:
 	_windows.editor = editor
 	add_child(_windows)
 
+	var platforms := PlatformWindow.new()
+	platforms.editor = editor
+	add_child(platforms)
+	editor.platform_requested.connect(platforms.open)
+
 	_blocks = BlockEditor.new()
 	_blocks.editor = editor
 	_blocks.visibility_changed.connect(func() -> void:
@@ -435,7 +440,7 @@ func _status_text() -> String:
 	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
 		return title
 	var what := ""
-	var sprite := editor.sprite_index_at(cell)
+	var sprite := editor.room.sprite_index_at(cell)
 	var pipe := editor.room.object_at(cell)
 	var other: Dictionary = editor.level.partner(editor.room.id, editor.room.objects[pipe]) if pipe >= 0 else {}
 	if not other.is_empty():

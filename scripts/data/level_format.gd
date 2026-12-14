@@ -7,7 +7,7 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 6 added the level state (switches, counters, timers,
+## Layout (version 7 added sprite "props" (MovingPlatform); version 6 added the level state (switches, counters, timers,
 ## LevelState.to_data); version 5 added open block rules (BlockRules, older rules are
 ## converted) and solidity per kind of thing; version 4 added drawn blocks; version 2 kept the time in each room (the start room's
 ## counted); version 1 files had a room "messages" list and one block id per
@@ -40,7 +40,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 6
+const VERSION := 7
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -166,7 +166,14 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	var sprites: Array = []
 	for sprite in room.sprites:
 		var cell: Vector2i = sprite.cell
-		sprites.append({"type": String(sprite.type), "x": cell.x, "y": cell.y, "extra": sprite.extra})
+		var out := {"type": String(sprite.type), "x": cell.x, "y": cell.y, "extra": sprite.extra}
+		if sprite.has("props"):
+			var props: Dictionary = sprite.props.duplicate()
+			for key: String in props:
+				if props[key] is StringName:
+					props[key] = String(props[key])
+			out.props = props
+		sprites.append(out)
 	var exits: Array = []
 	for screen: int in room.exits:
 		var target: Dictionary = room.exits[screen]
@@ -407,7 +414,10 @@ static func _read_sprites(room: RoomData, data: Variant, where: String, errors: 
 		elif cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			errors.append(where + "sprite '%s' is outside the room" % type)
 		else:
-			room.add_sprite(type, cell, clampi(_int(entry.get("extra", 0), 0), 0, 255))
+			var props := {}
+			if type == &"base:platform":
+				props = MovingPlatform.clean_props(entry.get("props"))
+			room.add_sprite(type, cell, clampi(_int(entry.get("extra", 0), 0), 0, 255), props)
 
 
 static func _read_exits(room: RoomData, data: Variant, where: String, errors: Array[String]) -> void:

@@ -151,10 +151,17 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   living sprite in the "enemies" group; conditions on the touching sprite
   (its type, kicked or thrown, carried) and actions on it (knock out, stun,
   bounce, turn around, turn into a coin). Sprites made by SpriteFactory
-  carry their type as meta "sprite_type". Next: 4b moving platforms
-  (Marcelo, Dec 14: move when stood on, the original's falling platform,
-  sink a little then rise until gone, rise when left), then templates. Not done yet: freeze input,
-  spawning sprites, picking offsets on the map.
+  carry their type as meta "sprite_type".
+- Moving platforms (step 4b, `scripts/level/moving_platform.gd`): sprite
+  `base:platform` with properties (format v7 sprite "props"): width, when it
+  starts (always, when stood on, while stood on, when left), direction,
+  start speed, acceleration, top speed, delay, and the original's side push.
+  Ready-made sets: the original's gray falling platform ($C4,
+  `GreyFallingPlat`), sink then rise away, rise when left, move while
+  stood on. Solid like the original's platform sprites (`InvisBlkMainRt`
+  $01:B457). It goes through blocks and erases itself outside the room.
+  Next: templates. Not done yet: freeze input, spawning sprites, picking
+  offsets on the map, platforms driven by block rules (paths, on/off).
 - TODO (Marcelo, Dec 14): check the ROM for the original's hurt/lava tiles
   (the hazards above are simplified) and add the remaining acts-like
   behaviors: ice, note block, P-switch blocks (coin/brown block swap), doors.

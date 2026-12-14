@@ -1132,3 +1132,105 @@ msgstr ""
 
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr ""
+
+msgid "SPRITE_PLATFORM"
+msgstr ""
+
+msgid "PLATFORM_TITLE"
+msgstr ""
+
+msgid "PLATFORM_PRESET"
+msgstr ""
+
+msgid "PLATFORM_PRESET_TIP"
+msgstr ""
+
+msgid "PLATFORM_PRESET_CUSTOM"
+msgstr ""
+
+msgid "PLATFORM_PRESET_FALLING"
+msgstr ""
+
+msgid "PLATFORM_PRESET_SINK_RISE"
+msgstr ""
+
+msgid "PLATFORM_PRESET_RISE_ON_LEAVE"
+msgstr ""
+
+msgid "PLATFORM_PRESET_CARRIER"
+msgstr ""
+
+msgid "PLATFORM_WIDTH"
+msgstr ""
+
+msgid "PLATFORM_WIDTH_TIP"
+msgstr ""
+
+msgid "PLATFORM_START"
+msgstr ""
+
+msgid "PLATFORM_START_TIP"
+msgstr ""
+
+msgid "PLATFORM_START_STOOD_ON"
+msgstr ""
+
+msgid "PLATFORM_START_ALWAYS"
+msgstr ""
+
+msgid "PLATFORM_START_WHILE_ON"
+msgstr ""
+
+msgid "PLATFORM_START_LEFT"
+msgstr ""
+
+msgid "PLATFORM_DIR"
+msgstr ""
+
+msgid "PLATFORM_DIR_TIP"
+msgstr ""
+
+msgid "PLATFORM_DIR_DOWN"
+msgstr ""
+
+msgid "PLATFORM_DIR_UP"
+msgstr ""
+
+msgid "PLATFORM_DIR_LEFT"
+msgstr ""
+
+msgid "PLATFORM_DIR_RIGHT"
+msgstr ""
+
+msgid "PLATFORM_SPEED"
+msgstr ""
+
+msgid "PLATFORM_SPEED_TIP"
+msgstr ""
+
+msgid "PLATFORM_ACCEL"
+msgstr ""
+
+msgid "PLATFORM_ACCEL_TIP"
+msgstr ""
+
+msgid "PLATFORM_MAX_SPEED"
+msgstr ""
+
+msgid "PLATFORM_MAX_SPEED_TIP"
+msgstr ""
+
+msgid "PLATFORM_DELAY"
+msgstr ""
+
+msgid "PLATFORM_DELAY_TIP"
+msgstr ""
+
+msgid "PLATFORM_ROM_SIDES"
+msgstr ""
+
+msgid "PLATFORM_ROM_SIDES_TIP"
+msgstr ""
+
+msgid "PLATFORM_HINT"
+msgstr ""

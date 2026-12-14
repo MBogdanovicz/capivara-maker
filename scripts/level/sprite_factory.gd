@@ -80,6 +80,12 @@ func make(entry: Dictionary) -> Node2D:
 			if on_keyhole.is_valid():
 				on_keyhole.call(keyhole)
 			node = keyhole
+		&"base:platform":
+			var platform := MovingPlatform.new()
+			platform.setup(entry.get("props", {}))
+			parent.add_child(platform)
+			platform.place(feet)
+			node = platform
 		&"base:hidden_guava":
 			var hidden := HiddenGuava.new()
 			parent.add_child(hidden)

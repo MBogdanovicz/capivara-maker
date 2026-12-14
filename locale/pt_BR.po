@@ -1133,3 +1133,105 @@ msgstr "Virar o sprite"
 
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr "Sprite vira moeda"
+
+msgid "SPRITE_PLATFORM"
+msgstr "Plataforma"
+
+msgid "PLATFORM_TITLE"
+msgstr "Plataforma que se move"
+
+msgid "PLATFORM_PRESET"
+msgstr "Pronta"
+
+msgid "PLATFORM_PRESET_TIP"
+msgstr "Preenche todos os campos com uma plataforma pronta."
+
+msgid "PLATFORM_PRESET_CUSTOM"
+msgstr "Personalizada"
+
+msgid "PLATFORM_PRESET_FALLING"
+msgstr "Cai ao subir (clássica)"
+
+msgid "PLATFORM_PRESET_SINK_RISE"
+msgstr "Afunda e depois sobe até sumir"
+
+msgid "PLATFORM_PRESET_RISE_ON_LEAVE"
+msgstr "Sobe quando a capivara sai"
+
+msgid "PLATFORM_PRESET_CARRIER"
+msgstr "Anda enquanto está em cima"
+
+msgid "PLATFORM_WIDTH"
+msgstr "Largura"
+
+msgid "PLATFORM_WIDTH_TIP"
+msgstr "Largura em blocos."
+
+msgid "PLATFORM_START"
+msgstr "Move-se"
+
+msgid "PLATFORM_START_TIP"
+msgstr "Quando começa a se mover."
+
+msgid "PLATFORM_START_STOOD_ON"
+msgstr "Ao subir nela"
+
+msgid "PLATFORM_START_ALWAYS"
+msgstr "Sempre"
+
+msgid "PLATFORM_START_WHILE_ON"
+msgstr "Enquanto está em cima"
+
+msgid "PLATFORM_START_LEFT"
+msgstr "Ao sair de cima"
+
+msgid "PLATFORM_DIR"
+msgstr "Direção"
+
+msgid "PLATFORM_DIR_TIP"
+msgstr "Para onde uma velocidade positiva a leva."
+
+msgid "PLATFORM_DIR_DOWN"
+msgstr "Baixo"
+
+msgid "PLATFORM_DIR_UP"
+msgstr "Cima"
+
+msgid "PLATFORM_DIR_LEFT"
+msgstr "Esquerda"
+
+msgid "PLATFORM_DIR_RIGHT"
+msgstr "Direita"
+
+msgid "PLATFORM_SPEED"
+msgstr "Velocidade inicial"
+
+msgid "PLATFORM_SPEED_TIP"
+msgstr "Em 1/16 de pixel por quadro (16 = 1 pixel por quadro). Negativa vai no sentido contrário."
+
+msgid "PLATFORM_ACCEL"
+msgstr "Aceleração"
+
+msgid "PLATFORM_ACCEL_TIP"
+msgstr "Somada à velocidade a cada quadro depois da espera. Negativa freia e faz voltar."
+
+msgid "PLATFORM_MAX_SPEED"
+msgstr "Velocidade máxima"
+
+msgid "PLATFORM_MAX_SPEED_TIP"
+msgstr "A aceleração para quando a velocidade chega a este valor (nos dois sentidos)."
+
+msgid "PLATFORM_DELAY"
+msgstr "Espera"
+
+msgid "PLATFORM_DELAY_TIP"
+msgstr "Quadros na velocidade inicial antes de acelerar (60 = 1 segundo)."
+
+msgid "PLATFORM_ROM_SIDES"
+msgstr "Empurrão lateral clássico"
+
+msgid "PLATFORM_ROM_SIDES_TIP"
+msgstr "O lado funciona como no jogo original: pela direita a capivara é posta perto da ponta esquerda."
+
+msgid "PLATFORM_HINT"
+msgstr "Atravessa blocos e some ao sair da sala por cima ou por baixo."
