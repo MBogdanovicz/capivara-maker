@@ -1,9 +1,8 @@
 class_name LevelWindows
 extends Node
-## The editor's level windows: the header (level name, the shown room's time
-## and size) and the gameplay rules (GameRules). Built in code like the panel.
+## The editor's level windows: level settings (name, time), the shown room's
+## size and the gameplay rules (GameRules). Built in code like the panel.
 
-const MAX_TIME := 999
 const MIN_HEIGHT := 14
 const SCREEN_CELLS := RoomData.SCREEN / RoomData.TILE
 
@@ -12,6 +11,8 @@ var editor: LevelEditor
 var _header: PopupPanel
 var _name: LineEdit
 var _time: SpinBox
+var _room_window: PopupPanel
+var _room_title: Label
 var _width: SpinBox
 var _height: SpinBox
 var _rules: PopupPanel
@@ -20,16 +21,22 @@ var _rule_boxes: Dictionary = {}
 
 func _ready() -> void:
 	_build_header()
+	_build_room_window()
 	_build_rules()
 
 
 func show_header() -> void:
-	var room := editor.room
 	_name.text = editor.level.name
-	_time.value = room.time
+	_time.value = editor.level.time
+	_header.popup_centered()
+
+
+func show_room_size() -> void:
+	var room := editor.room
+	_room_title.text = tr(&"EDITOR_ROOM_SIZE_TITLE") % room.id
 	_width.value = ceili(float(room.width) / SCREEN_CELLS)
 	_height.value = room.height
-	_header.popup_centered()
+	_room_window.popup_centered()
 
 
 func show_rules() -> void:
@@ -38,10 +45,15 @@ func show_rules() -> void:
 	_rules.popup_centered()
 
 
-## Applies the header; the width only changes when its screens changed, so
-## rooms that are not whole screens wide keep their width.
 func _apply_header() -> void:
 	_header.hide()
+	editor.set_header(_name.text.strip_edges().left(LevelFormat.MAX_NAME), int(_time.value))
+
+
+## The width only changes when its screens changed, so rooms that are not
+## whole screens wide keep their width.
+func _apply_room_size() -> void:
+	_room_window.hide()
 	var room := editor.room
 	var width := room.width
 	if int(_width.value) != ceili(float(room.width) / SCREEN_CELLS):
@@ -49,7 +61,7 @@ func _apply_header() -> void:
 	var height := int(_height.value)
 	if width * height > LevelFormat.MAX_CELLS:
 		height = LevelFormat.MAX_CELLS / width
-	editor.set_header(_name.text.strip_edges().left(LevelFormat.MAX_NAME), int(_time.value), width, height)
+	editor.set_room_size(width, height)
 
 
 func _build_header() -> void:
@@ -67,15 +79,32 @@ func _build_header() -> void:
 	_name.custom_minimum_size = Vector2(140, 0)
 	_name.max_length = LevelFormat.MAX_NAME
 	_row(grid, &"EDITOR_LEVEL_NAME", _name)
-	_time = _spin(grid, &"EDITOR_TIME", 0, MAX_TIME)
+	_time = _spin(grid, &"EDITOR_TIME", 0, LevelFormat.MAX_TIME)
 	_time.tooltip_text = &"EDITOR_TIME_TIP"
+	var ok := Button.new()
+	ok.text = &"EDITOR_OK"
+	ok.pressed.connect(_apply_header)
+	column.add_child(ok)
+
+
+func _build_room_window() -> void:
+	_room_window = PopupPanel.new()
+	add_child(_room_window)
+	var column := VBoxContainer.new()
+	_room_window.add_child(column)
+	_room_title = Label.new()
+	_room_title.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	column.add_child(_room_title)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	column.add_child(grid)
 	_width = _spin(grid, &"EDITOR_WIDTH", 1, LevelFormat.MAX_WIDTH / SCREEN_CELLS)
 	_width.tooltip_text = &"EDITOR_WIDTH_TIP"
 	_height = _spin(grid, &"EDITOR_HEIGHT", MIN_HEIGHT, LevelFormat.MAX_HEIGHT)
 	_height.tooltip_text = &"EDITOR_HEIGHT_TIP"
 	var ok := Button.new()
 	ok.text = &"EDITOR_OK"
-	ok.pressed.connect(_apply_header)
+	ok.pressed.connect(_apply_room_size)
 	column.add_child(ok)
 
 

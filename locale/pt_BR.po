@@ -376,7 +376,7 @@ msgid "EDITOR_TOOL_EXITS"
 msgstr "Saídas"
 
 msgid "EDITOR_TOOL_EXITS_TIP"
-msgstr "Ligar canos: clique num cano e depois aonde ele leva (em qualquer sala; troque de sala no meio). Canos na mesma tela dividem a saída dela (Lunar Magic: screen exits). Botão direito remove. Tecla 5"
+msgstr "Ligar canos: clique no cano de entrada e depois no de saída (em qualquer sala; troque de sala no meio). Canos ligados mostram a mesma letra. Botão direito desfaz a ligação. Tecla 5"
 
 msgid "EDITOR_HEADER"
 msgstr "Configurações da fase…"
@@ -409,22 +409,16 @@ msgid "EDITOR_TOO_MANY_ROOMS"
 msgstr "A fase não pode ter mais salas"
 
 msgid "EDITOR_EXIT_PICK_PIPE"
-msgstr "Clique num cano para ligar a saída dele"
+msgstr "Clique num cano para ligá-lo"
 
 msgid "EDITOR_EXIT_PICK_TARGET"
-msgstr "Agora clique aonde ele leva: um cano ou qualquer lugar (troque de sala no menu Sala)"
+msgstr "Isso não é um cano: clique no cano de saída"
 
-msgid "EDITOR_EXIT_SHARED"
-msgstr "Esta tela já tem uma saída: os canos nela dividem uma só. Clique aonde ela vai levar agora"
 
 msgid "EDITOR_EXIT_LINKING"
-msgstr "Ligando a saída da sala %s, tela %d: clique aonde ela leva (Esc cancela)"
+msgstr "Agora clique no cano de saída (troque de sala no menu Sala se precisar; Esc cancela)"
 
-msgid "EDITOR_EXIT_TAG"
-msgstr "Saída → %s"
 
-msgid "EDITOR_ARRIVAL_TAG"
-msgstr "De %s:%d"
 
 msgid "EDITOR_HEADER_TITLE"
 msgstr "Configurações da fase"
@@ -436,7 +430,7 @@ msgid "EDITOR_TIME"
 msgstr "Tempo"
 
 msgid "EDITOR_TIME_TIP"
-msgstr "Segundos para terminar (0 = sem limite). Só vale o tempo da sala inicial"
+msgstr "Segundos para terminar a fase (0 = sem limite)"
 
 msgid "EDITOR_WIDTH"
 msgstr "Largura (telas)"
@@ -473,3 +467,21 @@ msgstr "Planar da pipa constante"
 
 msgid "RULE_KITE_FLOAT_INFO"
 msgstr "Soltar o botão de pulo sempre começa a queda rápida depois do mesmo tempo (patch de planar de 8 quadros). No original varia de 0 a 16 quadros."
+
+msgid "EDITOR_EXIT_LINKED"
+msgstr "Canos ligados"
+
+msgid "EDITOR_TWO_WAY"
+msgstr "Mão dupla"
+
+msgid "EDITOR_TWO_WAY_TIP"
+msgstr "Ligado: o cano de saída também leva de volta. Desligado: só ida"
+
+msgid "EDITOR_PIPE_LEADS"
+msgstr "Cano %s → sala %s"
+
+msgid "EDITOR_ROOM_SIZE"
+msgstr "Tamanho da sala…"
+
+msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr "Tamanho da sala %s"

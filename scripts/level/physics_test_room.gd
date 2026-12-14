@@ -199,7 +199,7 @@ func _on_player_died() -> void:
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
 	_enter_room(_level_data.first_room())
-	time_left = _room.time
+	time_left = _level_data.time
 	_time_frames = FRAMES_PER_SECOND - 1
 	_player.reset_state()
 	_player.global_position = _start_position()
@@ -225,10 +225,13 @@ func _enter_room(room: RoomData) -> void:
 	_spawner.setup(sprites)
 
 
-## Went into a pipe: the exit of the screen it is on (256 px wide, like the
-## original's screen exits) says where to go; the level's time keeps running.
+## Went into a pipe: a pipe linked in the editor leads out of the pipe it is
+## linked to; otherwise the exit of the screen it is on (256 px wide, the
+## original's screen exits) says where to go. The level's time keeps running.
 func _on_pipe_entered(_action: int) -> void:
-	var target: Dictionary = _room.exits.get(int(_player.global_position.x / 256.0), {})
+	var target := _linked_exit(_player.pipe.door_cell)
+	if target.is_empty():
+		target = _room.exits.get(int(_player.global_position.x / 256.0), {})
 	var room: RoomData = null
 	if not target.is_empty():
 		room = _level_data.room(target.room)
@@ -267,6 +270,20 @@ func _on_pipe_entered(_action: int) -> void:
 	_spawner.load_screen(_view_rect())
 	if entrance_type >= 1 and entrance_type <= 4:
 		_player.pipe.start_exit(_player, entrance_type)
+
+
+## Where the pipe at `door_cell` leads when it is linked to another pipe:
+## {room, position, type} like a screen exit, or {}.
+func _linked_exit(door_cell: Vector2i) -> Dictionary:
+	var index := _room.object_at(door_cell)
+	if index < 0 or not _room.objects[index].has("exit"):
+		return {}
+	var link: Dictionary = _room.objects[index].exit
+	var target := _level_data.pipe(link.room, link.pipe)
+	if target.is_empty():
+		return {}
+	var out := RoomData.pipe_exit(target.cell, target.dir)
+	return {"room": link.room, "position": out.position, "type": out.type}
 
 
 ## The part of the level on screen.

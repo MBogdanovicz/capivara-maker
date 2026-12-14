@@ -64,7 +64,7 @@ func _draw() -> void:
 	for sprite in room.sprites:
 		_draw_sprite(sprite)
 	_draw_entrance(room.entrance)
-	_draw_exits(view)
+	_draw_exits()
 	_draw_selection()
 	_draw_cursor()
 
@@ -119,37 +119,32 @@ func _draw_entrance(feet: Vector2) -> void:
 	draw_circle(feet - Vector2(-3, 10), 1.5, Color.BLACK)
 
 
-## Screens with an exit get a tag at the top and a dot on their pipe mouths;
-## where exits of any room arrive in this one gets a marker. The screen of the
-## pipe being linked is lit.
-func _draw_exits(view: Rect2) -> void:
+## Linked pipes show their letter at the mouth: a filled tag leads
+## somewhere, an outlined one is only a way out. The pipe being linked is lit.
+func _draw_exits() -> void:
 	var room := editor.room
+	var level := editor.level
 	var font := ThemeDB.fallback_font
-	var line := 1.0 / editor.current_zoom()
-	var top := maxf(view.position.y + 18.0 / editor.current_zoom(), 0.0)  # Below the tool bar.
-	if not editor.link_from.is_empty() and editor.link_from.room == room.id:
-		var lit := Rect2(editor.link_from.screen * RoomData.SCREEN, 0, RoomData.SCREEN, room.height * RoomData.TILE)
-		draw_rect(lit, Color(EXIT, 0.15))
-	for screen: int in room.exits:
-		var target: Dictionary = room.exits[screen]
-		var tag := Rect2(screen * RoomData.SCREEN + 2.0, top + 2.0, 60, 10)
-		draw_rect(tag, Color(0, 0, 0, 0.6))
-		draw_string(font, tag.position + Vector2(2, 8), tr(&"EDITOR_EXIT_TAG") % target.room, HORIZONTAL_ALIGNMENT_LEFT, 58, FONT_SIZE, EXIT)
+	var targets := {}
+	for each: RoomData in level.rooms.values():
+		for object in each.objects:
+			var link: Dictionary = object.get("exit", {})
+			if not level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty():
+				targets[[link.room, link.pipe]] = true
 	for object in room.objects:
-		if room.exits.has(RoomData.pipe_screen(object)):
-			draw_circle(Vector2(object.cell * RoomData.TILE) + _mouth_center(object.dir), 3.0, EXIT)
-	for other: RoomData in editor.level.rooms.values():
-		for screen: int in other.exits:
-			var target: Dictionary = other.exits[screen]
-			if target.room == room.id and target.position != Vector2.ZERO:
-				var mark := Rect2(target.position + _exit_walk(target.type) - Vector2(6, 14), Vector2(12, 14))
-				draw_rect(mark, EXIT, false, line * 2.0)
-				draw_string(font, mark.position + Vector2(0, -2), tr(&"EDITOR_ARRIVAL_TAG") % [other.id, screen], HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, EXIT)
-
-
-## How far the capybara moves coming out of a pipe (PipeTravel.start_exit).
-static func _exit_walk(type: int) -> Vector2:
-	return [Vector2.ZERO, Vector2(-14, 0), Vector2(14, 0), Vector2(0, -30), Vector2(0, 15)][clampi(type, 0, 4)]
+		var link: Dictionary = object.get("exit", {})
+		var leads := not level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty()
+		var id: int = object.get("id", 0)
+		if editor.link_from.get("room") == room.id and editor.link_from.get("pipe") == id:
+			for cell: Vector2i in RoomData.object_cells(object):
+				draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), Color(EXIT, 0.45))
+		if not leads and not targets.has([room.id, id]):
+			continue
+		var label := level.pipe_label(object)
+		var tag := Rect2(Vector2(object.cell * RoomData.TILE) + _mouth_center(object.dir) - Vector2(6, 5), Vector2(12, 10))
+		draw_rect(tag, EXIT if leads else Color(0, 0, 0, 0.6))
+		draw_rect(tag, Color.BLACK if leads else EXIT, false, 1.0)
+		draw_string(font, tag.position + Vector2(0, 8), label, HORIZONTAL_ALIGNMENT_CENTER, 12, FONT_SIZE, Color.BLACK if leads else EXIT)
 
 
 static func _mouth_center(dir: int) -> Vector2:

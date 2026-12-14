@@ -7,17 +7,21 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 2; version 1 files had a room "messages" list and one
-## block id per variation, and are converted on load):
+## Layout (version 3; version 2 kept the time in each room (the start room's
+## counted); version 1 files had a room "messages" list and one block id per
+## variation; older files are converted on load):
 ## {
-##   "format": "capivara-level", "version": 1,
-##   "name": "...", "author": "...", "start_room": "main", "options": {...},
+##   "format": "capivara-level", "version": 3,
+##   "name": "...", "author": "...", "start_room": "main", "time": 300, "options": {...},
 ##   "rooms": [{
-##     "id": "main", "width": 133, "height": 32, "time": 300,
+##     "id": "main", "width": 133, "height": 32,
 ##     "palette": ["", "base:ground", ...],   (index 0 = empty space)
 ##     "layer1": [run, index, run, index, ...], (row by row, run-length)
 ##     "props": [{"x": 5, "y": 24, "content": "base:kite"}, {"x": 9, "y": 20, "text": "Hi"}],
-##     "objects": [{"type": "base:pipe", "x": 60, "y": 26, "dir": 0, "length": 3}],
+##     "objects": [{"type": "base:pipe", "x": 60, "y": 26, "dir": 0, "length": 3,
+##                  "id": 4, "label": "A", "exit": {"room": "2", "pipe": 7}}],
+##       (id: unique in the level; exit: the pipe this one leads to; label:
+##       the letter of a pipe other pipes lead to)
 ##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
 ##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
 ##     "midway": {"x": 0.0, "y": 0.0},
@@ -26,7 +30,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 2
+const VERSION := 3
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -40,6 +44,8 @@ const MAX_LENGTH := 256
 const MAX_TEXT := 1000
 ## Longest level name the editor offers.
 const MAX_NAME := 64
+const MAX_TIME := 999
+const MAX_LABEL := 3
 const MAX_ENTRANCE_TYPE := 4
 
 
@@ -81,6 +87,7 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"name": level.name,
 		"author": level.author,
 		"start_room": level.start_room,
+		"time": level.time,
 		"options": level.options,
 		"rooms": rooms,
 	}
@@ -103,6 +110,7 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 	level.name = _text(d.get("name", ""), "name", errors)
 	level.author = _text(d.get("author", ""), "author", errors)
 	level.options = _options(d.get("options", {}), errors)
+	level.time = clampi(_int(d.get("time", 0), 0), 0, MAX_TIME)
 	var rooms: Variant = d.get("rooms")
 	if not rooms is Array or (rooms as Array).is_empty() or (rooms as Array).size() > MAX_ROOMS:
 		errors.append("a level needs 1 to %d rooms" % MAX_ROOMS)
@@ -118,6 +126,11 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 	level.start_room = str(d.get("start_room", ""))
 	if not level.rooms.has(level.start_room):
 		errors.append("the start room '%s' does not exist" % level.start_room)
+	elif version < 3:
+		for room_data: Variant in rooms:
+			if room_data is Dictionary and str(room_data.get("id", "")) == level.start_room:
+				level.time = clampi(_int(room_data.get("time", 0), 0), 0, MAX_TIME)
+	_check_pipe_links(level, errors)
 	for room: RoomData in level.rooms.values():
 		for screen: int in room.exits:
 			if not level.rooms.has(room.exits[screen].room):
@@ -148,12 +161,15 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	var objects: Array = []
 	for object in room.objects:
 		var cell: Vector2i = object.cell
-		objects.append({"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length})
+		var entry := {"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length}
+		for key: String in ["id", "label", "exit"]:
+			if object.has(key):
+				entry[key] = object[key].duplicate() if object[key] is Dictionary else object[key]
+		objects.append(entry)
 	return {
 		"id": room.id,
 		"width": room.width,
 		"height": room.height,
-		"time": room.time,
 		"palette": palette,
 		"layer1": _encode_runs(room.layer1),
 		"props": props,
@@ -182,7 +198,6 @@ static func _room_from_dict(data: Variant, version: int, errors: Array[String]) 
 		errors.append(where + "size %d x %d is out of range" % [width, height])
 		return null
 	room.resize(width, height)
-	room.time = clampi(_int(d.get("time", 0), 0), 0, 999)
 	if not _read_palette(room, d.get("palette"), where, errors):
 		return null
 	var cells: Variant = _decode_runs(d.get("layer1"), width * height, room.palette.size())
@@ -268,10 +283,45 @@ static func _read_objects(room: RoomData, data: Variant, where: String, errors: 
 		if inside:
 			for cell: Vector2i in RoomData.object_cells(object):
 				inside = inside and cell.x >= 0 and cell.y >= 0 and cell.x < room.width and cell.y < room.height
-		if inside:
-			room.objects.append(object)
-		else:
+		if not inside:
 			errors.append(where + "a pipe is outside the room or has a bad size")
+			continue
+		_read_pipe_link(object, entry, where, errors)
+		room.objects.append(object)
+
+
+## A pipe's id, label and exit (LevelData pipe links); checked against the
+## other rooms in _check_pipe_links.
+static func _read_pipe_link(object: Dictionary, entry: Dictionary, where: String, errors: Array[String]) -> void:
+	var id := _int(entry.get("id", 0), -1)
+	if id < 0:
+		errors.append(where + "a pipe has a bad id")
+	elif id > 0:
+		object.id = id
+	var label: Variant = entry.get("label")
+	if label is String and (label as String).length() >= 1 and (label as String).length() <= MAX_LABEL:
+		object.label = label
+	elif label != null:
+		errors.append(where + "a pipe has a bad label")
+	var link: Variant = entry.get("exit")
+	if link is Dictionary and link.get("room") is String and _int(link.get("pipe"), -1) > 0:
+		object.exit = {"room": link.room, "pipe": _int(link.pipe, 0)}
+	elif link != null:
+		errors.append(where + "a pipe has a bad exit")
+
+
+## Pipe ids are unique in the level and exits lead to rooms that exist (the
+## pipe itself may be gone: entering it then leads nowhere).
+static func _check_pipe_links(level: LevelData, errors: Array[String]) -> void:
+	var seen := {}
+	for room: RoomData in level.rooms.values():
+		for object in room.objects:
+			var id: int = object.get("id", 0)
+			if id > 0 and seen.has(id):
+				errors.append("room '%s': pipe id %d is used twice" % [room.id, id])
+			seen[id] = true
+			if object.has("exit") and not level.rooms.has(object.exit.room):
+				errors.append("room '%s': a pipe leads to the missing room '%s'" % [room.id, object.exit.room])
 
 
 static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String]) -> bool:

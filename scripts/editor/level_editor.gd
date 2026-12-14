@@ -44,9 +44,10 @@ var history := EditHistory.new()
 var selection := Rect2i()
 ## True while the clipboard follows the pointer, waiting to be placed.
 var pasting := false
-## The pipe being linked with the exits tool: {room, screen, exit (its own
-## RoomData.pipe_exit)}, or {} when none.
+## The pipe being linked with the exits tool: {room, pipe: id}, or {}.
 var link_from: Dictionary = {}
+## New pipe links lead both ways.
+var two_way := true
 
 var _stroke: Array = []
 var _stroke_active := false
@@ -158,6 +159,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 	EditorSession.level = data
 	EditorSession.dirty = false
 	EditorSession.room_id = room.id
+	data.give_ids()
 	history.clear()
 	link_from = {}
 	_level.load_room(room)
@@ -247,6 +249,7 @@ func end_stroke() -> void:
 	_pipe_from = NO_CELL
 	if not pipe.is_empty():
 		var objects := room.objects.duplicate(true)
+		pipe.id = level.next_object_id()
 		objects.append(pipe)
 		_record({"kind": "objects", "before": room.objects.duplicate(true), "after": objects})
 	history.push(_stroke)
@@ -362,16 +365,19 @@ func set_start_room() -> void:
 		_change_level(func() -> void: level.start_room = id)
 
 
-## Level name, and the shown room's time and size (in cells).
-func set_header(level_name: String, time: int, width: int, height: int) -> void:
+## The level's name and time.
+func set_header(level_name: String, time: int) -> void:
+	if level_name != level.name or time != level.time:
+		_change_level(func() -> void:
+			level.name = level_name
+			level.time = time)
+
+
+## The size of the room shown, in cells.
+func set_room_size(width: int, height: int) -> void:
 	var id := room.id
-	if level_name == level.name and time == room.time and width == room.width and height == room.height:
-		return
-	_change_level(func() -> void:
-		level.name = level_name
-		level.room(id).time = time
-		if width != level.room(id).width or height != level.room(id).height:
-			level.resize_room(id, width, height))
+	if width != room.width or height != room.height:
+		_change_level(func() -> void: level.resize_room(id, width, height))
 
 
 func set_option(key: String, value: bool) -> void:
@@ -379,52 +385,41 @@ func set_option(key: String, value: bool) -> void:
 		_change_level(func() -> void: level.options[key] = value)
 
 
-## Links an exit: the pipe on `from` (as in link_from) leads to `cell` of the
-## room shown. A pipe there is entered from its mouth, and when its own screen
-## has no exit yet it leads back (pipes on one screen share one exit, like the
-## original's screen exits). Any other cell: the capybara just appears there.
-func link_exit(from: Dictionary, cell: Vector2i) -> void:
-	var target := {"room": room.id, "position": RoomData.feet_of(cell), "type": 0}
-	var back_screen := -1
+## Links the pipe in `from` ({room, pipe: id}) to the pipe at `cell` of the
+## room shown (two_way: that one leads back too).
+func link_pipe(from: Dictionary, cell: Vector2i) -> void:
 	var index := room.object_at(cell)
-	if index >= 0:
-		var pipe: Dictionary = room.objects[index]
-		target.merge(RoomData.pipe_exit(pipe.cell, pipe.dir), true)
-		back_screen = RoomData.pipe_screen(pipe)
-		if room.exits.has(back_screen) or (from.room == room.id and from.screen == back_screen):
-			back_screen = -1
-	var id := room.id
-	_change_level(func() -> void:
-		level.room(from.room).exits[from.screen] = target
-		if back_screen >= 0:
-			level.room(id).exits[back_screen] = {"room": from.room, "position": from.exit.position, "type": from.exit.type})
 	link_from = {}
-
-
-## Removes the exit of a screen of the room shown.
-func remove_exit(screen: int) -> void:
+	if index < 0:
+		notice.emit(&"EDITOR_EXIT_PICK_TARGET")
+		return
+	var to: int = room.objects[index].id
+	if from.room == room.id and from.pipe == to:
+		return
 	var id := room.id
-	if room.exits.has(screen):
-		_change_level(func() -> void: level.room(id).exits.erase(screen))
+	var both := two_way
+	_change_level(func() -> void: level.link_pipes(from.room, from.pipe, id, to, both))
+	notice.emit(&"EDITOR_EXIT_LINKED")
 
 
-## Exits tool: press a pipe, then the place it leads to (in any room; switch
-## rooms in between). Right button or eraser: remove the exit of that screen.
+## Exits tool: press a pipe (the way in), then another one (the way out), in
+## any room (switch rooms in between). Right button or eraser: unlink a pipe.
 func _exit_click(cell: Vector2i) -> void:
 	var index := room.object_at(cell)
-	var pipe: Dictionary = room.objects[index] if index >= 0 else {}
 	if _stroke_erase:
 		link_from = {}
-		remove_exit(RoomData.pipe_screen(pipe) if index >= 0 else RoomData.screen_of(cell))
+		if index >= 0:
+			var id := room.id
+			var pipe_id: int = room.objects[index].id
+			_change_level(func() -> void: level.unlink_pipe(id, pipe_id))
 	elif not link_from.is_empty():
-		link_exit(link_from, cell)
+		link_pipe(link_from, cell)
 	elif index < 0:
 		notice.emit(&"EDITOR_EXIT_PICK_PIPE")
 	else:
-		var screen := RoomData.pipe_screen(pipe)
-		link_from = {"room": room.id, "screen": screen, "exit": RoomData.pipe_exit(pipe.cell, pipe.dir)}
-		notice.emit(&"EDITOR_EXIT_SHARED" if room.exits.has(screen) else &"EDITOR_EXIT_PICK_TARGET")
+		link_from = {"room": room.id, "pipe": room.objects[index].id}
 	_overlay.queue_redraw()
+	changed.emit()
 
 
 ## Runs `edit` on the level as one undo step, then shows `view` (or the same
@@ -565,7 +560,14 @@ func paste_at(cell: Vector2i) -> void:
 
 
 func _paste_at(cell: Vector2i) -> void:
-	var clip: Dictionary = EditorSession.clipboard
+	var clip: Dictionary = EditorSession.clipboard.duplicate(true)
+	# Pasted pipes are new pipes: their own ids, no links.
+	var next := level.next_object_id()
+	for object: Dictionary in clip.objects:
+		object.erase("exit")
+		object.erase("label")
+		object.id = next
+		next += 1
 	_place_clip(clip, cell)
 	selection = Rect2i(cell, clip.size).intersection(Rect2i(0, 0, room.width, room.height))
 	pasting = false

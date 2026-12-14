@@ -5,7 +5,7 @@ extends Control
 ## message id (docs/LOCALIZATION.md).
 
 enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES }
-enum RoomItem { NEW = 1000, DELETE, START }
+enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
 const PALETTE_WIDTH := 110
@@ -47,6 +47,7 @@ var _after_confirm: Callable
 ## What the palette lists now: block ids or sprite types.
 var _palette_ids: Array[StringName] = []
 var _room_menu: MenuButton
+var _two_way: CheckButton
 var _windows: LevelWindows
 
 
@@ -101,7 +102,6 @@ func _build_tool_bar() -> void:
 	row.add_child(file)
 	_room_menu = MenuButton.new()
 	_room_menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_room_menu.tooltip_text = &"EDITOR_ROOM_TIP"
 	_room_menu.about_to_popup.connect(_fill_room_menu)
 	_room_menu.get_popup().id_pressed.connect(_on_room_item)
 	row.add_child(_room_menu)
@@ -152,6 +152,12 @@ func _build_palette() -> void:
 	_button(_actions, &"EDITOR_COPY", editor.copy_selection).tooltip_text = &"EDITOR_COPY_TIP"
 	_button(_actions, &"EDITOR_CUT", editor.cut_selection).tooltip_text = &"EDITOR_CUT_TIP"
 	_button(_actions, &"EDITOR_DELETE", editor.delete_selection).tooltip_text = &"EDITOR_DELETE_TIP"
+	_two_way = CheckButton.new()
+	_two_way.text = &"EDITOR_TWO_WAY"
+	_two_way.tooltip_text = &"EDITOR_TWO_WAY_TIP"
+	_two_way.focus_mode = Control.FOCUS_NONE
+	_two_way.toggled.connect(func(on: bool) -> void: editor.two_way = on)
+	column.add_child(_two_way)
 	_paste = _button(column, &"EDITOR_PASTE", editor.start_paste)
 	_paste.tooltip_text = &"EDITOR_PASTE_TIP"
 	_extra_row = HBoxContainer.new()
@@ -344,10 +350,15 @@ func _refresh() -> void:
 	if editor.tool != _shown_tool:
 		_shown_tool = editor.tool
 		_fill_palette()
-	_palette_box.visible = editor.tool not in [LevelEditor.Tool.ENTRANCE, LevelEditor.Tool.EXITS]
+	var linking := editor.tool == LevelEditor.Tool.EXITS
+	_palette_box.visible = editor.tool != LevelEditor.Tool.ENTRANCE
+	_two_way.visible = linking
+	_two_way.set_pressed_no_signal(editor.two_way)
+	# The menu shows a room id, so it translates its texts here.
 	_room_menu.text = tr(&"EDITOR_ROOM") % editor.room.id
+	_room_menu.tooltip_text = tr(&"EDITOR_ROOM_TIP")
 	var selecting := editor.tool == LevelEditor.Tool.SELECT
-	_palette.visible = not selecting
+	_palette.visible = not selecting and not linking
 	_actions.visible = selecting
 	_paste.visible = selecting
 	var has_selection := editor.selection.has_area()
@@ -368,12 +379,16 @@ func _status_text() -> String:
 	if EditorSession.dirty:
 		title += "*"
 	if not editor.link_from.is_empty():
-		return tr(&"EDITOR_EXIT_LINKING") % [editor.link_from.room, editor.link_from.screen]
+		return tr(&"EDITOR_EXIT_LINKING")
 	if cell.x < 0 or cell.y < 0 or cell.x >= editor.room.width or cell.y >= editor.room.height:
 		return title
 	var what := ""
 	var sprite := editor.sprite_index_at(cell)
-	if sprite >= 0:
+	var pipe := editor.room.object_at(cell)
+	var link: Dictionary = editor.room.objects[pipe].get("exit", {}) if pipe >= 0 else {}
+	if not editor.level.pipe(link.get("room", ""), link.get("pipe", 0)).is_empty():
+		what = tr(&"EDITOR_PIPE_LEADS") % [editor.level.pipe_label(editor.room.objects[pipe]), link.room]
+	elif sprite >= 0:
 		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
 	elif editor.room.block_at(cell) != BlockIds.EMPTY:
 		what = tr(EditorOverlay.block_name_key(editor.room.block_at(cell)))
@@ -438,6 +453,7 @@ func _fill_room_menu() -> void:
 		popup.add_radio_check_item(label, i)
 		popup.set_item_checked(i, ids[i] == editor.room.id)
 	popup.add_separator()
+	popup.add_item(tr(&"EDITOR_ROOM_SIZE"), RoomItem.SIZE)
 	popup.add_item(tr(&"EDITOR_ROOM_NEW"), RoomItem.NEW)
 	popup.add_item(tr(&"EDITOR_ROOM_DELETE"), RoomItem.DELETE)
 	popup.set_item_disabled(popup.get_item_index(RoomItem.DELETE), ids.size() <= 1)
@@ -455,6 +471,8 @@ func _on_room_item(id: int) -> void:
 			_confirm.popup_centered()
 		RoomItem.START:
 			editor.set_start_room()
+		RoomItem.SIZE:
+			_windows.show_room_size()
 		_:
 			editor.show_room(editor.level.rooms.keys()[id])
 

@@ -381,7 +381,7 @@ msgid "EDITOR_TOOL_EXITS"
 msgstr "Exits"
 
 msgid "EDITOR_TOOL_EXITS_TIP"
-msgstr "Link pipes: press a pipe, then where it leads (in any room; switch rooms in between). Pipes on one screen share its exit (Lunar Magic: screen exits). Right button removes. Key 5"
+msgstr "Link pipes: press the pipe to go in, then the pipe to come out of (in any room; switch rooms in between). Linked pipes show the same letter. Right button unlinks. Key 5"
 
 msgid "EDITOR_HEADER"
 msgstr "Level settings…"
@@ -414,22 +414,16 @@ msgid "EDITOR_TOO_MANY_ROOMS"
 msgstr "A level can't have more rooms"
 
 msgid "EDITOR_EXIT_PICK_PIPE"
-msgstr "Press a pipe to link its exit"
+msgstr "Press a pipe to link it"
 
 msgid "EDITOR_EXIT_PICK_TARGET"
-msgstr "Now press where it leads: a pipe, or any spot (switch rooms in the Room menu)"
+msgstr "That is not a pipe: press the pipe to come out of"
 
-msgid "EDITOR_EXIT_SHARED"
-msgstr "This screen already has an exit: pipes on it share one. Press where it leads now"
 
 msgid "EDITOR_EXIT_LINKING"
-msgstr "Linking the exit of room %s, screen %d: press where it leads (Esc cancels)"
+msgstr "Now press the pipe to come out of (switch rooms in the Room menu if needed; Esc cancels)"
 
-msgid "EDITOR_EXIT_TAG"
-msgstr "Exit → %s"
 
-msgid "EDITOR_ARRIVAL_TAG"
-msgstr "From %s:%d"
 
 msgid "EDITOR_HEADER_TITLE"
 msgstr "Level settings"
@@ -441,7 +435,7 @@ msgid "EDITOR_TIME"
 msgstr "Time"
 
 msgid "EDITOR_TIME_TIP"
-msgstr "Seconds to finish (0 = no limit). Only the start room's time counts"
+msgstr "Seconds to finish the level (0 = no limit)"
 
 msgid "EDITOR_WIDTH"
 msgstr "Width (screens)"
@@ -478,3 +472,21 @@ msgstr "Steady kite float"
 
 msgid "RULE_KITE_FLOAT_INFO"
 msgstr "Releasing the jump button always starts the fast fall after the same delay (the 8-frame float patch). In the original it varies from 0 to 16 frames."
+
+msgid "EDITOR_EXIT_LINKED"
+msgstr "Pipes linked"
+
+msgid "EDITOR_TWO_WAY"
+msgstr "Two-way"
+
+msgid "EDITOR_TWO_WAY_TIP"
+msgstr "On: the pipe you come out of also leads back. Off: one way only"
+
+msgid "EDITOR_PIPE_LEADS"
+msgstr "Pipe %s → room %s"
+
+msgid "EDITOR_ROOM_SIZE"
+msgstr "Room size…"
+
+msgid "EDITOR_ROOM_SIZE_TITLE"
+msgstr "Size of room %s"

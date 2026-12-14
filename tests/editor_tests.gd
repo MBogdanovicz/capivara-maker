@@ -224,37 +224,57 @@ func _test_rooms_and_exits(editor: LevelEditor) -> void:
 	editor.new_level()
 	editor.select_block(&"base:pipe")
 	editor.drag(Vector2i(10, 22), Vector2i(10, 24))
+	editor.drag(Vector2i(14, 22), Vector2i(14, 24))
 	editor.add_room()
 	t._check(editor.room.id == "2" and editor.level.rooms.size() == 2, "a new room is added and shown")
 	editor.drag(Vector2i(20, 22), Vector2i(20, 24))
+	var main := editor.level.room("main")
+	var first: Dictionary = main.objects[0]
+	var second: Dictionary = main.objects[1]
+	var far: Dictionary = editor.room.objects[0]
+	t._check(first.id != second.id and second.id != far.id and far.id > 0, "every pipe gets its own id")
 	editor.show_room("main")
 	editor.select_tool(LevelEditor.Tool.EXITS)
 	editor.paint(Vector2i(11, 23))
-	t._check(editor.link_from.get("screen", -1) == 0, "pressing any part of a pipe starts linking its screen's exit")
+	t._check(editor.link_from.get("pipe", 0) == first.id, "pressing any part of a pipe picks it")
 	editor.show_room("2")
 	editor.paint(Vector2i(21, 22))
-	var main := editor.level.room("main")
-	var there: Dictionary = main.exits.get(0, {})
-	var out := RoomData.pipe_exit(Vector2i(20, 22), 0)
-	t._check(there.get("room") == "2" and there.get("position") == out.position and there.get("type") == 3, "the exit leads out of the other pipe, going up")
-	var back: Dictionary = editor.level.room("2").exits.get(1, {})
-	t._check(back.get("room") == "main" and back.get("position") == RoomData.pipe_exit(Vector2i(10, 22), 0).position, "and that pipe leads back")
-	t._check(editor.link_from.is_empty() and editor.room.id == "2", "linking ends in the target room")
+	main = editor.level.room("main")
+	far = editor.level.room("2").objects[0]
+	first = main.objects[0]
+	second = main.objects[1]
+	var leads: bool = first.get("exit") == {"room": "2", "pipe": far.id} and far.get("exit") == {"room": "main", "pipe": first.id}
+	t._check(leads and not second.has("exit"), "two pipes link both ways; the other pipe on that screen stays free")
+	var letter := editor.level.pipe_label(first)
+	t._check(letter == "A" and editor.level.pipe_label(far) == "A" and editor.level.pipe_label(second) == "", "a linked pair shows one letter")
+	editor.two_way = false
+	editor.show_room("main")
+	editor.paint(Vector2i(15, 23))
+	editor.show_room("2")
+	editor.paint(Vector2i(20, 23))
+	main = editor.level.room("main")
+	far = editor.level.room("2").objects[0]
+	var one_way: bool = main.objects[1].get("exit") == {"room": "2", "pipe": far.id} and far.exit.pipe == main.objects[0].id
+	t._check(one_way and editor.level.pipe_label(main.objects[1]) == "A", "a one-way link joins the letter of the pipe it leads to")
 	editor.undo()
-	t._check(editor.level.room("main").exits.is_empty() and editor.level.room("2").exits.is_empty(), "undo unlinks both")
+	t._check(not editor.level.room("main").objects[1].has("exit"), "undo unlinks")
 	editor.redo()
+	editor.paint(Vector2i(20, 23), true)
+	main = editor.level.room("main")
+	t._check(not main.objects[0].has("exit") and not main.objects[1].has("exit"), "unlinking a pipe removes the links to it")
+	t._check(editor.level.pipe_label(main.objects[0]) == "", "and its letter")
+	editor.undo()
 	editor.remove_room()
-	t._check(editor.level.rooms.size() == 1 and editor.level.room("main").exits.is_empty(), "removing a room removes the exits to it")
+	t._check(editor.level.rooms.size() == 1 and not editor.level.room("main").objects[0].has("exit"), "removing a room removes the links to it")
 	t._check(editor.room.id == "main", "and shows another room")
 	editor.undo()
-	t._check(editor.level.rooms.has("2") and editor.level.room("main").exits.has(0), "undo brings the room and its exits back")
+	t._check(editor.level.rooms.has("2") and editor.level.room("main").objects[0].has("exit"), "undo brings the room and its links back")
 	editor.show_room("2")
 	editor.set_start_room()
 	t._check(editor.level.start_room == "2", "the level can start in another room")
 	editor.undo()
 	t._check(editor.level.start_room == "main", "undo moves the start back")
-	editor.paint(Vector2i(21, 23), true)
-	t._check(not editor.level.room("2").exits.has(1), "the eraser removes a pipe's exit")
+	editor.two_way = true
 
 
 func _test_header_resizes_from_the_bottom(editor: LevelEditor) -> void:
@@ -262,14 +282,16 @@ func _test_header_resizes_from_the_bottom(editor: LevelEditor) -> void:
 	editor.select_block(&"base:coin")
 	editor.paint(Vector2i(3, 20))
 	var entrance := editor.room.entrance
-	editor.set_header("Hills", 200, 320, 30)
+	editor.set_room_size(320, 30)
 	var room := editor.room
 	var grown: bool = room.height == 30 and room.block_at(Vector2i(3, 23)) == &"base:coin" and room.block_at(Vector2i(0, 29)) == &"base:ground"
 	t._check(grown and room.entrance == entrance + Vector2(0, 48), "a taller room grows upward and keeps its contents on the ground")
-	t._check(editor.level.name == "Hills" and room.time == 200, "the header sets the name and time")
+	editor.set_header("Hills", 200)
+	t._check(editor.level.name == "Hills" and editor.level.time == 200, "the level settings set the name and time")
+	editor.undo()
 	editor.undo()
 	t._check(editor.room.height == 27 and editor.room.block_at(Vector2i(3, 20)) == &"base:coin", "undo restores the size")
-	editor.set_header("Hills", 200, 160, 27)
+	editor.set_room_size(160, 27)
 	t._check(editor.room.width == 160, "a room can be made narrower")
 
 
@@ -302,11 +324,11 @@ func test_playtest_plays_the_edited_level() -> void:
 ## mouth, standing on top of it.
 func test_pipe_exit_leads_to_the_linked_pipe() -> void:
 	var level := LevelEditor.blank_level()
+	level.first_room().objects.append({"type": &"base:pipe", "cell": Vector2i(5, 22), "dir": 0, "length": 3, "id": 1})
 	var other := LevelEditor.blank_room("2")
-	other.objects.append({"type": &"base:pipe", "cell": Vector2i(20, 22), "dir": 0, "length": 3})
+	other.objects.append({"type": &"base:pipe", "cell": Vector2i(20, 22), "dir": 0, "length": 3, "id": 2})
 	level.add_room(other)
-	var out := RoomData.pipe_exit(Vector2i(20, 22), 0)
-	level.first_room().exits[0] = {"room": "2", "position": out.position, "type": out.type}
+	level.link_pipes("main", 1, "2", 2, false)
 	EditorSession.level = level
 	EditorSession.playtesting = true
 	var game := MainScene.instantiate()
@@ -314,6 +336,7 @@ func test_pipe_exit_leads_to_the_linked_pipe() -> void:
 	await t._frames(2)
 	var player: Capybara = game.get_node("Capybara")
 	player.visible = false
+	player.pipe.door_cell = Vector2i(5, 22)
 	game.call("_on_pipe_entered", PipeTravel.DOWN)
 	await t._frames(45)
 	var on_top := absf(player.global_position.x - 21 * 16) < 1.0 and absf(player.global_position.y - 22 * 16) < 1.0

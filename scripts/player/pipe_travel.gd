@@ -40,6 +40,8 @@ const SIDE_POINT := Vector2(7.0, -6.0)
 
 ## -1 when not in a pipe.
 var action: int = -1
+## The door tile the capybara went in at (to find which pipe it was).
+var door_cell := Vector2i(-1, -1)
 var timer: int = 0
 
 
@@ -61,18 +63,21 @@ func try_enter(capybara: Capybara, input: PlayerInput, level: AsciiLevel) -> boo
 	if input.down_held and capybara.is_on_floor():
 		var cell := level.cell_at(feet + Vector2(0, 1))
 		if level.is_pipe_door(cell, true) and _centered(level, cell, feet.x):
+			door_cell = cell
 			_start(capybara, DOWN, ENTER_VERTICAL)
 			return true
 	if input.up_held:
 		var head := feet + Vector2(0, -capybara.body_size().y - 1.0)
 		var cell := level.cell_at(head)
 		if level.is_pipe_door(cell, true) and _centered(level, cell, feet.x):
+			door_cell = cell
 			_start(capybara, UP, ENTER_VERTICAL)
 			return true
 	if input.direction != 0 and capybara.is_on_floor():
 		var dir := input.direction
 		var cell := level.cell_at(feet + Vector2(SIDE_POINT.x * dir, SIDE_POINT.y))
 		if level.is_pipe_door(cell, false):
+			door_cell = cell
 			# Frames: twice the distance to the next tile edge, plus 32
 			# ($00:F3D3, with the left edge of the 16 px body).
 			var left := int(floor(feet.x - 8.0))

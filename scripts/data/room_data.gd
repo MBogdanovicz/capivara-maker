@@ -12,8 +12,6 @@ var id := ""
 ## Size in 16 px cells.
 var width := 0
 var height := 0
-## Level time in seconds (0 = no limit). Only the start room's time is used.
-var time := 0
 ## Block ids used in this room; index 0 is always empty space. `layer1`
 ## stores indices into it, row by row.
 var palette: Array[StringName] = [BlockIds.EMPTY]
@@ -23,6 +21,9 @@ var layer1 := PackedInt32Array()
 var props: Dictionary = {}
 ## Objects: blocks drawn from a few values, kept as objects so they stay
 ## editable. A pipe: {type: &"base:pipe", cell, dir, length}; see pipe_cells().
+## A pipe may also have an id (unique in the level), an exit ({room, pipe: id},
+## the pipe it leads to) and a label (letter shown on the pipes that lead to
+## it); see LevelData.
 var objects: Array[Dictionary] = []
 ## Each sprite: {type: StringName, cell: Vector2i, extra: int}.
 var sprites: Array[Dictionary] = []
@@ -181,7 +182,6 @@ static func screen_of(cell: Vector2i) -> int:
 func resized(new_width: int, new_height: int) -> RoomData:
 	var copy := RoomData.new()
 	copy.id = id
-	copy.time = time
 	copy.palette = palette.duplicate()
 	copy.width = new_width
 	copy.height = new_height
@@ -227,6 +227,14 @@ func clamp_point(point: Vector2) -> Vector2:
 static func object_cells(object: Dictionary) -> Dictionary:
 	if object.type == &"base:pipe":
 		return pipe_cells(object.cell, object.dir, object.length)
+	return {}
+
+
+## The object with id `id`, or {}.
+func object_with_id(id: int) -> Dictionary:
+	for object in objects:
+		if object.get("id", 0) == id:
+			return object
 	return {}
 
 
