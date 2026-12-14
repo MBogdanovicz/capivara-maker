@@ -3,7 +3,6 @@ extends TileMapLayer
 ## Builds a room from its data (RoomData, read from a level file by
 ## LevelFormat) and runs its interactive blocks. Tests still describe rooms as
 ## text maps; each character stands for a block id (BlockIds.LEGEND).
-##
 ## Legend:
 ##   `#`  solid ground
 ##   `B`  solid block (same collision, different color)
@@ -937,8 +936,7 @@ func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
 	pop.reset_physics_interpolation()
 
 
-## A bumped block knocks out enemies standing on it and collects a coin sitting
-## right above it, like the original's bounce blocks.
+## A bumped block knocks out enemies on it and collects a coin right above it.
 func _bump_things_on_top(cell: Vector2i, hitter: Capybara) -> void:
 	var above := cell + Vector2i.UP
 	if tile_at(above) == COIN:
@@ -960,8 +958,7 @@ func _bump_enemies_on_top(cell: Vector2i, hitter_x: float) -> void:
 			bug.bump_from_below(hitter_x)
 
 
-## Items touching the quake box hop up and away from the capybara (ROM
-## $02:9404 -> $02:94A2).
+## Sprites touching the quake box are hit, items hop away (ROM $02:9404, $02:94A2).
 func _quake_items(cell: Vector2i) -> void:
 	var box := Rect2(map_to_local(cell) - Vector2(TILE_SIZE, TILE_SIZE) / 2.0 + QUAKE_RECT.position, QUAKE_RECT.size)
 	box.position = to_global(box.position)
@@ -971,6 +968,9 @@ func _quake_items(cell: Vector2i) -> void:
 		var item := node as PowerItem
 		if item != null and box.intersects(item.get_body_rect()):
 			item.bump_from_block(hitter_x)
+	for bug: Node in get_tree().get_nodes_in_group(&"enemies"):
+		if bug is PillBug and tile_at(cell) != Vector2i(-1, -1) and box.intersects((bug as PillBug).get_rect()):  # Not broken ones.
+			(bug as PillBug).bump_from_below(hitter_x)
 
 
 func _player_x(cell: Vector2i) -> float:

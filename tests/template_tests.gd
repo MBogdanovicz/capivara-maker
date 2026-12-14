@@ -333,11 +333,12 @@ func test_note_block_hits() -> void:
 	t._level.hit_from_below(Vector2i(10, 2), t._player)
 	await t._frames(2)
 	t._check(t._level.bump_offset(Vector2i(10, 2)) < 0.0, "a note block hit from below bounces up (%.1f)" % t._level.bump_offset(Vector2i(10, 2)))
-	var bug := t._spawn_bug(Vector2(6 * 16 + 4, 5 * 16), 0)
+	var bug := t._spawn_bug(Vector2(6 * 16 + 8, 5 * 16), 0)
 	await t._frames(2)
 	t._player.global_position = Vector2(5 * 16 + 4, 3 * 16)
 	t._player.y_speed = 0.0
 	await t._wait_for(func() -> bool: return _bounce_at(Vector2i(5, 5)) != null, 30)
-	await t._frames(1)
-	t._check(bug.mode == PillBug.Mode.STUNNED, "landing on a note block knocks out the enemy next to it")
+	await t._frames(AsciiLevel.QUAKE_FRAMES)
+	t._check(bug.mode == PillBug.Mode.STUNNED, "landing on a note block knocks out an enemy near it (quake box)")
 	bug.queue_free()
+

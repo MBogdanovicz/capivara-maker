@@ -196,7 +196,10 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   walking while held is free and the next note block takes over.
   Every bounce hits sprites around the block (SprBlkInteract $02:86ED):
   landing on a note block knocks out what stands on/next to it; hit from
-  below it bumps like any block (rule below -> bump). Condition `carrying` takes a kind (anything, pill
+  below it bumps like any block (rule below -> bump). The quake box
+  (24 x 24, ROM $02:9404) now hits enemies too, not only items (not for
+  broken blocks). Ready blocks keep their place in the editor list once
+  added and are not listed again among the drawn blocks. Condition `carrying` takes a kind (anything, pill
   bug, jabuti shell, key). Note block and wall jump block are ready blocks
   in the level editor's list (the trampoline waits for a carryable
   springboard sprite; until then it is only a template) (`scripts/data/block_presets.gd`, own looks, added to the level on

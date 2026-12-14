@@ -313,8 +313,12 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var drawn: Array = editor.level.blocks.keys() if editor.level != null else []
-	var presets: Array = [] if editor.level == null else BlockPresets.NAMES.filter(func(p: StringName) -> bool:
-		return BlockPresets.find(editor.level, p) == &"").map(BlockPresets.palette_id)
+	# Ready blocks keep their place in the list once in the level (as the
+	# level's copy); they are not listed again among the drawn blocks.
+	drawn = drawn.filter(func(id: StringName) -> bool: return not editor.level.blocks[id].has("preset"))
+	var presets: Array = [] if editor.level == null else BlockPresets.NAMES.map(func(p: StringName) -> StringName:
+		var made := BlockPresets.find(editor.level, p)
+		return made if made != &"" else BlockPresets.palette_id(p))
 	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + presets + drawn
 	for id: StringName in ids:
 		var key := StringName(EditorOverlay.block_label(editor.level, id))
