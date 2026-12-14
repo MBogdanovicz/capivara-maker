@@ -90,6 +90,9 @@ func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 			var cell := Vector2i(x, y)
 			if room.block_at(cell) == &"base:surprise" and not room.props.has(cell):
 				draw_circle(Vector2(cell * RoomData.TILE) + Vector2(12, 4), 2.5, content_color(&"base:coin"))
+	var box := editor.box_preview()
+	if editor.box_fill and not editor.block in BlockIds.OBJECTS and box.has_area():
+		draw_rect(Rect2(Vector2(box.position * RoomData.TILE), Vector2(box.size * RoomData.TILE)), Color(1, 1, 1, 0.25))
 	var pipe := editor.object_preview()
 	if not pipe.is_empty():
 		for cell: Vector2i in RoomData.object_cells(pipe):

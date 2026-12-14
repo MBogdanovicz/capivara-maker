@@ -24,7 +24,9 @@ extends RefCounted
 ##       going in leads there (false: way out of a one-way link); label: the
 ##       pair's letter; bends: [[dir, length], ...] after the straight part)
 ##     Also {"type": "base:goal" or "base:checkpoint", "x", "y", "dir": 0,
-##     "length"}: posts standing on (x, y), `length` tall.
+##     "length"}: posts standing on (x, y), `length` tall; and the boxes
+##     {"type": "base:terrain", "base:hill" or "base:platform", "x", "y" (top-left),
+##     "dir": 0, "width", "length" (height)}.
 ##     "sprites": [{"type": "base:pill_bug", "x": 8, "y": 28, "extra": 0}],
 ##     "entrance": {"x": 40.0, "y": 464.0, "type": 0},
 ##     "midway": {"x": 0.0, "y": 0.0},
@@ -166,7 +168,7 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	for object in room.objects:
 		var cell: Vector2i = object.cell
 		var entry := {"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length}
-		for key: String in ["id", "label", "link", "bends"]:
+		for key: String in ["id", "label", "link", "bends", "width"]:
 			if object.has(key):
 				entry[key] = object[key].duplicate() if object[key] is Dictionary else object[key]
 		objects.append(entry)
@@ -283,7 +285,12 @@ static func _read_objects(room: RoomData, data: Variant, where: String, errors: 
 			"dir": _int(entry.get("dir"), -1),
 			"length": _int(entry.get("length"), 0),
 		}
-		var inside: bool = object.dir >= 0 and object.dir <= 3 and object.length >= 1 and object.length <= MAX_LENGTH
+		var inside: bool = object.dir >= 0 and object.dir <= 3 and object.length >= 1
+		if object.type in BlockIds.AREAS:
+			object.width = _int(entry.get("width"), 0)
+			inside = inside and object.width >= 1 and object.width <= MAX_WIDTH and object.length <= MAX_HEIGHT
+		elif object.length > MAX_LENGTH:
+			inside = false
 		if inside and object.type == &"base:pipe" and entry.has("bends"):
 			var bends: Variant = _read_bends(entry.bends)
 			inside = bends != null

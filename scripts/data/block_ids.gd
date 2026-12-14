@@ -20,11 +20,15 @@ const BLOCKS: Array[StringName] = [
 	&"base:triangle", &"base:message", &"base:hidden_point",
 	&"base:big_coin_top", &"base:big_coin_bottom", &"base:midway",
 	&"base:dirt", &"base:post", &"base:dotted", &"base:dirt_front", &"base:hill_side",
-	&"base:pipe_door_down", &"base:pipe_door_right",
+	&"base:pipe_door_down", &"base:pipe_door_right", &"base:soil",
 ]
 ## Objects (RoomData.objects): placed and resized as a whole. In the editor
 ## they are painted like blocks.
-const OBJECTS: Array[StringName] = [&"base:pipe", &"base:goal", &"base:checkpoint"]
+const OBJECTS: Array[StringName] = [
+	&"base:pipe", &"base:goal", &"base:checkpoint", &"base:terrain", &"base:hill", &"base:platform",
+]
+## Objects dragged out as a box (width x height, `cell` = top-left corner).
+const AREAS: Array[StringName] = [&"base:terrain", &"base:hill", &"base:platform"]
 ## Blocks that only objects place: not in the editor's palette.
 const OBJECT_PARTS: Array[StringName] = [
 	&"base:pipe_door_v", &"base:pipe_door_h", &"base:pipe_door_down", &"base:pipe_door_right",

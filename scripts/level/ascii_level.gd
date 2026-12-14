@@ -97,13 +97,15 @@ const TRIANGLE_L := Vector2i(26, 0)
 ## Mouths of pipes facing down and facing right (the rim on that side).
 const PIPE_DOOR_DOWN := Vector2i(27, 0)
 const PIPE_DOOR_RIGHT := Vector2i(28, 0)
-const ATLAS_SIZE := 29
+## Solid earth under a ground top (terrain objects).
+const SOIL := Vector2i(29, 0)
+const ATLAS_SIZE := 30
 ## Blocks drawn with one tile on this layer, and decoration blocks (Decor layer).
 const BLOCK_LOOKS := {
 	&"base:ground": GROUND, &"base:block": BLOCK, &"base:one_way": ONE_WAY, &"base:ledge": LEDGE,
 	&"base:spinner": SPINNER, &"base:used": USED, &"base:coin": COIN, &"base:pipe": PIPE,
 	&"base:pipe_door_v": PIPE_DOOR_V, &"base:pipe_door_h": PIPE_DOOR_H, &"base:vine": VINE,
-	&"base:pipe_door_down": PIPE_DOOR_DOWN, &"base:pipe_door_right": PIPE_DOOR_RIGHT,
+	&"base:pipe_door_down": PIPE_DOOR_DOWN, &"base:pipe_door_right": PIPE_DOOR_RIGHT, &"base:soil": SOIL,
 	&"base:triangle": TRIANGLE_R,
 	&"base:big_coin_top": BIG_COIN_TOP, &"base:big_coin_bottom": BIG_COIN_BOTTOM, &"base:midway": MIDWAY,
 }
@@ -232,7 +234,7 @@ func load_room(room: RoomData) -> void:
 	for object in room.objects:
 		var cells := RoomData.object_cells(object)
 		for cell: Vector2i in cells:
-			refresh_cell(cell, cells[cell], {}, false)
+			refresh_object_cell(cell, cells[cell])
 	bounds = Rect2(Vector2.ZERO, Vector2(room.width, room.height) * TILE_SIZE)
 	update_internals()
 	queue_redraw()
@@ -240,6 +242,15 @@ func load_room(room: RoomData) -> void:
 
 ## Redraws one cell after an editor changed it to `block` with `props`
 ## (EMPTY clears it).
+## Draws one cell of an object (RoomData.object_cells: a block, or [block,
+## properties]).
+func refresh_object_cell(cell: Vector2i, value: Variant) -> void:
+	if value is Array:
+		refresh_cell(cell, value[0], value[1], false)
+	else:
+		refresh_cell(cell, value, {}, false)
+
+
 func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, update := true) -> void:
 	erase_cell(cell)
 	_decor.erase_cell(cell)
@@ -749,6 +760,7 @@ static func create_tile_set() -> TileSet:
 	_paint_spinner(image, DISGUISED, false)
 	_paint_tile(image, LEDGE, Color("#4a3826"), Color("#5fae4e"))
 	_paint_tile(image, DIRT_FRONT, Color("#5a4530"), Color("#5a4530"))
+	_paint_tile(image, SOIL, Color("#6b4f2f"), Color("#6b4f2f"))
 	# A hill in front of another: a lighter fill with an outlined side.
 	for side: Vector2i in [HILL_LEFT, HILL_RIGHT]:
 		var origin := side * TILE_SIZE

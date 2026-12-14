@@ -29,6 +29,7 @@ func run_all() -> void:
 	_test_rules(editor)
 	_test_pipe_bends(editor)
 	_test_goal_and_checkpoint(editor)
+	_test_box_objects_and_fill(editor)
 	editor.queue_free()
 	EditorSession.level = null
 	await test_playtest_plays_the_edited_level()
@@ -438,3 +439,42 @@ func test_goal_object_spawns_its_tape() -> void:
 	EditorSession.level = null
 	EditorSession.playtesting = false
 	await t._frames(1)
+
+
+func _test_box_objects_and_fill(editor: LevelEditor) -> void:
+	editor.new_level()
+	var level: AsciiLevel = editor.get_node("Level")
+	editor.select_block(&"base:terrain")
+	editor.drag(Vector2i(14, 20), Vector2i(10, 24))
+	var terrain: Dictionary = editor.room.objects[0]
+	var placed: bool = terrain.cell == Vector2i(10, 20) and terrain.width == 5 and terrain.length == 5
+	placed = placed and _tile(editor, Vector2i(12, 20)) == AsciiLevel.GROUND and _tile(editor, Vector2i(12, 22)) == AsciiLevel.SOIL
+	t._check(placed, "terrain is a box: ground on top, solid earth below")
+	t._check(AsciiLevel.has_collision(level.tile_at(Vector2i(12, 22))), "solid earth is solid")
+	editor.select_block(&"base:hill")
+	editor.drag(Vector2i(20, 18), Vector2i(23, 24))
+	var cells := RoomData.object_cells(editor.room.objects[1])
+	var hill: bool = cells[Vector2i(21, 18)] == &"base:ledge" and cells[Vector2i(20, 20)] == &"base:hill_side"
+	hill = hill and cells[Vector2i(23, 20)] == [&"base:hill_side", {"flip": true}] and cells[Vector2i(21, 20)] == &"base:dirt_front"
+	t._check(hill, "a hill has a one-way top, its two sides and a fill")
+	t._check(_tile(editor, Vector2i(21, 18)) == AsciiLevel.LEDGE, "the hill top lands like the reference level's ledges")
+	editor.select_block(&"base:platform")
+	editor.drag(Vector2i(30, 15), Vector2i(34, 18))
+	var platform: Dictionary = editor.room.objects[2]
+	t._check(platform.width == 5 and platform.length == 1 and _tile(editor, Vector2i(34, 15)) == AsciiLevel.ONE_WAY, "a platform stretches sideways only")
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(editor.level), errors)
+	t._check(back != null and back.first_room().objects == editor.room.objects, "box objects are saved (%s)" % "; ".join(errors))
+	editor.paint(Vector2i(31, 15), true)
+	t._check(editor.room.objects.size() == 2, "the eraser takes a whole box object")
+	editor.select_block(&"base:coin")
+	editor.toggle_box_fill()
+	editor.drag(Vector2i(40, 10), Vector2i(42, 11))
+	var coins := 0
+	for y in range(10, 12):
+		for x in range(40, 43):
+			coins += 1 if editor.room.block_at(Vector2i(x, y)) == &"base:coin" else 0
+	t._check(coins == 6 and editor.room.block_at(Vector2i(43, 10)) == BlockIds.EMPTY, "box fill paints a box of blocks")
+	editor.undo()
+	t._check(editor.room.block_at(Vector2i(41, 11)) == BlockIds.EMPTY, "and undoes as one step")
+	editor.toggle_box_fill()

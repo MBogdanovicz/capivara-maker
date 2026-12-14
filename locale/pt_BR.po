@@ -512,3 +512,21 @@ msgstr "Entrada de cano, para baixo"
 
 msgid "BLOCK_PIPE_DOOR_RIGHT"
 msgstr "Entrada de cano, para a direita"
+
+msgid "EDITOR_BOX"
+msgstr "Retângulo"
+
+msgid "EDITOR_BOX_TIP"
+msgstr "Arraste para preencher um retângulo com o bloco em vez de uma linha. B"
+
+msgid "BLOCK_TERRAIN"
+msgstr "Terreno (arraste um retângulo)"
+
+msgid "BLOCK_HILL"
+msgstr "Morro (arraste um retângulo)"
+
+msgid "BLOCK_PLATFORM"
+msgstr "Plataforma (arraste a largura)"
+
+msgid "BLOCK_SOIL"
+msgstr "Terra sólida"

@@ -45,7 +45,9 @@ The full proposal: https://claude.ai/artifact/9JBZWXdwgLmq3jWrVq6ugZ
 2. Level editor MVP, in parts:
    - 2a (done): direct Map16 painting, sprites with extra, entrance, undo/redo,
      save/open (`user://levels/*.json`), playtest (F2 both ways).
-   - 2b: objects (resizable, kept as objects in the file).
+   - 2b (done): box objects kept as objects in the file: terrain (ground
+     over solid earth), hill (the reference level's ledge), platform; Box
+     fill (B) for any block. Slopes and water need their physics first.
    - 2c (done): rooms (Room menu: switch, new, delete, size, start room),
      pipe links (Exits tool), level settings (name, time) and gameplay
      rules (`GameRules`, applied by the game to a copy of `PlayerPhysics`).
@@ -83,6 +85,8 @@ whenever the layout changes.
 | Undo / redo | Ctrl+Z / Ctrl+Y (Ctrl+Shift+Z) | Tool bar |
 | Mirror a ramp or hill side | R (Flip) | Flip button |
 | Pipe | Press at the mouth, drag to the length (it faces away from the drag); turn the drag to bend it (stays 2 wide), drag back to undo a bend | Same |
+| Terrain / hill / platform | Drag a box from any corner (platform: width only); erased whole | Same |
+| Box fill | Box (B, under the palette): a drag fills a box with the block, one undo step | Same |
 | Goal / checkpoint | One palette entry each (posts + tape, the original's object $15): press where the left post stands, drag up for the height. Loose posts, midway tape and goal tape sprite are kept only for converted levels | Same |
 | Item in a block | Sprites tool: pick the item, click (or drag it) onto a surprise or spinner block | Same |
 | Message text | Asked when placing a message block; click it again to edit | Same |
