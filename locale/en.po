@@ -535,3 +535,106 @@ msgstr "Platform (drag the width)"
 
 msgid "BLOCK_SOIL"
 msgstr "Solid earth"
+
+
+msgid "BLOCK_SPIKES"
+msgstr "Spikes"
+
+msgid "BLOCK_LAVA"
+msgstr "Lava"
+
+msgid "EDITOR_BLOCKS"
+msgstr "Blocks editor (Map16)…"
+
+msgid "EDITOR_DRAW"
+msgstr "Draw"
+
+msgid "EDITOR_DRAW_TIP"
+msgstr "Draw your own blocks for this level (Lunar Magic: Map16 editor with its graphics)"
+
+msgid "BLOCKS_TITLE"
+msgstr "Drawn blocks"
+
+msgid "BLOCKS_NEW"
+msgstr "New"
+
+msgid "BLOCKS_NEW_TIP"
+msgstr "Adds a blank block to this level"
+
+msgid "BLOCKS_DELETE"
+msgstr "Delete"
+
+msgid "BLOCKS_DELETE_TIP"
+msgstr "Deletes this block and every copy placed in the level"
+
+msgid "BLOCKS_NAME"
+msgstr "Block name"
+
+msgid "BLOCKS_ACTS_LIKE"
+msgstr "Acts like"
+
+msgid "BLOCKS_ACTS_LIKE_TIP"
+msgstr "How the block behaves in the game (Lunar Magic: acts like)"
+
+msgid "BLOCKS_FRAME_TIP"
+msgstr "Animation frame shown / number of frames"
+
+msgid "BLOCKS_FRAME_ADD"
+msgstr "Adds a frame (a copy of this one)"
+
+msgid "BLOCKS_FRAME_DELETE"
+msgstr "Deletes this frame"
+
+msgid "BLOCKS_SPEED"
+msgstr "Speed"
+
+msgid "BLOCKS_SPEED_TIP"
+msgstr "Game frames each animation frame stays on screen (60 = one second)"
+
+msgid "BLOCKS_PENCIL"
+msgstr "Pen"
+
+msgid "BLOCKS_PENCIL_TIP"
+msgstr "Paints pixels. Right button: transparent"
+
+msgid "BLOCKS_FILL"
+msgstr "Fill"
+
+msgid "BLOCKS_FILL_TIP"
+msgstr "Fills the area of one color"
+
+msgid "BLOCKS_PICKER"
+msgstr "Pick"
+
+msgid "BLOCKS_PICKER_TIP"
+msgstr "Picks the color of a pixel"
+
+msgid "BLOCKS_PREVIEW_TIP"
+msgstr "The block as it looks in the game"
+
+msgid "BLOCKS_PALETTE"
+msgstr "Palette"
+
+msgid "BLOCKS_PALETTE_TIP"
+msgstr "The level has 8 palettes of 15 colors. Changing a color changes every block that uses that palette"
+
+msgid "BLOCKS_TRANSPARENT"
+msgstr "Transparent"
+
+msgid "BLOCKS_RED"
+msgstr "R"
+
+msgid "BLOCKS_GREEN"
+msgstr "G"
+
+msgid "BLOCKS_BLUE"
+msgstr "B"
+
+msgid "BLOCKS_CHANNEL_TIP"
+msgstr "0 to 31, like the 16-bit consoles' colors"
+
+msgid "BLOCKS_CLOSE"
+msgstr "Close"
+
+msgid "BLOCKS_DEFAULT_NAME"
+msgstr "Block %d"

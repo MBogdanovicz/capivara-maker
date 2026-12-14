@@ -7,12 +7,15 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 3; version 2 kept the time in each room (the start room's
+## Layout (version 4 added drawn blocks; version 2 kept the time in each room (the start room's
 ## counted); version 1 files had a room "messages" list and one block id per
 ## variation; older files are converted on load):
 ## {
 ##   "format": "capivara-level", "version": 3,
 ##   "name": "...", "author": "...", "start_room": "main", "time": 300, "options": {...},
+##   "palettes": [["#rrggbb" x 15] x 8],   (colors of drawn blocks, BlockArt)
+##   "blocks": [{"id": "level:1", "name": "...", "acts_like": "base:block", "palette": 0,
+##               "speed": 8, "frames": ["<256 hex digits>", ...]}],  (version 4)
 ##   "rooms": [{
 ##     "id": "main", "width": 133, "height": 32,
 ##     "palette": ["", "base:ground", ...],   (index 0 = empty space)
@@ -35,7 +38,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 3
+const VERSION := 4
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -95,6 +98,8 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"start_room": level.start_room,
 		"time": level.time,
 		"options": level.options,
+		"palettes": _palettes_to_list(level.palettes),
+		"blocks": _blocks_to_list(level.blocks),
 		"rooms": rooms,
 	}
 
@@ -117,12 +122,16 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 	level.author = _text(d.get("author", ""), "author", errors)
 	level.options = _options(d.get("options", {}), errors)
 	level.time = clampi(_int(d.get("time", 0), 0), 0, MAX_TIME)
+	if d.has("palettes"):
+		_read_palettes(level, d.palettes, errors)
+	if d.has("blocks"):
+		_read_blocks(level, d.blocks, errors)
 	var rooms: Variant = d.get("rooms")
 	if not rooms is Array or (rooms as Array).is_empty() or (rooms as Array).size() > MAX_ROOMS:
 		errors.append("a level needs 1 to %d rooms" % MAX_ROOMS)
 		return null
 	for room_data: Variant in rooms:
-		var room := _room_from_dict(room_data, version, errors)
+		var room := _room_from_dict(room_data, version, errors, level.blocks)
 		if room == null:
 			continue
 		if level.rooms.has(room.id):
@@ -187,7 +196,7 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	}
 
 
-static func _room_from_dict(data: Variant, version: int, errors: Array[String]) -> RoomData:
+static func _room_from_dict(data: Variant, version: int, errors: Array[String], drawn: Dictionary) -> RoomData:
 	if not data is Dictionary:
 		errors.append("a room is not an object")
 		return null
@@ -204,7 +213,7 @@ static func _room_from_dict(data: Variant, version: int, errors: Array[String]) 
 		errors.append(where + "size %d x %d is out of range" % [width, height])
 		return null
 	room.resize(width, height)
-	if not _read_palette(room, d.get("palette"), where, errors):
+	if not _read_palette(room, d.get("palette"), where, errors, drawn):
 		return null
 	var cells: Variant = _decode_runs(d.get("layer1"), width * height, room.palette.size())
 	if cells == null:
@@ -357,14 +366,14 @@ static func _check_pipe_links(level: LevelData, errors: Array[String]) -> void:
 				errors.append("room '%s': a pipe leads to the missing room '%s'" % [room.id, object.link.room])
 
 
-static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String]) -> bool:
+static func _read_palette(room: RoomData, data: Variant, where: String, errors: Array[String], drawn: Dictionary) -> bool:
 	if not data is Array or (data as Array).is_empty() or (data as Array).size() > MAX_PALETTE:
 		errors.append(where + "the block palette is missing or too long")
 		return false
 	room.palette.clear()
 	for entry: Variant in data:
 		var block := StringName(str(entry))
-		if not entry is String or not BlockIds.is_known(block):
+		if not entry is String or not (BlockIds.is_known(block) or drawn.has(block)):
 			errors.append(where + "unknown block '%s'" % str(entry))
 			return false
 		room.palette.append(block)
@@ -409,6 +418,86 @@ static func _read_exits(room: RoomData, data: Variant, where: String, errors: Ar
 			"position": _point(entry),
 			"type": clampi(_int(entry.get("type", 0), 0), 0, MAX_ENTRANCE_TYPE),
 		}
+
+
+static func _palettes_to_list(palettes: Array[PackedColorArray]) -> Array:
+	var out: Array = []
+	for colors in palettes:
+		var row: Array = []
+		for color in colors:
+			row.append("#" + color.to_html(false))
+		out.append(row)
+	return out
+
+
+static func _blocks_to_list(blocks: Dictionary) -> Array:
+	var out: Array = []
+	for id: StringName in blocks:
+		var block: Dictionary = blocks[id]
+		var frames: Array = []
+		for frame: PackedByteArray in block.frames:
+			frames.append(BlockArt.frame_to_hex(frame))
+		out.append({
+			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
+			"palette": block.palette, "speed": block.speed, "frames": frames,
+		})
+	return out
+
+
+static func _read_palettes(level: LevelData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() != BlockArt.PALETTES:
+		errors.append("the block colors are damaged")
+		return
+	for p in BlockArt.PALETTES:
+		var row: Variant = data[p]
+		if not row is Array or (row as Array).size() != BlockArt.COLORS:
+			errors.append("the block colors are damaged")
+			return
+		var colors := PackedColorArray()
+		for hex: Variant in row:
+			if not hex is String or not Color.html_is_valid(hex):
+				errors.append("the block colors are damaged")
+				return
+			colors.append(Color.html(hex))
+		level.palettes[p] = colors
+
+
+static func _read_blocks(level: LevelData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > BlockArt.MAX_BLOCKS:
+		errors.append("too many drawn blocks")
+		return
+	for entry: Variant in data:
+		var block: Variant = _read_block(entry)
+		if block == null:
+			errors.append("a drawn block is damaged")
+			continue
+		var id := StringName(str(entry.id))
+		if level.blocks.has(id):
+			errors.append("drawn block '%s' appears twice" % id)
+			continue
+		level.blocks[id] = block
+
+
+## A BlockArt block, or null.
+static func _read_block(entry: Variant) -> Variant:
+	if not entry is Dictionary or not BlockArt.is_custom(StringName(str(entry.get("id", "")))):
+		return null
+	var acts_like := StringName(str(entry.get("acts_like", "")))
+	var frames: Variant = entry.get("frames")
+	var palette := _int(entry.get("palette"), -1)
+	var name: Variant = entry.get("name", "")
+	if not acts_like in BlockArt.ACTS_LIKE or not frames is Array or palette < 0 or palette >= BlockArt.PALETTES:
+		return null
+	if not name is String or (name as String).length() > MAX_NAME or (frames as Array).is_empty() or (frames as Array).size() > BlockArt.MAX_FRAMES:
+		return null
+	var pixels: Array[PackedByteArray] = []
+	for text: Variant in frames:
+		var frame := BlockArt.frame_from_hex(str(text))
+		if frame.is_empty():
+			return null
+		pixels.append(frame)
+	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
+	return {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed}
 
 
 ## Row-by-row cells as [run, index, run, index, ...].

@@ -529,3 +529,106 @@ msgstr ""
 
 msgid "BLOCK_SOIL"
 msgstr ""
+
+
+msgid "BLOCK_SPIKES"
+msgstr ""
+
+msgid "BLOCK_LAVA"
+msgstr ""
+
+msgid "EDITOR_BLOCKS"
+msgstr ""
+
+msgid "EDITOR_DRAW"
+msgstr ""
+
+msgid "EDITOR_DRAW_TIP"
+msgstr ""
+
+msgid "BLOCKS_TITLE"
+msgstr ""
+
+msgid "BLOCKS_NEW"
+msgstr ""
+
+msgid "BLOCKS_NEW_TIP"
+msgstr ""
+
+msgid "BLOCKS_DELETE"
+msgstr ""
+
+msgid "BLOCKS_DELETE_TIP"
+msgstr ""
+
+msgid "BLOCKS_NAME"
+msgstr ""
+
+msgid "BLOCKS_ACTS_LIKE"
+msgstr ""
+
+msgid "BLOCKS_ACTS_LIKE_TIP"
+msgstr ""
+
+msgid "BLOCKS_FRAME_TIP"
+msgstr ""
+
+msgid "BLOCKS_FRAME_ADD"
+msgstr ""
+
+msgid "BLOCKS_FRAME_DELETE"
+msgstr ""
+
+msgid "BLOCKS_SPEED"
+msgstr ""
+
+msgid "BLOCKS_SPEED_TIP"
+msgstr ""
+
+msgid "BLOCKS_PENCIL"
+msgstr ""
+
+msgid "BLOCKS_PENCIL_TIP"
+msgstr ""
+
+msgid "BLOCKS_FILL"
+msgstr ""
+
+msgid "BLOCKS_FILL_TIP"
+msgstr ""
+
+msgid "BLOCKS_PICKER"
+msgstr ""
+
+msgid "BLOCKS_PICKER_TIP"
+msgstr ""
+
+msgid "BLOCKS_PREVIEW_TIP"
+msgstr ""
+
+msgid "BLOCKS_PALETTE"
+msgstr ""
+
+msgid "BLOCKS_PALETTE_TIP"
+msgstr ""
+
+msgid "BLOCKS_TRANSPARENT"
+msgstr ""
+
+msgid "BLOCKS_RED"
+msgstr ""
+
+msgid "BLOCKS_GREEN"
+msgstr ""
+
+msgid "BLOCKS_BLUE"
+msgstr ""
+
+msgid "BLOCKS_CHANNEL_TIP"
+msgstr ""
+
+msgid "BLOCKS_CLOSE"
+msgstr ""
+
+msgid "BLOCKS_DEFAULT_NAME"
+msgstr ""

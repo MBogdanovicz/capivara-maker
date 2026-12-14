@@ -99,13 +99,18 @@ const PIPE_DOOR_DOWN := Vector2i(27, 0)
 const PIPE_DOOR_RIGHT := Vector2i(28, 0)
 ## Solid earth under a ground top (terrain objects).
 const SOIL := Vector2i(29, 0)
-const ATLAS_SIZE := 30
+## Hazards: spikes are solid and hurt on touch, lava lets the capybara in and
+## kills it (EnemyContact.check_hazards).
+const SPIKES := Vector2i(30, 0)
+const LAVA := Vector2i(31, 0)
+const ATLAS_SIZE := 32
 ## Blocks drawn with one tile on this layer, and decoration blocks (Decor layer).
 const BLOCK_LOOKS := {
 	&"base:ground": GROUND, &"base:block": BLOCK, &"base:one_way": ONE_WAY, &"base:ledge": LEDGE,
 	&"base:spinner": SPINNER, &"base:used": USED, &"base:coin": COIN, &"base:pipe": PIPE,
 	&"base:pipe_door_v": PIPE_DOOR_V, &"base:pipe_door_h": PIPE_DOOR_H, &"base:vine": VINE,
 	&"base:pipe_door_down": PIPE_DOOR_DOWN, &"base:pipe_door_right": PIPE_DOOR_RIGHT, &"base:soil": SOIL,
+	&"base:spikes": SPIKES, &"base:lava": LAVA,
 	&"base:triangle": TRIANGLE_R,
 	&"base:big_coin_top": BIG_COIN_TOP, &"base:big_coin_bottom": BIG_COIN_BOTTOM, &"base:midway": MIDWAY,
 }
@@ -119,13 +124,17 @@ const ONE_WAY_TILES: Array[Vector2i] = [ONE_WAY, LEDGE]
 ## Tiles with no collision: touched (coins, big coins, the midway tape) or
 ## only drawn. Decoration goes on the Decor layer, the rest on this one.
 const PASSABLE: Array[Vector2i] = [
-	TRIANGLE_R, TRIANGLE_L, VINE, SPINNING, COIN, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT
+	TRIANGLE_R, TRIANGLE_L, VINE, SPINNING, COIN, LAVA, BIG_COIN_TOP, BIG_COIN_BOTTOM, MIDWAY, DIRT, POST, DOTTED, HILL_LEFT, HILL_RIGHT, DIRT_FRONT
 ]
 const SOURCE_ID := 0
+## Atlas of the blocks drawn in the level (BlockArt), one row per block.
+const DRAWN_SOURCE_ID := 1
 ## Solid cells the capybara is inside of keep their look but lose their
 ## collision (this alternative tile) while the original's point rules push it
 ## out (BlockOverlap).
 const GHOST_ALT := 1
+## Drawn blocks: the mirrored look (a flipped ramp).
+const FLIP_ALT := 2
 const BOUNCE_SLOTS := 4
 const NO_SLOT := Vector2i(-9999, -9999)
 
@@ -188,6 +197,12 @@ var _bumps: Dictionary = {}
 var _effects: Node2D
 ## Decoration tiles (no collision), drawn behind this layer.
 var _decor: TileMapLayer
+## Drawn blocks: id -> atlas coords, id -> acts-like block; cell -> {tile:
+## the acts-like tile under the drawn look (what tile_at() answers), coords,
+## alt} for cells placed with a drawn block.
+var _drawn: Dictionary = {}
+var _drawn_acts: Dictionary = {}
+var _drawn_cells: Dictionary = {}
 
 
 func _ready() -> void:
@@ -213,6 +228,7 @@ func load_room(room: RoomData) -> void:
 	_hidden_points.clear()
 	_next_point = 0
 	_messages.clear()
+	_drawn_cells.clear()
 	_spin_timers.clear()
 	_bumps.clear()
 	_ghosts.clear()
@@ -242,6 +258,70 @@ func load_room(room: RoomData) -> void:
 
 ## Redraws one cell after an editor changed it to `block` with `props`
 ## (EMPTY clears it).
+## Blocks drawn in the level (LevelData.blocks): each gets a tile in a second
+## atlas, animated, with the collision of the block it acts like. Call before
+## load_room().
+func use_drawn_blocks(blocks: Dictionary, palettes: Array[PackedColorArray]) -> void:
+	clear()
+	if _decor != null:
+		_decor.clear()
+	if tile_set.has_source(DRAWN_SOURCE_ID):
+		tile_set.remove_source(DRAWN_SOURCE_ID)
+	_drawn.clear()
+	_drawn_acts.clear()
+	if blocks.is_empty():
+		return
+	var ids: Array = blocks.keys()
+	var columns := 1
+	for id: StringName in ids:
+		columns = maxi(columns, (blocks[id].frames as Array).size())
+	var image := Image.create_empty(TILE_SIZE * columns, TILE_SIZE * ids.size(), false, Image.FORMAT_RGBA8)
+	for row in ids.size():
+		var art := BlockArt.render(blocks[ids[row]], palettes)
+		image.blit_rect(art, Rect2i(Vector2i.ZERO, art.get_size()), Vector2i(0, row * TILE_SIZE))
+	var source := TileSetAtlasSource.new()
+	source.texture = ImageTexture.create_from_image(image)
+	source.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
+	tile_set.add_source(source, DRAWN_SOURCE_ID)
+	for row in ids.size():
+		var block: Dictionary = blocks[ids[row]]
+		var coords := Vector2i(0, row)
+		source.create_tile(coords)
+		var frames: int = (block.frames as Array).size()
+		if frames > 1:
+			source.set_tile_animation_frames_count(coords, frames)
+			for f in frames:
+				source.set_tile_animation_frame_duration(coords, f, block.speed / 60.0)
+		_set_up_collision(source, coords, look_of(block.acts_like))
+		source.create_alternative_tile(coords, FLIP_ALT)
+		source.get_tile_data(coords, FLIP_ALT).flip_h = true
+		_drawn[ids[row]] = coords
+		_drawn_acts[ids[row]] = block.acts_like
+
+
+## The drawn blocks' atlas (use_drawn_blocks()), or null.
+func drawn_texture() -> Texture2D:
+	if not tile_set.has_source(DRAWN_SOURCE_ID):
+		return null
+	return (tile_set.get_source(DRAWN_SOURCE_ID) as TileSetAtlasSource).texture
+
+
+## A drawn block's first frame in drawn_texture(), or an empty rect.
+func drawn_region(id: StringName) -> Rect2:
+	if not _drawn.has(id):
+		return Rect2()
+	return Rect2(_drawn[id] * TILE_SIZE, Vector2.ONE * TILE_SIZE)
+
+
+## Puts a drawn look over what _place_block() just placed at `cell`.
+func _dress(cell: Vector2i, coords: Vector2i, alternative: int) -> void:
+	if get_cell_source_id(cell) == SOURCE_ID:
+		_drawn_cells[cell] = {"tile": get_cell_atlas_coords(cell), "coords": coords, "alt": alternative}
+		set_cell(cell, DRAWN_SOURCE_ID, coords, alternative)
+	elif _decor.get_cell_source_id(cell) == SOURCE_ID:
+		_decor.set_cell(cell, DRAWN_SOURCE_ID, coords, alternative)
+
+
 ## Draws one cell of an object (RoomData.object_cells: a block, or [block,
 ## properties]).
 func refresh_object_cell(cell: Vector2i, value: Variant) -> void:
@@ -254,6 +334,7 @@ func refresh_object_cell(cell: Vector2i, value: Variant) -> void:
 func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, update := true) -> void:
 	erase_cell(cell)
 	_decor.erase_cell(cell)
+	_drawn_cells.erase(cell)
 	_contents.erase(cell)
 	_hidden_points.erase(cell)
 	_messages.erase(cell)
@@ -282,6 +363,10 @@ static func look_of(block: StringName, props: Dictionary = {}) -> Vector2i:
 
 
 func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
+	if _drawn.has(block):
+		_place_block(cell, _drawn_acts[block], props)
+		_dress(cell, _drawn[block], FLIP_ALT if props.get("flip", false) else 0)
+		return
 	var content: Content = CONTENTS.get(props.get("content", &""), Content.NONE)
 	match block:
 		&"base:surprise":
@@ -315,7 +400,7 @@ func _physics_process(_delta: float) -> void:
 		bump.frame += 1
 		if bump.frame >= BUMP_FRAMES:
 			_bumps.erase(cell)
-			set_cell(cell, SOURCE_ID, bump.after)
+			_show(cell, bump.after)
 			if bump.after == MESSAGE:
 				message_requested.emit(_messages.get(cell, ""))
 	for cell: Vector2i in _quakes.keys():
@@ -328,7 +413,7 @@ func _physics_process(_delta: float) -> void:
 		_spin_timers[cell] -= 1
 		if _spin_timers[cell] <= 0:
 			_spin_timers.erase(cell)
-			set_cell(cell, SOURCE_ID, SPINNER)
+			_show(cell, SPINNER)
 	for i in _slots.size():
 		if not _bumps.has(_slots[i]) and not _spin_timers.has(_slots[i]):
 			_slots[i] = NO_SLOT
@@ -338,7 +423,19 @@ func _physics_process(_delta: float) -> void:
 
 ## Tile kind at a cell (atlas coordinates), or Vector2i(-1, -1) when empty.
 func tile_at(cell: Vector2i) -> Vector2i:
+	if get_cell_source_id(cell) == DRAWN_SOURCE_ID:
+		return _drawn_cells[cell].tile if _drawn_cells.has(cell) else Vector2i(-1, -1)
 	return get_cell_atlas_coords(cell)
+
+
+## Shows `tile` at `cell` (GHOST_ALT: without collision), in the cell's drawn
+## look while the tile is still the one the drawn block was placed as.
+func _show(cell: Vector2i, tile: Vector2i, ghost := false) -> void:
+	var drawn: Dictionary = _drawn_cells.get(cell, {})
+	if not drawn.is_empty() and drawn.tile == tile:
+		set_cell(cell, DRAWN_SOURCE_ID, drawn.coords, GHOST_ALT if ghost else drawn.alt)
+	else:
+		set_cell(cell, SOURCE_ID, tile, GHOST_ALT if ghost else 0)
 
 
 func cell_at(global_point: Vector2) -> Vector2i:
@@ -412,6 +509,17 @@ func collect_coins(rect: Rect2) -> int:
 				erase_cell(cell)
 				count += 1
 	return count
+
+
+## True when `rect` (global coordinates) overlaps a cell showing `tile`.
+func touches_tile(rect: Rect2, tile: Vector2i) -> bool:
+	var first := cell_at(rect.position)
+	var last := cell_at(rect.end - Vector2(0.01, 0.01))
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			if tile_at(Vector2i(x, y)) == tile:
+				return true
+	return false
 
 
 ## Feet y after the original's landing rule for stand-on-top tiles: a foot
@@ -489,7 +597,8 @@ func _add_surprise(cell: Vector2i, content: Content) -> void:
 
 func _start_bump(cell: Vector2i, after: Vector2i) -> void:
 	_take_slot(cell)
-	_bumps[cell] = {"frame": 0, "after": after, "look": tile_at(cell)}
+	var drawn := get_cell_source_id(cell) == DRAWN_SOURCE_ID
+	_bumps[cell] = {"frame": 0, "after": after, "look": get_cell_atlas_coords(cell), "source": DRAWN_SOURCE_ID if drawn else SOURCE_ID}
 	# Every bouncing block is an invisible solid one until the bounce ends, a
 	# spinner too (ROM `$02:9082` InvisSldFromBncSpr; it lets things through
 	# from the last bounce frame, `$02:9090`).
@@ -515,7 +624,7 @@ func _take_slot(cell: Vector2i) -> void:
 	_bumps.erase(old)
 	if _spin_timers.has(old):
 		_spin_timers.erase(old)
-		set_cell(old, SOURCE_ID, SPINNER)
+		_show(old, SPINNER)
 		update_internals()
 	_slots[_slot_index] = cell
 
@@ -596,11 +705,11 @@ func set_ghosts(cells: Array[Vector2i]) -> void:
 		return
 	for cell in _ghosts:
 		if cell not in cells and get_cell_alternative_tile(cell) == GHOST_ALT:
-			set_cell(cell, SOURCE_ID, tile_at(cell))
+			_show(cell, tile_at(cell))
 	var changed := cells != _ghosts
 	for cell in cells:
 		if get_cell_alternative_tile(cell) != GHOST_ALT:
-			set_cell(cell, SOURCE_ID, tile_at(cell), GHOST_ALT)
+			_show(cell, tile_at(cell), true)
 			changed = true
 	_ghosts = cells.duplicate()
 	if changed:
@@ -710,9 +819,9 @@ func _ensure_effects() -> void:
 func _draw() -> void:
 	if tile_set == null:
 		return
-	var source := tile_set.get_source(SOURCE_ID) as TileSetAtlasSource
 	for cell: Vector2i in _bumps:
 		var look: Vector2i = _bumps[cell].look
+		var source := tile_set.get_source(_bumps[cell].source) as TileSetAtlasSource
 		var rect := Rect2(map_to_local(cell) - Vector2.ONE * TILE_SIZE / 2.0 + Vector2(0, bump_offset(cell)), Vector2.ONE * TILE_SIZE)
 		draw_texture_rect_region(source.texture, rect, Rect2(look * TILE_SIZE, Vector2.ONE * TILE_SIZE))
 
@@ -761,6 +870,7 @@ static func create_tile_set() -> TileSet:
 	_paint_tile(image, LEDGE, Color("#4a3826"), Color("#5fae4e"))
 	_paint_tile(image, DIRT_FRONT, Color("#5a4530"), Color("#5a4530"))
 	_paint_tile(image, SOIL, Color("#6b4f2f"), Color("#6b4f2f"))
+	_paint_hazards(image)
 	# A hill in front of another: a lighter fill with an outlined side.
 	for side: Vector2i in [HILL_LEFT, HILL_RIGHT]:
 		var origin := side * TILE_SIZE
@@ -773,6 +883,17 @@ static func create_tile_set() -> TileSet:
 	source.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
 	tiles.add_source(source, SOURCE_ID)
 
+	for x in ATLAS_SIZE:
+		var coords := Vector2i(x, 0)
+		source.create_tile(coords)
+		_set_up_collision(source, coords, coords)
+	return tiles
+
+
+## Gives the tile at `coords` the collision of the game's tile `like`.
+static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i) -> void:
+	if like in PASSABLE or like == Vector2i(-1, -1):
+		return  # No collision.
 	var half := TILE_SIZE / 2.0
 	var full_square := PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
@@ -780,19 +901,13 @@ static func create_tile_set() -> TileSet:
 	var top_slab := PackedVector2Array([
 		Vector2(-half, -half), Vector2(half, -half), Vector2(half, -half + 4), Vector2(-half, -half + 4)
 	])
-	for x in ATLAS_SIZE:
-		var coords := Vector2i(x, 0)
-		source.create_tile(coords)
-		if coords in PASSABLE:
-			continue  # No collision.
-		var data := source.get_tile_data(coords, 0)
-		data.add_collision_polygon(0)
-		data.set_collision_polygon_points(0, 0, top_slab if coords in ONE_WAY_TILES else full_square)
-		if coords in ONE_WAY_TILES:
-			data.set_collision_polygon_one_way(0, 0, true)
-		else:
-			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
-	return tiles
+	var data := source.get_tile_data(coords, 0)
+	data.add_collision_polygon(0)
+	data.set_collision_polygon_points(0, 0, top_slab if like in ONE_WAY_TILES else full_square)
+	if like in ONE_WAY_TILES:
+		data.set_collision_polygon_one_way(0, 0, true)
+	else:
+		source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
 
 
 static func _paint_tile(image: Image, coords: Vector2i, fill: Color, top: Color) -> void:
@@ -855,6 +970,23 @@ static func _paint_coin(image: Image) -> void:
 	image.fill_rect(Rect2i(origin + Vector2i(5, 2), Vector2i(6, 12)), gold)
 	image.fill_rect(Rect2i(origin + Vector2i(4, 4), Vector2i(8, 8)), gold)
 	image.fill_rect(Rect2i(origin + Vector2i(7, 5), Vector2i(2, 6)), shade)
+
+
+## Spikes: a dark base with four pale thorns. Lava: glowing red with a wavy
+## yellow surface (original looks).
+static func _paint_hazards(image: Image) -> void:
+	var origin := SPIKES * TILE_SIZE
+	image.fill_rect(Rect2i(origin + Vector2i(0, 12), Vector2i(TILE_SIZE, 4)), Color("#3b3540"))
+	for i in 4:
+		for row in 10:
+			var half := (row + 1) / 4
+			image.fill_rect(Rect2i(origin + Vector2i(i * 4 + 2 - half, 2 + row), Vector2i(half * 2 + 1, 1)), Color("#d8d4e0"))
+	origin = LAVA * TILE_SIZE
+	image.fill_rect(Rect2i(origin + Vector2i(0, 3), Vector2i(TILE_SIZE, TILE_SIZE - 3)), Color("#c8321e"))
+	image.fill_rect(Rect2i(origin + Vector2i(0, 9), Vector2i(TILE_SIZE, TILE_SIZE - 9)), Color("#9a2216"))
+	for x in TILE_SIZE:
+		image.set_pixelv(origin + Vector2i(x, 3 - (1 if (x / 4) % 2 == 0 else 0)), Color("#f2b33a"))
+		image.set_pixelv(origin + Vector2i(x, 4), Color("#f2b33a"))
 
 
 static func _paint_post(image: Image) -> void:

@@ -1,0 +1,86 @@
+class_name PixelCanvas
+extends Control
+## One frame of a drawn block (BlockArt), zoomed in, for the blocks editor:
+## the left button (or a finger) uses the tool, the right button paints
+## transparent. With `preview` it only shows the block, animated.
+
+## A pixel was pressed or dragged over with the left (or right) button.
+signal pixel_pressed(pixel: Vector2i, erase: bool)
+## The press that started with pixel_pressed() ended.
+signal stroke_ended
+
+const GRID := Color(1, 1, 1, 0.12)
+const BACK_LIGHT := Color(0.42, 0.42, 0.48)
+const BACK_DARK := Color(0.32, 0.32, 0.38)
+
+var art: Dictionary = {}
+var palettes: Array[PackedColorArray] = []
+var frame := 0
+## Show the animation instead of `frame`, with no input.
+var preview := false
+
+var _pressed := false
+var _erase := false
+var _last := Vector2i(-1, -1)
+
+
+func _ready() -> void:
+	mouse_filter = Control.MOUSE_FILTER_IGNORE if preview else Control.MOUSE_FILTER_STOP
+
+
+func _process(_delta: float) -> void:
+	if preview and is_visible_in_tree():
+		queue_redraw()
+
+
+func _draw() -> void:
+	var size_px := BlockArt.SIZE
+	var scale_px := minf(size.x, size.y) / size_px
+	# A checkerboard shows what is transparent.
+	for y in size_px / 2:
+		for x in size_px / 2:
+			var back := BACK_LIGHT if (x + y) % 2 == 0 else BACK_DARK
+			draw_rect(Rect2(Vector2(x, y) * scale_px * 2.0, Vector2.ONE * scale_px * 2.0), back)
+	if art.is_empty() or palettes.is_empty():
+		return
+	var frames: Array = art.frames
+	var shown := frame
+	if preview:
+		shown = (Engine.get_physics_frames() / maxi(1, art.speed)) % frames.size()
+	var pixels: PackedByteArray = frames[clampi(shown, 0, frames.size() - 1)]
+	var colors: PackedColorArray = palettes[clampi(art.palette, 0, BlockArt.PALETTES - 1)]
+	for i in pixels.size():
+		if pixels[i] > 0:
+			draw_rect(Rect2(Vector2(i % size_px, i / size_px) * scale_px, Vector2.ONE * scale_px), colors[pixels[i] - 1])
+	if preview:
+		return
+	for i in range(1, size_px):
+		var at := i * scale_px
+		draw_line(Vector2(at, 0), Vector2(at, size_px * scale_px), GRID)
+		draw_line(Vector2(0, at), Vector2(size_px * scale_px, at), GRID)
+
+
+func _gui_input(event: InputEvent) -> void:
+	var button := event as InputEventMouseButton
+	if button != null and button.button_index in [MOUSE_BUTTON_LEFT, MOUSE_BUTTON_RIGHT]:
+		if button.pressed and not _pressed:
+			_pressed = true
+			_erase = button.button_index == MOUSE_BUTTON_RIGHT
+			_last = Vector2i(-1, -1)
+			_press(button.position)
+		elif not button.pressed and _pressed:
+			_pressed = false
+			stroke_ended.emit()
+		accept_event()
+	var motion := event as InputEventMouseMotion
+	if motion != null and _pressed:
+		_press(motion.position)
+		accept_event()
+
+
+func _press(point: Vector2) -> void:
+	var pixel := Vector2i((point / (minf(size.x, size.y) / BlockArt.SIZE)).floor())
+	if pixel == _last or pixel.x < 0 or pixel.y < 0 or pixel.x >= BlockArt.SIZE or pixel.y >= BlockArt.SIZE:
+		return
+	_last = pixel
+	pixel_pressed.emit(pixel, _erase)

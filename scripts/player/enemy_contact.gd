@@ -28,6 +28,7 @@ static func is_stomping(c: Capybara, bug: PillBug, enemy_rect: Rect2) -> bool:
 
 
 static func check(c: Capybara, input: PlayerInput) -> void:
+	check_hazards(c)
 	var me := c.get_contact_rect()
 	var riding := c.mount != null
 	for node in c.get_tree().get_nodes_in_group(&"enemies"):
@@ -83,6 +84,22 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 					c.grab(bug)
 				else:
 					bug.kick(-1 if c.global_position.x >= bug.global_position.x else 1)
+
+
+## Hazard blocks. Spikes hurt the capybara when its body touches one (edges
+## count, so standing on them hurts); a rider is safe on them. Lava kills once
+## the feet are inside it. Simplified: the original's own hurt and lava tiles
+## still need a ROM check (docs/EDITORS.md).
+static func check_hazards(c: Capybara) -> void:
+	var level := c.get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return
+	var size := c.body_size()
+	var body := Rect2(c.global_position - Vector2(size.x / 2.0, size.y), size)
+	if level.touches_tile(Rect2(c.global_position - Vector2(1, 2), Vector2(2, 1)), AsciiLevel.LAVA):
+		c.died.emit()
+	elif c.mount == null and level.touches_tile(body.grow(1.0), AsciiLevel.SPIKES):
+		c._get_hurt()
 
 
 ## Spin jump on an enemy (ROM $01:A91C-A93C): it vanishes, small bounce. On

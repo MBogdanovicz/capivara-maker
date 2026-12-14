@@ -1,0 +1,160 @@
+extends RefCounted
+## Headless tests for drawn blocks (BlockArt): saving them, how they behave in
+## the game through their acts-like block, the hazard blocks, and the blocks
+## editor's level functions. Run from physics_tests.gd.
+
+const EditorScene := preload("res://scenes/editor/level_editor.tscn")
+
+var t: PhysicsTests
+
+
+func _init(runner: PhysicsTests) -> void:
+	t = runner
+
+
+func run_all() -> void:
+	test_round_trip_keeps_drawn_blocks()
+	test_rejects_bad_drawn_blocks()
+	test_fill()
+	await test_drawn_block_acts_like_its_block()
+	await test_spikes_hurt()
+	await test_lava_kills()
+	await test_blocks_editor()
+
+
+static func _art(acts_like: StringName) -> Dictionary:
+	var art := BlockArt.new_block("Brick")
+	art.acts_like = acts_like
+	art.palette = 3
+	var frame := BlockArt.blank_frame()
+	frame[0] = 15
+	frame[255] = 2
+	art.frames = [frame, BlockArt.blank_frame()]
+	art.speed = 12
+	return art
+
+
+func _level_with_block() -> LevelData:
+	var level := LevelEditor.blank_level()
+	level.blocks[&"level:1"] = _art(&"base:ground")
+	level.palettes[3][14] = Color(1, 0, 0)
+	level.first_room().set_block(Vector2i(4, 4), &"level:1")
+	return level
+
+
+func test_round_trip_keeps_drawn_blocks() -> void:
+	var level := _level_with_block()
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
+	t._check(back != null and errors.is_empty(), "a level with drawn blocks loads again (%s)" % "; ".join(errors))
+	if back == null:
+		return
+	t._check(back.blocks == level.blocks, "drawn blocks keep name, acts-like, palette, frames and speed")
+	t._check(back.palettes == level.palettes and back.palettes[3][14] == Color(1, 0, 0), "the level's palettes survive")
+	t._check(back.first_room().block_at(Vector2i(4, 4)) == &"level:1", "a placed drawn block survives")
+
+
+func test_rejects_bad_drawn_blocks() -> void:
+	var level := _level_with_block()
+	level.first_room().set_block(Vector2i(5, 4), &"level:9")
+	var errors: Array[String] = []
+	t._check(LevelFormat.from_json(LevelFormat.to_json(level), errors) == null, "a room using a block the level does not draw is refused")
+	var data := LevelFormat.to_dict(_level_with_block())
+	data.blocks[0].acts_like = "base:pipe"
+	errors.clear()
+	t._check(LevelFormat.from_dict(data, errors) == null, "a block acting like something it cannot is refused")
+	data = LevelFormat.to_dict(_level_with_block())
+	data.blocks[0].frames = ["zz"]
+	errors.clear()
+	t._check(LevelFormat.from_dict(data, errors) == null, "damaged pixels are refused")
+
+
+func test_fill() -> void:
+	var pixels := BlockArt.blank_frame()
+	for y in BlockArt.SIZE:
+		pixels[y * BlockArt.SIZE + 8] = 1  # A wall down the middle.
+	var filled := BlockEditor.fill(pixels, Vector2i(2, 2), 5)
+	t._check(filled[0] == 5 and filled[7] == 5 and filled[8] == 1 and filled[9] == 0, "fill stops at another color")
+
+
+func test_drawn_block_acts_like_its_block() -> void:
+	await t._setup(t._flat_map(12))
+	var level: AsciiLevel = t._level
+	var blocks := {&"level:1": _art(&"base:ground"), &"level:2": _art(&"base:coin")}
+	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.build(t._flat_map(12))
+	var floor_cell := Vector2i(3, 5)
+	level.refresh_cell(floor_cell, &"level:1")
+	t._check(level.get_cell_source_id(floor_cell) == AsciiLevel.DRAWN_SOURCE_ID, "a drawn block shows its own art")
+	t._check(level.tile_at(floor_cell) == AsciiLevel.GROUND, "and works as the block it acts like")
+	level.refresh_cell(Vector2i(4, 5), BlockIds.EMPTY)
+	level.refresh_cell(Vector2i(4, 5), &"level:1")
+	t._player.global_position = Vector2(4.5 * 16, 4 * 16)
+	await t._frames(10)
+	t._check(t._player.is_on_floor() and absf(t._player.global_position.y - 80.0) < 0.5, "the capybara stands on a drawn ground block")
+	var coins := t._player.coins
+	level.refresh_cell(Vector2i(4, 4), &"level:2")
+	await t._frames(2)
+	t._check(t._player.coins == coins + 1 and level.tile_at(Vector2i(4, 4)) == Vector2i(-1, -1), "a drawn coin is collected")
+	blocks[&"level:3"] = _art(&"base:spinner")
+	level.use_drawn_blocks(blocks, BlockArt.default_palettes())
+	level.build(t._flat_map(12))
+	var spinner := Vector2i(8, 1)
+	level.refresh_cell(spinner, &"level:3")
+	level.hit_from_below(spinner, t._player)
+	await t._frames(AsciiLevel.SPIN_FRAMES + 2)
+	var back: bool = level.tile_at(spinner) == AsciiLevel.SPINNER and level.get_cell_source_id(spinner) == AsciiLevel.DRAWN_SOURCE_ID
+	t._check(back, "a drawn spinner gets its own look back after spinning")
+
+
+func test_spikes_hurt() -> void:
+	await t._setup(t._flat_map(12))
+	t._player.set_power(Capybara.Power.BIG)
+	await t._frames(2)
+	t._check(t._player.power == Capybara.Power.BIG, "a big capybara on plain ground stays big")
+	for x in range(1, 5):
+		t._level.refresh_cell(Vector2i(x, 5), &"base:spikes")
+	await t._frames(2)
+	t._check(t._player.power == Capybara.Power.SMALL, "standing on spikes hurts")
+	t._check(t._player.is_on_floor(), "spikes are solid")
+
+
+func test_lava_kills() -> void:
+	await t._setup(t._flat_map(12))
+	var deaths := [0]
+	t._player.died.connect(func() -> void: deaths[0] += 1)
+	t._player.set_power(Capybara.Power.BIG)
+	for x in range(1, 5):
+		t._level.refresh_cell(Vector2i(x, 5), &"base:lava")
+	var died := await t._wait_for(func() -> bool: return deaths[0] > 0, 30)
+	t._check(died, "falling into lava kills even a big capybara")
+
+
+func test_blocks_editor() -> void:
+	EditorSession.level = null
+	var editor: LevelEditor = EditorScene.instantiate()
+	t.add_child(editor)
+	await t._frames(1)
+	var id := editor.add_drawn_block("Rock")
+	t._check(id == &"level:1" and editor.level.blocks[id].name == "Rock", "the blocks editor adds a block to the level")
+	var art: Dictionary = editor.level.blocks[id].duplicate(true)
+	art.acts_like = &"base:ground"
+	art.frames[0][17] = 3
+	editor.set_drawn_block(id, art)
+	t._check(editor.level.blocks[id].frames[0][17] == 3, "painting changes the block")
+	editor.select_block(id)
+	editor.paint(Vector2i(6, 10))
+	var level: AsciiLevel = editor.get_node("Level")
+	t._check(level.tile_at(Vector2i(6, 10)) == AsciiLevel.GROUND, "the drawn block is painted in the room")
+	t._check(not editor.block_tile(id).is_empty(), "the palette has its art")
+	editor.set_palette_color(0, 2, Color(0, 0, 1))
+	t._check(editor.level.palettes[0][2] == Color(0, 0, 1), "palette colors can be changed")
+	editor.undo()
+	t._check(editor.level.palettes[0][2] != Color(0, 0, 1), "undo restores the color")
+	editor.remove_drawn_block(id)
+	t._check(not editor.level.blocks.has(id) and editor.room.block_at(Vector2i(6, 10)) == BlockIds.EMPTY, "deleting a block removes its placed copies")
+	editor.undo()
+	t._check(editor.level.blocks.has(id) and editor.room.block_at(Vector2i(6, 10)) == id, "undo brings both back")
+	editor.queue_free()
+	EditorSession.level = null
+	await t._frames(1)

@@ -83,7 +83,7 @@ func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 		elif block == &"base:hidden_point":
 			draw_rect(Rect2(origin + Vector2(1, 1), Vector2(14, 14)), Color(1, 1, 1, 0.5), false, 1.0)
 			draw_string(font, origin + Vector2(5, 12), str(room.prop(cell, "number", 1)), HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE)
-		elif block == &"base:message" and room.prop(cell, "text", "") == "":
+		elif editor.level.acts_like(block) == &"base:message" and room.prop(cell, "text", "") == "":
 			draw_string(font, origin + Vector2(5, 12), "?", HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.RED)
 	for y in range(first.y, last.y):
 		for x in range(first.x, last.x):
@@ -160,10 +160,10 @@ func _draw_selection() -> void:
 	var clip: Dictionary = EditorSession.clipboard
 	var at := editor.hover_cell
 	for entry: Array in clip.blocks:
-		var look := AsciiLevel.look_of(entry[1], entry[2])
-		if look != Vector2i(-1, -1):
+		var look := editor.block_tile(entry[1], entry[2])
+		if not look.is_empty():
 			var cell_rect := Rect2(Vector2((entry[0] + at) * tile), Vector2.ONE * tile)
-			draw_texture_rect_region(editor.tile_texture(), cell_rect, Rect2(look * tile, Vector2.ONE * tile), Color(1, 1, 1, 0.5))
+			draw_texture_rect_region(look[0], cell_rect, look[1], Color(1, 1, 1, 0.5))
 	for sprite: Dictionary in clip.sprites:
 		draw_rect(Rect2(Vector2((sprite.cell + at) * tile) + Vector2(1, 1), Vector2(14, 14)), SPRITE_COLORS.get(sprite.type, Color.MAGENTA) * Color(1, 1, 1, 0.5))
 	draw_rect(Rect2(Vector2(at * tile), Vector2(clip.size * tile)), SELECTION, false, line * 2.0)
@@ -177,16 +177,22 @@ func _draw_cursor() -> void:
 	if editor.tool == LevelEditor.Tool.SELECT:
 		return
 	if editor.tool == LevelEditor.Tool.BLOCKS and not editor.erasing:
-		var look := AsciiLevel.look_of(editor.block, {"flip": editor.brush_flip})
-		if editor.block in BlockIds.OBJECTS:
-			look = EditorPanel.object_look(editor.block)
-		if look != Vector2i(-1, -1):
-			draw_texture_rect_region(editor.tile_texture(), rect, Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE), Color(1, 1, 1, 0.5))
+		var look := editor.block_tile(editor.block, {"flip": editor.brush_flip})
+		if not look.is_empty():
+			draw_texture_rect_region(look[0], rect, look[1], Color(1, 1, 1, 0.5))
 	draw_rect(rect, ERASE_CURSOR if editor.erasing else CURSOR, false, 1.0)
 
 
 static func sprite_name_key(type: StringName) -> StringName:
 	return StringName("SPRITE_" + String(type).trim_prefix("base:").to_upper())
+
+
+## A block's name for the player: its translated name, or the name a drawn
+## block was given.
+static func block_label(level: LevelData, id: StringName) -> String:
+	if level != null and level.blocks.has(id):
+		return level.blocks[id].name
+	return TranslationServer.translate(block_name_key(id))
 
 
 static func block_name_key(block: StringName) -> StringName:

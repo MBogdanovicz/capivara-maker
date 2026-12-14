@@ -46,6 +46,9 @@ var brush_flip := false
 ## Blocks tool: a drag fills a box with the block instead of a line.
 var box_fill := false
 var hover_cell := NO_CELL
+## A full-screen editor window (the blocks editor) is open: the room ignores
+## the pointer, touches and panning; key shortcuts (undo) still work.
+var covered := false
 var history := EditHistory.new()
 ## Select tool: the selected cells (empty size = none).
 var selection := Rect2i()
@@ -172,6 +175,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 	data.give_ids()
 	history.clear()
 	link_from = {}
+	_level.use_drawn_blocks(level.blocks, level.palettes)
 	_level.load_room(room)
 	_overlay.queue_redraw()
 	changed.emit()
@@ -371,10 +375,11 @@ static func _segments(path: Array) -> Array:
 
 ## Sets the text of the message block at `cell` (one undo step).
 func set_message(cell: Vector2i, text: String) -> void:
-	if room.block_at(cell) != &"base:message" or room.prop(cell, "text", "") == text:
+	var at := room.block_at(cell)
+	if level.acts_like(at) != &"base:message" or room.prop(cell, "text", "") == text:
 		return
 	_stroke = []
-	_record({"kind": "block", "cell": cell, "before": [&"base:message", room.props.get(cell, {})], "after": [&"base:message", {"text": text}]})
+	_record({"kind": "block", "cell": cell, "before": [at, room.props.get(cell, {})], "after": [at, {"text": text}]})
 	history.push(_stroke)
 	_stroke = []
 	changed.emit()
@@ -443,6 +448,59 @@ func set_header(level_name: String, time: int) -> void:
 		_change_level(func() -> void:
 			level.name = level_name
 			level.time = time)
+
+
+## Blocks editor: adds a drawn block (BlockArt) and returns its id, or "" when
+## the level has as many as it can hold.
+func add_drawn_block(block_name: String) -> StringName:
+	if level.blocks.size() >= BlockArt.MAX_BLOCKS:
+		return &""
+	var id := level.next_block_id()
+	_change_level(func() -> void: level.blocks[id] = BlockArt.new_block(block_name))
+	return id
+
+
+## Replaces a drawn block's art and settings (one undo step).
+func set_drawn_block(id: StringName, art: Dictionary) -> void:
+	if level.blocks.has(id) and level.blocks[id] != art:
+		var copy := art.duplicate(true)
+		_change_level(func() -> void: level.blocks[id] = copy)
+
+
+## Removes a drawn block and every placed copy of it.
+func remove_drawn_block(id: StringName) -> void:
+	if not level.blocks.has(id):
+		return
+	_change_level(func() -> void:
+		level.blocks.erase(id)
+		for each: RoomData in level.rooms.values():
+			for y in each.height:
+				for x in each.width:
+					if each.block_at(Vector2i(x, y)) == id:
+						each.set_block(Vector2i(x, y), BlockIds.EMPTY)
+						each.set_props(Vector2i(x, y), {}))
+	if block == id:
+		block = &"base:ground"
+
+
+## Changes one color of a level palette (every block using it changes).
+func set_palette_color(palette: int, index: int, color: Color) -> void:
+	if level.palettes[palette][index] != color:
+		_change_level(func() -> void: level.palettes[palette][index] = color)
+
+
+## Where a block's look is drawn from: [texture, region], or [] when it has
+## none (hidden points).
+func block_tile(id: StringName, props: Dictionary = {}) -> Array:
+	var region := _level.drawn_region(id)
+	if region.has_area():
+		return [_level.drawn_texture(), region]
+	var look := AsciiLevel.look_of(id, props)
+	if id in BlockIds.OBJECTS:
+		look = EditorPanel.object_look(id)
+	if look == Vector2i(-1, -1):
+		return []
+	return [tile_texture(), Rect2(look * RoomData.TILE, Vector2.ONE * RoomData.TILE)]
 
 
 ## The size of the room shown, in cells.
@@ -548,6 +606,7 @@ func _show_room(id: String, move_camera := true) -> void:
 	EditorSession.room_id = id
 	selection = Rect2i()
 	pasting = false
+	_level.use_drawn_blocks(level.blocks, level.palettes)
 	_level.load_room(room)
 	if move_camera:
 		_camera.position = room.entrance - Vector2(0, 48)
@@ -724,15 +783,15 @@ func _apply_at(cell: Vector2i) -> void:
 func _paint_block(cell: Vector2i) -> void:
 	var before := room.block_at(cell)
 	var props := {}
-	match block:
+	match level.acts_like(block):
 		&"base:triangle", &"base:hill_side":
 			if brush_flip:
 				props = {"flip": true}
 		&"base:surprise", &"base:spinner":
-			if before in BlockIds.CONTAINERS:
+			if level.acts_like(before) in BlockIds.CONTAINERS:
 				props = room.props.get(cell, {})  # Keeps what it holds.
 		&"base:message":
-			if before == &"base:message":
+			if before == block:
 				_message_cell = cell  # Clicking a message block edits its text.
 				return
 			props = {"text": ""}
@@ -788,7 +847,7 @@ func _set_block(cell: Vector2i, id: StringName, props: Dictionary) -> void:
 ## Puts the selected item in the surprise or spinner block at `cell`.
 func _put_item(cell: Vector2i) -> void:
 	var at := room.block_at(cell)
-	if not at in BlockIds.CONTAINERS:
+	if not level.acts_like(at) in BlockIds.CONTAINERS:
 		notice.emit(&"EDITOR_ITEM_NEEDS_BLOCK")
 		return
 	var props: Dictionary = room.props.get(cell, {}).duplicate()
@@ -886,12 +945,14 @@ func _redraw_cells(cells: Array) -> void:
 
 func _process(_delta: float) -> void:
 	var pan := Input.get_vector(&"move_left", &"move_right", &"move_up", &"move_down")
-	if pan != Vector2.ZERO and not _text_has_focus():
+	if pan != Vector2.ZERO and not _text_has_focus() and not covered:
 		_camera.position += pan * PAN_SPEED / _camera.zoom.x
 		_clamp_camera()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if covered and not event is InputEventKey:
+		return
 	if event is InputEventScreenTouch or event is InputEventScreenDrag:
 		_touch_input(event)
 	elif _touches.size() >= 2:

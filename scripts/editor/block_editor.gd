@@ -1,0 +1,388 @@
+class_name BlockEditor
+extends PanelContainer
+## The blocks editor (the original editor's Map16 editor with its graphics):
+## the level's drawn blocks (BlockArt), each a 16 x 16 pixel drawing in one of
+## the level's palettes, with animation frames and the block it acts like.
+## Pixel art is only drawn here: images are never imported.
+##
+## Every change is one undo step of the level editor (LevelEditor's drawn
+## block functions); a pencil stroke is applied when the button is let go.
+
+enum Tool { PENCIL, FILL, PICKER }
+
+const CANVAS_SIZE := 144
+const SWATCH := 12
+const SIDE_WIDTH := 84
+## Color channels in the original's 15-bit colors: 0..31.
+const CHANNEL_MAX := 31
+
+var editor: LevelEditor
+
+var _id: StringName = &""
+var _art: Dictionary = {}
+var _frame := 0
+var _color := 1
+var _tool := Tool.PENCIL
+var _stroking := false
+var _ids: Array[StringName] = []
+
+var _list: ItemList
+var _name: LineEdit
+var _acts: OptionButton
+var _canvas: PixelCanvas
+var _preview: PixelCanvas
+var _frame_label: Label
+var _speed: SpinBox
+var _palette: SpinBox
+var _swatches: Array[Button] = []
+var _channels: Array[SpinBox] = []
+var _body: Array[Control] = []
+
+
+func _ready() -> void:
+	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	mouse_filter = Control.MOUSE_FILTER_STOP
+	var back := StyleBoxFlat.new()
+	back.bg_color = Color(0.1, 0.1, 0.14)
+	back.set_content_margin_all(2)
+	add_theme_stylebox_override(&"panel", back)
+	var row := HBoxContainer.new()
+	add_child(row)
+	_build_list(row)
+	_build_canvas(row)
+	_build_colors(row)
+	editor.changed.connect(_reload)
+	hide()
+
+
+## Opens the editor on `id` (or the first drawn block).
+func open(id: StringName = &"") -> void:
+	show()
+	_id = id
+	_reload()
+
+
+# --- Building -----------------------------------------------------------------
+
+func _build_list(row: HBoxContainer) -> void:
+	var column := VBoxContainer.new()
+	column.custom_minimum_size = Vector2(SIDE_WIDTH, 0)
+	row.add_child(column)
+	var title := Label.new()
+	title.text = &"BLOCKS_TITLE"
+	column.add_child(title)
+	_list = ItemList.new()
+	_list.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	_list.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_list.item_selected.connect(func(index: int) -> void:
+		_id = _ids[index]
+		_frame = 0
+		_reload())
+	column.add_child(_list)
+	var buttons := HBoxContainer.new()
+	column.add_child(buttons)
+	_button(buttons, &"BLOCKS_NEW", _add_block).tooltip_text = &"BLOCKS_NEW_TIP"
+	var remove := _button(buttons, &"BLOCKS_DELETE", func() -> void: editor.remove_drawn_block(_id))
+	remove.tooltip_text = &"BLOCKS_DELETE_TIP"
+	_body.append(remove)
+	_name = LineEdit.new()
+	_name.max_length = LevelFormat.MAX_NAME
+	_name.placeholder_text = &"BLOCKS_NAME"
+	_name.text_submitted.connect(func(_text: String) -> void: _name.release_focus())
+	_name.focus_exited.connect(func() -> void: _change("name", _name.text.strip_edges()))
+	column.add_child(_name)
+	_body.append(_name)
+	var acts := Label.new()
+	acts.text = &"BLOCKS_ACTS_LIKE"
+	acts.tooltip_text = &"BLOCKS_ACTS_LIKE_TIP"
+	acts.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(acts)
+	_acts = OptionButton.new()
+	_acts.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_acts.focus_mode = Control.FOCUS_NONE
+	_acts.item_selected.connect(func(index: int) -> void: _change("acts_like", BlockArt.ACTS_LIKE[index]))
+	column.add_child(_acts)
+	_body.append(_acts)
+
+
+func _build_canvas(row: HBoxContainer) -> void:
+	var column := VBoxContainer.new()
+	row.add_child(column)
+	_canvas = PixelCanvas.new()
+	_canvas.custom_minimum_size = Vector2.ONE * CANVAS_SIZE
+	_canvas.pixel_pressed.connect(_on_pixel)
+	_canvas.stroke_ended.connect(_end_stroke)
+	column.add_child(_canvas)
+	_body.append(_canvas)
+	var frames := HBoxContainer.new()
+	column.add_child(frames)
+	_body.append(_button(frames, &"◀", func() -> void: _show_frame(_frame - 1)))
+	_frame_label = Label.new()
+	_frame_label.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_frame_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	_frame_label.tooltip_text = &"BLOCKS_FRAME_TIP"
+	frames.add_child(_frame_label)
+	_body.append(_button(frames, &"▶", func() -> void: _show_frame(_frame + 1)))
+	var add := _button(frames, &"+", _add_frame)
+	add.tooltip_text = &"BLOCKS_FRAME_ADD"
+	_body.append(add)
+	var remove := _button(frames, &"−", _remove_frame)
+	remove.tooltip_text = &"BLOCKS_FRAME_DELETE"
+	_body.append(remove)
+	var speed_label := Label.new()
+	speed_label.text = &"BLOCKS_SPEED"
+	speed_label.tooltip_text = &"BLOCKS_SPEED_TIP"
+	speed_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	frames.add_child(speed_label)
+	_speed = SpinBox.new()
+	_speed.min_value = 1
+	_speed.max_value = BlockArt.MAX_SPEED
+	_speed.value_changed.connect(func(value: float) -> void: _change("speed", int(value)))
+	frames.add_child(_speed)
+	_body.append(_speed)
+
+
+func _build_colors(row: HBoxContainer) -> void:
+	var column := VBoxContainer.new()
+	row.add_child(column)
+	var tools := HBoxContainer.new()
+	column.add_child(tools)
+	var group := ButtonGroup.new()
+	for entry: Array in [[&"BLOCKS_PENCIL", Tool.PENCIL], [&"BLOCKS_FILL", Tool.FILL], [&"BLOCKS_PICKER", Tool.PICKER]]:
+		var button := _button(tools, entry[0], func() -> void: _tool = entry[1])
+		button.tooltip_text = String(entry[0]) + "_TIP"
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = entry[1] == _tool
+		_body.append(button)
+	var top := HBoxContainer.new()
+	column.add_child(top)
+	_preview = PixelCanvas.new()
+	_preview.preview = true
+	_preview.custom_minimum_size = Vector2(32, 32)
+	_preview.tooltip_text = &"BLOCKS_PREVIEW_TIP"
+	top.add_child(_preview)
+	var palette := VBoxContainer.new()
+	top.add_child(palette)
+	var palette_label := Label.new()
+	palette_label.text = &"BLOCKS_PALETTE"
+	palette_label.tooltip_text = &"BLOCKS_PALETTE_TIP"
+	palette_label.mouse_filter = Control.MOUSE_FILTER_PASS
+	palette.add_child(palette_label)
+	_palette = SpinBox.new()
+	_palette.min_value = 1
+	_palette.max_value = BlockArt.PALETTES
+	_palette.value_changed.connect(func(value: float) -> void: _change("palette", int(value) - 1))
+	palette.add_child(_palette)
+	_body.append(_palette)
+	var grid := GridContainer.new()
+	grid.columns = 4
+	column.add_child(grid)
+	var swatch_group := ButtonGroup.new()
+	for index in BlockArt.COLORS + 1:
+		var swatch := Button.new()
+		swatch.custom_minimum_size = Vector2.ONE * SWATCH
+		swatch.focus_mode = Control.FOCUS_NONE
+		swatch.toggle_mode = true
+		swatch.button_group = swatch_group
+		swatch.pressed.connect(func() -> void: _pick_color(index))
+		grid.add_child(swatch)
+		_swatches.append(swatch)
+		_body.append(swatch)
+	_swatches[0].text = "∅"
+	_swatches[0].tooltip_text = &"BLOCKS_TRANSPARENT"
+	var channels := GridContainer.new()
+	channels.columns = 2
+	column.add_child(channels)
+	for channel: StringName in [&"BLOCKS_RED", &"BLOCKS_GREEN", &"BLOCKS_BLUE"]:
+		var label := Label.new()
+		label.text = channel
+		channels.add_child(label)
+		var spin := SpinBox.new()
+		spin.max_value = CHANNEL_MAX
+		spin.tooltip_text = &"BLOCKS_CHANNEL_TIP"
+		spin.value_changed.connect(func(_value: float) -> void: _apply_channels())
+		channels.add_child(spin)
+		_channels.append(spin)
+	_button(column, &"BLOCKS_CLOSE", hide)
+
+
+func _button(parent: Control, text: StringName, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.pressed.connect(action)
+	parent.add_child(button)
+	return button
+
+
+# --- Showing ------------------------------------------------------------------
+
+## Shows the level's blocks again (after any change, an undo included).
+func _reload() -> void:
+	if not visible or _stroking or editor.level == null:
+		return
+	var blocks := editor.level.blocks
+	_ids.assign(blocks.keys())
+	if not blocks.has(_id):
+		_id = _ids[0] if not _ids.is_empty() else &""
+	_art = (blocks[_id] as Dictionary).duplicate(true) if _id != &"" else {}
+	_list.clear()
+	for id in _ids:
+		var icon := ImageTexture.create_from_image(BlockArt.render(blocks[id], editor.level.palettes).get_region(Rect2i(0, 0, BlockArt.SIZE, BlockArt.SIZE)))
+		_list.add_item(blocks[id].name, icon)
+	if _id != &"":
+		_list.select(_ids.find(_id))
+	for control in _body:
+		if control is BaseButton:
+			(control as BaseButton).disabled = _art.is_empty()
+		elif control is LineEdit:
+			(control as LineEdit).editable = not _art.is_empty()
+		elif control is SpinBox:
+			(control as SpinBox).editable = not _art.is_empty()
+	_fill_acts()
+	if _art.is_empty():
+		_canvas.art = {}
+		_preview.art = {}
+		_canvas.queue_redraw()
+		return
+	_frame = clampi(_frame, 0, (_art.frames as Array).size() - 1)
+	_name.text = _art.name
+	_acts.select(BlockArt.ACTS_LIKE.find(_art.acts_like))
+	_speed.set_value_no_signal(_art.speed)
+	_palette.set_value_no_signal(_art.palette + 1)
+	_show_art()
+
+
+func _fill_acts() -> void:
+	_acts.clear()
+	for block in BlockArt.ACTS_LIKE:
+		_acts.add_item(EditorOverlay.block_label(null, block))
+
+
+func _show_art() -> void:
+	for canvas: PixelCanvas in [_canvas, _preview]:
+		canvas.art = _art
+		canvas.palettes = editor.level.palettes
+		canvas.frame = _frame
+		canvas.queue_redraw()
+	_frame_label.text = "%d/%d" % [_frame + 1, (_art.frames as Array).size()]
+	var colors := editor.level.palettes[_art.palette]
+	for index in _swatches.size():
+		var color := Color(0, 0, 0, 0) if index == 0 else colors[index - 1]
+		for state: StringName in [&"normal", &"hover", &"pressed", &"hover_pressed"]:
+			var box := StyleBoxFlat.new()
+			box.bg_color = color
+			box.set_border_width_all(2 if state.contains("pressed") else 0)
+			box.border_color = Color.WHITE
+			_swatches[index].add_theme_stylebox_override(state, box)
+	_swatches[_color].set_pressed_no_signal(true)
+	for spin in _channels:
+		spin.editable = _color > 0
+	if _color > 0:
+		var color := colors[_color - 1]
+		for i in 3:
+			_channels[i].set_value_no_signal(roundi(color[i] * CHANNEL_MAX))
+
+
+func _show_frame(frame: int) -> void:
+	if _art.is_empty():
+		return
+	_frame = posmod(frame, (_art.frames as Array).size())
+	_show_art()
+
+
+# --- Editing ------------------------------------------------------------------
+
+func _add_block() -> void:
+	var id := editor.add_drawn_block(tr(&"BLOCKS_DEFAULT_NAME") % (editor.level.blocks.size() + 1))
+	if id == &"":
+		return
+	_id = id
+	_frame = 0
+	_reload()
+
+
+func _change(key: String, value: Variant) -> void:
+	if _art.is_empty() or _art.get(key) == value:
+		return
+	if key == "name" and value == "":
+		_name.text = _art.name
+		return
+	_art[key] = value
+	editor.set_drawn_block(_id, _art)
+
+
+func _add_frame() -> void:
+	var frames: Array = _art.frames
+	if frames.size() >= BlockArt.MAX_FRAMES:
+		return
+	frames.insert(_frame + 1, (frames[_frame] as PackedByteArray).duplicate())
+	_frame += 1
+	editor.set_drawn_block(_id, _art)
+
+
+func _remove_frame() -> void:
+	var frames: Array = _art.frames
+	if frames.size() <= 1:
+		return
+	frames.remove_at(_frame)
+	_frame = mini(_frame, frames.size() - 1)
+	editor.set_drawn_block(_id, _art)
+
+
+func _pick_color(index: int) -> void:
+	_color = index
+	_show_art()
+
+
+## The R, G and B boxes changed the selected color of the block's palette.
+func _apply_channels() -> void:
+	if _art.is_empty() or _color == 0:
+		return
+	var color := Color(_channels[0].value / CHANNEL_MAX, _channels[1].value / CHANNEL_MAX, _channels[2].value / CHANNEL_MAX)
+	editor.set_palette_color(_art.palette, _color - 1, color)
+
+
+func _on_pixel(pixel: Vector2i, erase: bool) -> void:
+	if _art.is_empty():
+		return
+	var pixels: PackedByteArray = _art.frames[_frame]
+	var at := pixel.y * BlockArt.SIZE + pixel.x
+	var color := 0 if erase else _color
+	match _tool:
+		Tool.PICKER when not erase:
+			_pick_color(pixels[at])
+			return
+		Tool.FILL:
+			pixels = fill(pixels, pixel, color)
+		_:
+			pixels[at] = color
+	_art.frames[_frame] = pixels
+	_stroking = true
+	_show_art()
+
+
+func _end_stroke() -> void:
+	if not _stroking:
+		return
+	_stroking = false
+	editor.set_drawn_block(_id, _art)
+
+
+## Flood fill: the pixels joined to `start` with its color become `color`.
+static func fill(pixels: PackedByteArray, start: Vector2i, color: int) -> PackedByteArray:
+	var size := BlockArt.SIZE
+	var target := pixels[start.y * size + start.x]
+	if target == color:
+		return pixels
+	var todo: Array[Vector2i] = [start]
+	while not todo.is_empty():
+		var pixel: Vector2i = todo.pop_back()
+		if pixel.x < 0 or pixel.y < 0 or pixel.x >= size or pixel.y >= size:
+			continue
+		if pixels[pixel.y * size + pixel.x] != target:
+			continue
+		pixels[pixel.y * size + pixel.x] = color
+		todo.append_array([pixel + Vector2i.LEFT, pixel + Vector2i.RIGHT, pixel + Vector2i.UP, pixel + Vector2i.DOWN])
+	return pixels
