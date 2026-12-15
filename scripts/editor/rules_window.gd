@@ -22,11 +22,16 @@ const FORMS: Array[StringName] = [&"small", &"big", &"pepper", &"kite"]
 const PIPE_DIRS: Array[StringName] = [&"left", &"right", &"up", &"down"]
 
 var editor: LevelEditor
+## A drawn sprite's rules (its own triggers, no block-only actions) instead
+## of a block's.
+var for_sprite := false
 
 var _rules: Array = []
 var _rows: VBoxContainer
 var _add: Button
 var _state_window: StateWindow
+var _title: Label
+var _hint: Label
 
 
 func _ready() -> void:
@@ -38,15 +43,13 @@ func _ready() -> void:
 	add_theme_stylebox_override(&"panel", back)
 	var column := VBoxContainer.new()
 	add_child(column)
-	var title := Label.new()
-	title.text = &"RULES_TITLE"
-	column.add_child(title)
-	var hint := Label.new()
-	hint.text = &"RULES_HINT"
-	hint.autowrap_mode = TextServer.AUTOWRAP_WORD
-	hint.custom_minimum_size = Vector2(260, 0)
-	hint.modulate = Color(1, 1, 1, 0.7)
-	column.add_child(hint)
+	_title = Label.new()
+	column.add_child(_title)
+	_hint = Label.new()
+	_hint.autowrap_mode = TextServer.AUTOWRAP_WORD
+	_hint.custom_minimum_size = Vector2(260, 0)
+	_hint.modulate = Color(1, 1, 1, 0.7)
+	column.add_child(_hint)
 	# Many rules do not fit the screen: they scroll.
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 140)
@@ -58,7 +61,10 @@ func _ready() -> void:
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	_add = _button(buttons, &"RULES_ADD", func() -> void:
-		_rules.append(BlockRules.new_rule())
+		var rule := BlockRules.new_rule()
+		if for_sprite:
+			rule.trigger = &"player_top"
+		_rules.append(rule)
 		_send())
 	_button(buttons, &"STATE_OPEN", func() -> void: _state_window.open()).tooltip_text = &"STATE_OPEN_TIP"
 	_button(buttons, &"BLOCKS_CLOSE", hide)
@@ -69,6 +75,8 @@ func _ready() -> void:
 
 ## Shows `rules` (a copy is edited).
 func open(rules: Array) -> void:
+	_title.text = &"RULES_TITLE_SPRITE" if for_sprite else &"RULES_TITLE"
+	_hint.text = &"RULES_HINT_SPRITE" if for_sprite else &"RULES_HINT"
 	show_rules(rules)
 	max_size = Vector2i(get_parent().get_viewport().get_visible_rect().size)  # Never wider than the screen.
 	popup_centered()
@@ -109,12 +117,13 @@ func _card(index: int) -> PanelContainer:
 	var lines := VBoxContainer.new()
 	card.add_child(lines)
 	var top := _line(lines, &"RULES_WHEN")
-	var trigger := _options(top, _labels("RULES_TRIGGER_", BlockRules.TRIGGERS), KIND_WIDTH)
-	trigger.select(BlockRules.TRIGGERS.find(rule.trigger))
+	var triggers := _triggers()
+	var trigger := _options(top, _labels("RULES_TRIGGER_", triggers), KIND_WIDTH)
+	trigger.select(triggers.find(rule.trigger))
 	trigger.tooltip_text = tr(&"RULES_TRIGGER_TIP")  # Options are not auto-translated.
 	trigger.item_selected.connect(func(i: int) -> void:
 		_edit(func() -> void:
-			rule.trigger = BlockRules.TRIGGERS[i]
+			rule.trigger = triggers[i]
 			rule.value = 60 if rule.trigger == &"every_n" else 0))
 	var set_value := func(v: int) -> void: _edit(func() -> void: rule.value = v)
 	match rule.trigger:
@@ -126,7 +135,7 @@ func _card(index: int) -> PanelContainer:
 			_choice(top, _state_names("timers"), rule.value, set_value)
 		&"every_n":
 			_number(top, BlockRules.TRIGGER_RANGES[&"every_n"], rule.value, &"RULES_FRAMES_TIP", set_value)
-		&"room_loads":
+		&"room_loads", &"lands", &"hits_wall", &"appears":
 			pass
 		_:
 			var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
@@ -208,9 +217,10 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 	var rule: Dictionary = _rules[index]
 	var action: Dictionary = rule.actions[a]
 	var row := _line(lines, &"")
-	var kind := _options(row, _labels("RULES_ACTION_", BlockRules.ACTIONS), KIND_WIDTH)
-	kind.select(BlockRules.ACTIONS.find(action.action))
-	kind.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.actions[a] = _fresh_action(BlockRules.ACTIONS[i])))
+	var actions := _actions()
+	var kind := _options(row, _labels("RULES_ACTION_", actions), KIND_WIDTH)
+	kind.select(actions.find(action.action))
+	kind.item_selected.connect(func(i: int) -> void: _edit(func() -> void: rule.actions[a] = _fresh_action(actions[i])))
 	var set_value := func(v: int) -> void: _edit(func() -> void: action.value = v)
 	match action.action:
 		&"teleport":
@@ -286,6 +296,18 @@ func _where_line(lines: VBoxContainer, action: Dictionary) -> void:
 		_number(row, Vector2i(0, BlockRules.MAX_SEARCH), action.limit, &"RULES_LIMIT_TIP", func(v: int) -> void: _edit(func() -> void: action.limit = v))
 
 
+func _triggers() -> Array[StringName]:
+	return BlockRules.SPRITE_RULE_TRIGGERS if for_sprite else BlockRules.TRIGGERS
+
+
+func _actions() -> Array[StringName]:
+	if not for_sprite:
+		return BlockRules.ACTIONS
+	var out: Array[StringName] = []
+	out.assign(BlockRules.ACTIONS.filter(func(action: StringName) -> bool: return not action in BlockRules.BLOCK_ONLY_ACTIONS))
+	return out
+
+
 static func _value_tip(kind: StringName) -> StringName:
 	match kind:
 		&"bounce", &"push":
@@ -296,6 +318,8 @@ static func _value_tip(kind: StringName) -> StringName:
 			return &"RULES_LIVES_TIP"
 		&"invulnerable", &"shake", &"lock_toward":
 			return &"RULES_FRAMES_TIP"
+		&"sprite_walk_speed":
+			return &"SPRITES_PROP_WALK_SPEED_TIP"
 	return &"RULES_SPEED_TIP"
 
 

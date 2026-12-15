@@ -1439,7 +1439,7 @@ msgid "SPRITES_COLORS_TIP"
 msgstr "The sprite's own 15 colors (they go with it when it is shared)"
 
 msgid "SPRITES_PROPS"
-msgstr "Properties"
+msgstr "Tweaks"
 
 msgid "SPRITES_PROPS_TIP"
 msgstr "How the sprite behaves; it starts with its Model's values (Tweaker)"
@@ -1515,3 +1515,45 @@ msgstr "Max fall speed"
 
 msgid "SPRITES_PROP_MAX_FALL_TIP"
 msgstr "Fastest fall, in subpixels per frame"
+
+msgid "SPRITES_RULES_TIP"
+msgstr "What the sprite does, on top of its Model (no code)"
+
+msgid "RULES_TITLE_SPRITE"
+msgstr "Sprite rules"
+
+msgid "RULES_HINT_SPRITE"
+msgstr "When something happens to this sprite, if the conditions hold, the actions run. Sprite actions work on this sprite."
+
+msgid "RULES_TRIGGER_PLAYER_TOP"
+msgstr "Capybara lands on it"
+
+msgid "RULES_TRIGGER_PLAYER_SIDE"
+msgstr "Capybara touches it (not on top)"
+
+msgid "RULES_TRIGGER_PLAYER_TOUCH"
+msgstr "Capybara touches it"
+
+msgid "RULES_TRIGGER_LANDS"
+msgstr "It lands"
+
+msgid "RULES_TRIGGER_HITS_WALL"
+msgstr "It hits a wall"
+
+msgid "RULES_TRIGGER_APPEARS"
+msgstr "It appears"
+
+msgid "RULES_COND_SPRITE_ON_GROUND"
+msgstr "Sprite on the ground"
+
+msgid "RULES_ACTION_SPRITE_FACE"
+msgstr "Sprite faces the capybara"
+
+msgid "RULES_ACTION_SPRITE_WALK_SPEED"
+msgstr "Sprite walk speed"
+
+msgid "SPRITES_PROP_PLAYER_CONTACT"
+msgstr "Model contact"
+
+msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
+msgstr "Off: touching it does nothing by itself (no stomp, hurt or grab); its rules decide"

@@ -7,6 +7,7 @@ extends RefCounted
 
 ## name -> [kind, low, high] (kind "bool" or "int"; ranges for "int").
 const PROPS := {
+	&"player_contact": ["bool"],
 	&"stompable": ["bool"],
 	&"carryable": ["bool"],
 	&"ember_proof": ["bool"],
@@ -19,14 +20,14 @@ const PROPS := {
 	&"max_fall": ["int", 0, 127],
 }
 ## The properties each Model uses (the others would change nothing).
-const WALKER := [&"stompable", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch",
+const WALKER := [&"player_contact", &"stompable", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch",
 	&"goal_coin", &"walk_speed", &"gravity", &"max_fall"]
-const STILL := [&"stompable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
-const OBJECT := [&"carryable", &"ember_proof", &"ignores_sprites", &"goal_coin", &"gravity", &"max_fall"]
+const STILL := [&"player_contact", &"stompable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
+const OBJECT := [&"player_contact", &"carryable", &"ember_proof", &"ignores_sprites", &"goal_coin", &"gravity", &"max_fall"]
 const USED := {
 	&"base:pill_bug": WALKER, &"base:jabuti": WALKER, &"base:jabuti_winged": WALKER,
 	&"base:quero_quero": STILL, &"base:bromeliad": STILL, &"base:fire_lily": STILL,
-	&"base:macaco": [&"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
+	&"base:macaco": [&"player_contact", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
 	&"base:gold_key": OBJECT, &"base:springboard": OBJECT,
 }
 
@@ -46,7 +47,7 @@ static func defaults(model: StringName) -> Dictionary:
 	var values := {}
 	if bug != null:
 		values = {
-			&"stompable": bug.can_be_stomped(), &"carryable": true, &"ember_proof": bug.ember_proof(),
+			&"player_contact": true, &"stompable": bug.can_be_stomped(), &"carryable": true, &"ember_proof": bug.ember_proof(),
 			&"bump_proof": model in [&"base:gold_key", &"base:springboard"], &"ignores_sprites": bug.ignores_sprites(),
 			&"faces_on_touch": bug.faces_on_touch(), &"goal_coin": GoalCoin._turns_into_coin(bug),
 			&"walk_speed": bug.walk_speed, &"gravity": bug.gravity, &"max_fall": bug.max_fall_speed,

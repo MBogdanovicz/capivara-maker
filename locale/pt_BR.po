@@ -1434,7 +1434,7 @@ msgid "SPRITES_COLORS_TIP"
 msgstr "As 15 cores do próprio sprite (vão junto quando ele é compartilhado)"
 
 msgid "SPRITES_PROPS"
-msgstr "Propriedades"
+msgstr "Ajustes"
 
 msgid "SPRITES_PROPS_TIP"
 msgstr "Como o sprite se comporta; começa com os valores do Modelo (Tweaker)"
@@ -1510,3 +1510,45 @@ msgstr "Queda máxima"
 
 msgid "SPRITES_PROP_MAX_FALL_TIP"
 msgstr "Queda mais rápida, em subpixels por quadro"
+
+msgid "SPRITES_RULES_TIP"
+msgstr "O que o sprite faz, além do Modelo (sem código)"
+
+msgid "RULES_TITLE_SPRITE"
+msgstr "Regras do sprite"
+
+msgid "RULES_HINT_SPRITE"
+msgstr "Quando algo acontece com este sprite, se as condições valerem, as ações rodam. Ações de sprite valem para este sprite."
+
+msgid "RULES_TRIGGER_PLAYER_TOP"
+msgstr "Capivara cai em cima"
+
+msgid "RULES_TRIGGER_PLAYER_SIDE"
+msgstr "Capivara encosta (sem ser em cima)"
+
+msgid "RULES_TRIGGER_PLAYER_TOUCH"
+msgstr "Capivara encosta"
+
+msgid "RULES_TRIGGER_LANDS"
+msgstr "Ele pousa"
+
+msgid "RULES_TRIGGER_HITS_WALL"
+msgstr "Ele bate numa parede"
+
+msgid "RULES_TRIGGER_APPEARS"
+msgstr "Ele aparece"
+
+msgid "RULES_COND_SPRITE_ON_GROUND"
+msgstr "Sprite no chão"
+
+msgid "RULES_ACTION_SPRITE_FACE"
+msgstr "Sprite vira para a capivara"
+
+msgid "RULES_ACTION_SPRITE_WALK_SPEED"
+msgstr "Velocidade do sprite"
+
+msgid "SPRITES_PROP_PLAYER_CONTACT"
+msgstr "Contato do Modelo"
+
+msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
+msgstr "Desligado: encostar nele não faz nada sozinho (sem pisão, dano ou pegar); as regras decidem"

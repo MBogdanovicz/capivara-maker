@@ -536,6 +536,12 @@ func is_carryable() -> bool:
 	return tweaks.get(&"carryable", true)
 
 
+## Whether the capybara touching it gets the Model's usual contact (stomp,
+## hurt, grab...). A drawn sprite can turn it off and use its rules instead.
+func has_player_contact() -> bool:
+	return tweaks.get(&"player_contact", true)
+
+
 ## Kite spins, quakes and bumped blocks hit it (callers check this before
 ## bump_from_below; the key and the springboard ignore them anyway).
 func is_bumpable() -> bool:

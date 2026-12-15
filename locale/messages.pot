@@ -1509,3 +1509,45 @@ msgstr ""
 
 msgid "SPRITES_PROP_MAX_FALL_TIP"
 msgstr ""
+
+msgid "SPRITES_RULES_TIP"
+msgstr ""
+
+msgid "RULES_TITLE_SPRITE"
+msgstr ""
+
+msgid "RULES_HINT_SPRITE"
+msgstr ""
+
+msgid "RULES_TRIGGER_PLAYER_TOP"
+msgstr ""
+
+msgid "RULES_TRIGGER_PLAYER_SIDE"
+msgstr ""
+
+msgid "RULES_TRIGGER_PLAYER_TOUCH"
+msgstr ""
+
+msgid "RULES_TRIGGER_LANDS"
+msgstr ""
+
+msgid "RULES_TRIGGER_HITS_WALL"
+msgstr ""
+
+msgid "RULES_TRIGGER_APPEARS"
+msgstr ""
+
+msgid "RULES_COND_SPRITE_ON_GROUND"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_FACE"
+msgstr ""
+
+msgid "RULES_ACTION_SPRITE_WALK_SPEED"
+msgstr ""
+
+msgid "SPRITES_PROP_PLAYER_CONTACT"
+msgstr ""
+
+msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
+msgstr ""

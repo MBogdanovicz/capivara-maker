@@ -34,7 +34,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 	for node in c.get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
 		if bug == null or bug == c.carried or bug == c.carried_too or not bug.can_touch_player() \
-				or not bug.player_contact_due():
+				or not bug.player_contact_due() or not bug.has_player_contact():
 			continue
 		var rect := bug.get_contact_rect()
 		# Touching edges already count, like the original's overlap test.
@@ -95,6 +95,7 @@ static func check_hazards(c: Capybara, input: PlayerInput = null) -> void:
 	if level == null:
 		return
 	level.rules.check(c, input)
+	level.rules.check_drawn_contacts(c)
 	var size := c.body_size()
 	var body := Rect2(c.global_position - Vector2(size.x / 2.0, size.y), size)
 	if level.touches_tile(Rect2(c.global_position - Vector2(1, 2), Vector2(2, 1)), AsciiLevel.LAVA):

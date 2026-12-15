@@ -37,6 +37,20 @@ const TRIGGERS: Array[StringName] = [
 	&"sprite_top", &"sprite_below", &"sprite_side", &"sprite_body",
 	&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n",
 ]
+## A drawn sprite's own triggers (its rules, SpriteArt "rules"): the
+## capybara lands on it (the stomp test), touches it otherwise, touches it at
+## all (timed like block contacts), and its own moments: it lands, runs
+## into a wall, appears. The sprite is the one the sprite conditions and
+## actions work on. Global triggers run for every copy of it in the room.
+const SPRITE_OWN_TRIGGERS: Array[StringName] = [&"player_top", &"player_side", &"player_touch", &"lands", &"hits_wall", &"appears"]
+const PLAYER_TRIGGERS: Array[StringName] = [&"player_top", &"player_side", &"player_touch"]
+## The triggers the sprites editor offers.
+const SPRITE_RULE_TRIGGERS: Array[StringName] = [
+	&"player_top", &"player_side", &"player_touch", &"lands", &"hits_wall", &"appears",
+	&"switch_changed", &"counter_changed", &"timer_ended", &"every_n",
+]
+## Actions that need a block (a sprite's rules cannot use them).
+const BLOCK_ONLY_ACTIONS: Array[StringName] = [&"enter_pipe", &"spring"]
 const TRIGGER_RANGES := {
 	&"switch_changed": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_changed": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"timer_ended": Vector2i(0, LevelState.MAX_TIMERS - 1), &"every_n": Vector2i(1, 600),
@@ -47,7 +61,7 @@ const CONDITIONS: Array[StringName] = [
 	&"form", &"spinning", &"riding", &"carrying", &"on_ground", &"invulnerable", &"ducking", &"held_toward",
 	&"moving_up", &"moving_down", &"facing", &"held", &"pressed",
 	&"x_speed_above", &"y_speed_above", &"random", &"switch_on", &"counter_is", &"timer_running",
-	&"sprite_is", &"sprite_kicked", &"sprite_carried", &"sprite_stunned",
+	&"sprite_is", &"sprite_kicked", &"sprite_carried", &"sprite_stunned", &"sprite_on_ground",
 ]
 ## Sprite types sprite_is can name (its value is an index here).
 const SPRITE_TYPES: Array[StringName] = [
@@ -77,7 +91,7 @@ const ACTIONS: Array[StringName] = [
 	&"hurt", &"kill", &"set_form", &"invulnerable", &"coins", &"lives", &"enter_pipe",
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
-	&"sprite_kill", &"sprite_stun", &"sprite_bounce", &"sprite_turn", &"sprite_coin",
+	&"sprite_kill", &"sprite_stun", &"sprite_bounce", &"sprite_turn", &"sprite_coin", &"sprite_face", &"sprite_walk_speed",
 ]
 ## Actions on a cell (offset / search).
 const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter"]
@@ -94,6 +108,7 @@ const ACTION_RANGES := {
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"counter_add": Vector2i(0, LevelState.MAX_COUNTERS - 1), &"timer_start": Vector2i(0, LevelState.MAX_TIMERS - 1),
 	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_bounce": Vector2i(1, 127),
+	&"sprite_walk_speed": Vector2i(0, 64),
 }
 ## What a switch action does (`mode`): on, off, the other way.
 const SWITCH_MODES: Array[StringName] = [&"on", &"off", &"toggle"]
@@ -156,6 +171,10 @@ var _cell := Vector2i.ZERO
 var _lock := 0
 ## A head hit from below is running its rules (bump()).
 var _bumping := false
+## Drawn sprites (instance id) -> [on the floor, on a wall] last frame.
+var _drawn_seen: Dictionary = {}
+## "instance trigger" keys of the capybara's contacts with drawn sprites.
+var _drawn_touching: Dictionary = {}
 
 
 func _init(level: AsciiLevel) -> void:
@@ -188,6 +207,8 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = 16
 		&"sprite_bounce":
 			value = 48
+		&"sprite_walk_speed":
+			value = 8
 		&"end_level", &"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop":
 			value = 0
 	return {
@@ -232,7 +253,7 @@ static func from_data(data: Variant) -> Dictionary:
 	rule.timing = StringName(str(data.get("timing", "")))
 	var conditions: Variant = data.get("conditions", [])
 	var actions: Variant = data.get("actions", [])
-	if not rule.trigger in TRIGGERS or not rule.timing in TIMINGS or not conditions is Array or not actions is Array:
+	if not (rule.trigger in TRIGGERS or rule.trigger in SPRITE_OWN_TRIGGERS) or not rule.timing in TIMINGS or not conditions is Array or not actions is Array:
 		return {}
 	if (conditions as Array).size() > MAX_CONDITIONS or (actions as Array).size() > MAX_ACTIONS:
 		return {}
@@ -245,6 +266,20 @@ static func from_data(data: Variant) -> Dictionary:
 	var values: Vector2i = TRIGGER_RANGES.get(rule.trigger, Vector2i.ZERO)
 	rule.value = clampi(_number(data.get("value", 0)), values.x, values.y)
 	return rule
+
+
+## A drawn block's or sprite's rules from the level file, or null when they
+## are damaged.
+static func read_rules(data: Variant) -> Variant:
+	if not data is Array or (data as Array).size() > MAX_RULES:
+		return null
+	var rules: Array = []
+	for entry: Variant in data:
+		var rule := from_data(entry)
+		if rule.is_empty():
+			return null
+		rules.append(rule)
+	return rules
 
 
 ## A whole number from a level file (0 when it is not a number).
@@ -344,6 +379,20 @@ func load(blocks: Dictionary) -> void:
 				_global[rule.trigger].append(id)
 
 
+## Takes the rules of the level's drawn sprites (SpriteArt), after load().
+func load_sprites(sprites: Dictionary) -> void:
+	_drawn_seen.clear()
+	_drawn_touching.clear()
+	for id: StringName in sprites:
+		var rules: Array = sprites[id].get("rules", [])
+		if rules.is_empty():
+			continue
+		_rules[id] = rules
+		for rule: Dictionary in rules:
+			if rule.trigger in GLOBAL_TRIGGERS and not id in _global.get_or_add(rule.trigger, []):
+				_global[rule.trigger].append(id)
+
+
 ## Back to the level's start state (a new try: start or after dying).
 func reset_state(defs: Dictionary) -> void:
 	state.reset(defs)
@@ -362,6 +411,7 @@ func room_loaded() -> void:
 func tick() -> void:
 	_frame += 1
 	_check_sprites()
+	_check_drawn()
 	for index in state.tick():
 		_events.append([&"timer_ended", index])
 	for id: StringName in _global.get(&"every_n", []):
@@ -380,6 +430,98 @@ func _run_events() -> void:
 			for rule: Dictionary in _rules[id]:
 				if rule.trigger == event[0] and (event[0] == &"room_loads" or rule.value == event[1]):
 					_run_on_cells(id, rule)
+
+
+# --- Drawn sprites' own rules --------------------------------------------------
+
+## Once a frame: a drawn sprite's own moments (appears, lands, hits a wall).
+func _check_drawn() -> void:
+	if not _level.is_inside_tree():
+		return
+	var c := _level.get_tree().get_first_node_in_group(&"player") as Capybara
+	if c == null:
+		return
+	var seen := {}
+	for bug in _drawn_sprites(&""):
+		var key := bug.get_instance_id()
+		var now := [bug.is_on_floor(), bug.is_on_wall()]
+		seen[key] = now
+		var was: Array = _drawn_seen.get(key, [])
+		if was.is_empty():
+			_fire_drawn(bug, &"appears", &"", c)
+			continue
+		if now[0] and not was[0]:
+			_fire_drawn(bug, &"lands", &"", c)
+		if now[1] and not was[1] and is_instance_valid(bug):
+			_fire_drawn(bug, &"hits_wall", &"", c)
+	_drawn_seen = seen
+
+
+## The capybara's contacts with drawn sprites, in its turn before the usual
+## contact (EnemyContact), by timing like block contacts: top when the stomp
+## test passes, side otherwise, touch either way.
+func check_drawn_contacts(c: Capybara) -> void:
+	if _rules.is_empty():
+		return
+	var me := c.get_contact_rect()
+	var now := {}
+	var bugs := {}
+	for bug in _drawn_sprites(&""):
+		if bug == c.carried or bug == c.carried_too or not bug.can_touch_player():
+			continue
+		var rect := bug.get_contact_rect()
+		if not me.intersects(rect, true):
+			continue
+		var key := bug.get_instance_id()
+		bugs[key] = bug
+		now["%d player_touch" % key] = true
+		now["%d %s" % [key, "player_top" if EnemyContact.is_stomping(c, bug, rect) else "player_side"]] = true
+	var before := _drawn_touching
+	_drawn_touching = now
+	for key: String in now:
+		var parts := key.split(" ")
+		var bug: PillBug = bugs[int(parts[0])]
+		if is_instance_valid(bug) and bug.mode != PillBug.Mode.DEAD:
+			_fire_drawn(bug, StringName(parts[1]), &"start" if not before.has(key) else &"", c)
+	for key: String in before:
+		var parts := key.split(" ")
+		if not now.has(key) and not now.has(parts[0] + " player_touch"):
+			var bug := instance_from_id(int(parts[0])) as PillBug
+			if bug != null and is_instance_valid(bug):
+				_fire_drawn(bug, StringName(parts[1]), &"end", c)
+	_run_events()
+
+
+## The drawn sprites in the room with rules (only those of `id` unless "").
+func _drawn_sprites(id: StringName) -> Array[PillBug]:
+	var out: Array[PillBug] = []
+	for node in _level.get_tree().get_nodes_in_group(&"enemies"):
+		var bug := node as PillBug
+		if bug == null or bug.mode == PillBug.Mode.DEAD or bug.is_queued_for_deletion():
+			continue
+		var drawn: StringName = bug.get_meta(&"drawn_sprite", &"")
+		if _rules.has(drawn) and (id == &"" or drawn == id):
+			out.append(bug)
+	return out
+
+
+## Runs the rules of `bug`'s drawn sprite for `trigger` (timed for capybara
+## contacts, as _fire_key does).
+func _fire_drawn(bug: PillBug, trigger: StringName, timing: StringName, c: Capybara) -> void:
+	for rule: Dictionary in (_rules.get(bug.get_meta(&"drawn_sprite", &""), []) as Array).duplicate():
+		if rule.trigger != trigger or not is_instance_valid(bug):
+			continue
+		var due: bool = trigger not in PLAYER_TRIGGERS or rule.timing == timing or (rule.timing == &"every" and timing != &"end")
+		if due:
+			_run_drawn(bug, rule, c)
+
+
+func _run_drawn(bug: PillBug, rule: Dictionary, c: Capybara) -> void:
+	_sprite = bug
+	_cell = _level.cell_at(bug.global_position - Vector2(0.0, 1.0))
+	if _passes(rule.conditions, c):
+		_run_all(rule.actions.filter(func(a: Dictionary) -> bool: return not a.action in BLOCK_ONLY_ACTIONS), _cell, c)
+	_sprite = null
 
 
 # --- Sprites --------------------------------------------------------------------
@@ -459,12 +601,27 @@ func _run_on_sprite(action: Dictionary) -> void:
 			_sprite.x_speed = -_sprite.x_speed
 		&"sprite_coin":
 			_sprite.turn_into_coin(away)
+		&"sprite_face":
+			var c := _level.get_tree().get_first_node_in_group(&"player") as Node2D
+			if c != null:
+				_sprite.face_toward(c.global_position.x)
+				if signf(_sprite.x_speed) == -_sprite.direction:
+					_sprite.x_speed = -_sprite.x_speed
+		&"sprite_walk_speed":
+			_sprite.walk_speed = action.value
+			if _sprite.is_on_floor() and _sprite.mode == PillBug.Mode.WALK:
+				_sprite.x_speed = _sprite.walk_speed * _sprite.direction
 
 
-## Runs `rule` (a global trigger's) for every copy of block `id` in the room.
+## Runs `rule` (a global trigger's) for every copy of block (or drawn
+## sprite) `id` in the room.
 func _run_on_cells(id: StringName, rule: Dictionary) -> void:
 	var c := _level.get_tree().get_first_node_in_group(&"player") as Capybara if _level.is_inside_tree() else null
 	if c == null:
+		return
+	if String(id).begins_with(SpriteArt.PREFIX):
+		for bug in _drawn_sprites(id):
+			_run_drawn(bug, rule, c)
 		return
 	for cell in _level.cells_with(id):
 		_cell = cell
@@ -689,6 +846,8 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 			result = _sprite != null and _sprite.mode == PillBug.Mode.CARRIED
 		&"sprite_stunned":
 			result = _sprite != null and _sprite.mode == PillBug.Mode.STUNNED
+		&"sprite_on_ground":
+			result = _sprite != null and _sprite.is_on_floor()
 	return result
 
 

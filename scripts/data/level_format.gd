@@ -538,19 +538,6 @@ static func _read_blocks(level: LevelData, data: Variant, errors: Array[String])
 			block.used = &""  # A look that is gone: the plain used block.
 
 
-## A drawn block's rules (BlockRules), or null when they are damaged.
-static func _read_rules(data: Variant) -> Variant:
-	if not data is Array or (data as Array).size() > BlockRules.MAX_RULES:
-		return null
-	var rules: Array = []
-	for entry: Variant in data:
-		var rule := BlockRules.from_data(entry)
-		if rule.is_empty():
-			return null
-		rules.append(rule)
-	return rules
-
-
 ## A BlockArt block, or null.
 static func _read_block(entry: Variant) -> Variant:
 	if not entry is Dictionary or not BlockArt.is_custom(StringName(str(entry.get("id", "")))):
@@ -571,7 +558,7 @@ static func _read_block(entry: Variant) -> Variant:
 		pixels.append(frame)
 	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
 	var used := StringName(str(entry.get("used", "")))
-	var rules: Variant = _read_rules(entry.get("rules", []))
+	var rules: Variant = BlockRules.read_rules(entry.get("rules", []))
 	var solid_player := StringName(str(entry.get("solid_player", "acts_like")))
 	var solid_sprites := StringName(str(entry.get("solid_sprites", "acts_like")))
 	if rules == null or not solid_player in BlockArt.SOLIDITY or not solid_sprites in BlockArt.SOLIDITY:

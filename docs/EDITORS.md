@@ -225,7 +225,7 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
 Proposal and Marcelo's answers (Dec 14): drawn sprites work like drawn
 blocks. Build order: 1 carryable springboard (fixed sprite, done), 2 format +
 basic editor (done), 3 Tweaker-style properties (done), 4 sprite rules (the block
-rules system), 5 sprites with no Model (rules only) and spawning sprites.
+rules system, done), 5 sprites with no Model (rules only) and spawning sprites.
 
 - `scripts/data/sprite_art.gd` (SpriteArt): a drawn sprite is
   {name, model, width, height (8..32), colors (its own 15), box, states}.
@@ -254,6 +254,17 @@ rules system), 5 sprites with no Model (rules only) and spawning sprites.
   `is_bumpable`, goal coin); walk speed, gravity and max fall set the node's
   values. Each Model lists only the properties that change something for it
   (SpriteTweaks.USED); changing the Model drops the others.
+- Rules (the Rules button; RulesWindow with `for_sprite`): the block rules
+  system (BlockRules) with the sprite's own triggers: the capybara lands on
+  it (the stomp test), touches its side, touches it (timed start/every/end,
+  checked in the capybara's turn before the usual contact,
+  `check_drawn_contacts`), and its own moments (lands, hits a wall,
+  appears; `_check_drawn` in `tick`), plus the global triggers for every
+  copy in the room. Sprite conditions/actions work on the sprite itself
+  (new: on the ground, face the capybara, walk speed). Block-only actions
+  (enter pipe, spring) are left out. The "Model contact" property off
+  drops the Model's own contact with the capybara (no stomp, hurt or grab),
+  so rules decide: e.g. a spiky sprite you bounce off with any jump.
 - Not yet: the shell-less jabuti that leaves a stomped jabuti keeps the
   default look.
 
