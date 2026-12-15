@@ -60,7 +60,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 					elif spin:
 						spin_kill(c, bug, input)
 					else:
-						bug.stomp()
+						bug.take_stomp()
 						bounce(c, input)
 						c._bounce_chain += 1
 				elif c.slide.hit_enemy(c, bug):

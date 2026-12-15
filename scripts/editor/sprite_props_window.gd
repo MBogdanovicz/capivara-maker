@@ -75,6 +75,18 @@ func open(model: StringName, props: Dictionary) -> void:
 			check.toggled.connect(func(_on: bool) -> void: _apply())
 			_checks.add_child(check)
 			field = check
+		elif spec[0] == "enum":
+			var label := Label.new()
+			label.text = key
+			label.tooltip_text = key + "_TIP"
+			label.mouse_filter = Control.MOUSE_FILTER_PASS
+			_numbers.add_child(label)
+			var menu := OptionButton.new()
+			for choice: StringName in spec[1]:
+				menu.add_item(key + "_" + String(choice).to_upper())
+			menu.item_selected.connect(func(_index: int) -> void: _apply())
+			_numbers.add_child(menu)
+			field = menu
 		else:
 			var label := Label.new()
 			label.text = key
@@ -101,7 +113,7 @@ func props() -> Dictionary:
 	var out := {}
 	for name: StringName in _fields:
 		var field: Control = _fields[name]
-		var value: Variant = (field as CheckBox).button_pressed if field is CheckBox else int((field as SpinBox).value)
+		var value: Variant = _value_of(field)
 		if value != model_values.get(name):
 			out[name] = value
 	return out
@@ -114,8 +126,18 @@ func _show(props_now: Dictionary) -> void:
 		var field: Control = _fields[name]
 		if field is CheckBox:
 			(field as CheckBox).set_pressed_no_signal(value)
+		elif field is OptionButton:
+			(field as OptionButton).select(value)
 		else:
 			(field as SpinBox).set_value_no_signal(value)
+
+
+static func _value_of(field: Control) -> Variant:
+	if field is CheckBox:
+		return (field as CheckBox).button_pressed
+	if field is OptionButton:
+		return (field as OptionButton).selected
+	return int((field as SpinBox).value)
 
 
 func _apply() -> void:

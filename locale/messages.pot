@@ -1563,3 +1563,18 @@ msgstr ""
 
 msgid "RULES_SPAWN_Y_TIP"
 msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_MODEL"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_SMUSHED"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
+msgstr ""

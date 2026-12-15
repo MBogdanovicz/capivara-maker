@@ -1569,3 +1569,18 @@ msgstr "Speed toward the capybara, in subpixels per frame (negative: away; a wal
 
 msgid "RULES_SPAWN_Y_TIP"
 msgstr "Vertical speed, in subpixels per frame (negative: up)"
+
+msgid "SPRITES_PROP_STOMP_RESULT"
+msgstr "When stomped"
+
+msgid "SPRITES_PROP_STOMP_RESULT_TIP"
+msgstr "What a stomp does to it (if it can be stomped): the Model's own, smushed flat, or falls straight off the screen (like a bullet)"
+
+msgid "SPRITES_PROP_STOMP_RESULT_MODEL"
+msgstr "Model's"
+
+msgid "SPRITES_PROP_STOMP_RESULT_SMUSHED"
+msgstr "Smushed"
+
+msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
+msgstr "Falls off"

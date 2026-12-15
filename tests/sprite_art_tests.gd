@@ -27,6 +27,7 @@ func run_all() -> void:
 	await test_rules_on_switch()
 	await test_model_less_sprite()
 	await test_spawn_sprite_rule()
+	await test_stomp_results()
 
 
 func _sample() -> Dictionary:
@@ -313,3 +314,21 @@ func test_spawn_sprite_rule() -> void:
 		t._check(bug.direction == -1 and bug.y_speed < 0.0, "facing and moving toward the capybara, thrown up (dir %d, y %.0f)" % [bug.direction, bug.y_speed])
 	await t._frames(40)
 	t._check(t.get_tree().get_nodes_in_group(&"rule_spawned").size() <= BlockRules.MAX_SPAWNED, "never more than the spawn limit at once")
+
+
+func test_stomp_results() -> void:
+	for result in [2, 1]:
+		await t._setup(t._flat_map(40))
+		var props := {&"player_contact": true, &"stompable": true, &"stomp_result": result, &"gravity": 0}
+		var bug := _spiky(Vector2(200, 40), props, [], &"base:none")
+		var p := t._player
+		p.global_position = Vector2(200, 24)
+		p.y_speed = 32.0
+		var hit := await t._wait_for(func() -> bool: return bug.mode == PillBug.Mode.DEAD, 12)
+		t._check(hit and p.y_speed < 0.0, "a stomp kills a sprite set to %s and the capybara bounces" % ["falls", "smushed"][result - 1])
+		var y := bug.global_position.y
+		await t._frames(10)
+		if result == 2:
+			t._check(bug.global_position.y > y + 1.0, "falling off the screen: it falls straight down even with gravity 0")
+		else:
+			t._check(bug.smushed and is_equal_approx(bug.global_position.y, y), "smushed: it stays flat where it was")

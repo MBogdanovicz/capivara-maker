@@ -42,6 +42,11 @@ const RELEASE_GRACE_FRAMES := 16
 const SPRITE_CONTACT_X := 16.0
 const SPRITE_CONTACT_Y := 12.0
 ## Speed of an enemy knocked out by another (ROM $01:A5EF-A5FD, $01:A685).
+## Smushed by a stomp (status 3): shown flat for $20 frames (ROM $01:A9D3).
+const SMUSH_FRAMES := 32
+## A sprite falling off the screen (status 2) falls like any sprite.
+const DEAD_GRAVITY := 3.0
+const DEAD_MAX_FALL := 64.0
 const KNOCK_OUT_X := 16.0
 const KNOCK_OUT_Y := -48.0
 ## A bumped block throws what stands on it up at 64 and 8 sideways, away from
@@ -79,6 +84,8 @@ var stun_timer: int = 0
 ## Lying upside down (hit from below, ROM $15F6 bit 7). Only shells care.
 var upside_down: bool = false
 
+## Smushed flat by a stomp (a drawn sprite's stomp result).
+var smushed: bool = false
 var _grace: int = 0
 ## Frames with no contact with other enemies (ROM $1564).
 var _no_sprite_contact: int = 0
@@ -281,6 +288,26 @@ func player_contact_due() -> bool:
 func stomp() -> void:
 	mode = Mode.STUNNED
 	stun_timer = STUN_TIME
+
+
+## Landed on by the capybara, as its stomp result says (a drawn sprite's
+## property, ROM $01:A9BE-A9F2): the Model's own stomp, smushed flat
+## ($1656 bit 5, status 3), or falling straight down off the screen ($1662
+## bit 7, status 2, speeds 0).
+func take_stomp() -> void:
+	match int(tweaks.get(&"stomp_result", 0)):
+		1:
+			mode = Mode.DEAD
+			smushed = true
+			_dead_frames = 0
+			x_speed = 0.0
+			y_speed = 0.0
+			collision_mask = 0
+		2:
+			knock_out(0)
+			y_speed = 0.0
+		_:
+			stomp()
 
 
 ## Destroyed by a spin jump: vanishes in a puff.
@@ -599,8 +626,12 @@ func _process_dead() -> void:
 		if _dead_frames > 20:
 			queue_free()
 		return
+	if smushed:
+		if _dead_frames >= SMUSH_FRAMES:
+			queue_free()
+		return
 	global_position += Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
-	y_speed = minf(y_speed + gravity, max_fall_speed)
+	y_speed = minf(y_speed + DEAD_GRAVITY, DEAD_MAX_FALL)
 	if _dead_frames > 180:
 		queue_free()
 	queue_redraw()
