@@ -1,16 +1,18 @@
-class_name LmImportWindow
-extends PopupPanel
-## Brings pixel art from the original's level editor (Lunar Magic) into a
-## drawing: open a GFX/ExGFX ".bin" sheet and, if wanted, a ".pal" palette
+class_name GraphicsImportWindow
+extends Window
+## Brings pixel art made for the original's level editors (SNES graphics)
+## into a drawing: open a GFX/ExGFX ".bin" sheet and, if wanted, a ".pal" palette
 ## (SnesGraphics), or a ".zip" holding them (its .bin and .pal files are
 ## listed; a credits or readme text fills the credits), pick the palette row, drag over whole 8 x 8 tiles of the
 ## sheet and paste them into the shown frame at a spot, mirrored or not,
-## optionally taking the row's 15 colors as the drawing's colors. Paste as
-## many times as needed to put a pose together. The original author must be
+## optionally taking the row's 15 colors as the drawing's colors. Pasting
+## erases the frame first, unless "Keep drawing" is on (to put a pose
+## together from pieces). The window stays open after pasting (a window,
+## not a popup that closes when focus moves) until Close. The original author must be
 ## credited: Paste only works with the credits filled in, and they are kept
 ## with the drawing (its "credits").
 
-const SHEET_VIEW := Vector2(140, 150)
+const SHEET_VIEW := Vector2(140, 136)
 const SPIN_WIDTH := 52
 ## Longest credit line kept.
 const MAX_CREDIT := 120
@@ -18,7 +20,8 @@ const MAX_CREDIT := 120
 const MAX_ENTRY := 1 << 20
 
 ## Called with (pixels: PackedByteArray, size: Vector2i, offset: Vector2i,
-## colors: PackedColorArray, empty to keep the drawing's colors, credit: String).
+## colors: PackedColorArray, empty to keep the drawing's colors, credit: String,
+## keep: bool, true to lay the tiles over what is drawn instead of erasing it).
 var on_paste: Callable
 ## The largest drawing it pastes into (pixels).
 var drawing_size := Vector2i(32, 32)
@@ -35,6 +38,7 @@ var _x: SpinBox
 var _y: SpinBox
 var _flip: CheckBox
 var _colors: CheckBox
+var _keep: CheckBox
 var _dialog: FileDialog
 var _credit: LineEdit
 var _paste: Button
@@ -46,14 +50,20 @@ var _pal_menu: OptionButton
 
 
 func _ready() -> void:
-	var back := StyleBoxFlat.new()
-	back.bg_color = Color(0.13, 0.13, 0.18)
-	back.set_border_width_all(1)
-	back.border_color = Color(0.4, 0.4, 0.5)
-	back.set_content_margin_all(3)
-	add_theme_stylebox_override(&"panel", back)
+	title = tr(&"LM_IMPORT_TITLE")
+	wrap_controls = true
+	transient = true
+	unresizable = true
+	visible = false
+	close_requested.connect(hide)
+	var back := PanelContainer.new()
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(0.13, 0.13, 0.18)
+	style.set_content_margin_all(3)
+	back.add_theme_stylebox_override(&"panel", style)
+	add_child(back)
 	var row := HBoxContainer.new()
-	add_child(row)
+	back.add_child(row)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = SHEET_VIEW
 	row.add_child(scroll)
@@ -65,19 +75,14 @@ func _ready() -> void:
 	scroll.add_child(_sheet)
 	var side := VBoxContainer.new()
 	row.add_child(side)
-	var title := Label.new()
-	title.text = &"LM_IMPORT_TITLE"
-	title.tooltip_text = &"LM_IMPORT_HINT"
-	title.mouse_filter = Control.MOUSE_FILTER_PASS
-	side.add_child(title)
 	_dialog = FileDialog.new()
 	_dialog.file_mode = FileDialog.FILE_MODE_OPEN_FILE
 	_dialog.access = FileDialog.ACCESS_FILESYSTEM
-	_dialog.filters = ["*.zip, *.bin, *.pal ; Lunar Magic"]
+	_dialog.filters = ["*.zip, *.bin, *.pal"]
 	_dialog.use_native_dialog = true
 	_dialog.file_selected.connect(open_file)
 	add_child(_dialog)
-	_button(side, &"LM_IMPORT_OPEN", _dialog.popup_centered_ratio.bind(0.9)).tooltip_text = &"LM_IMPORT_OPEN_TIP"
+	_button(side, &"LM_IMPORT_OPEN", _dialog.popup_centered_ratio.bind(0.9)).tooltip_text = tr(&"LM_IMPORT_OPEN_TIP") + "\n\n" + tr(&"LM_IMPORT_HINT")
 	var entries := HBoxContainer.new()
 	side.add_child(entries)
 	_bin_menu = _entry_menu(entries, func(index: int) -> void: load_sheet(_zip_bins.values()[index]))
@@ -95,14 +100,22 @@ func _ready() -> void:
 	grid.add_child(Control.new())
 	_x = _spin(grid, &"LM_IMPORT_X", -31, 31)
 	_y = _spin(grid, &"LM_IMPORT_Y", -31, 31)
+	var checks := GridContainer.new()
+	checks.columns = 2
+	side.add_child(checks)
 	_flip = CheckBox.new()
 	_flip.text = &"LM_IMPORT_FLIP"
 	_flip.focus_mode = Control.FOCUS_NONE
-	side.add_child(_flip)
+	checks.add_child(_flip)
 	_colors = CheckBox.new()
 	_colors.text = &"LM_IMPORT_COLORS"
 	_colors.tooltip_text = &"LM_IMPORT_COLORS_TIP"
 	_colors.focus_mode = Control.FOCUS_NONE
+	_keep = CheckBox.new()
+	_keep.text = &"LM_IMPORT_KEEP"
+	_keep.tooltip_text = &"LM_IMPORT_KEEP_TIP"
+	_keep.focus_mode = Control.FOCUS_NONE
+	checks.add_child(_keep)
 	side.add_child(_colors)
 	_credit = LineEdit.new()
 	_credit.placeholder_text = &"LM_IMPORT_CREDIT"
@@ -222,7 +235,7 @@ func paste() -> void:
 		return
 	var pixels := SnesGraphics.cut(_tiles, _cells, _flip.button_pressed)
 	var colors := SnesGraphics.row_colors(_palette, int(_row.value)) if _colors.button_pressed else PackedColorArray()
-	on_paste.call(pixels, _cells.size * SnesGraphics.TILE, Vector2i(int(_x.value), int(_y.value)), colors, credit())
+	on_paste.call(pixels, _cells.size * SnesGraphics.TILE, Vector2i(int(_x.value), int(_y.value)), colors, credit(), _keep.button_pressed)
 
 
 func _show_sheet() -> void:

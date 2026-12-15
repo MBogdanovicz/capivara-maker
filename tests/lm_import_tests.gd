@@ -1,6 +1,6 @@
 extends RefCounted
 ## Headless tests for importing Lunar Magic graphics (SnesGraphics,
-## LmImportWindow, credits). Run from physics_tests.gd, whose helpers they use.
+## GraphicsImportWindow, credits). Run from physics_tests.gd, whose helpers they use.
 
 const EditorScene := preload("res://scenes/editor/level_editor.tscn")
 const ZIP_PATH := "user://test_lm_pack.zip"
@@ -120,7 +120,7 @@ func test_import_into_character() -> void:
 			characters = node
 	characters.open()
 	characters._add_sprite()
-	var window: LmImportWindow = characters._import_window
+	var window: GraphicsImportWindow = characters._import_window
 	window.open(Vector2i(16, 32))
 	t._check(window.open_zip(ZIP_PATH), "a zip's .bin opens")
 	t._check(window.credit() == "Made by Someone / Free to use, just give credit", "its credits text fills the credits (%s)" % window.credit())
@@ -138,6 +138,18 @@ func test_import_into_character() -> void:
 	var frame: PackedByteArray = art.states[&"small_idle"].frames[0]
 	t._check(frame[16 * 16 + 4] == 1 and frame[16 * 16 + 12] == 1, "the tiles land in the shown frame at the spot")
 	t._check(art.colors[0] == Color8(200, 0, 0) and art.credits == ["Someone"], "with the row's colors and the credit")
+	window._x.value = 0
+	window._y.value = 0
+	window.select(Rect2i(0, 0, 1, 1))
+	window.paste()
+	frame = editor.level.characters.values()[0].states[&"small_idle"].frames[0]
+	t._check(frame[0] == 1 and frame[16 * 16 + 4] == 0, "pasting again erases the frame first")
+	window._keep.button_pressed = true
+	window._x.value = 8
+	window.paste()
+	frame = editor.level.characters.values()[0].states[&"small_idle"].frames[0]
+	t._check(frame[0] == 1 and frame[8] == 1, "unless Keep drawing is on")
+	t._check(window.visible, "the window stays open after pasting")
 	window.hide()
 	editor.queue_free()
 	EditorSession.level = null

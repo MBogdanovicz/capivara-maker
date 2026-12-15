@@ -324,13 +324,14 @@ bouncing, limit; fly and glide), 5 character and form rules.
 Decided by Marcelo (Dec 15), replacing the Dec 13 "no image import" rule
 for SNES graphics: a .bin is 16-color pixel art like what the editors draw,
 and the report button covers misuse in both cases. The blocks, sprites and
-characters editors have Import… (`LmImportWindow`): open a graphics pack
+characters editors have Import… (`GraphicsImportWindow`): open a graphics pack
 (.zip), a GFX/ExGFX sheet (.bin, uncompressed 4 bits per pixel,
 `SnesGraphics.decode_4bpp`) or a palette (.pal: 768-byte RGB or SNES
 15-bit colors). The sheet shows 16 tiles wide in the chosen palette row;
 drag over whole 8 x 8 tiles (up to the drawing's size), set X/Y, mirror,
 optionally take the row's 15 colors (blocks: the block's level palette),
-and paste into the shown frame (transparent pixels keep what is there).
+and paste into the shown frame (erased first unless "Keep drawing"; the
+window stays open). UI text never names the third-party editor (Marcelo).
 Nothing in the files is run, and asm patches are ignored.
 
 Credits are required (Marcelo: SMW Central authors must be credited): Paste

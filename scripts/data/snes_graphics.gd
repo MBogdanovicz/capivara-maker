@@ -1,10 +1,10 @@
 class_name SnesGraphics
 extends RefCounted
-## Reads graphics made for the original's level editor (Lunar Magic): GFX
-## and ExGFX ".bin" files (uncompressed SNES 4 bits per pixel tiles, 8 x 8,
+## Reads graphics made for the original's level editors: GFX and ExGFX
+## ".bin" files (uncompressed SNES 4 bits per pixel tiles, 8 x 8,
 ## 32 bytes each) and ".pal" palettes (256 colors, 16 rows of 16). Only
 ## pixels and colors are read: the creator places the tiles in a drawing by
-## hand (LmImportWindow). Nothing in the files is run.
+## hand (GraphicsImportWindow). Nothing in the files is run.
 
 const TILE := 8
 const TILE_BYTES := 32

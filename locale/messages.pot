@@ -2000,3 +2000,9 @@ msgstr ""
 
 msgid "LM_CREDITS"
 msgstr ""
+
+msgid "LM_IMPORT_KEEP"
+msgstr ""
+
+msgid "LM_IMPORT_KEEP_TIP"
+msgstr ""

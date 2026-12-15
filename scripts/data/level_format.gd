@@ -8,7 +8,7 @@ extends RefCounted
 ## and the reasons are listed in `errors`.
 ##
 ## Layout (version 10 added "credits" to drawn blocks, sprites and characters:
-## the authors of graphics imported into them (LmImportWindow), see read_credits;
+## the authors of graphics imported into them (GraphicsImportWindow), see read_credits;
 ## version 9 added drawn playable characters "characters" (CharacterArt,
 ## blank states left out) and the played "character";
 ## version 8 added drawn sprites "sprite_art" (SpriteArt.to_data plus "id");

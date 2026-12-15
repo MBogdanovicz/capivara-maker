@@ -1934,13 +1934,13 @@ msgid "LM_IMPORT"
 msgstr "Import…"
 
 msgid "LM_IMPORT_TIP"
-msgstr "Bring pixel art from Lunar Magic graphics (GFX/ExGFX .bin and .pal) into this frame"
+msgstr "Bring pixel art from SNES graphics (GFX/ExGFX .bin and .pal) into this frame"
 
 msgid "LM_IMPORT_BLOCK_TIP"
-msgstr "Bring pixel art from Lunar Magic graphics (GFX/ExGFX .bin and .pal) into this frame. Taking the colors changes the block's palette, and every block that uses it"
+msgstr "Bring pixel art from SNES graphics (GFX/ExGFX .bin and .pal) into this frame. Taking the colors changes the block's palette, and every block that uses it"
 
 msgid "LM_IMPORT_TITLE"
-msgstr "Import from Lunar Magic"
+msgstr "Import graphics"
 
 msgid "LM_IMPORT_HINT"
 msgstr "Open a GFX or ExGFX .bin (and a .pal for its colors), drag over the tiles you want and paste them into the frame. Paste several times to put a pose together"
@@ -1987,13 +1987,13 @@ msgid "LM_IMPORT_PASTE"
 msgstr "Paste"
 
 msgid "LM_IMPORT_PASTE_TIP"
-msgstr "Lays the selected tiles over the frame (transparent pixels keep what is there)"
+msgstr "Puts the selected tiles in the frame; what was drawn there is erased first unless Keep drawing is on"
 
 msgid "LM_IMPORT_OPEN"
 msgstr "Open .zip / .bin / .pal…"
 
 msgid "LM_IMPORT_OPEN_TIP"
-msgstr "A Lunar Magic graphics pack (.zip), a GFX/ExGFX sheet (.bin) or a palette (.pal)"
+msgstr "A graphics pack (.zip), a GFX/ExGFX sheet (.bin) or a palette (.pal)"
 
 msgid "LM_IMPORT_BAD_ZIP"
 msgstr "That zip could not be opened"
@@ -2006,3 +2006,9 @@ msgstr "Who made these graphics, and where they came from (for example the SMW C
 
 msgid "LM_CREDITS"
 msgstr "Imported graphics by:"
+
+msgid "LM_IMPORT_KEEP"
+msgstr "Keep drawing"
+
+msgid "LM_IMPORT_KEEP_TIP"
+msgstr "On: the tiles go over what is already drawn (to put a pose together from pieces). Off: the frame is erased first"

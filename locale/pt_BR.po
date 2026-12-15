@@ -1929,13 +1929,13 @@ msgid "LM_IMPORT"
 msgstr "Importar…"
 
 msgid "LM_IMPORT_TIP"
-msgstr "Trazer pixel art de gráficos do Lunar Magic (GFX/ExGFX .bin e .pal) para este quadro"
+msgstr "Trazer pixel art de gráficos de SNES (GFX/ExGFX .bin e .pal) para este quadro"
 
 msgid "LM_IMPORT_BLOCK_TIP"
-msgstr "Trazer pixel art de gráficos do Lunar Magic (GFX/ExGFX .bin e .pal) para este quadro. Usar as cores muda a paleta do bloco, e todos os blocos que a usam"
+msgstr "Trazer pixel art de gráficos de SNES (GFX/ExGFX .bin e .pal) para este quadro. Usar as cores muda a paleta do bloco, e todos os blocos que a usam"
 
 msgid "LM_IMPORT_TITLE"
-msgstr "Importar do Lunar Magic"
+msgstr "Importar gráficos"
 
 msgid "LM_IMPORT_HINT"
 msgstr "Abra um GFX ou ExGFX .bin (e um .pal para as cores), arraste sobre os tiles que quer e cole no quadro. Cole várias vezes para montar uma pose"
@@ -1982,13 +1982,13 @@ msgid "LM_IMPORT_PASTE"
 msgstr "Colar"
 
 msgid "LM_IMPORT_PASTE_TIP"
-msgstr "Coloca os tiles selecionados sobre o quadro (pixels transparentes mantêm o que já está lá)"
+msgstr "Coloca os tiles selecionados no quadro; o que estava desenhado nele é apagado antes, a não ser que Manter o desenho esteja ligado"
 
 msgid "LM_IMPORT_OPEN"
 msgstr "Abrir .zip / .bin / .pal…"
 
 msgid "LM_IMPORT_OPEN_TIP"
-msgstr "Um pacote de gráficos do Lunar Magic (.zip), uma folha GFX/ExGFX (.bin) ou uma paleta (.pal)"
+msgstr "Um pacote de gráficos (.zip), uma folha GFX/ExGFX (.bin) ou uma paleta (.pal)"
 
 msgid "LM_IMPORT_BAD_ZIP"
 msgstr "Não foi possível abrir esse zip"
@@ -2001,3 +2001,9 @@ msgstr "Quem fez estes gráficos e de onde vieram (por exemplo a página do SMW 
 
 msgid "LM_CREDITS"
 msgstr "Gráficos importados de:"
+
+msgid "LM_IMPORT_KEEP"
+msgstr "Manter o desenho"
+
+msgid "LM_IMPORT_KEEP_TIP"
+msgstr "Ligado: os tiles entram por cima do que já está desenhado (para montar uma pose em pedaços). Desligado: o quadro é apagado antes"

@@ -51,7 +51,7 @@ var _slot_users: Dictionary = {}
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
-var _import_window: LmImportWindow
+var _import_window: GraphicsImportWindow
 
 
 func _ready() -> void:
@@ -287,7 +287,7 @@ func _build_colors(row: HBoxContainer) -> void:
 	import.tooltip_text = &"LM_IMPORT_BLOCK_TIP"
 	_body.append(import)
 	_button(last, &"BLOCKS_CLOSE", hide)
-	_import_window = LmImportWindow.new()
+	_import_window = GraphicsImportWindow.new()
 	_import_window.on_paste = _paste_import
 	add_child(_import_window)
 
@@ -561,13 +561,14 @@ func _on_pixel(pixel: Vector2i, erase: bool) -> void:
 	_show_art()
 
 
-## Lunar Magic tiles pasted into the shown frame (LmImportWindow); asked
-## to, the palette row's colors replace the block's level palette (every
-## block using it changes).
-func _paste_import(pixels: PackedByteArray, size: Vector2i, offset: Vector2i, colors: PackedColorArray, credit: String) -> void:
+## Imported tiles pasted into the shown frame (GraphicsImportWindow), which is
+## erased first unless `keep`; asked to, the palette row's colors replace
+## the block's level palette (every block using it changes).
+func _paste_import(pixels: PackedByteArray, size: Vector2i, offset: Vector2i, colors: PackedColorArray, credit: String, keep: bool) -> void:
 	if _art.is_empty():
 		return
-	_art.frames[_frame] = SnesGraphics.paste(_art.frames[_frame], BlockArt.SIZE, BlockArt.SIZE, pixels, size, offset)
+	var under: PackedByteArray = _art.frames[_frame] if keep else BlockArt.blank_frame()
+	_art.frames[_frame] = SnesGraphics.paste(under, BlockArt.SIZE, BlockArt.SIZE, pixels, size, offset)
 	LevelFormat.add_credit(_art, credit)
 	editor.set_drawn_block(_id, _art)
 	var palette: int = _art.palette
