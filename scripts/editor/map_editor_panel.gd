@@ -22,6 +22,8 @@ var _spot_label: Label
 var _spot_link: OptionButton
 var _link_ids: Array[String] = []
 var _reveal_menu: OptionButton
+var _flag_menu: OptionButton
+var _flag_names: Array[String] = []
 ## Exit per item of _reveal_menu (-1 = not painting).
 var _reveal_exits: Array[int] = []
 var _status: Label
@@ -112,6 +114,13 @@ func _build_side() -> void:
 	_reveal_menu.tooltip_text = &"MAP_REVEAL_TIP"
 	_reveal_menu.item_selected.connect(func(index: int) -> void: editor.paint_reveals(_reveal_exits[index]))
 	spot_column.add_child(_reveal_menu)
+	_flag_menu = OptionButton.new()
+	_flag_menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_flag_menu.custom_minimum_size.x = 92
+	_flag_menu.fit_to_longest_item = false
+	_flag_menu.tooltip_text = &"MAP_FLAG_TIP"
+	_flag_menu.item_selected.connect(func(index: int) -> void: editor.set_spot_flag(_flag_names[index]))
+	spot_column.add_child(_flag_menu)
 	var status_bar := PanelContainer.new()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	status_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -232,6 +241,7 @@ func _refresh_spot() -> void:
 	_spot_link.clear()
 	_link_ids.clear()
 	_fill_reveal_menu(spot)
+	_fill_flag_menu(spot)
 	_spot_link.visible = spot.has("level") or spot.has("target")
 	if spot.has("level"):
 		for id: String in EditorSession.pack.levels:
@@ -268,6 +278,23 @@ func _fill_reveal_menu(spot: Dictionary) -> void:
 		_reveal_menu.add_item(tr(&"MAP_REVEAL_EXIT") % [_exit_name(exit), spot.get("reveals", {}).get(exit, []).size()])
 		_reveal_exits.append(exit)
 	_reveal_menu.select(maxi(0, _reveal_exits.find(editor.reveal_exit)))
+
+
+## A palace's flag: "Flag: none" or one of the pack switches of the levels.
+func _fill_flag_menu(spot: Dictionary) -> void:
+	_flag_menu.clear()
+	_flag_names.clear()
+	_flag_menu.visible = spot.get("model") == "palace"
+	if not _flag_menu.visible:
+		return
+	_flag_names.append("")
+	_flag_names.append_array(EditorSession.pack.flag_names())
+	var flag: String = spot.get("flag", "")
+	if flag != "" and not flag in _flag_names:
+		_flag_names.append(flag)  # No level uses it any more.
+	for each in _flag_names:
+		_flag_menu.add_item(tr(&"MAP_FLAG") % (each if each != "" else tr(&"MAP_FLAG_NONE")))
+	_flag_menu.select(_flag_names.find(flag))
 
 
 func _exit_name(exit: int) -> String:

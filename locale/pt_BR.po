@@ -2546,3 +2546,24 @@ msgstr "Normal"
 
 msgid "EDITOR_EXIT_SECRET"
 msgstr "Secreta %d"
+
+msgid "STATE_PACK"
+msgstr "Do pack"
+
+msgid "STATE_PACK_TIP"
+msgstr "Flag do pack (palácios): num pack, as fases compartilham pelo nome e o valor fica guardado quando uma fase é concluída; jogando a fase sozinha, ela começa como está aqui."
+
+msgid "TEMPLATE_PALACE_SWITCH"
+msgstr "Interruptor de palácio"
+
+msgid "TEMPLATE_PALACE_BLOCK"
+msgstr "Bloco de palácio"
+
+msgid "MAP_FLAG"
+msgstr "Flag: %s"
+
+msgid "MAP_FLAG_NONE"
+msgstr "nenhuma"
+
+msgid "MAP_FLAG_TIP"
+msgstr "A flag do pack que este palácio liga (um interruptor \"do pack\" das fases, na janela de estado da fase): ele aparece apertado quando ela está ligada."

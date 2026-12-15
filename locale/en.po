@@ -2551,3 +2551,24 @@ msgstr "Normal"
 
 msgid "EDITOR_EXIT_SECRET"
 msgstr "Secret %d"
+
+msgid "STATE_PACK"
+msgstr "Pack"
+
+msgid "STATE_PACK_TIP"
+msgstr "Pack flag (switch palaces): in a pack, levels share it by name and its value is kept once a level is beaten; played alone, the level starts it as set here."
+
+msgid "TEMPLATE_PALACE_SWITCH"
+msgstr "Palace switch"
+
+msgid "TEMPLATE_PALACE_BLOCK"
+msgstr "Palace block"
+
+msgid "MAP_FLAG"
+msgstr "Flag: %s"
+
+msgid "MAP_FLAG_NONE"
+msgstr "none"
+
+msgid "MAP_FLAG_TIP"
+msgstr "The pack flag this palace turns on (a pack switch of the levels, see the level state window): it shows pressed once on."

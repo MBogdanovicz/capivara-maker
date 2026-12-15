@@ -239,6 +239,18 @@ func _add_with_paths(cells: Array, cell: Vector2i) -> void:
 			cells.append(each)
 
 
+## The pack flag the selected palace shows ("" = none).
+func set_spot_flag(flag: String) -> void:
+	var spot := selected_spot()
+	if spot.get("model") == "palace" and spot.get("flag", "") != flag:
+		_save_undo()
+		if flag == "":
+			spot.erase("flag")
+		else:
+			spot.flag = flag
+		_after_edit()
+
+
 ## Points the selected star or pipe to another map ("" = nowhere yet).
 func set_spot_target(id: String) -> void:
 	var spot := selected_spot()

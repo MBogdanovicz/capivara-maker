@@ -491,6 +491,22 @@ did not match). The capybara waits meanwhile; 16 frames after the last cell
 it walks by itself to the first spot revealed (shortest
 walkable way, stopping at each spot or crossing like a normal walk).
 
+### Step 5: switch palaces and pack flags
+
+A level switch (LevelState) can be marked "Pack" in the level state window:
+it is then a pack flag, shared by name between the levels of a pack. Played
+in a pack, it starts as `PackPlay.flags` has it (which starts from
+`PackData.flags`, else the level's own start); when the level is beaten its
+pack switches are copied back (`LevelState.pack_flags`). Played alone, the
+level starts it as set in the window (the Dec 13 rule: cross-level state
+must not break standalone play).
+
+Block templates "Palace switch" (stepped on: turns the pack switch "Palace"
+on and ends the level) and "Palace block" (passable copy in the next palette
+while the flag is off, solid while on, like the on/off block). A palace spot
+on the map picks the flag it shows (`spot.flag`, from `PackData.flag_names`)
+and is drawn pressed once that flag is on.
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

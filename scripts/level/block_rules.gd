@@ -487,8 +487,8 @@ func _watch(c: Capybara) -> void:
 
 
 ## Back to the level's start state (a new try: start or after dying).
-func reset_state(defs: Dictionary) -> void:
-	state.reset(defs)
+func reset_state(defs: Dictionary, flags := {}) -> void:
+	state.reset(defs, flags)
 	_events.clear()
 	_frame = 0
 

@@ -121,6 +121,12 @@ func _test_reveal_painting(editor: MapEditor) -> void:
 	var way := [Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(9, 7), Vector2i(10, 7)]
 	t._check(editor.revealed_by(2) == way, "a revealed spot brings the path from the opening spot and beyond: %s" % str(editor.revealed_by(2)))
 	editor.select_tool(MapEditor.Tool.PATH)
+	editor.select_model(&"palace")
+	editor.paint(Vector2i(11, 6))
+	editor.set_spot_flag("Palace")
+	t._check(map.spot_at(Vector2i(11, 6)).get("flag") == "Palace", "a palace picks the pack flag it shows")
+	editor.set_spot_flag("")
+	t._check(not map.spot_at(Vector2i(11, 6)).has("flag"), "or none")
 	editor.select_model(&"star")
 	editor.paint(Vector2i(10, 6))
 	editor.paint_reveals(0)

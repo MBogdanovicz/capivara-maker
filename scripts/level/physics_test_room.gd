@@ -105,6 +105,7 @@ func _physics_process(_delta: float) -> void:
 		_goal_timer -= 1
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
+			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
 			PackPlay.finish(_exit)
 			_to_map()
 		elif _goal_timer <= 0:
@@ -266,7 +267,7 @@ func _to_map() -> void:
 ## Puts the capybara back at the start (or the midway point) and restores the
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
-	_level.rules.reset_state(_level_data.state)
+	_level.rules.reset_state(_level_data.state, PackPlay.flags if PackPlay.playing() else {})
 	_enter_room(_level_data.first_room())
 	time_left = _level_data.time
 	_time_frames = FRAMES_PER_SECOND - 1
