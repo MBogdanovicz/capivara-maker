@@ -2302,3 +2302,51 @@ msgstr "The character's rules: buttons and moments of the capybara playing it ru
 
 msgid "FORMS_RULES_TIP"
 msgstr "The form's rules: they run only while the capybara has this form"
+
+msgid "EDITOR_PACK"
+msgstr "Pack…"
+
+msgid "PACK_TITLE"
+msgstr "Pack (levels + map)"
+
+msgid "PACK_NAME"
+msgstr "Name"
+
+msgid "PACK_ADD_THIS"
+msgstr "Add this level"
+
+msgid "PACK_ADD_THIS_TIP"
+msgstr "The level being edited joins the pack; saving it then saves the pack"
+
+msgid "PACK_ADD_NEW"
+msgstr "New level"
+
+msgid "PACK_ADD_NEW_TIP"
+msgstr "Adds a blank level to the pack and opens it"
+
+msgid "PACK_EDIT"
+msgstr "Edit"
+
+msgid "PACK_REMOVE"
+msgstr "Remove"
+
+msgid "PACK_NEW"
+msgstr "New pack"
+
+msgid "PACK_OPEN"
+msgstr "Open pack…"
+
+msgid "PACK_SAVE"
+msgstr "Save pack"
+
+msgid "PACK_NEEDS_NAME"
+msgstr "Give the pack a name to save it."
+
+msgid "PACK_NONE_SAVED"
+msgstr "No saved packs yet."
+
+msgid "PACK_REMOVE_CONFIRM"
+msgstr "Remove the level \"%s\" from the pack?"
+
+msgid "PACK_DISCARD_CHANGES"
+msgstr "The pack has unsaved changes. Discard them?"

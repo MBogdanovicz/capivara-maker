@@ -381,6 +381,36 @@ zip (or next to the .bin) fills it. The credit is stored with the drawing
 lines), shown as the name field's tip, and is meant for the automatic
 credits level.
 
+## Overworld editor
+
+Plan agreed with Marcelo on Dec 15 (proposal: "Editor de overworld: proposta").
+SMW-style maps: a main map and up to 7 submaps, 16x16 tiles (default 32x32),
+path walking from spot to spot, level spots, castles that turn into ruins,
+switch palaces that set a pack flag, warp stars and pipes between maps, a
+start house. Every level has up to 4 exits (normal + 3 secret); a spot is
+yellow with 1 exit and red with 2 or more, and the HUD shows exits found over
+the total. Each exit reveals its own painted tiles. Saving is SMW-style with a
+"save after any level" pack option; lives as in SMW with an infinite option.
+
+Build order: 1 pack format, 2 playable map, 3 map editor, 4 exit events,
+5 special spots (submaps, castles, palaces), 6 save and options.
+
+### Step 1: packs
+
+`PackData` (scripts/data/pack_data.gd) holds levels (id -> whole `LevelData`,
+in list order), `OverworldMap`s (scripts/data/overworld_map.gd: size, tile
+cells, spots `{x, y, model, level?, target?}`, music), global flags with
+their start values and pack options. `PackFormat` stores it as JSON
+(`capivara-pack` version 1); each level is stored in the level format, so
+`level_alone(id)` gives a copy that plays on its own. Limits: 128 levels,
+8 maps, 32 flags, maps 8..128 tiles a side.
+
+In the editor, File > Pack opens `PackWindow`: "Add this level" moves the
+open level into the pack (a new pack when none is open); then "New level",
+Edit, Remove and reordering. While a level of the pack is open, File > Save
+saves the whole pack to `user://packs/<name>.json`; the pack keeps unsaved
+changes of the other levels in memory (`EditorSession.pack_dirty`).
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

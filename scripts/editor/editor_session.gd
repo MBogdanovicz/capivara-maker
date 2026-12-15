@@ -6,6 +6,7 @@ extends RefCounted
 const EDITOR_SCENE := "res://scenes/editor/level_editor.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
 const LEVELS_DIR := "user://levels"
+const PACKS_DIR := "user://packs"
 ## The game's own test room, which the editor can open as a copy.
 const TEST_ROOM := "res://levels/test_room.json"
 
@@ -21,6 +22,13 @@ static var zoom := 1.0
 static var playtesting := false
 ## Unsaved changes.
 static var dirty := false
+## The pack the edited level belongs to (null = a level on its own), its
+## file name and the level's id in it. Saving such a level saves the pack.
+static var pack: PackData = null
+static var pack_file := ""
+static var pack_level := ""
+## Pack changes not saved yet (its list, or a level edited earlier).
+static var pack_dirty := false
 ## What the select tool copied (EditSelection clip), kept across levels.
 static var clipboard: Dictionary = {}
 
@@ -29,10 +37,26 @@ static func path_for(level_name: String) -> String:
 	return "%s/%s.json" % [LEVELS_DIR, level_name]
 
 
-## Names of the saved levels, sorted.
-static func saved_levels() -> PackedStringArray:
+static func pack_path(pack_name: String) -> String:
+	return "%s/%s.json" % [PACKS_DIR, pack_name]
+
+
+## True when the edited level is one of the open pack's levels.
+static func in_pack() -> bool:
+	return pack != null and pack.levels.has(pack_level)
+
+
+## The pack keeps the level being left (with its unsaved changes) in memory.
+static func leave_level() -> void:
+	if in_pack() and dirty:
+		pack_dirty = true
+	pack_level = ""
+
+
+## Names of the saved levels (or packs), sorted.
+static func saved_levels(folder := LEVELS_DIR) -> PackedStringArray:
 	var names := PackedStringArray()
-	var dir := DirAccess.open(LEVELS_DIR)
+	var dir := DirAccess.open(folder)
 	if dir == null:
 		return names
 	for file in dir.get_files():

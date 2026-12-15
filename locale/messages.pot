@@ -2296,3 +2296,51 @@ msgstr ""
 
 msgid "FORMS_RULES_TIP"
 msgstr ""
+
+msgid "EDITOR_PACK"
+msgstr ""
+
+msgid "PACK_TITLE"
+msgstr ""
+
+msgid "PACK_NAME"
+msgstr ""
+
+msgid "PACK_ADD_THIS"
+msgstr ""
+
+msgid "PACK_ADD_THIS_TIP"
+msgstr ""
+
+msgid "PACK_ADD_NEW"
+msgstr ""
+
+msgid "PACK_ADD_NEW_TIP"
+msgstr ""
+
+msgid "PACK_EDIT"
+msgstr ""
+
+msgid "PACK_REMOVE"
+msgstr ""
+
+msgid "PACK_NEW"
+msgstr ""
+
+msgid "PACK_OPEN"
+msgstr ""
+
+msgid "PACK_SAVE"
+msgstr ""
+
+msgid "PACK_NEEDS_NAME"
+msgstr ""
+
+msgid "PACK_NONE_SAVED"
+msgstr ""
+
+msgid "PACK_REMOVE_CONFIRM"
+msgstr ""
+
+msgid "PACK_DISCARD_CHANGES"
+msgstr ""
