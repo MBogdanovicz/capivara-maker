@@ -319,6 +319,27 @@ bouncing, limit; fly and glide), 5 character and form rules.
   frames, double jump, charged jump 60 frames / 128) add to the values
   shown; they are presets for now, freer custom moves come later.
 
+## Importing Lunar Magic graphics
+
+Decided by Marcelo (Dec 15), replacing the Dec 13 "no image import" rule
+for SNES graphics: a .bin is 16-color pixel art like what the editors draw,
+and the report button covers misuse in both cases. The blocks, sprites and
+characters editors have Import… (`LmImportWindow`): open a graphics pack
+(.zip), a GFX/ExGFX sheet (.bin, uncompressed 4 bits per pixel,
+`SnesGraphics.decode_4bpp`) or a palette (.pal: 768-byte RGB or SNES
+15-bit colors). The sheet shows 16 tiles wide in the chosen palette row;
+drag over whole 8 x 8 tiles (up to the drawing's size), set X/Y, mirror,
+optionally take the row's 15 colors (blocks: the block's level palette),
+and paste into the shown frame (transparent pixels keep what is there).
+Nothing in the files is run, and asm patches are ignored.
+
+Credits are required (Marcelo: SMW Central authors must be credited): Paste
+works only with the credits field filled in. A credits/readme .txt in the
+zip (or next to the .bin) fills it. The credit is stored with the drawing
+("credits", format v10, LevelFormat.read_credits/add_credit, at most 8
+lines), shown as the name field's tip, and is meant for the automatic
+credits level.
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

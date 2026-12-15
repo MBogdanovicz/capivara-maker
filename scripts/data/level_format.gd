@@ -7,7 +7,9 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 9 added drawn playable characters "characters" (CharacterArt,
+## Layout (version 10 added "credits" to drawn blocks, sprites and characters:
+## the authors of graphics imported into them (LmImportWindow), see read_credits;
+## version 9 added drawn playable characters "characters" (CharacterArt,
 ## blank states left out) and the played "character";
 ## version 8 added drawn sprites "sprite_art" (SpriteArt.to_data plus "id");
 ## version 7 added sprite "props" (MovingPlatform); version 6 added the level state (switches, counters, timers,
@@ -43,7 +45,10 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 9
+const VERSION := 10
+## Credit lines a drawing keeps, and their length.
+const MAX_CREDITS := 8
+const MAX_CREDIT := 120
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -61,6 +66,26 @@ const MAX_TIME := 999
 const MAX_LABEL := 3
 const MAX_BENDS := 64
 const MAX_ENTRANCE_TYPE := 4
+
+
+## Credit lines from data: at most MAX_CREDITS texts of MAX_CREDIT letters.
+static func read_credits(data: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if not data is Array:
+		return out
+	for line: Variant in data:
+		if line is String and (line as String).strip_edges() != "" and out.size() < MAX_CREDITS:
+			out.append((line as String).strip_edges().left(MAX_CREDIT))
+	return out
+
+
+## Adds `credit` to a drawing's credits (once; the oldest go past the limit).
+static func add_credit(art: Dictionary, credit: String) -> void:
+	var credits: Array[String] = read_credits(art.get("credits", []))
+	credit = credit.strip_edges().left(MAX_CREDIT)
+	if credit != "" and not credit in credits:
+		credits.append(credit)
+	art.credits = credits.slice(maxi(0, credits.size() - MAX_CREDITS))
 
 
 static func save_file(level: LevelData, path: String) -> Error:
@@ -476,6 +501,7 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			"id": String(id), "name": block.name, "acts_like": String(block.acts_like),
 			"palette": block.palette, "speed": block.speed, "frames": frames,
 			"used": String(block.get("used", &"")), "pixel_hitbox": block.get("pixel_hitbox", false),
+			"credits": block.get("credits", []),
 			"rules": (block.get("rules", []) as Array).map(BlockRules.to_data),
 			"solid_player": String(block.get("solid_player", &"acts_like")),
 			"solid_sprites": String(block.get("solid_sprites", &"acts_like")),
@@ -605,7 +631,7 @@ static func _read_block(entry: Variant) -> Variant:
 		return null
 	var block := {"name": name, "acts_like": acts_like, "palette": palette, "frames": pixels, "speed": speed, "used": used,
 		"pixel_hitbox": entry.get("pixel_hitbox", false) == true, "rules": rules,
-		"solid_player": solid_player, "solid_sprites": solid_sprites}
+		"solid_player": solid_player, "solid_sprites": solid_sprites, "credits": read_credits(entry.get("credits", []))}
 	var model := StringName(str(entry.get("model", "")))
 	if model in BlockTemplates.models():
 		block.model = model  # The blocks editor's Model menu (BlockTemplates).

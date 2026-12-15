@@ -1924,3 +1924,80 @@ msgstr "+ Pulo duplo"
 
 msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
 msgstr "+ Pulo carregado"
+
+msgid "LM_IMPORT"
+msgstr "Importar…"
+
+msgid "LM_IMPORT_TIP"
+msgstr "Trazer pixel art de gráficos do Lunar Magic (GFX/ExGFX .bin e .pal) para este quadro"
+
+msgid "LM_IMPORT_BLOCK_TIP"
+msgstr "Trazer pixel art de gráficos do Lunar Magic (GFX/ExGFX .bin e .pal) para este quadro. Usar as cores muda a paleta do bloco, e todos os blocos que a usam"
+
+msgid "LM_IMPORT_TITLE"
+msgstr "Importar do Lunar Magic"
+
+msgid "LM_IMPORT_HINT"
+msgstr "Abra um GFX ou ExGFX .bin (e um .pal para as cores), arraste sobre os tiles que quer e cole no quadro. Cole várias vezes para montar uma pose"
+
+
+
+msgid "LM_IMPORT_BAD_PAL"
+msgstr "Esse arquivo não é uma paleta"
+
+msgid "LM_IMPORT_NO_GFX"
+msgstr "Abra um GFX .bin"
+
+msgid "LM_IMPORT_STATUS"
+msgstr "%d tiles · seleção %d x %d"
+
+msgid "LM_IMPORT_ROW"
+msgstr "Linha"
+
+msgid "LM_IMPORT_ROW_TIP"
+msgstr "Linha da paleta com que a folha é mostrada (8 a F são as linhas de sprites; o jogador usa a 8)"
+
+msgid "LM_IMPORT_X"
+msgstr "X"
+
+msgid "LM_IMPORT_X_TIP"
+msgstr "Onde fica a borda esquerda da seleção no quadro (pixels)"
+
+msgid "LM_IMPORT_Y"
+msgstr "Y"
+
+msgid "LM_IMPORT_Y_TIP"
+msgstr "Onde fica a borda de cima da seleção no quadro (pixels)"
+
+msgid "LM_IMPORT_FLIP"
+msgstr "Espelhar"
+
+msgid "LM_IMPORT_COLORS"
+msgstr "Usar estas cores"
+
+msgid "LM_IMPORT_COLORS_TIP"
+msgstr "As 15 cores da linha viram as cores do desenho"
+
+msgid "LM_IMPORT_PASTE"
+msgstr "Colar"
+
+msgid "LM_IMPORT_PASTE_TIP"
+msgstr "Coloca os tiles selecionados sobre o quadro (pixels transparentes mantêm o que já está lá)"
+
+msgid "LM_IMPORT_OPEN"
+msgstr "Abrir .zip / .bin / .pal…"
+
+msgid "LM_IMPORT_OPEN_TIP"
+msgstr "Um pacote de gráficos do Lunar Magic (.zip), uma folha GFX/ExGFX (.bin) ou uma paleta (.pal)"
+
+msgid "LM_IMPORT_BAD_ZIP"
+msgstr "Não foi possível abrir esse zip"
+
+msgid "LM_IMPORT_CREDIT"
+msgstr "Créditos: autor original (obrigatório)"
+
+msgid "LM_IMPORT_CREDIT_TIP"
+msgstr "Quem fez estes gráficos e de onde vieram (por exemplo a página do SMW Central). Fica gravado no desenho e aparece nos créditos da fase"
+
+msgid "LM_CREDITS"
+msgstr "Gráficos importados de:"

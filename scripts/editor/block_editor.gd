@@ -51,6 +51,7 @@ var _slot_users: Dictionary = {}
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
+var _import_window: LmImportWindow
 
 
 func _ready() -> void:
@@ -278,7 +279,17 @@ func _build_colors(row: HBoxContainer) -> void:
 		spin.value_changed.connect(func(_value: float) -> void: _apply_channels())
 		channels.add_child(spin)
 		_channels.append(spin)
-	_button(column, &"BLOCKS_CLOSE", hide)
+	var last := HBoxContainer.new()
+	column.add_child(last)
+	var import := _button(last, &"LM_IMPORT", func() -> void:
+		if not _art.is_empty():
+			_import_window.open(Vector2i.ONE * BlockArt.SIZE))
+	import.tooltip_text = &"LM_IMPORT_BLOCK_TIP"
+	_body.append(import)
+	_button(last, &"BLOCKS_CLOSE", hide)
+	_import_window = LmImportWindow.new()
+	_import_window.on_paste = _paste_import
+	add_child(_import_window)
 
 
 func _button(parent: Control, text: StringName, action: Callable) -> Button:
@@ -326,6 +337,7 @@ func _reload() -> void:
 	_shown_palette = _art.palette
 	_frame = clampi(_frame, 0, (_art.frames as Array).size() - 1)
 	_name.text = _art.name
+	_name.tooltip_text = SpriteEditor.credits_tip(_art)
 	_acts.select(BlockTemplates.models().find(_art.get("model", _art.acts_like)))
 	_solid[0].select(BlockArt.SOLIDITY.find(_art.get("solid_player", &"acts_like")))
 	_solid[1].select(BlockArt.SOLIDITY.find(_art.get("solid_sprites", &"acts_like")))
@@ -547,6 +559,20 @@ func _on_pixel(pixel: Vector2i, erase: bool) -> void:
 	_art.frames[_frame] = pixels
 	_stroking = true
 	_show_art()
+
+
+## Lunar Magic tiles pasted into the shown frame (LmImportWindow); asked
+## to, the palette row's colors replace the block's level palette (every
+## block using it changes).
+func _paste_import(pixels: PackedByteArray, size: Vector2i, offset: Vector2i, colors: PackedColorArray, credit: String) -> void:
+	if _art.is_empty():
+		return
+	_art.frames[_frame] = SnesGraphics.paste(_art.frames[_frame], BlockArt.SIZE, BlockArt.SIZE, pixels, size, offset)
+	LevelFormat.add_credit(_art, credit)
+	editor.set_drawn_block(_id, _art)
+	var palette: int = _art.palette
+	if colors.size() == BlockArt.COLORS and editor.level.palettes[palette] != colors:
+		editor.edit_level(func() -> void: editor.level.palettes[palette] = colors)
 
 
 func _end_stroke() -> void:

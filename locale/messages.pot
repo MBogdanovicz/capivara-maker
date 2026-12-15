@@ -1923,3 +1923,80 @@ msgstr ""
 
 msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
 msgstr ""
+
+msgid "LM_IMPORT"
+msgstr ""
+
+msgid "LM_IMPORT_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_BLOCK_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_TITLE"
+msgstr ""
+
+msgid "LM_IMPORT_HINT"
+msgstr ""
+
+
+
+msgid "LM_IMPORT_BAD_PAL"
+msgstr ""
+
+msgid "LM_IMPORT_NO_GFX"
+msgstr ""
+
+msgid "LM_IMPORT_STATUS"
+msgstr ""
+
+msgid "LM_IMPORT_ROW"
+msgstr ""
+
+msgid "LM_IMPORT_ROW_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_X"
+msgstr ""
+
+msgid "LM_IMPORT_X_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_Y"
+msgstr ""
+
+msgid "LM_IMPORT_Y_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_FLIP"
+msgstr ""
+
+msgid "LM_IMPORT_COLORS"
+msgstr ""
+
+msgid "LM_IMPORT_COLORS_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_PASTE"
+msgstr ""
+
+msgid "LM_IMPORT_PASTE_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_OPEN"
+msgstr ""
+
+msgid "LM_IMPORT_OPEN_TIP"
+msgstr ""
+
+msgid "LM_IMPORT_BAD_ZIP"
+msgstr ""
+
+msgid "LM_IMPORT_CREDIT"
+msgstr ""
+
+msgid "LM_IMPORT_CREDIT_TIP"
+msgstr ""
+
+msgid "LM_CREDITS"
+msgstr ""

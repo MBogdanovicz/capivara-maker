@@ -51,6 +51,7 @@ var _props_window: SpritePropsWindow
 var _rules_button: Button
 var _rules_window: RulesWindow
 var _physics_window: CharacterPhysicsWindow
+var _import_window: LmImportWindow
 ## Characters: the level plays with the shown one.
 var _play: CheckBox
 
@@ -226,6 +227,12 @@ func _shown_box() -> Rect2i:
 	return box.intersection(Rect2i(0, 0, _art.width, _art.height))
 
 
+## The name field's tip: who made the graphics imported into it, if any.
+static func credits_tip(art: Dictionary) -> String:
+	var credits: Array = art.get("credits", [])
+	return "" if credits.is_empty() else TranslationServer.translate(&"LM_CREDITS") + "\n" + "\n".join(credits)
+
+
 ## The drawn things this editor edits: id -> art.
 func _collection() -> Dictionary:
 	return editor.level.characters if for_character else editor.level.sprites
@@ -366,7 +373,17 @@ func _build_colors(row: HBoxContainer) -> void:
 		spin.value_changed.connect(func(_value: float) -> void: _apply_channels())
 		channels.add_child(spin)
 		_channels.append(spin)
-	_button(column, &"BLOCKS_CLOSE", hide)
+	var last := HBoxContainer.new()
+	column.add_child(last)
+	var import := _button(last, &"LM_IMPORT", func() -> void:
+		if not _art.is_empty():
+			_import_window.open(Vector2i(_art.width, _art.height)))
+	import.tooltip_text = &"LM_IMPORT_TIP"
+	_body.append(import)
+	_button(last, &"BLOCKS_CLOSE", hide)
+	_import_window = LmImportWindow.new()
+	_import_window.on_paste = _paste_import
+	add_child(_import_window)
 
 
 func _button(parent: Control, text: StringName, action: Callable) -> Button:
@@ -416,6 +433,7 @@ func _reload() -> void:
 		_states.clear()
 		return
 	_name.text = _art.name
+	_name.tooltip_text = credits_tip(_art)
 	if not for_character:
 		_model.select(SpriteArt.MODELS.find(_art.model))
 	_size.select(SpriteArt.SIZES.find(Vector2i(_art.width, _art.height)))
@@ -616,6 +634,19 @@ func _on_pixel(pixel: Vector2i, erase: bool) -> void:
 	frames[_frame] = pixels
 	_stroking = true
 	_show_art()
+
+
+## Lunar Magic tiles pasted into the shown frame (LmImportWindow), with
+## the palette row's colors when asked.
+func _paste_import(pixels: PackedByteArray, size: Vector2i, offset: Vector2i, colors: PackedColorArray, credit: String) -> void:
+	var state := _state
+	var frame := _frame
+	_change(func(art: Dictionary) -> void:
+		var frames: Array = art.states[state].frames
+		frames[frame] = SnesGraphics.paste(frames[frame], art.width, art.height, pixels, size, offset)
+		if colors.size() == SpriteArt.COLORS:
+			art.colors = colors
+		LevelFormat.add_credit(art, credit))
 
 
 func _end_stroke() -> void:

@@ -1929,3 +1929,80 @@ msgstr "+ Double jump"
 
 msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
 msgstr "+ Charged jump"
+
+msgid "LM_IMPORT"
+msgstr "Import…"
+
+msgid "LM_IMPORT_TIP"
+msgstr "Bring pixel art from Lunar Magic graphics (GFX/ExGFX .bin and .pal) into this frame"
+
+msgid "LM_IMPORT_BLOCK_TIP"
+msgstr "Bring pixel art from Lunar Magic graphics (GFX/ExGFX .bin and .pal) into this frame. Taking the colors changes the block's palette, and every block that uses it"
+
+msgid "LM_IMPORT_TITLE"
+msgstr "Import from Lunar Magic"
+
+msgid "LM_IMPORT_HINT"
+msgstr "Open a GFX or ExGFX .bin (and a .pal for its colors), drag over the tiles you want and paste them into the frame. Paste several times to put a pose together"
+
+
+
+msgid "LM_IMPORT_BAD_PAL"
+msgstr "That file is not a palette"
+
+msgid "LM_IMPORT_NO_GFX"
+msgstr "Open a GFX .bin"
+
+msgid "LM_IMPORT_STATUS"
+msgstr "%d tiles · selection %d x %d"
+
+msgid "LM_IMPORT_ROW"
+msgstr "Row"
+
+msgid "LM_IMPORT_ROW_TIP"
+msgstr "Palette row the sheet is shown in (8 to F are the sprite rows; the player uses 8)"
+
+msgid "LM_IMPORT_X"
+msgstr "X"
+
+msgid "LM_IMPORT_X_TIP"
+msgstr "Where the selection's left edge goes in the frame (pixels)"
+
+msgid "LM_IMPORT_Y"
+msgstr "Y"
+
+msgid "LM_IMPORT_Y_TIP"
+msgstr "Where the selection's top edge goes in the frame (pixels)"
+
+msgid "LM_IMPORT_FLIP"
+msgstr "Mirror"
+
+msgid "LM_IMPORT_COLORS"
+msgstr "Use these colors"
+
+msgid "LM_IMPORT_COLORS_TIP"
+msgstr "The row's 15 colors become the drawing's colors"
+
+msgid "LM_IMPORT_PASTE"
+msgstr "Paste"
+
+msgid "LM_IMPORT_PASTE_TIP"
+msgstr "Lays the selected tiles over the frame (transparent pixels keep what is there)"
+
+msgid "LM_IMPORT_OPEN"
+msgstr "Open .zip / .bin / .pal…"
+
+msgid "LM_IMPORT_OPEN_TIP"
+msgstr "A Lunar Magic graphics pack (.zip), a GFX/ExGFX sheet (.bin) or a palette (.pal)"
+
+msgid "LM_IMPORT_BAD_ZIP"
+msgstr "That zip could not be opened"
+
+msgid "LM_IMPORT_CREDIT"
+msgstr "Credits: original author (required)"
+
+msgid "LM_IMPORT_CREDIT_TIP"
+msgstr "Who made these graphics, and where they came from (for example the SMW Central page). Kept with the drawing and shown in the level's credits"
+
+msgid "LM_CREDITS"
+msgstr "Imported graphics by:"

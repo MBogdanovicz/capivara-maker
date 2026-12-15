@@ -82,7 +82,8 @@ static func blank_frame(width: int, height: int) -> PackedByteArray:
 
 ## A new sprite: 16 x 16, one blank frame per state of the Model.
 static func new_sprite(sprite_name: String, model: StringName = &"base:pill_bug") -> Dictionary:
-	var sprite := {"name": sprite_name, "model": model, "width": 16, "height": 16, "colors": default_colors(), "states": {}, "props": {}, "rules": []}
+	var sprite := {"name": sprite_name, "model": model, "width": 16, "height": 16, "colors": default_colors(), "states": {}, "props": {},
+		"rules": [], "credits": []}
 	sprite.box = default_box(model, 16, 16)
 	fit_states(sprite)
 	return sprite
@@ -197,6 +198,7 @@ static func to_data(sprite: Dictionary) -> Dictionary:
 		"box": [box.position.x, box.position.y, box.size.x, box.size.y], "states": states,
 		"props": sprite.get("props", {}),
 		"rules": (sprite.get("rules", []) as Array).map(BlockRules.to_data),
+		"credits": sprite.get("credits", []),
 	}
 
 
@@ -226,6 +228,7 @@ static func from_data(data: Variant, character := false) -> Dictionary:
 	if rules == null or not _read_states(sprite, d.get("states")):
 		return {}
 	sprite.rules = rules
+	sprite.credits = LevelFormat.read_credits(d.get("credits", []))
 	fit_states(sprite)
 	return sprite
 

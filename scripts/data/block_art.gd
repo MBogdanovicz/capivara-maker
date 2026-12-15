@@ -110,7 +110,7 @@ static func new_block(block_name: String) -> Dictionary:
 	return {
 		"name": block_name, "acts_like": &"base:block", "palette": 0, "frames": [blank_frame()],
 		"speed": DEFAULT_SPEED, "used": &"", "pixel_hitbox": false, "rules": [],
-		"solid_player": &"acts_like", "solid_sprites": &"acts_like",
+		"solid_player": &"acts_like", "solid_sprites": &"acts_like", "credits": [],
 	}
 
 
