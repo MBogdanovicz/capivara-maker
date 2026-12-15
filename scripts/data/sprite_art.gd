@@ -9,7 +9,8 @@ extends RefCounted
 ## (MIN_SIZE..MAX_SIZE px), colors: PackedColorArray (its own COLORS colors,
 ## so it can be shared), box: Rect2i (where it touches the capybara, in art
 ## pixels), states: {state: {frames: Array[PackedByteArray] (width * height
-## pixels, row by row, 0 = transparent, 1..COLORS a color), speed: int}}}.
+## pixels, row by row, 0 = transparent, 1..COLORS a color), speed: int}},
+## props: the SpriteTweaks it changes from its Model}.
 ## Art is drawn facing right, its bottom middle on the sprite's feet; it is
 ## mirrored when the sprite faces left. States come from the Model (STATES);
 ## one with no frames of its own shows the first state. Ids: "sprite:N".
@@ -72,7 +73,7 @@ static func blank_frame(width: int, height: int) -> PackedByteArray:
 
 ## A new sprite: 16 x 16, one blank frame per state of the Model.
 static func new_sprite(sprite_name: String, model: StringName = &"base:pill_bug") -> Dictionary:
-	var sprite := {"name": sprite_name, "model": model, "width": 16, "height": 16, "colors": default_colors(), "states": {}}
+	var sprite := {"name": sprite_name, "model": model, "width": 16, "height": 16, "colors": default_colors(), "states": {}, "props": {}}
 	sprite.box = default_box(model, 16, 16)
 	fit_states(sprite)
 	return sprite
@@ -185,6 +186,7 @@ static func to_data(sprite: Dictionary) -> Dictionary:
 		"name": sprite.name, "model": String(sprite.model), "width": sprite.width, "height": sprite.height,
 		"colors": Array(sprite.colors).map(func(color: Color) -> String: return "#" + color.to_html(false)),
 		"box": [box.position.x, box.position.y, box.size.x, box.size.y], "states": states,
+		"props": sprite.get("props", {}),
 	}
 
 
@@ -206,7 +208,8 @@ static func from_data(data: Variant) -> Dictionary:
 		return {}
 	var b: Array = (box_data as Array).map(_whole)
 	var sprite := {"name": sprite_name, "model": model, "width": width, "height": height, "colors": colors,
-		"box": clamp_box(Rect2i(b[0], b[1], b[2], b[3]), width, height), "states": {}}
+		"box": clamp_box(Rect2i(b[0], b[1], b[2], b[3]), width, height), "states": {},
+		"props": SpriteTweaks.clean(model, d.get("props", {}))}
 	if not _read_states(sprite, d.get("states")):
 		return {}
 	fit_states(sprite)

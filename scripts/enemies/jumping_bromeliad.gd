@@ -44,7 +44,7 @@ func place(feet: Vector2) -> void:
 	reset_physics_interpolation()
 
 
-func can_be_stomped() -> bool:
+func _can_be_stomped() -> bool:
 	return false
 
 

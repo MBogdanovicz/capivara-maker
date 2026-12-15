@@ -1,0 +1,116 @@
+class_name SpriteTweaks
+extends RefCounted
+## Properties of a drawn sprite, like the original editor's Tweaker: each
+## starts at its Model's value and can be changed (a drawn sprite stores only
+## the ones it changes, SpriteArt "props"). In game they are PillBug.tweaks
+## (the yes/no ones) and the movement values.
+
+## name -> [kind, low, high] (kind "bool" or "int"; ranges for "int").
+const PROPS := {
+	&"stompable": ["bool"],
+	&"carryable": ["bool"],
+	&"ember_proof": ["bool"],
+	&"bump_proof": ["bool"],
+	&"ignores_sprites": ["bool"],
+	&"faces_on_touch": ["bool"],
+	&"goal_coin": ["bool"],
+	&"walk_speed": ["int", 0, 64],
+	&"gravity": ["int", 0, 15],
+	&"max_fall": ["int", 0, 127],
+}
+## The properties each Model uses (the others would change nothing).
+const WALKER := [&"stompable", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch",
+	&"goal_coin", &"walk_speed", &"gravity", &"max_fall"]
+const STILL := [&"stompable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
+const OBJECT := [&"carryable", &"ember_proof", &"ignores_sprites", &"goal_coin", &"gravity", &"max_fall"]
+const USED := {
+	&"base:pill_bug": WALKER, &"base:jabuti": WALKER, &"base:jabuti_winged": WALKER,
+	&"base:quero_quero": STILL, &"base:bromeliad": STILL, &"base:fire_lily": STILL,
+	&"base:macaco": [&"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
+	&"base:gold_key": OBJECT, &"base:springboard": OBJECT,
+}
+
+static var _defaults := {}
+
+
+## The properties `model` uses, in the editor's order.
+static func used(model: StringName) -> Array:
+	return USED.get(model, [])
+
+
+## The Model's own values (read from a node made for it once).
+static func defaults(model: StringName) -> Dictionary:
+	if _defaults.has(model):
+		return _defaults[model]
+	var bug := _make(model)
+	var values := {}
+	if bug != null:
+		values = {
+			&"stompable": bug.can_be_stomped(), &"carryable": true, &"ember_proof": bug.ember_proof(),
+			&"bump_proof": model in [&"base:gold_key", &"base:springboard"], &"ignores_sprites": bug.ignores_sprites(),
+			&"faces_on_touch": bug.faces_on_touch(), &"goal_coin": GoalCoin._turns_into_coin(bug),
+			&"walk_speed": bug.walk_speed, &"gravity": bug.gravity, &"max_fall": bug.max_fall_speed,
+		}
+		bug.free()
+	_defaults[model] = values
+	return values
+
+
+## Only the properties `model` uses, with values of the right kind and range.
+static func clean(model: StringName, props: Variant) -> Dictionary:
+	var out := {}
+	if not props is Dictionary:
+		return out
+	for key: Variant in props:
+		var name := StringName(str(key))
+		if not name in used(model):
+			continue
+		var value: Variant = props[key]
+		var spec: Array = PROPS[name]
+		if spec[0] == "bool" and value is bool:
+			out[name] = value
+		elif spec[0] == "int" and (value is int or value is float):
+			out[name] = clampi(int(value), spec[1], spec[2])
+	return out
+
+
+## Gives a node made for the Model the sprite's properties.
+static func apply(node: Node, props: Dictionary) -> void:
+	var bug := node as PillBug
+	if bug == null:
+		return
+	for name: StringName in props:
+		match name:
+			&"walk_speed":
+				bug.walk_speed = props[name]
+			&"gravity":
+				bug.gravity = props[name]
+			&"max_fall":
+				bug.max_fall_speed = props[name]
+			_:
+				bug.tweaks[name] = props[name]
+
+
+static func _make(model: StringName) -> PillBug:
+	var bug: PillBug = null
+	match model:
+		&"base:pill_bug":
+			bug = SpriteFactory.PillBugScene.instantiate()
+		&"base:jabuti", &"base:jabuti_winged":
+			var jabuti: Jabuti = SpriteFactory.JabutiScene.instantiate()
+			if model == &"base:jabuti_winged":
+				jabuti.make_winged(0)
+			bug = jabuti
+		&"base:quero_quero":
+			bug = QueroQuero.new()
+		&"base:bromeliad":
+			bug = JumpingBromeliad.new()
+		&"base:fire_lily":
+			bug = FireLily.new()
+		&"base:macaco":
+			bug = Macaco.new()
+		&"base:gold_key":
+			bug = GoldKey.new()
+		&"base:springboard":
+			bug = Springboard.new()
+	return bug

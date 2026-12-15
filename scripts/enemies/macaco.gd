@@ -103,7 +103,7 @@ func player_contact_due() -> bool:
 	return true  # $167A bit 5: every frame.
 
 
-func faces_on_touch() -> bool:
+func _faces_on_touch() -> bool:
 	return false
 
 

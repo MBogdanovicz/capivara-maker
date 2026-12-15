@@ -57,6 +57,8 @@ static func _is_living(sprite: Node2D) -> bool:
 ## `$1686` bit 5 ("don't turn into a coin"): set for the key and the power-ups;
 ## the 1-up and loose coins do turn.
 static func _turns_into_coin(sprite: Node2D) -> bool:
+	if sprite is PillBug and (sprite as PillBug).tweaks.has(&"goal_coin"):
+		return (sprite as PillBug).tweaks.goal_coin  # A drawn sprite's property.
 	if sprite is GoldKey:
 		return sprite is Springboard  # Its $1686 bit 5 is clear.
 	var item := sprite as PowerItem

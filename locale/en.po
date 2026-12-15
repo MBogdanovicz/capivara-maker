@@ -1437,3 +1437,81 @@ msgstr "Colors"
 
 msgid "SPRITES_COLORS_TIP"
 msgstr "The sprite's own 15 colors (they go with it when it is shared)"
+
+msgid "SPRITES_PROPS"
+msgstr "Properties"
+
+msgid "SPRITES_PROPS_TIP"
+msgstr "How the sprite behaves; it starts with its Model's values (Tweaker)"
+
+msgid "SPRITES_PROPS_TITLE"
+msgstr "Sprite properties"
+
+msgid "SPRITES_PROPS_HINT"
+msgstr "Each field starts with the Model's value; only what you change is stored"
+
+msgid "SPRITES_PROPS_RESET"
+msgstr "Model values"
+
+msgid "SPRITES_PROPS_RESET_TIP"
+msgstr "Puts every field back to the Model's value"
+
+msgid "SPRITES_PROP_STOMPABLE"
+msgstr "Can be stomped"
+
+msgid "SPRITES_PROP_STOMPABLE_TIP"
+msgstr "Off: landing on it hurts the capybara (a spin jump still bounces off)"
+
+msgid "SPRITES_PROP_CARRYABLE"
+msgstr "Can be carried"
+
+msgid "SPRITES_PROP_CARRYABLE_TIP"
+msgstr "Off: when stunned it is kicked instead of picked up"
+
+msgid "SPRITES_PROP_EMBER_PROOF"
+msgstr "Ember-proof"
+
+msgid "SPRITES_PROP_EMBER_PROOF_TIP"
+msgstr "Embers do not hurt it"
+
+msgid "SPRITES_PROP_BUMP_PROOF"
+msgstr "Bump-proof"
+
+msgid "SPRITES_PROP_BUMP_PROOF_TIP"
+msgstr "A block hit from below, the kite's spin and its quake do not hurt it"
+
+msgid "SPRITES_PROP_IGNORES_SPRITES"
+msgstr "Ignores sprites"
+
+msgid "SPRITES_PROP_IGNORES_SPRITES_TIP"
+msgstr "Passes through other sprites without touching them"
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH"
+msgstr "Turns on touch"
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH_TIP"
+msgstr "Turns around when it touches another sprite"
+
+msgid "SPRITES_PROP_GOAL_COIN"
+msgstr "Coin at the goal"
+
+msgid "SPRITES_PROP_GOAL_COIN_TIP"
+msgstr "Turns into a coin when the goal is reached"
+
+msgid "SPRITES_PROP_WALK_SPEED"
+msgstr "Walk speed"
+
+msgid "SPRITES_PROP_WALK_SPEED_TIP"
+msgstr "Walking speed in subpixels per frame (16 = 1 pixel)"
+
+msgid "SPRITES_PROP_GRAVITY"
+msgstr "Gravity"
+
+msgid "SPRITES_PROP_GRAVITY_TIP"
+msgstr "Fall speed added every frame, in subpixels"
+
+msgid "SPRITES_PROP_MAX_FALL"
+msgstr "Max fall speed"
+
+msgid "SPRITES_PROP_MAX_FALL_TIP"
+msgstr "Fastest fall, in subpixels per frame"

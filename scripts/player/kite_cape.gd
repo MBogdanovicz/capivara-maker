@@ -302,7 +302,7 @@ func hit_things(capybara: Capybara, frame: int) -> void:
 		for node in capybara.get_tree().get_nodes_in_group(&"enemies"):
 			var bug := node as PillBug
 			if bug != null and bug.mode not in [PillBug.Mode.CARRIED, PillBug.Mode.DEAD] \
-					and box.intersects(bug.get_contact_rect(), true) and not _spin_lands_on(capybara, bug):
+					and box.intersects(bug.get_contact_rect(), true) and not _spin_lands_on(capybara, bug) and bug.is_bumpable():
 				bug.bump_from_below(feet.x, HIT_HOP_SPEED)
 		for node in capybara.get_tree().get_nodes_in_group(&"sparks"):
 			# Lily sparks and thrown nuts (extended sprites from 2 up).
@@ -341,7 +341,7 @@ static func _spin_lands_on(capybara: Capybara, bug: PillBug) -> bool:
 static func quake(capybara: Capybara, screen: Rect2) -> void:
 	for node in capybara.get_tree().get_nodes_in_group(&"enemies"):
 		var bug := node as PillBug
-		if bug == null or bug.mode in [PillBug.Mode.CARRIED, PillBug.Mode.DEAD] or not bug.is_on_floor():
+		if bug == null or bug.mode in [PillBug.Mode.CARRIED, PillBug.Mode.DEAD] or not bug.is_on_floor() or not bug.is_bumpable():
 			continue
 		if screen.has_area() and not screen.has_point(bug.global_position):
 			continue
