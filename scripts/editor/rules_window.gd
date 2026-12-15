@@ -82,7 +82,7 @@ func open(rules: Array) -> void:
 	_title.text = &"RULES_TITLE_SPRITE" if for_sprite else (&"RULES_TITLE_CHARACTER" if for_character else &"RULES_TITLE")
 	_hint.text = &"RULES_HINT_SPRITE" if for_sprite else (&"RULES_HINT_CHARACTER" if for_character else &"RULES_HINT")
 	show_rules(rules)
-	max_size = Vector2i(get_parent().get_viewport().get_visible_rect().size)  # Never wider than the screen.
+	max_size = Vector2i(get_tree().root.get_visible_rect().size)  # Never wider than the screen (not the window it opens from).
 	popup_centered()
 
 
