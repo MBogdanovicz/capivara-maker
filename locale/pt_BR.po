@@ -1579,3 +1579,9 @@ msgstr "Esmagado"
 
 msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
 msgstr "Cai da tela"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr "Atravessa blocos"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr "Passa por blocos e paredes sem tocar neles (como uma bala); com gravidade, cai através do chão"

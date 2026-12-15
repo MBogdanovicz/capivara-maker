@@ -1584,3 +1584,9 @@ msgstr "Smushed"
 
 msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
 msgstr "Falls off"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr "Through blocks"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr "Moves through blocks and walls without touching them (like a bullet); with gravity it falls through the floor"

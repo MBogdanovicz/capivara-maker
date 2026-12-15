@@ -15,6 +15,7 @@ const PROPS := {
 	&"ember_proof": ["bool"],
 	&"bump_proof": ["bool"],
 	&"ignores_sprites": ["bool"],
+	&"through_blocks": ["bool"],
 	&"faces_on_touch": ["bool"],
 	&"goal_coin": ["bool"],
 	&"walk_speed": ["int", 0, 64],
@@ -22,7 +23,8 @@ const PROPS := {
 	&"max_fall": ["int", 0, 127],
 }
 ## The properties each Model uses (the others would change nothing).
-const WALKER := [&"player_contact", &"stompable", &"stomp_result", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch",
+const WALKER := [&"player_contact", &"stompable", &"stomp_result", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"through_blocks",
+	&"faces_on_touch",
 	&"goal_coin", &"walk_speed", &"gravity", &"max_fall"]
 const STILL := [&"player_contact", &"stompable", &"stomp_result", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
 const OBJECT := [&"player_contact", &"carryable", &"ember_proof", &"ignores_sprites", &"goal_coin", &"gravity", &"max_fall"]
@@ -53,7 +55,7 @@ static func defaults(model: StringName) -> Dictionary:
 			&"stomp_result": int(bug.tweaks.get(&"stomp_result", 0)),
 			&"player_contact": bug.has_player_contact(), &"stompable": bug.can_be_stomped(), &"carryable": bug.is_carryable(),
 			&"ember_proof": bug.ember_proof(), &"bump_proof": model in [&"base:gold_key", &"base:springboard"] or not bug.is_bumpable(),
-			&"ignores_sprites": bug.ignores_sprites(),
+			&"ignores_sprites": bug.ignores_sprites(), &"through_blocks": false,
 			&"faces_on_touch": bug.faces_on_touch(), &"goal_coin": GoalCoin._turns_into_coin(bug),
 			&"walk_speed": bug.walk_speed, &"gravity": bug.gravity, &"max_fall": bug.max_fall_speed,
 		}

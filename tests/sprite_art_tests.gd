@@ -28,6 +28,7 @@ func run_all() -> void:
 	await test_model_less_sprite()
 	await test_spawn_sprite_rule()
 	await test_stomp_results()
+	await test_through_blocks()
 
 
 func _sample() -> Dictionary:
@@ -332,3 +333,13 @@ func test_stomp_results() -> void:
 			t._check(bug.global_position.y > y + 1.0, "falling off the screen: it falls straight down even with gravity 0")
 		else:
 			t._check(bug.smushed and is_equal_approx(bug.global_position.y, y), "smushed: it stays flat where it was")
+
+
+func test_through_blocks() -> void:
+	await t._setup(PackedStringArray(["#..........#", "#S...#.....#", "###########"]))
+	var bug := _spiky(Vector2(56, 32), {&"through_blocks": true, &"gravity": 0}, [], &"base:none")
+	bug.x_speed = 32.0
+	bug.direction = 1
+	await t._frames(30)
+	t._check(bug.global_position.x > 100.0 and is_equal_approx(bug.global_position.y, 32.0),
+		"a sprite that goes through blocks flies through a wall (x %.0f)" % bug.global_position.x)

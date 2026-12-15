@@ -209,6 +209,11 @@ func _hit_block_at(point: Vector2) -> void:
 
 ## Moves one frame, then applies gravity (ROM $01:9032).
 func _move() -> void:
+	if tweaks.get(&"through_blocks", false):
+		# Flies through blocks like the original's bullets (no object contact).
+		global_position += Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+		y_speed = minf(y_speed + gravity, max_fall_speed)
+		return
 	var move_y := y_speed
 	if is_on_floor() and move_y == 0.0:
 		move_y = gravity  # Keep floor contact.

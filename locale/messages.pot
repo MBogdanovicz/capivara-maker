@@ -1578,3 +1578,9 @@ msgstr ""
 
 msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
 msgstr ""
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr ""
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr ""
