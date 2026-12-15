@@ -2084,3 +2084,162 @@ msgstr ""
 
 msgid "FORMS_PHYSICS_TIP"
 msgstr ""
+
+msgid "CHARACTER_FLIGHT"
+msgstr ""
+
+msgid "CHARACTER_FLIGHT_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED_TIP"
+msgstr ""
+
+msgid "CHARACTER_MOVE_PRESET_GLIDE_ONLY"
+msgstr ""
+
+msgid "FORMS_SHOT"
+msgstr ""
+
+msgid "FORMS_SHOT_TIP"
+msgstr ""
+
+msgid "SHOT_ON"
+msgstr ""
+
+msgid "SHOT_ON_TIP"
+msgstr ""
+
+msgid "SHOT_PRESET"
+msgstr ""
+
+msgid "SHOT_PRESET_TIP"
+msgstr ""
+
+msgid "SHOT_PRESET_EMBER"
+msgstr ""
+
+msgid "SHOT_PRESET_STRAIGHT"
+msgstr ""
+
+msgid "SHOT_PRESET_UP"
+msgstr ""
+
+msgid "SHOT_PRESET_HAMMER"
+msgstr ""
+
+msgid "SHOT_PRESET_DROP"
+msgstr ""
+
+msgid "SHOT_SPRITE"
+msgstr ""
+
+msgid "SHOT_SPRITE_TIP"
+msgstr ""
+
+msgid "SHOT_SPRITE_EMBER"
+msgstr ""
+
+msgid "SHOT_SPEED_X"
+msgstr ""
+
+msgid "SHOT_SPEED_X_TIP"
+msgstr ""
+
+msgid "SHOT_SPEED_Y"
+msgstr ""
+
+msgid "SHOT_SPEED_Y_TIP"
+msgstr ""
+
+msgid "SHOT_GRAVITY"
+msgstr ""
+
+msgid "SHOT_GRAVITY_TIP"
+msgstr ""
+
+msgid "SHOT_MAX_FALL"
+msgstr ""
+
+msgid "SHOT_MAX_FALL_TIP"
+msgstr ""
+
+msgid "SHOT_BOUNCE"
+msgstr ""
+
+msgid "SHOT_BOUNCE_TIP"
+msgstr ""
+
+msgid "SHOT_MAX"
+msgstr ""
+
+msgid "SHOT_MAX_TIP"
+msgstr ""
+
+msgid "SHOT_LIFE"
+msgstr ""
+
+msgid "SHOT_LIFE_TIP"
+msgstr ""
+
+msgid "SHOT_THROUGH_WALLS"
+msgstr ""
+
+msgid "SHOT_THROUGH_WALLS_TIP"
+msgstr ""
+
+msgid "SHOT_PIERCE"
+msgstr ""
+
+msgid "SHOT_PIERCE_TIP"
+msgstr ""
+
+msgid "SHOT_AIM_UP"
+msgstr ""
+
+msgid "SHOT_AIM_UP_TIP"
+msgstr ""
+
+msgid "SHOT_SPIN_SHOTS"
+msgstr ""
+
+msgid "SHOT_SPIN_SHOTS_TIP"
+msgstr ""
+
+msgid "SHOT_EFFECT"
+msgstr ""
+
+msgid "SHOT_EFFECT_TIP"
+msgstr ""
+
+msgid "SHOT_EFFECT_COIN"
+msgstr ""
+
+msgid "SHOT_EFFECT_KNOCK"
+msgstr ""
+
+msgid "SHOT_EFFECT_STUN"
+msgstr ""
+
+msgid "SHOT_EFFECT_NONE"
+msgstr ""

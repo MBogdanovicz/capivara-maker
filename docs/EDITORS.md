@@ -285,7 +285,7 @@ original's physics and abilities). Build order: 1 character base (done),
 2 ability toggles and presets (floating jump, double jump, charged jump; done),
 3 forms (Model small/big/pepper/kite, damage-to form, form item; done), 4 form
 abilities (shoot a drawn sprite with direction, speed, straight or
-bouncing, limit; fly and glide), 5 character and form rules.
+bouncing, limit; fly and glide; done), 5 character and form rules.
 
 - `scripts/data/character_art.gd` (CharacterArt): stored like a drawn
   sprite (SpriteArt dictionary) with model `base:capybara`, states
@@ -333,6 +333,19 @@ bouncing, limit; fly and glide), 5 character and form rules.
   surprise or spinner block in the level editor puts it inside (block
   content = the sprite id, AsciiLevel Content.DRAWN). Not yet: the reserve
   box does not keep form items.
+- Form abilities (step 4): a form's "shot" (FormArt.SHOT, any Model; empty =
+  none, then only a pepper Model spits the ember): the drawn sprite whose art
+  and box it shows, speed X (toward the facing) and Y, gravity, max fall,
+  bounce (0: the ground puts it out), on-screen limit, life in frames,
+  through blocks, pierce, aim up (up held: straight up), spin shots, effect
+  on enemies (coin like the ember, knock out, stun, nothing); stored as the
+  values that differ from the ember's (Ember.DEFAULT_SHOT), ready-made in
+  FormArt.SHOT_PRESETS. `scripts/player/shooting.gd` (Shooting) spawns it
+  (moved out of capybara.gd); Ember runs any shot. Editor: Shot… in the
+  forms editor (ShotWindow). Flying and gliding: PlayerPhysics
+  kite_takeoff_frames (0 = glide only), kite_float_fall_speed,
+  kite_flight_cap, kite_climb_speed, in the physics window's own section
+  (characters and forms).
 
 ## Importing Lunar Magic graphics
 

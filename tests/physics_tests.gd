@@ -35,6 +35,7 @@ const CharacterTests := preload("res://tests/character_tests.gd")
 const AbilityTests := preload("res://tests/ability_tests.gd")
 const LmImportTests := preload("res://tests/lm_import_tests.gd")
 const FormTests := preload("res://tests/form_tests.gd")
+const ShotTests := preload("res://tests/shot_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -120,6 +121,7 @@ func _run_all() -> void:
 	await AbilityTests.new(self).run_all()
 	await LmImportTests.new(self).run_all()
 	await FormTests.new(self).run_all()
+	await ShotTests.new(self).run_all()
 	test_localization()
 
 

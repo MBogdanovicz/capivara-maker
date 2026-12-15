@@ -7,6 +7,8 @@ extends RefCounted
 
 ## Forms made in the level: id -> FormArt form.
 var level_forms := {}
+## The level's drawn sprites (a form's shot shows one's art).
+var level_sprites := {}
 ## The drawn form the capybara has now ("" = a fixed one, its power).
 var current: StringName = &""
 ## The physics without a form's changes (the character's); null: the
@@ -15,8 +17,9 @@ var base_physics: PlayerPhysics = null
 
 
 ## The level's forms and the physics they change.
-func setup(c: Capybara, forms: Dictionary, physics: PlayerPhysics) -> void:
+func setup(c: Capybara, forms: Dictionary, physics: PlayerPhysics, sprites := {}) -> void:
 	level_forms = forms
+	level_sprites = sprites
 	base_physics = physics
 	current = &""
 	c.physics = physics

@@ -2090,3 +2090,162 @@ msgstr "Dies"
 
 msgid "FORMS_PHYSICS_TIP"
 msgstr "The form's own physics: only the values changed here replace the character's"
+
+msgid "CHARACTER_FLIGHT"
+msgstr "Flying and gliding (kite)"
+
+msgid "CHARACTER_FLIGHT_TIP"
+msgstr "Used by the kite form and by drawn forms with the kite Model"
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES"
+msgstr "Take-off"
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES_TIP"
+msgstr "Frames after a running jump (full P-meter) in which it takes off and flies (0 = never flies, only glides)"
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED"
+msgstr "Glide fall"
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED_TIP"
+msgstr "Falling speed while a jump button is held (subpixels per frame)"
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP"
+msgstr "Flight speed"
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP_TIP"
+msgstr "Top speed forward while flying (subpixels per frame)"
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED"
+msgstr "Climb"
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED_TIP"
+msgstr "Fastest climb when taking off and when pulling up out of a dive (subpixels per frame)"
+
+msgid "CHARACTER_MOVE_PRESET_GLIDE_ONLY"
+msgstr "Kite: glide only"
+
+msgid "FORMS_SHOT"
+msgstr "Shot…"
+
+msgid "FORMS_SHOT_TIP"
+msgstr "The form's own shot (run button), with any Model"
+
+msgid "SHOT_ON"
+msgstr "Own shot"
+
+msgid "SHOT_ON_TIP"
+msgstr "On: the form shoots this. Off: only a pepper Model spits the ember"
+
+msgid "SHOT_PRESET"
+msgstr "Ready-made…"
+
+msgid "SHOT_PRESET_TIP"
+msgstr "Fills in the values of a ready-made shot"
+
+msgid "SHOT_PRESET_EMBER"
+msgstr "Ember (bounces)"
+
+msgid "SHOT_PRESET_STRAIGHT"
+msgstr "Straight"
+
+msgid "SHOT_PRESET_UP"
+msgstr "Up"
+
+msgid "SHOT_PRESET_HAMMER"
+msgstr "Thrown in an arc"
+
+msgid "SHOT_PRESET_DROP"
+msgstr "Dropped"
+
+msgid "SHOT_SPRITE"
+msgstr "Art"
+
+msgid "SHOT_SPRITE_TIP"
+msgstr "A drawn sprite whose art the shot shows (only its art and box are used)"
+
+msgid "SHOT_SPRITE_EMBER"
+msgstr "(ember)"
+
+msgid "SHOT_SPEED_X"
+msgstr "Speed X"
+
+msgid "SHOT_SPEED_X_TIP"
+msgstr "Starting speed toward the way it faces (negative: backward), subpixels per frame (16 = 1 px)"
+
+msgid "SHOT_SPEED_Y"
+msgstr "Speed Y"
+
+msgid "SHOT_SPEED_Y_TIP"
+msgstr "Starting vertical speed (negative: up)"
+
+msgid "SHOT_GRAVITY"
+msgstr "Gravity"
+
+msgid "SHOT_GRAVITY_TIP"
+msgstr "Added to the vertical speed every frame (0 = flies straight)"
+
+msgid "SHOT_MAX_FALL"
+msgstr "Max fall"
+
+msgid "SHOT_MAX_FALL_TIP"
+msgstr "Fastest falling speed"
+
+msgid "SHOT_BOUNCE"
+msgstr "Bounce"
+
+msgid "SHOT_BOUNCE_TIP"
+msgstr "Speed it bounces off the ground with (0 = the ground puts it out)"
+
+msgid "SHOT_MAX"
+msgstr "On screen"
+
+msgid "SHOT_MAX_TIP"
+msgstr "How many can be out at once"
+
+msgid "SHOT_LIFE"
+msgstr "Lasts"
+
+msgid "SHOT_LIFE_TIP"
+msgstr "Frames before it goes out (60 = 1 second; 0 = until it leaves the screen)"
+
+msgid "SHOT_THROUGH_WALLS"
+msgstr "Through blocks"
+
+msgid "SHOT_THROUGH_WALLS_TIP"
+msgstr "Blocks never stop it"
+
+msgid "SHOT_PIERCE"
+msgstr "Pierces"
+
+msgid "SHOT_PIERCE_TIP"
+msgstr "Keeps going after hitting an enemy"
+
+msgid "SHOT_AIM_UP"
+msgstr "Aim up"
+
+msgid "SHOT_AIM_UP_TIP"
+msgstr "Holding up shoots it straight up"
+
+msgid "SHOT_SPIN_SHOTS"
+msgstr "While spinning"
+
+msgid "SHOT_SPIN_SHOTS_TIP"
+msgstr "Spin jumping shoots on its own, alternating sides, like the ember"
+
+msgid "SHOT_EFFECT"
+msgstr "On enemies"
+
+msgid "SHOT_EFFECT_TIP"
+msgstr "What it does to an enemy it hits"
+
+msgid "SHOT_EFFECT_COIN"
+msgstr "Coin"
+
+msgid "SHOT_EFFECT_KNOCK"
+msgstr "Knocks out"
+
+msgid "SHOT_EFFECT_STUN"
+msgstr "Stuns"
+
+msgid "SHOT_EFFECT_NONE"
+msgstr "Nothing"

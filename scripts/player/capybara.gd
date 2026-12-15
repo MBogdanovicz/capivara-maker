@@ -84,7 +84,6 @@ const FEET_POINTS: Array[float] = [-3.0, 3.0]
 ## away from the blocked side). A ceiling only at the side pushes the other way.
 const STAND_UP_PUSH_PX := 1.0
 
-const EmberScript := preload("res://scripts/player/ember.gd")
 
 @export var physics: PlayerPhysics = PlayerPhysics.new()
 
@@ -321,7 +320,7 @@ func step(input: PlayerInput) -> void:
 	elif input.direction != 0 and not kite.is_flying():
 		view_facing = input.direction
 	Carry.update(self, input)
-	_try_shoot(input)
+	Shooting.try_shoot(self, input)
 	pipe.try_enter(self, input, get_tree().get_first_node_in_group(&"level") as AsciiLevel)
 	if _invulnerable > 0:
 		_invulnerable -= 1
@@ -636,7 +635,7 @@ func _try_jump(on_floor: bool) -> bool:
 	is_spinning = _buffered_spin and carried == null
 	_p_jump = is_p_speed()
 	if _p_jump:
-		kite.on_p_speed_jump()
+		kite.on_p_speed_jump(physics.kite_takeoff_frames)
 	slide.pose = 0
 	if is_spinning:
 		_spin_shot_counter = SPIN_SHOT_START_RIGHT if facing > 0 else SPIN_SHOT_START_LEFT
@@ -988,40 +987,6 @@ func _collect_coin_tiles() -> void:
 	# when small or ducking, 14 px when big.
 	var big := is_big() and not is_ducking
 	level.touch_center_point(global_position - Vector2(0, Anteater.center_point(big, mount != null)))
-
-
-## The pepper form spits an ember when run is pressed, at most two at a time.
-## While spin jumping it also spits one on its own every 16 frames, alternating
-## sides (ROM `$00:D081-D0AA`): the counter starts at 0x0C facing right or 0x1C
-## facing left (`$00:D5F0`), so the first ember goes forward 4 frames into the
-## spin; whenever its low nibble wraps, bit 4 picks the side (set = right).
-func _try_shoot(input: PlayerInput) -> void:
-	# No embers while ducking (ROM $00:D085).
-	if power != Power.PEPPER or carried != null or is_ducking or mount != null:
-		return
-	var direction := facing
-	if not input.run_pressed:
-		if not is_spinning:
-			return
-		_spin_shot_counter += 1
-		if _spin_shot_counter & 0x0F != 0:
-			return
-		direction = 1 if _spin_shot_counter & 0x10 else -1
-	var embers := _my_embers()
-	if embers.size() >= Ember.MAX_ACTIVE:
-		return
-	var used_slots: Array[int] = []
-	for ember in embers:
-		used_slots.append(ember.slot)
-	var ember: Ember = EmberScript.new()
-	ember.direction = direction
-	ember.slot = 0 if not used_slots.has(0) else 1
-	ember.shooter = self
-	ember.position = global_position + Vector2(direction * 4.0, -20.0)
-	get_parent().add_child(ember)
-	ember.reset_physics_interpolation()
-	ember.advance()  # Extended sprites run after the player in the same frame.
-	_shoot_pose = SHOOT_POSE_FRAMES
 
 
 ## While spinning the original rewrites the facing every frame from the frame

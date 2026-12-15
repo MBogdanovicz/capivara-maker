@@ -2085,3 +2085,162 @@ msgstr "Morre"
 
 msgid "FORMS_PHYSICS_TIP"
 msgstr "Física própria da forma: só os valores mudados aqui substituem os do personagem"
+
+msgid "CHARACTER_FLIGHT"
+msgstr "Voo e planar (pipa)"
+
+msgid "CHARACTER_FLIGHT_TIP"
+msgstr "Usado pela forma pipa e pelas formas desenhadas com Modelo pipa"
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES"
+msgstr "Decolar"
+
+msgid "CHARACTER_PHYSICS_KITE_TAKEOFF_FRAMES_TIP"
+msgstr "Quadros depois de um pulo correndo (P-meter cheio) em que ela decola e voa (0 = nunca voa, só plana)"
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED"
+msgstr "Queda planando"
+
+msgid "CHARACTER_PHYSICS_KITE_FLOAT_FALL_SPEED_TIP"
+msgstr "Velocidade de queda segurando um botão de pulo (subpixels por quadro)"
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP"
+msgstr "Velocidade no voo"
+
+msgid "CHARACTER_PHYSICS_KITE_FLIGHT_CAP_TIP"
+msgstr "Velocidade máxima para frente voando (subpixels por quadro)"
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED"
+msgstr "Subida"
+
+msgid "CHARACTER_PHYSICS_KITE_CLIMB_SPEED_TIP"
+msgstr "Subida mais rápida ao decolar e ao puxar para cima depois de mergulhar (subpixels por quadro)"
+
+msgid "CHARACTER_MOVE_PRESET_GLIDE_ONLY"
+msgstr "Pipa: só planar"
+
+msgid "FORMS_SHOT"
+msgstr "Tiro…"
+
+msgid "FORMS_SHOT_TIP"
+msgstr "O tiro próprio da forma (botão de correr), com qualquer Modelo"
+
+msgid "SHOT_ON"
+msgstr "Tiro próprio"
+
+msgid "SHOT_ON_TIP"
+msgstr "Ligado: a forma atira este tiro. Desligado: só o Modelo pimenta cospe a brasa"
+
+msgid "SHOT_PRESET"
+msgstr "Prontos…"
+
+msgid "SHOT_PRESET_TIP"
+msgstr "Preenche os valores de um tiro pronto"
+
+msgid "SHOT_PRESET_EMBER"
+msgstr "Brasa (quica)"
+
+msgid "SHOT_PRESET_STRAIGHT"
+msgstr "Reto"
+
+msgid "SHOT_PRESET_UP"
+msgstr "Para cima"
+
+msgid "SHOT_PRESET_HAMMER"
+msgstr "Arremesso em arco"
+
+msgid "SHOT_PRESET_DROP"
+msgstr "Solto para baixo"
+
+msgid "SHOT_SPRITE"
+msgstr "Arte"
+
+msgid "SHOT_SPRITE_TIP"
+msgstr "Um sprite desenhado cuja arte o tiro mostra (só a arte e a caixa dele são usadas)"
+
+msgid "SHOT_SPRITE_EMBER"
+msgstr "(brasa)"
+
+msgid "SHOT_SPEED_X"
+msgstr "Velocidade X"
+
+msgid "SHOT_SPEED_X_TIP"
+msgstr "Velocidade inicial para onde está virada (negativo: para trás), subpixels por quadro (16 = 1 px)"
+
+msgid "SHOT_SPEED_Y"
+msgstr "Velocidade Y"
+
+msgid "SHOT_SPEED_Y_TIP"
+msgstr "Velocidade vertical inicial (negativo: para cima)"
+
+msgid "SHOT_GRAVITY"
+msgstr "Gravidade"
+
+msgid "SHOT_GRAVITY_TIP"
+msgstr "Somada à velocidade vertical a cada quadro (0 = voa em linha reta)"
+
+msgid "SHOT_MAX_FALL"
+msgstr "Queda máx."
+
+msgid "SHOT_MAX_FALL_TIP"
+msgstr "Velocidade de queda mais rápida"
+
+msgid "SHOT_BOUNCE"
+msgstr "Quique"
+
+msgid "SHOT_BOUNCE_TIP"
+msgstr "Velocidade com que quica no chão (0 = o chão apaga o tiro)"
+
+msgid "SHOT_MAX"
+msgstr "Na tela"
+
+msgid "SHOT_MAX_TIP"
+msgstr "Quantos podem existir ao mesmo tempo"
+
+msgid "SHOT_LIFE"
+msgstr "Dura"
+
+msgid "SHOT_LIFE_TIP"
+msgstr "Quadros até sumir (60 = 1 segundo; 0 = até sair da tela)"
+
+msgid "SHOT_THROUGH_WALLS"
+msgstr "Atravessa blocos"
+
+msgid "SHOT_THROUGH_WALLS_TIP"
+msgstr "Blocos nunca o param"
+
+msgid "SHOT_PIERCE"
+msgstr "Atravessa inimigos"
+
+msgid "SHOT_PIERCE_TIP"
+msgstr "Continua depois de acertar um inimigo"
+
+msgid "SHOT_AIM_UP"
+msgstr "Mirar para cima"
+
+msgid "SHOT_AIM_UP_TIP"
+msgstr "Segurando para cima atira reto para cima"
+
+msgid "SHOT_SPIN_SHOTS"
+msgstr "No giro"
+
+msgid "SHOT_SPIN_SHOTS_TIP"
+msgstr "O pulo girando atira sozinho, alternando os lados, como a brasa"
+
+msgid "SHOT_EFFECT"
+msgstr "Nos inimigos"
+
+msgid "SHOT_EFFECT_TIP"
+msgstr "O que faz com o inimigo que acerta"
+
+msgid "SHOT_EFFECT_COIN"
+msgstr "Vira moeda"
+
+msgid "SHOT_EFFECT_KNOCK"
+msgstr "Derruba"
+
+msgid "SHOT_EFFECT_STUN"
+msgstr "Atordoa"
+
+msgid "SHOT_EFFECT_NONE"
+msgstr "Nada"

@@ -125,9 +125,9 @@ func tick_timers(refill_float := false) -> void:
 
 ## A jump with a full P-meter opens the take-off window, whatever the form
 ## (ROM `$00:D66C`: only when the timer is not already running).
-func on_p_speed_jump() -> void:
+func on_p_speed_jump(frames: int = TAKEOFF_FRAMES) -> void:
 	if takeoff_timer == 0:
-		takeoff_timer = TAKEOFF_FRAMES
+		takeoff_timer = frames
 
 
 ## A run button press starts a kite spin, except while ducking or spin jumping
@@ -154,7 +154,7 @@ func flight_horizontal(input: PlayerInput, capybara: Capybara) -> void:
 	if dir == 0:
 		return
 	var accel := FLIGHT_ACCEL_FORWARD
-	var cap := FLIGHT_CAP_FORWARD
+	var cap := capybara.physics.kite_flight_cap
 	if dir != capybara.facing:
 		if not (input.jump_pressed or input.spin_pressed):
 			return
@@ -191,8 +191,9 @@ func apply_gravity(input: PlayerInput, capybara: Capybara, in_air: bool) -> bool
 ## anteater a running jump only floats and falls, so no dive, no quake and no
 ## belly slide; thrown off by a hit while the take-off window still runs, the
 ## capybara takes off as soon as it falls.
+## A form whose take-off time is 0 only glides.
 func _can_take_off(capybara: Capybara) -> bool:
-	return capybara.carried == null and not capybara.is_spinning and capybara.mount == null
+	return capybara.physics.kite_takeoff_frames > 0 and capybara.carried == null and not capybara.is_spinning and capybara.mount == null
 
 
 ## Entering flight (ROM `$00:D813-D822`): ends the duck and the P-jump state,
@@ -251,7 +252,7 @@ func _record_dive(capybara: Capybara) -> void:
 func _flight_gravity(capybara: Capybara) -> void:
 	var y := capybara.y_speed
 	if y < 0.0:
-		y = maxf(y, FLIGHT_MAX_CLIMB)
+		y = maxf(y, -capybara.physics.kite_climb_speed)
 	else:
 		y = minf(y, PHASE_MAX_FALL[phase])
 	var gravity_phase := phase
@@ -270,10 +271,10 @@ func _flight_gravity(capybara: Capybara) -> void:
 ## Slow fall and the take-off climb (ROM `$00:D8E7-D94C`). Returns false when
 ## the normal gravity should run.
 func _float(input: PlayerInput, capybara: Capybara) -> bool:
-	var limit := FLOAT_FALL_SPEED
+	var limit := capybara.physics.kite_float_fall_speed
 	if capybara.is_p_jump():
 		if takeoff_timer > 1:
-			limit = TAKEOFF_CLIMB_SPEED
+			limit = -capybara.physics.kite_climb_speed
 		else:
 			takeoff_timer += 1
 	var held := input.jump_held or input.spin_held

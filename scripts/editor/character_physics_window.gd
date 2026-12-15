@@ -81,6 +81,12 @@ func _ready() -> void:
 	fields.add_child(moves)
 	for name in CharacterArt.MOVES:
 		_add_number(moves, name)
+	fields.add_child(_label("CHARACTER_FLIGHT"))
+	var flight := GridContainer.new()
+	flight.columns = 4
+	fields.add_child(flight)
+	for name in CharacterArt.FLIGHT:
+		_add_number(flight, name)
 	_advanced = CheckButton.new()
 	_advanced.text = &"CHARACTER_ADVANCED"
 	_advanced.focus_mode = Control.FOCUS_NONE
@@ -93,7 +99,7 @@ func _ready() -> void:
 	grid.columns = 4
 	_more.add_child(grid)
 	for name: StringName in CharacterArt.PHYSICS:
-		if not name in CharacterArt.BASIC and not name in CharacterArt.TABLES and not name in CharacterArt.MOVES:
+		if not name in CharacterArt.BASIC + CharacterArt.TABLES + CharacterArt.MOVES + CharacterArt.FLIGHT:
 			_add_number(grid, name)
 	for name in CharacterArt.TABLES:
 		_add_table(_more, name)
