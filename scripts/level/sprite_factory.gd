@@ -20,6 +20,14 @@ func _init(sprite_parent: Node2D, capybara: Capybara) -> void:
 	player = capybara
 
 
+## A form item (Model "form item", only drawn sprites use it): a power-up
+## that gives a drawn form and moves like the guava, pepper or kite.
+static func make_form_item(props: Dictionary) -> PowerItem:
+	var item := PowerItem.new()
+	SpriteTweaks.apply(item, props)
+	return item
+
+
 ## The body of a sprite with no Model (only a drawn sprite uses it): it
 ## stands still and nothing touches it until its properties or rules say so.
 static func make_free() -> PillBug:
@@ -39,6 +47,7 @@ func make(entry: Dictionary) -> Node2D:
 		var art: Dictionary = drawn[entry.type]
 		var model := entry.duplicate()
 		model.type = art.model
+		model.props = art.get("props", {})  # A form item moves as they say.
 		var made := make(model)
 		if made != null:
 			SpriteLook.attach(made, art)
@@ -92,6 +101,16 @@ func make(entry: Dictionary) -> Node2D:
 			parent.add_child(kite)
 			kite.rest_kite(feet)
 			node = kite
+		&"base:form_item":
+			node = make_form_item(entry.get("props", {}))
+			parent.add_child(node)
+			var item := node as PowerItem
+			match item.moves:
+				PowerItem.Moves.RISE:
+					item.rest_kite(feet)
+				_:
+					item.global_position = feet
+					item.reset_physics_interpolation()
 		&"base:none":
 			var free := make_free()
 			parent.add_child(free)

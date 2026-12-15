@@ -4,7 +4,7 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS, SPRITES, CHARACTERS }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS, SPRITES, CHARACTERS, FORMS }
 enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
@@ -56,6 +56,7 @@ var _windows: LevelWindows
 var _blocks: BlockEditor
 var _sprites: SpriteEditor
 var _characters: SpriteEditor
+var _forms: FormWindow
 
 
 func _ready() -> void:
@@ -109,6 +110,7 @@ func _build_tool_bar() -> void:
 	popup.add_item(&"EDITOR_BLOCKS", FileItem.BLOCKS)
 	popup.add_item(&"EDITOR_SPRITES", FileItem.SPRITES)
 	popup.add_item(&"EDITOR_CHARACTERS", FileItem.CHARACTERS)
+	popup.add_item(&"EDITOR_FORMS", FileItem.FORMS)
 	popup.id_pressed.connect(_on_file_item)
 	row.add_child(file)
 	_room_menu = MenuButton.new()
@@ -284,6 +286,13 @@ func _build_windows() -> void:
 		editor.covered = _characters.visible
 		_refresh())
 	add_child(_characters)
+
+	_forms = FormWindow.new()
+	_forms.editor = editor
+	_forms.visibility_changed.connect(func() -> void:
+		editor.covered = _forms.visible
+		_refresh())
+	add_child(_forms)
 
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
@@ -536,6 +545,8 @@ func _on_file_item(id: int) -> void:
 			_open_sprites_editor()
 		FileItem.CHARACTERS:
 			_characters.open(editor.level.character)
+		FileItem.FORMS:
+			_forms.open()
 
 
 ## The room menu: the level's rooms (the start one marked), then new, remove

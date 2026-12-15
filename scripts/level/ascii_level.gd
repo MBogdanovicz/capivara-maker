@@ -53,7 +53,7 @@ signal teleport_requested(room: String, feet: Vector2)
 ## A block rule ends the level (through its secret exit when `secret`).
 signal end_requested(secret: bool)
 
-enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG }
+enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG, DRAWN }
 
 ## What a block's `content` property (BlockIds.CONTENTS) puts in it.
 const CONTENTS := {
@@ -198,6 +198,8 @@ var _messages: Dictionary = {}
 
 ## cell -> Content of the surprise blocks that still hold something.
 var _contents: Dictionary = {}
+## cell -> drawn sprite id (a form item) of the blocks holding Content.DRAWN.
+var _drawn_contents: Dictionary = {}
 ## cell -> frames left before a spinning spinner becomes solid again.
 var _spin_timers: Dictionary = {}
 ## The original's four bounce sprite slots, shared by every hit block: a bump
@@ -257,6 +259,7 @@ func load_room(room: RoomData) -> void:
 	clear()
 	midway_position = Vector2.ZERO
 	_contents.clear()
+	_drawn_contents.clear()
 	_hidden_points.clear()
 	_next_point = 0
 	_messages.clear()
@@ -342,12 +345,12 @@ func use_level_art(blocks: Dictionary, palettes: Array[PackedColorArray]) -> voi
 		source.get_tile_data(coords, FLIP_ALT).flip_h = true
 		for alt: int in [0, FLIP_ALT]:
 			if player == sprites:
-				_set_up_collision(source, coords, player, alt)
+				AsciiTiles.set_up_collision(source, coords, player, alt)
 			else:
-				_set_up_collision(source, coords, player, alt, 1)
-				_set_up_collision(source, coords, sprites, alt, 2)
+				AsciiTiles.set_up_collision(source, coords, player, alt, 1)
+				AsciiTiles.set_up_collision(source, coords, sprites, alt, 2)
 		source.create_alternative_tile(coords, USED_ALT)
-		_set_up_collision(source, coords, USED, USED_ALT)
+		AsciiTiles.set_up_collision(source, coords, USED, USED_ALT)
 		_drawn[ids[row]] = coords
 		_drawn_acts[ids[row]] = block.acts_like
 	for id: StringName in ids:
@@ -415,8 +418,16 @@ func drawn_id(cell: Vector2i) -> StringName:
 ## Gives an item (BlockIds.CONTENTS) out of the block at `cell`, as a hit
 ## surprise block would.
 func give_item(cell: Vector2i, item: StringName, hitter: Capybara) -> void:
-	_contents[cell] = CONTENTS.get(item, Content.COIN)
+	_contents[cell] = _content_of(cell, item, Content.COIN)
 	_release_content(cell, hitter)
+
+
+## The Content of item `item` put in `cell` (a drawn sprite is kept aside).
+func _content_of(cell: Vector2i, item: StringName, otherwise: Content) -> Content:
+	if SpriteArt.is_custom(item):
+		_drawn_contents[cell] = item
+		return Content.DRAWN
+	return CONTENTS.get(item, otherwise)
 
 
 ## Draws one cell of an object (RoomData.object_cells: a block, or [block,
@@ -433,6 +444,7 @@ func refresh_cell(cell: Vector2i, block: StringName, props: Dictionary = {}, upd
 	_decor.erase_cell(cell)
 	_drawn_cells.erase(cell)
 	_contents.erase(cell)
+	_drawn_contents.erase(cell)
 	_hidden_points.erase(cell)
 	_messages.erase(cell)
 	if block == BlockIds.EMPTY:
@@ -475,7 +487,7 @@ func _place_block(cell: Vector2i, block: StringName, props: Dictionary) -> void:
 		if _drawn_cells.has(cell) and _drawn_masks.has(block):
 			_drawn_cells[cell].mask = _drawn_masks[block]
 		return
-	var content: Content = CONTENTS.get(props.get("content", &""), Content.NONE)
+	var content := _content_of(cell, StringName(props.get("content", &"")), Content.NONE)
 	match block:
 		&"base:surprise":
 			_add_surprise(cell, content if content != Content.NONE else Content.COIN)
@@ -824,9 +836,11 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 			var vine := VineSprout.new()
 			_effects.add_child(vine)
 			vine.start(cell)
+		Content.DRAWN:
+			_release_drawn(_drawn_contents.get(cell, &""), cell)
 		Content.GROW, Content.POWER, Content.KITE:
 			var kind: int = PowerItemScript.Kind.GUAVA
-			if content != Content.GROW and hitter.power != Capybara.Power.SMALL:
+			if content != Content.GROW and hitter.is_big():
 				kind = PowerItemScript.Kind.KITE if content == Content.KITE else PowerItemScript.Kind.PEPPER
 			var item: PowerItem = PowerItemScript.new()
 			item.kind = kind
@@ -836,6 +850,23 @@ func _release_content(cell: Vector2i, hitter: Capybara) -> void:
 				item.launch_kite(bottom)
 			else:
 				item.emerge(bottom)
+
+
+## A drawn sprite comes out of the block: a form item rises out of it like
+## the guava (or flies up like the kite); any other sprite pops out on top.
+func _release_drawn(id: StringName, cell: Vector2i) -> void:
+	_drawn_contents.erase(cell)
+	if rules.factory == null:
+		return
+	var bottom := _cell_center(cell) + Vector2(0, TILE_SIZE / 2.0)
+	var node := rules.factory.make({"type": id, "cell": cell, "extra": 0, "position": bottom - Vector2(0, TILE_SIZE)})
+	var item := node as PowerItem
+	if item == null:
+		return
+	if item.moves_as() == PowerItemScript.Kind.KITE:
+		item.launch_kite(bottom)
+	else:
+		item.emerge(bottom)
 
 
 ## Adds a moving object (such as a mount carried through a pipe) to the level.
@@ -1011,190 +1042,4 @@ func _draw() -> void:
 
 ## Creates a placeholder tile set with flat colors and collision shapes.
 static func create_tile_set() -> TileSet:
-	var tiles := TileSet.new()
-	tiles.tile_size = Vector2i(TILE_SIZE, TILE_SIZE)
-	tiles.add_physics_layer()
-	tiles.add_physics_layer()
-	tiles.set_physics_layer_collision_layer(1, PLAYER_ONLY_BIT)
-	tiles.add_physics_layer()
-	tiles.set_physics_layer_collision_layer(2, SPRITE_ONLY_BIT)
-	for layer in 3:
-		tiles.set_physics_layer_collision_mask(layer, 0)
-
-	var image := Image.create_empty(TILE_SIZE * ATLAS_SIZE, TILE_SIZE, false, Image.FORMAT_RGBA8)
-	_paint_tile(image, GROUND, Color("#6b4f2f"), Color("#5fae4e"))
-	_paint_tile(image, BLOCK, Color("#c9853a"), Color("#e0a35e"))
-	_paint_tile(image, ONE_WAY, Color(0, 0, 0, 0), Color("#d9c28a"))
-	_paint_surprise(image)
-	_paint_tile(image, USED, Color("#7d5a3c"), Color("#8f6a4a"))
-	_paint_spinner(image, SPINNER, false)
-	_paint_spinner(image, SPINNING, true)
-	_paint_coin(image)
-	_paint_tile(image, PIPE, Color("#3c9b4a"), Color("#6fd17a"))
-	_paint_tile(image, DIRT, Color("#4a3826"), Color("#4a3826"))
-	_paint_vine(image)
-	for x in TILE_SIZE:
-		var rise := TILE_SIZE - 1 - x
-		image.fill_rect(Rect2i(TRIANGLE_R * TILE_SIZE + Vector2i(x, rise), Vector2i(1, TILE_SIZE - rise)), Color("#8a5fb0"))
-		image.fill_rect(Rect2i(TRIANGLE_L * TILE_SIZE + Vector2i(x, x), Vector2i(1, TILE_SIZE - x)), Color("#8a5fb0"))
-	_paint_tile(image, MESSAGE, Color("#3d6fb8"), Color("#6f9be0"))
-	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(4, 6), Vector2i(8, 6)), Color("#f2efe4"))
-	image.fill_rect(Rect2i(MESSAGE * TILE_SIZE + Vector2i(5, 12), Vector2i(2, 2)), Color("#f2efe4"))
-	# Enterable pipe ends: a darker rim on the open side.
-	_paint_tile(image, PIPE_DOOR_V, Color("#3c9b4a"), Color("#2d6e36"))
-	_paint_tile(image, PIPE_DOOR_H, Color("#3c9b4a"), Color("#6fd17a"))
-	image.fill_rect(Rect2i(PIPE_DOOR_H * TILE_SIZE, Vector2i(4, TILE_SIZE)), Color("#2d6e36"))
-	_paint_tile(image, PIPE_DOOR_DOWN, Color("#3c9b4a"), Color("#6fd17a"))
-	image.fill_rect(Rect2i(PIPE_DOOR_DOWN * TILE_SIZE + Vector2i(0, TILE_SIZE - 4), Vector2i(TILE_SIZE, 4)), Color("#2d6e36"))
-	_paint_tile(image, PIPE_DOOR_RIGHT, Color("#3c9b4a"), Color("#6fd17a"))
-	image.fill_rect(Rect2i(PIPE_DOOR_RIGHT * TILE_SIZE + Vector2i(TILE_SIZE - 4, 0), Vector2i(4, TILE_SIZE)), Color("#2d6e36"))
-	for i in range(0, TILE_SIZE, 2):
-		for edge: Vector2i in [Vector2i(i, 0), Vector2i(i, TILE_SIZE - 1), Vector2i(0, i), Vector2i(TILE_SIZE - 1, i)]:
-			image.set_pixelv(DOTTED * TILE_SIZE + edge, Color("#e6d36a"))
-	_paint_post(image)
-	_paint_big_coin(image)
-	_paint_tile(image, MIDWAY, Color(0, 0, 0, 0), Color(0, 0, 0, 0))
-	image.fill_rect(Rect2i(MIDWAY * TILE_SIZE + Vector2i(0, 6), Vector2i(TILE_SIZE, 3)), Color("#e8e2d0"))
-	_paint_spinner(image, DISGUISED, false)
-	_paint_tile(image, LEDGE, Color("#4a3826"), Color("#5fae4e"))
-	_paint_tile(image, DIRT_FRONT, Color("#5a4530"), Color("#5a4530"))
-	_paint_tile(image, SOIL, Color("#6b4f2f"), Color("#6b4f2f"))
-	_paint_hazards(image)
-	# A hill in front of another: a lighter fill with an outlined side.
-	for side: Vector2i in [HILL_LEFT, HILL_RIGHT]:
-		var origin := side * TILE_SIZE
-		image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, TILE_SIZE)), Color("#4a3826"))
-		var edge_x := 0 if side == HILL_LEFT else TILE_SIZE - 3
-		image.fill_rect(Rect2i(origin + Vector2i(edge_x, 0), Vector2i(3, TILE_SIZE)), Color("#2e2218"))
-
-	var source := TileSetAtlasSource.new()
-	source.texture = ImageTexture.create_from_image(image)
-	source.texture_region_size = Vector2i(TILE_SIZE, TILE_SIZE)
-	tiles.add_source(source, SOURCE_ID)
-	tiles.set_meta(&"base_image", image)
-
-	for x in ATLAS_SIZE:
-		var coords := Vector2i(x, 0)
-		source.create_tile(coords)
-		_set_up_collision(source, coords, coords)
-		if has_collision(coords) and coords not in ONE_WAY_TILES:
-			source.create_alternative_tile(coords, GHOST_ALT)  # Same look, no collision.
-	source.create_alternative_tile(HIDDEN_SOLID, SPRITE_SOLID_ALT)
-	_set_up_collision(source, HIDDEN_SOLID, HIDDEN_SOLID, SPRITE_SOLID_ALT, 2)
-	return tiles
-
-
-## Gives the tile at `coords` (its `alternative`) the collision of the game's
-## tile `like`, on tile physics `layer` (see PLAYER_ONLY_BIT).
-static func _set_up_collision(source: TileSetAtlasSource, coords: Vector2i, like: Vector2i, alternative := 0, layer := 0) -> void:
-	if like in PASSABLE or like == Vector2i(-1, -1):
-		return  # No collision.
-	var half := TILE_SIZE / 2.0
-	var full_square := PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, half), Vector2(-half, half)
-	])
-	var top_slab := PackedVector2Array([
-		Vector2(-half, -half), Vector2(half, -half), Vector2(half, -half + 4), Vector2(-half, -half + 4)
-	])
-	var data := source.get_tile_data(coords, alternative)
-	data.add_collision_polygon(layer)
-	data.set_collision_polygon_points(layer, 0, top_slab if like in ONE_WAY_TILES else full_square)
-	if like in ONE_WAY_TILES:
-		data.set_collision_polygon_one_way(layer, 0, true)
-
-
-static func _paint_tile(image: Image, coords: Vector2i, fill: Color, top: Color) -> void:
-	var origin := coords * TILE_SIZE
-	image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, TILE_SIZE)), fill)
-	image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, 4)), top)
-	# Thin dark outline so individual tiles are readable.
-	var edge := Color(0, 0, 0, 0.25) if fill.a > 0.0 else Color(0, 0, 0, 0)
-	image.fill_rect(Rect2i(origin + Vector2i(TILE_SIZE - 1, 0), Vector2i(1, TILE_SIZE)), edge)
-	image.fill_rect(Rect2i(origin + Vector2i(0, TILE_SIZE - 1), Vector2i(TILE_SIZE, 1)), edge)
-
-
-## A leafy vine: a wavy stem with leaves on alternate sides.
-static func _paint_vine(image: Image) -> void:
-	var origin := VINE * TILE_SIZE
-	for y in TILE_SIZE:
-		var x := 7 + (1 if (y / 4) % 2 == 0 else 0)
-		image.fill_rect(Rect2i(origin + Vector2i(x, y), Vector2i(2, 1)), Color("#3f8f3a"))
-	image.fill_rect(Rect2i(origin + Vector2i(3, 3), Vector2i(4, 3)), Color("#6fbf4a"))
-	image.fill_rect(Rect2i(origin + Vector2i(10, 10), Vector2i(4, 3)), Color("#6fbf4a"))
-
-
-## Original look: a teal crate with a leaf mark (not a question mark).
-static func _paint_surprise(image: Image) -> void:
-	var origin := SURPRISE * TILE_SIZE
-	image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, TILE_SIZE)), Color("#2f8f83"))
-	image.fill_rect(Rect2i(origin + Vector2i(1, 1), Vector2i(TILE_SIZE - 2, TILE_SIZE - 2)), Color("#3fb3a3"))
-	var leaf := Color("#f2e8b0")
-	for i in 6:
-		image.fill_rect(Rect2i(origin + Vector2i(5 + i, 10 - i), Vector2i(2, 2)), leaf)
-	image.fill_rect(Rect2i(origin + Vector2i(4, 5), Vector2i(4, 3)), leaf)
-	image.fill_rect(Rect2i(origin + Vector2i(8, 9), Vector2i(3, 3)), leaf)
-	for corner: Vector2i in [Vector2i(2, 2), Vector2i(13, 2), Vector2i(2, 13), Vector2i(13, 13)]:
-		image.set_pixelv(origin + corner, Color("#1e5e56"))
-
-
-static func _paint_spinner(image: Image, coords: Vector2i, spinning: bool) -> void:
-	var origin := coords * TILE_SIZE
-	var fill := Color("#d9a441")
-	var dark := Color("#9c6f22")
-	if spinning:
-		# Seen edge-on while it spins.
-		image.fill_rect(Rect2i(origin + Vector2i(0, 6), Vector2i(TILE_SIZE, 4)), fill)
-		image.fill_rect(Rect2i(origin + Vector2i(0, 9), Vector2i(TILE_SIZE, 1)), dark)
-		return
-	image.fill_rect(Rect2i(origin, Vector2i(TILE_SIZE, TILE_SIZE)), fill)
-	image.fill_rect(Rect2i(origin + Vector2i(0, TILE_SIZE - 1), Vector2i(TILE_SIZE, 1)), dark)
-	image.fill_rect(Rect2i(origin + Vector2i(TILE_SIZE - 1, 0), Vector2i(1, TILE_SIZE)), dark)
-	# Spiral-like swirl so it reads as "spins".
-	image.fill_rect(Rect2i(origin + Vector2i(4, 4), Vector2i(8, 1)), dark)
-	image.fill_rect(Rect2i(origin + Vector2i(11, 4), Vector2i(1, 7)), dark)
-	image.fill_rect(Rect2i(origin + Vector2i(6, 10), Vector2i(6, 1)), dark)
-	image.fill_rect(Rect2i(origin + Vector2i(6, 7), Vector2i(1, 4)), dark)
-
-
-static func _paint_coin(image: Image) -> void:
-	var origin := COIN * TILE_SIZE
-	var gold := Color("#f4c542")
-	var shade := Color("#c8961e")
-	image.fill_rect(Rect2i(origin + Vector2i(5, 2), Vector2i(6, 12)), gold)
-	image.fill_rect(Rect2i(origin + Vector2i(4, 4), Vector2i(8, 8)), gold)
-	image.fill_rect(Rect2i(origin + Vector2i(7, 5), Vector2i(2, 6)), shade)
-
-
-## Spikes: a dark base with four pale thorns. Lava: glowing red with a wavy
-## yellow surface (original looks).
-static func _paint_hazards(image: Image) -> void:
-	var origin := SPIKES * TILE_SIZE
-	image.fill_rect(Rect2i(origin + Vector2i(0, 12), Vector2i(TILE_SIZE, 4)), Color("#3b3540"))
-	for i in 4:
-		for row in 10:
-			var half := (row + 1) / 4
-			image.fill_rect(Rect2i(origin + Vector2i(i * 4 + 2 - half, 2 + row), Vector2i(half * 2 + 1, 1)), Color("#d8d4e0"))
-	origin = LAVA * TILE_SIZE
-	image.fill_rect(Rect2i(origin + Vector2i(0, 3), Vector2i(TILE_SIZE, TILE_SIZE - 3)), Color("#c8321e"))
-	image.fill_rect(Rect2i(origin + Vector2i(0, 9), Vector2i(TILE_SIZE, TILE_SIZE - 9)), Color("#9a2216"))
-	for x in TILE_SIZE:
-		image.set_pixelv(origin + Vector2i(x, 3 - (1 if (x / 4) % 2 == 0 else 0)), Color("#f2b33a"))
-		image.set_pixelv(origin + Vector2i(x, 4), Color("#f2b33a"))
-
-
-static func _paint_post(image: Image) -> void:
-	var origin := POST * TILE_SIZE
-	image.fill_rect(Rect2i(origin + Vector2i(5, 0), Vector2i(6, TILE_SIZE)), Color("#8a8f99"))
-	image.fill_rect(Rect2i(origin + Vector2i(5, 0), Vector2i(2, TILE_SIZE)), Color("#b9bec8"))
-
-
-## Big coin: a 16 x 32 seed pod drawn over two cells (original design).
-static func _paint_big_coin(image: Image) -> void:
-	var gold := Color("#f4c542")
-	var shade := Color("#c8961e")
-	for half: Vector2i in [BIG_COIN_TOP, BIG_COIN_BOTTOM]:
-		var origin := half * TILE_SIZE
-		var top := half == BIG_COIN_TOP
-		image.fill_rect(Rect2i(origin + Vector2i(3, 4 if top else 0), Vector2i(10, 12 if top else 10)), gold)
-		image.fill_rect(Rect2i(origin + Vector2i(5, 2 if top else 10), Vector2i(6, 2)), gold)
-		image.fill_rect(Rect2i(origin + Vector2i(7, 6 if top else 0), Vector2i(2, 10 if top else 8)), shade)
+	return AsciiTiles.create()

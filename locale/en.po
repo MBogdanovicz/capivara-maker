@@ -2012,3 +2012,81 @@ msgstr "Keep drawing"
 
 msgid "LM_IMPORT_KEEP_TIP"
 msgstr "On: the tiles go over what is already drawn (to put a pose together from pieces). Off: the frame is erased first"
+
+msgid "SPRITE_FORM_ITEM"
+msgstr "Form item"
+
+msgid "SPRITES_PROP_FORM"
+msgstr "Form"
+
+msgid "SPRITES_PROP_FORM_TIP"
+msgstr "The form (made in File > Forms editor) the capybara gets on touching it"
+
+msgid "SPRITES_PROP_FORM_NONE"
+msgstr "(none)"
+
+msgid "SPRITES_PROP_ITEM_MOVES"
+msgstr "Moves"
+
+msgid "SPRITES_PROP_ITEM_MOVES_TIP"
+msgstr "How it moves after leaving a block: walks like the guava, stays still like the pepper, or flies up and floats down like the kite"
+
+msgid "SPRITES_PROP_ITEM_MOVES_WALK"
+msgstr "Walks"
+
+msgid "SPRITES_PROP_ITEM_MOVES_STILL"
+msgstr "Still"
+
+msgid "SPRITES_PROP_ITEM_MOVES_RISE"
+msgstr "Floats"
+
+msgid "EDITOR_FORMS"
+msgstr "Forms editor…"
+
+msgid "FORMS_TITLE"
+msgstr "Forms (power-ups)"
+
+msgid "FORMS_NEW_TIP"
+msgstr "Make a new form (up to 8 per level)"
+
+msgid "FORMS_NAME_TIP"
+msgstr "The form's name"
+
+msgid "FORMS_DEFAULT_NAME"
+msgstr "Form %s"
+
+msgid "FORMS_MODEL"
+msgstr "Model"
+
+msgid "FORMS_MODEL_TIP"
+msgstr "Which capybara form it plays as: small, big, pepper (spits embers) or kite (flies). Its look is drawn in the characters editor"
+
+msgid "FORMS_SIZE"
+msgstr "Size"
+
+msgid "FORMS_SIZE_TIP"
+msgstr "Small or big body (the character's hitbox for that size)"
+
+msgid "FORMS_SIZE_SMALL"
+msgstr "Small"
+
+msgid "FORMS_SIZE_BIG"
+msgstr "Big"
+
+msgid "FORMS_DAMAGE"
+msgstr "When hurt"
+
+msgid "FORMS_DAMAGE_TIP"
+msgstr "The form the capybara goes to when hurt"
+
+msgid "FORMS_DAMAGE_SMALL"
+msgstr "Small"
+
+msgid "FORMS_DAMAGE_BIG"
+msgstr "Big"
+
+msgid "FORMS_DAMAGE_DIE"
+msgstr "Dies"
+
+msgid "FORMS_PHYSICS_TIP"
+msgstr "The form's own physics: only the values changed here replace the character's"

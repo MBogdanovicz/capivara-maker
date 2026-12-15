@@ -140,7 +140,8 @@ func _restart_level() -> void:
 	# A drawn character plays with its own art and physics (CharacterArt).
 	var character := _level_data.played_character()
 	var physics := GameRules.physics_for(_level_data.options, _base_physics)
-	_player.physics = CharacterArt.apply_physics(physics, character.props) if not character.is_empty() else physics
+	physics = CharacterArt.apply_physics(physics, character.props) if not character.is_empty() else physics
+	_player.forms.setup(_player, _level_data.forms, physics)  # Drawn forms change it (Forms).
 	CharacterLook.attach(_player, character)
 	var bodies: Array = character.get("hitbox", CharacterArt.default_hitbox())
 	_player.set_bodies(Vector2(bodies[0]), Vector2(bodies[1]))

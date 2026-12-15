@@ -21,6 +21,9 @@ const PROPS := {
 	&"walk_speed": ["int", 0, 64],
 	&"gravity": ["int", 0, 15],
 	&"max_fall": ["int", 0, 127],
+	## A form item: the drawn form (FormArt id) it gives, and how it moves.
+	&"form": ["form"],
+	&"item_moves": ["enum", [&"walk", &"still", &"rise"]],
 }
 ## The properties each Model uses (the others would change nothing).
 const WALKER := [&"player_contact", &"stompable", &"stomp_result", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"through_blocks",
@@ -34,6 +37,7 @@ const USED := {
 	&"base:macaco": [&"player_contact", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
 	&"base:gold_key": OBJECT, &"base:springboard": OBJECT,
 	&"base:none": WALKER,
+	&"base:form_item": [&"form", &"item_moves"],
 }
 
 static var _defaults := {}
@@ -48,6 +52,8 @@ static func used(model: StringName) -> Array:
 static func defaults(model: StringName) -> Dictionary:
 	if _defaults.has(model):
 		return _defaults[model]
+	if model == &"base:form_item":
+		return {&"form": &"", &"item_moves": 0}
 	var bug := _make(model)
 	var values := {}
 	if bug != null:
@@ -81,11 +87,19 @@ static func clean(model: StringName, props: Variant) -> Dictionary:
 			out[name] = clampi(int(value), 0, (spec[1] as Array).size() - 1)
 		elif spec[0] == "int" and (value is int or value is float):
 			out[name] = clampi(int(value), spec[1], spec[2])
+		elif spec[0] == "form" and (value is String or value is StringName):
+			out[name] = StringName(value) if FormArt.is_custom(StringName(value)) else &""
 	return out
 
 
 ## Gives a node made for the Model the sprite's properties.
 static func apply(node: Node, props: Dictionary) -> void:
+	var item := node as PowerItem
+	if item != null:
+		item.kind = PowerItem.Kind.FORM
+		item.form_id = props.get(&"form", &"")
+		item.moves = props.get(&"item_moves", 0)
+		return
 	var bug := node as PillBug
 	if bug == null:
 		return

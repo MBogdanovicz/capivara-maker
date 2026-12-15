@@ -145,6 +145,8 @@ var pipe := PipeTravel.new()
 var climb := Climbing.new()
 ## A drawn character's extra moves (float, air jumps, charged jump).
 var moves := ExtraMoves.new()
+## Form changes and the level's drawn forms (FormArt).
+var forms := Forms.new()
 ## Falling through blocks after a ducked spin jump in a one-block gap.
 var phasing := false
 ## The original's Y subpixel ($13DC), kept from every move: whole pixels
@@ -247,7 +249,7 @@ func step(input: PlayerInput) -> void:
 	if input.reserve_pressed:  # Checked even during form changes ($00:C569).
 		drop_reserve()
 	if _transform_timer > 0:
-		_update_transform()
+		Forms.update_transform(self)
 		return
 	if pipe.is_active():
 		pipe.step(self)
@@ -372,7 +374,9 @@ func reset_state() -> void:
 
 ## Changes the form right away (no animation), resizing the body.
 func set_power(value: Power) -> void:
-	if power == value:
+	var drawn := forms.current != &""
+	forms.clear(self)
+	if power == value and not drawn:
 		return
 	power = value
 	_apply_body_size()
@@ -380,7 +384,7 @@ func set_power(value: Power) -> void:
 
 
 func is_big() -> bool:
-	return power != Power.SMALL
+	return forms.is_big(self)
 
 
 ## True while the form-change animation plays (the world is frozen).
@@ -443,7 +447,7 @@ func add_big_coin() -> void:
 ## The midway tape makes a small capybara big at once, with no grow animation
 ## (ROM $00:F2E0-F2E8).
 func reach_midway() -> void:
-	if power == Power.SMALL:
+	if power == Power.SMALL and forms.current == &"":
 		set_power(Power.BIG)
 
 
@@ -452,48 +456,9 @@ func can_collect() -> bool:
 	return _transform_timer == 0
 
 
-## Touching an item. The reserve box may keep an item first (ReserveBox).
-## The guava makes a small capybara big; the pepper gives the pepper form from any form.
-func collect_item(kind: PowerItem.Kind) -> void:
-	reserve.on_collect(kind, power)
-	match kind:
-		PowerItem.Kind.GUAVA:
-			if power == Power.SMALL:
-				_start_transform(&"grow", GROW_FRAMES)
-		PowerItem.Kind.PEPPER:
-			if power != Power.PEPPER:
-				set_power(Power.PEPPER)
-				_start_transform(&"pepper", PEPPER_FRAMES)
-		PowerItem.Kind.KITE:
-			# From any other form, straight to the kite (ROM $01:C598).
-			if power != Power.KITE:
-				set_power(Power.KITE)
-				_start_transform(&"kite", KITE_FRAMES)
-		PowerItem.Kind.COIN:
-			add_coin()
-		PowerItem.Kind.ONE_UP:
-			lives += 1
-
-
-func _start_transform(kind: StringName, frames: int) -> void:
-	_transform_kind = kind
-	_transform_timer = frames
-	WorldClock.freeze_frames = frames
-	queue_redraw()
-
-
-## One frame of the form-change animation: nothing moves until it ends.
-func _update_transform() -> void:
-	_transform_timer -= 1
-	WorldClock.freeze_frames = _transform_timer
-	if _transform_timer == 0:
-		match _transform_kind:
-			&"grow":
-				set_power(Power.BIG)
-			&"shrink":
-				_invulnerable = HURT_INVULNERABLE_FRAMES
-		_transform_kind = &""
-	queue_redraw()
+## Touching an item (see Forms.collect_item).
+func collect_item(kind: PowerItem.Kind, form_id := &"") -> void:
+	Forms.collect_item(self, kind, form_id)
 
 
 ## Resizes the body for the form and ducking. Shrinking is immediate; growing
@@ -1021,7 +986,7 @@ func _collect_coin_tiles() -> void:
 		add_big_coin()
 	# Interaction point 0 ($00:E830/E89C): body center, 8 px above the feet
 	# when small or ducking, 14 px when big.
-	var big := power != Power.SMALL and not is_ducking
+	var big := is_big() and not is_ducking
 	level.touch_center_point(global_position - Vector2(0, Anteater.center_point(big, mount != null)))
 
 
@@ -1152,28 +1117,9 @@ func touch_hazard() -> void:
 		_get_hurt()
 
 
-## Hit by an enemy (ROM $00:F5B7): any big form goes straight back to small
-## with a frozen shrink animation, then 127 frames of invulnerability; a small
-## capybara dies.
+## Hit by an enemy (see Forms.get_hurt).
 func _get_hurt() -> void:
-	if _invulnerable > 0 or _transform_timer > 0:
-		return
-	if power == Power.KITE and kite.is_flying():
-		# Hit while flying: the flight breaks into a spin, the kite stays
-		# (ROM $00:F5C9-F5D7).
-		kite.phase = 0
-		is_spinning = true
-		_invulnerable = KiteCape.FLIGHT_HIT_FRAMES
-		return
-	wall_run.fall_off(self)  # ROM HurtMario first ends a wall run.
-	hurt.emit()
-	if power == Power.SMALL:
-		_invulnerable = INVULNERABLE_FRAMES
-		died.emit()
-		return
-	drop_reserve()
-	set_power(Power.SMALL)
-	_start_transform(&"shrink", SHRINK_FRAMES)
+	Forms.get_hurt(self)
 
 
 ## Placeholder art (see CapybaraArt).

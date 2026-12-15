@@ -7,7 +7,9 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 10 added "credits" to drawn blocks, sprites and characters:
+## Layout (version 11 added "forms" (FormArt.to_data plus "id"), sprites with
+## Model "form item" and form art in characters ("<form id>_<state>");
+## version 10 added "credits" to drawn blocks, sprites and characters:
 ## the authors of graphics imported into them (GraphicsImportWindow), see read_credits;
 ## version 9 added drawn playable characters "characters" (CharacterArt,
 ## blank states left out) and the played "character";
@@ -45,7 +47,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 10
+const VERSION := 11
 ## Credit lines a drawing keeps, and their length.
 const MAX_CREDITS := 8
 const MAX_CREDIT := 120
@@ -131,6 +133,7 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"palettes": _palettes_to_list(level.palettes),
 		"blocks": _blocks_to_list(level.blocks),
 		"sprite_art": _sprites_to_list(level.sprites),
+		"forms": _forms_to_list(level.forms),
 		"characters": _characters_to_list(level.characters),
 		"character": String(level.character),
 		"state": LevelState.to_data(level.state),
@@ -162,6 +165,8 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 		_read_blocks(level, d.blocks, errors)
 	if d.has("sprite_art"):
 		_read_sprite_art(level, d.sprite_art, errors)
+	if d.has("forms"):
+		_read_forms(level, d.forms, errors)
 	if d.has("characters"):
 		_read_characters(level, d.characters, errors)
 	level.character = StringName(str(d.get("character", "")))
@@ -322,7 +327,8 @@ static func _read_props(room: RoomData, data: Variant, where: String, errors: Ar
 				"x", "y":
 					pass
 				"content":
-					if not value is String or not StringName(value) in BlockIds.CONTENTS:
+					# A drawn sprite id gives that sprite (a form item).
+					if not value is String or not (StringName(value) in BlockIds.CONTENTS or SpriteArt.is_custom(value)):
 						errors.append(where + "unknown block content '%s'" % str(value))
 					else:
 						values.content = StringName(value)
@@ -519,6 +525,34 @@ static func _sprites_to_list(sprites: Dictionary) -> Array:
 		entry.id = String(id)
 		out.append(entry)
 	return out
+
+
+static func _forms_to_list(forms: Dictionary) -> Array:
+	var out: Array = []
+	for id: StringName in forms:
+		var entry := FormArt.to_data(forms[id])
+		entry.id = String(id)
+		out.append(entry)
+	return out
+
+
+static func _read_forms(level: LevelData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > FormArt.MAX_FORMS:
+		errors.append("too many forms")
+		return
+	for entry: Variant in data:
+		var form := FormArt.from_data(entry)
+		var id := StringName(str(entry.get("id", ""))) if entry is Dictionary else &""
+		if form.is_empty() or not FormArt.is_custom(id):
+			errors.append("a form is damaged")
+		elif level.forms.has(id):
+			errors.append("form '%s' appears twice" % id)
+		else:
+			level.forms[id] = form
+	for id: StringName in level.forms:
+		var to: StringName = level.forms[id].damage_to
+		if FormArt.is_custom(to) and not level.forms.has(to):
+			level.forms[id].damage_to = FormArt.DAMAGE_SMALL  # A form that is gone.
 
 
 static func _characters_to_list(characters: Dictionary) -> Array:

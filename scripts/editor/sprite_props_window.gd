@@ -10,6 +10,8 @@ const CONTROL_WIDTH := 64
 
 ## Called with the properties to store (only those that differ from the Model).
 var on_apply: Callable
+## The level's drawn forms (FormArt), for a "form" property.
+var forms := {}
 
 var _model: StringName = &""
 ## Yes/no properties (check boxes, two per row).
@@ -75,15 +77,23 @@ func open(model: StringName, props: Dictionary) -> void:
 			check.toggled.connect(func(_on: bool) -> void: _apply())
 			_checks.add_child(check)
 			field = check
-		elif spec[0] == "enum":
+		elif spec[0] == "enum" or spec[0] == "form":
 			var label := Label.new()
 			label.text = key
 			label.tooltip_text = key + "_TIP"
 			label.mouse_filter = Control.MOUSE_FILTER_PASS
 			_numbers.add_child(label)
 			var menu := OptionButton.new()
-			for choice: StringName in spec[1]:
-				menu.add_item(key + "_" + String(choice).to_upper())
+			if spec[0] == "form":
+				# The level's forms by name ("" = none chosen yet).
+				var ids: Array = [&""] + forms.keys()
+				menu.set_meta(&"ids", ids)
+				menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+				for id: StringName in ids:
+					menu.add_item(forms[id].name if forms.has(id) else tr(&"SPRITES_PROP_FORM_NONE"))
+			else:
+				for choice: StringName in spec[1]:
+					menu.add_item(key + "_" + String(choice).to_upper())
 			menu.item_selected.connect(func(_index: int) -> void: _apply())
 			_numbers.add_child(menu)
 			field = menu
@@ -126,6 +136,8 @@ func _show(props_now: Dictionary) -> void:
 		var field: Control = _fields[name]
 		if field is CheckBox:
 			(field as CheckBox).set_pressed_no_signal(value)
+		elif field.has_meta(&"ids"):
+			(field as OptionButton).select(maxi(0, (field.get_meta(&"ids") as Array).find(value)))
 		elif field is OptionButton:
 			(field as OptionButton).select(value)
 		else:
@@ -135,6 +147,8 @@ func _show(props_now: Dictionary) -> void:
 static func _value_of(field: Control) -> Variant:
 	if field is CheckBox:
 		return (field as CheckBox).button_pressed
+	if field.has_meta(&"ids"):
+		return field.get_meta(&"ids")[maxi(0, (field as OptionButton).selected)]
 	if field is OptionButton:
 		return (field as OptionButton).selected
 	return int((field as SpinBox).value)

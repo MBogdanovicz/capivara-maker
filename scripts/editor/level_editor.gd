@@ -801,7 +801,9 @@ func _apply_at(cell: Vector2i) -> void:
 				_paint_block(cell)
 		Tool.SPRITES:
 			if item != &"" and not _stroke_erase:
-				_put_item(cell)
+				_put_item(cell, item)
+			elif not _stroke_erase and _is_form_item(sprite_type) and level.acts_like(room.block_at(cell)) in BlockIds.CONTAINERS:
+				_put_item(cell, sprite_type)  # A drawn form item dropped in a block.
 			else:
 				_paint_sprite(cell)
 		Tool.ENTRANCE:
@@ -873,16 +875,21 @@ func _set_block(cell: Vector2i, id: StringName, props: Dictionary) -> void:
 	_record({"kind": "block", "cell": cell, "before": [room.block_at(cell), room.props.get(cell, {})], "after": [id, props]})
 
 
-## Puts the selected item in the surprise or spinner block at `cell`.
-func _put_item(cell: Vector2i) -> void:
+func _is_form_item(id: StringName) -> bool:
+	return level.sprites.get(id, {}).get("model", &"") == &"base:form_item"
+
+
+## Puts `content` (an item or a drawn form item) in the surprise or spinner
+## block at `cell`.
+func _put_item(cell: Vector2i, content: StringName) -> void:
 	var at := room.block_at(cell)
 	if not level.acts_like(at) in BlockIds.CONTAINERS:
 		notice.emit(&"EDITOR_ITEM_NEEDS_BLOCK")
 		return
 	var props: Dictionary = room.props.get(cell, {}).duplicate()
-	if props.get("content") == item:
+	if props.get("content") == content:
 		return
-	props.content = item
+	props.content = content
 	_set_block(cell, at, props)
 
 

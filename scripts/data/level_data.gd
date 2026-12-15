@@ -21,6 +21,8 @@ var blocks: Dictionary = {}
 var sprites: Dictionary = {}
 ## Characters drawn in the level: id ("character:N") -> CharacterArt character.
 var characters: Dictionary = {}
+## Forms (power-ups) made in the level: id ("form:N") -> FormArt form.
+var forms: Dictionary = {}
 ## The character played in the level; "" = the capybara.
 var character: StringName = &""
 ## Level state the block rules read and change (LevelState.new_state()):
@@ -56,6 +58,14 @@ func next_character_id() -> StringName:
 	while characters.has(StringName(CharacterArt.PREFIX + str(n))):
 		n += 1
 	return StringName(CharacterArt.PREFIX + str(n))
+
+
+## An id no drawn form uses yet.
+func next_form_id() -> StringName:
+	var n := 1
+	while forms.has(StringName(FormArt.PREFIX + str(n))):
+		n += 1
+	return StringName(FormArt.PREFIX + str(n))
 
 
 ## The character played in the level (CharacterArt), or empty for the capybara.

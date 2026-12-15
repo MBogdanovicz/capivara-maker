@@ -85,7 +85,10 @@ func _draw_block_marks(first: Vector2i, last: Vector2i) -> void:
 		var origin := Vector2(cell * RoomData.TILE)
 		var block := room.block_at(cell)
 		var content: StringName = room.prop(cell, "content", &"")
-		if content != &"":
+		if editor.level.sprites.has(content):
+			# A drawn form item: its art at half size in the corner.
+			draw_texture_rect(_drawn_texture(content, editor.level.sprites[content]), Rect2(origin + Vector2(8, 0), Vector2(8, 8)), false)
+		elif content != &"":
 			draw_circle(origin + Vector2(12, 4), 2.5, content_color(content))
 		elif block == &"base:hidden_point":
 			draw_rect(Rect2(origin + Vector2(1, 1), Vector2(14, 14)), Color(1, 1, 1, 0.5), false, 1.0)
