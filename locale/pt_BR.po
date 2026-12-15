@@ -2244,3 +2244,15 @@ msgstr "Atordoa"
 
 msgid "SHOT_EFFECT_NONE"
 msgstr "Nada"
+
+msgid "CHARACTER_TAB_BASIC"
+msgstr "Básico"
+
+msgid "CHARACTER_TAB_ABILITIES"
+msgstr "Habilidades"
+
+msgid "CHARACTER_TAB_FLIGHT"
+msgstr "Voo"
+
+msgid "CHARACTER_TAB_ADVANCED"
+msgstr "Avançado"

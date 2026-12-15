@@ -2249,3 +2249,15 @@ msgstr "Stuns"
 
 msgid "SHOT_EFFECT_NONE"
 msgstr "Nothing"
+
+msgid "CHARACTER_TAB_BASIC"
+msgstr "Basic"
+
+msgid "CHARACTER_TAB_ABILITIES"
+msgstr "Abilities"
+
+msgid "CHARACTER_TAB_FLIGHT"
+msgstr "Flight"
+
+msgid "CHARACTER_TAB_ADVANCED"
+msgstr "Advanced"

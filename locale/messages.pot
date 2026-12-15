@@ -2243,3 +2243,15 @@ msgstr ""
 
 msgid "SHOT_EFFECT_NONE"
 msgstr ""
+
+msgid "CHARACTER_TAB_BASIC"
+msgstr ""
+
+msgid "CHARACTER_TAB_ABILITIES"
+msgstr ""
+
+msgid "CHARACTER_TAB_FLIGHT"
+msgstr ""
+
+msgid "CHARACTER_TAB_ADVANCED"
+msgstr ""

@@ -19,8 +19,6 @@ const MOVE_ID := 100
 var on_apply: Callable
 
 var _presets: OptionButton
-var _advanced: CheckButton
-var _more: VBoxContainer
 ## Value name -> SpinBox, CheckBox (abilities), or Array of SpinBox for a jump table.
 var _fields := {}
 var _base := PlayerPhysics.new()
@@ -53,21 +51,15 @@ func _ready() -> void:
 		_presets.add_item("CHARACTER_MOVE_PRESET_" + String(CharacterArt.MOVE_PRESETS.keys()[i]).to_upper(), MOVE_ID + i)
 	_presets.item_selected.connect(func(index: int) -> void: _use_preset(_presets.get_item_id(index)))
 	top.add_child(_presets)
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, LIST_HEIGHT)
-	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	column.add_child(scroll)
-	var fields := VBoxContainer.new()
-	scroll.add_child(fields)
-	var basic := GridContainer.new()
-	basic.columns = 4
-	fields.add_child(basic)
+	# One tab per kind of value, so every section shows without scrolling far.
+	var tabs := TabContainer.new()
+	tabs.custom_minimum_size = Vector2(0, LIST_HEIGHT)
+	column.add_child(tabs)
+	var basic := _grid(_tab(tabs, "CHARACTER_TAB_BASIC"), 4)
 	for name in CharacterArt.BASIC:
 		_add_number(basic, name)
-	fields.add_child(_label("CHARACTER_ABILITIES"))
-	var checks := GridContainer.new()
-	checks.columns = 2
-	fields.add_child(checks)
+	var abilities := _tab(tabs, "CHARACTER_TAB_ABILITIES")
+	var checks := _grid(abilities, 2)
 	for name in CharacterArt.ABILITIES:
 		var check := CheckBox.new()
 		check.text = "CHARACTER_PHYSICS_" + String(name).to_upper()
@@ -76,33 +68,21 @@ func _ready() -> void:
 		check.toggled.connect(func(_on: bool) -> void: _apply())
 		checks.add_child(check)
 		_fields[name] = check
-	var moves := GridContainer.new()
-	moves.columns = 4
-	fields.add_child(moves)
+	var moves := _grid(abilities, 4)
 	for name in CharacterArt.MOVES:
 		_add_number(moves, name)
-	fields.add_child(_label("CHARACTER_FLIGHT"))
-	var flight := GridContainer.new()
-	flight.columns = 4
-	fields.add_child(flight)
+	var flight := _tab(tabs, "CHARACTER_TAB_FLIGHT")
+	flight.add_child(_label("CHARACTER_FLIGHT"))
+	var flight_grid := _grid(flight, 4)
 	for name in CharacterArt.FLIGHT:
-		_add_number(flight, name)
-	_advanced = CheckButton.new()
-	_advanced.text = &"CHARACTER_ADVANCED"
-	_advanced.focus_mode = Control.FOCUS_NONE
-	_advanced.toggled.connect(func(on: bool) -> void: _more.visible = on)
-	fields.add_child(_advanced)
-	_more = VBoxContainer.new()
-	_more.hide()
-	fields.add_child(_more)
-	var grid := GridContainer.new()
-	grid.columns = 4
-	_more.add_child(grid)
+		_add_number(flight_grid, name)
+	var more := _tab(tabs, "CHARACTER_TAB_ADVANCED")
+	var grid := _grid(more, 4)
 	for name: StringName in CharacterArt.PHYSICS:
 		if not name in CharacterArt.BASIC + CharacterArt.TABLES + CharacterArt.MOVES + CharacterArt.FLIGHT:
 			_add_number(grid, name)
 	for name in CharacterArt.TABLES:
-		_add_table(_more, name)
+		_add_table(more, name)
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	var reset := Button.new()
@@ -160,6 +140,25 @@ func _add_table(parent: VBoxContainer, name: StringName) -> void:
 		row.add_child(spin)
 		spins.append(spin)
 	_fields[name] = spins
+
+
+## A tab of `tabs` named `key`: a scrolling column of fields.
+func _tab(tabs: TabContainer, key: String) -> VBoxContainer:
+	var scroll := ScrollContainer.new()
+	scroll.name = key
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	tabs.add_child(scroll)
+	tabs.set_tab_title(tabs.get_tab_count() - 1, key)
+	var fields := VBoxContainer.new()
+	scroll.add_child(fields)
+	return fields
+
+
+func _grid(parent: VBoxContainer, columns: int) -> GridContainer:
+	var grid := GridContainer.new()
+	grid.columns = columns
+	parent.add_child(grid)
+	return grid
 
 
 func _label(key: String) -> Label:
