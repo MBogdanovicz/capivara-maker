@@ -125,9 +125,11 @@ static func blank_room(id: String) -> RoomData:
 	return new_room
 
 
-func new_level() -> void:
+## Edits `data` (a blank level when null) as a level not saved yet.
+func new_level(data: LevelData = null) -> void:
+	EditorSession.leave_level()
 	EditorSession.file_name = ""
-	_edit(blank_level(), "")
+	_edit(data if data != null else blank_level(), "")
 	_camera.position = room.entrance - Vector2(0, 48)
 	_set_zoom(1.0)
 
@@ -140,6 +142,7 @@ func open_level(level_name: String) -> Array[String]:
 	var data := LevelFormat.load_file(path, errors)
 	if data == null:
 		return errors
+	EditorSession.leave_level()
 	EditorSession.file_name = level_name
 	_edit(data, "")
 	_camera.position = room.entrance - Vector2(0, 48)
@@ -153,7 +156,7 @@ func save_level(level_name: String) -> Error:
 	if level.name == "" or level.name == "Test room":
 		level.name = level_name
 	var result := LevelFormat.save_file(level, EditorSession.path_for(level_name))
-	if result == OK:
+	if result == OK and not EditorSession.in_pack():
 		EditorSession.file_name = level_name
 		EditorSession.dirty = false
 		changed.emit()

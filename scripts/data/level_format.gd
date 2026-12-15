@@ -249,7 +249,7 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 		"width": room.width,
 		"height": room.height,
 		"palette": palette,
-		"layer1": _encode_runs(room.layer1),
+		"layer1": encode_runs(room.layer1),
 		"props": props,
 		"objects": objects,
 		"sprites": sprites,
@@ -278,7 +278,7 @@ static func _room_from_dict(data: Variant, version: int, errors: Array[String], 
 	room.resize(width, height)
 	if not _read_palette(room, d.get("palette"), where, errors, drawn):
 		return null
-	var cells: Variant = _decode_runs(d.get("layer1"), width * height, room.palette.size())
+	var cells: Variant = decode_runs(d.get("layer1"), width * height, room.palette.size())
 	if cells == null:
 		errors.append(where + "layer 1 is damaged")
 		return null
@@ -673,7 +673,7 @@ static func _read_block(entry: Variant) -> Variant:
 
 
 ## Row-by-row cells as [run, index, run, index, ...].
-static func _encode_runs(cells: PackedInt32Array) -> Array:
+static func encode_runs(cells: PackedInt32Array) -> Array:
 	var runs: Array = []
 	var i := 0
 	while i < cells.size():
@@ -689,7 +689,7 @@ static func _encode_runs(cells: PackedInt32Array) -> Array:
 
 ## The cells, or null when the runs are malformed, too long or too short, or
 ## point past the palette.
-static func _decode_runs(data: Variant, count: int, palette_size: int) -> Variant:
+static func decode_runs(data: Variant, count: int, palette_size: int) -> Variant:
 	if not data is Array or (data as Array).size() % 2 != 0:
 		return null
 	var runs: Array = data

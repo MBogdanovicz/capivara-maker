@@ -4,7 +4,7 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS, SPRITES, CHARACTERS, FORMS }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, PACK, HEADER, RULES, BLOCKS, SPRITES, CHARACTERS, FORMS }
 enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
@@ -57,6 +57,7 @@ var _blocks: BlockEditor
 var _sprites: SpriteEditor
 var _characters: SpriteEditor
 var _forms: FormWindow
+var _pack: PackWindow
 
 
 func _ready() -> void:
@@ -104,6 +105,7 @@ func _build_tool_bar() -> void:
 	popup.add_item(&"EDITOR_OPEN", FileItem.OPEN)
 	popup.add_item(&"EDITOR_SAVE", FileItem.SAVE)
 	popup.add_item(&"EDITOR_SAVE_AS", FileItem.SAVE_AS)
+	popup.add_item(&"EDITOR_PACK", FileItem.PACK)
 	popup.add_separator()
 	popup.add_item(&"EDITOR_HEADER", FileItem.HEADER)
 	popup.add_item(&"EDITOR_RULES", FileItem.RULES)
@@ -294,6 +296,11 @@ func _build_windows() -> void:
 		_refresh())
 	add_child(_forms)
 
+	_pack = PackWindow.new()
+	_pack.editor = editor
+	_pack.unless_unsaved = _unless_unsaved
+	add_child(_pack)
+
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
 	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
@@ -475,7 +482,10 @@ func _refresh() -> void:
 func _status_text() -> String:
 	var cell := editor.hover_cell
 	var title := EditorSession.file_name if EditorSession.file_name != "" else tr(&"EDITOR_UNTITLED")
-	if EditorSession.dirty:
+	if EditorSession.in_pack():
+		var pack_name := EditorSession.pack.name if EditorSession.pack.name != "" else tr(&"EDITOR_UNTITLED")
+		title = "%s: %s" % [pack_name, editor.level.name if editor.level.name != "" else tr(&"EDITOR_UNTITLED")]
+	if EditorSession.dirty or (EditorSession.in_pack() and EditorSession.pack_dirty):
 		title += "*"
 	if not editor.link_from.is_empty():
 		return tr(&"EDITOR_EXIT_LINKING")
@@ -529,12 +539,16 @@ func _on_file_item(id: int) -> void:
 		FileItem.OPEN:
 			_unless_unsaved(_show_open)
 		FileItem.SAVE:
-			if EditorSession.file_name != "":
+			if EditorSession.in_pack():
+				_pack.save()
+			elif EditorSession.file_name != "":
 				_save(EditorSession.file_name)
 			else:
 				_show_save()
 		FileItem.SAVE_AS:
 			_show_save()
+		FileItem.PACK:
+			_pack.open()
 		FileItem.HEADER:
 			_windows.show_header()
 		FileItem.RULES:
@@ -587,8 +601,9 @@ func _on_room_item(id: int) -> void:
 
 
 ## Runs `action` now, or after the player agrees to lose unsaved changes.
+## A level of the open pack loses nothing: the pack keeps it.
 func _unless_unsaved(action: Callable) -> void:
-	if not EditorSession.dirty:
+	if not EditorSession.dirty or EditorSession.in_pack():
 		action.call()
 		return
 	_after_confirm = action

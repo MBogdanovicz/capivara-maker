@@ -2297,3 +2297,51 @@ msgstr "As regras do personagem: botões e momentos da capivara que joga com ele
 
 msgid "FORMS_RULES_TIP"
 msgstr "As regras da forma: só rodam enquanto a capivara tem esta forma"
+
+msgid "EDITOR_PACK"
+msgstr "Pack…"
+
+msgid "PACK_TITLE"
+msgstr "Pack (fases + mapa)"
+
+msgid "PACK_NAME"
+msgstr "Nome"
+
+msgid "PACK_ADD_THIS"
+msgstr "Adicionar esta fase"
+
+msgid "PACK_ADD_THIS_TIP"
+msgstr "A fase em edição entra no pack; salvar a fase passa a salvar o pack"
+
+msgid "PACK_ADD_NEW"
+msgstr "Nova fase"
+
+msgid "PACK_ADD_NEW_TIP"
+msgstr "Adiciona uma fase em branco ao pack e abre"
+
+msgid "PACK_EDIT"
+msgstr "Editar"
+
+msgid "PACK_REMOVE"
+msgstr "Tirar"
+
+msgid "PACK_NEW"
+msgstr "Novo pack"
+
+msgid "PACK_OPEN"
+msgstr "Abrir pack…"
+
+msgid "PACK_SAVE"
+msgstr "Salvar pack"
+
+msgid "PACK_NEEDS_NAME"
+msgstr "Dê um nome ao pack para salvar."
+
+msgid "PACK_NONE_SAVED"
+msgstr "Nenhum pack salvo ainda."
+
+msgid "PACK_REMOVE_CONFIRM"
+msgstr "Tirar a fase \"%s\" do pack?"
+
+msgid "PACK_DISCARD_CHANGES"
+msgstr "O pack tem mudanças não salvas. Descartar?"
