@@ -633,9 +633,10 @@ func _apply_level(data: Dictionary, view: String) -> void:
 	var errors: Array[String] = []
 	var restored := LevelFormat.from_dict(data.duplicate(true), errors)
 	if restored == null:
-		push_error("Level change did not apply: %s" % "; ".join(errors))
-		return
+		return push_error("Level change did not apply: %s" % "; ".join(errors))
 	var same_room := view == room.id
+	if EditorSession.in_pack():
+		EditorSession.pack.levels[EditorSession.pack_level] = restored  # The pack holds the edited level itself.
 	level = restored
 	EditorSession.level = restored
 	room = null

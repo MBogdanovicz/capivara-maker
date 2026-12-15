@@ -135,8 +135,12 @@ func test_editor() -> void:
 	window._add_level()
 	t._check(EditorSession.pack.levels.size() == 2 and editor.level != first and EditorSession.pack_level == "2", "then New level adds a blank level and opens it")
 	editor.edit_level(func() -> void: editor.level.name = "Second")
+	editor.select_block(&"base:ground")
+	editor.paint(Vector2i(3, 3))
 	window._list.select(0)
 	window._edit_selected()
+	var kept: bool = (EditorSession.pack.levels["2"] as LevelData).first_room().block_at(Vector2i(3, 3)) == &"base:ground"
+	t._check(kept, "blocks placed after a whole-level change stay in the pack's level")
 	t._check(editor.level == first and EditorSession.pack_level == "1", "picking a level of the pack edits it")
 	t._check(EditorSession.pack_dirty, "the change to the other level waits in the pack")
 	window._name.text = SAVE_NAME
