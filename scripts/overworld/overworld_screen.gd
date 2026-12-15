@@ -10,12 +10,14 @@ extends Node2D
 const TILE := OverworldWalker.TILE
 ## Frames the "game over" line stays on.
 const GAME_OVER_FRAMES := 180
-## Frames each revealed cell takes to appear: the original fades an event
-## tile in over 4 frames (ColorFadeTimer +2 eight times a frame up to $40,
-## ROM $04:EAC9 / $00:AFA3) plus a frame to set it up and one to place it
-## ($04:EAA4).
-const REVEAL_FRAMES := 6
-const REVEAL_FADE_FRAMES := 4
+## Frames each revealed cell takes: measured on the original (a video of
+## Marcelo's, Dec 15: a new path tile every ~14 frames, each fading in over
+## ~10 in steps of 3 frames). The ROM reading (ColorFadeTimer to $40 in 4
+## frames, $04:EAC9/$00:AFA3) gave 6; the video wins.
+const REVEAL_FRAMES := 14
+const REVEAL_FADE_FRAMES := 10
+## Frames between the last cell and the walk to the new spot (video: ~16).
+const WALK_DELAY := 16
 const NO_CELL := Vector2i(-1, -1)
 
 var walker := OverworldWalker.new()
@@ -28,6 +30,7 @@ var _reveal_frame := 0
 ## Once the reveal ends, the capybara walks by itself to the first spot it
 ## showed (like the original after a new path opens); NO_CELL = no walk.
 var _auto_target := NO_CELL
+var _walk_delay := 0
 
 
 func _ready() -> void:
@@ -107,11 +110,15 @@ func _reveal_step() -> void:
 		return
 	_reveal_frame = 0
 	walker.hidden.erase(PackPlay.reveal_queue.pop_front())
+	_walk_delay = WALK_DELAY
 
 
 ## One leg of the walk to _auto_target (the walker stops at every spot and
 ## crossing on the way).
 func _auto_walk() -> void:
+	if _walk_delay > 0:
+		_walk_delay -= 1
+		return
 	var dir := _first_step(walker.cell, _auto_target)
 	if dir == Vector2i.ZERO or not walker.try_walk(dir):
 		_auto_target = NO_CELL
@@ -177,7 +184,7 @@ func _update() -> void:
 func _draw() -> void:
 	OverworldDraw.draw_map(self, walker.map, PackPlay.pack, PackPlay.cleared, Engine.get_physics_frames(), walker.hidden)
 	if not PackPlay.reveal_queue.is_empty() and _reveal_frame > 0:
-		var amount := minf(float(_reveal_frame) / REVEAL_FADE_FRAMES, 1.0)
+		var amount := minf(float(_reveal_frame - _reveal_frame % 3 + 3) / REVEAL_FADE_FRAMES, 1.0)  # Steps of 3 frames.
 		var cell: Vector2i = PackPlay.reveal_queue[0]
 		OverworldDraw.draw_appearing(self, walker.map, cell, walker.hidden, PackPlay.pack, PackPlay.cleared, amount)
 	OverworldDraw.draw_capybara(self, walker.position(), walker.direction.x)

@@ -484,11 +484,11 @@ paths beyond it up to a crossing or dead end (`OverworldMap.branches`); a
 path to another spot that stays shown stays shown. Stored per
 spot as `reveals` {exit: [cells]} (pack format 3). In play, those cells (path
 and spot) stay hidden and unwalkable until the exit is found; then
-`PackPlay.reveal_queue` shows them one at a time on the map: 6 frames each,
-growing in over 4 (the original fades an event tile in over 4 frames,
-ColorFadeTimer +2 eight times a frame up to $40, ROM $04:EAC9/$00:AFA3, plus
-a frame to set up and one to place it, $04:EAA4). The capybara waits
-meanwhile; then it walks by itself to the first spot revealed (shortest
+`PackPlay.reveal_queue` shows them one at a time on the map: 14 frames each,
+growing in over 10 in steps of 3 (measured on a video of the original, Dec
+15; the ROM reading of ColorFadeTimer, $04:EAC9/$00:AFA3, suggested 6 and
+did not match). The capybara waits meanwhile; 16 frames after the last cell
+it walks by itself to the first spot revealed (shortest
 walkable way, stopping at each spot or crossing like a normal walk).
 
 ## Level editor controls
