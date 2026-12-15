@@ -92,6 +92,8 @@ func _process(_delta: float) -> void:
 	var time_left: Variant = room.get("time_left") if room != null else null
 	if time_left is int and time_left > 0:
 		lines.append(tr(&"HUD_TIME") % time_left)
+	if PackPlay.playing():
+		lines.append(tr(&"MAP_EXITS") % [PackPlay.exits_found(PackPlay.level_id), PackPlay.exits_total(PackPlay.level())])
 	if _has_reference_level:
 		_hint.text += "   " + tr(&"HUD_REFERENCE_HINT")
 	lines.append_array([

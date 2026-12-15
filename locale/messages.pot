@@ -2344,3 +2344,18 @@ msgstr ""
 
 msgid "PACK_DISCARD_CHANGES"
 msgstr ""
+
+msgid "PACK_PLAY"
+msgstr ""
+
+msgid "PACK_PLAY_TIP"
+msgstr ""
+
+msgid "MAP_EXITS"
+msgstr ""
+
+msgid "MAP_LIVES"
+msgstr ""
+
+msgid "MAP_GAME_OVER"
+msgstr ""

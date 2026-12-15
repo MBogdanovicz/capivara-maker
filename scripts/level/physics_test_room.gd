@@ -39,6 +39,8 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
+## The exit the level is ending through (PackPlay.EXIT_*).
+var _exit := PackPlay.EXIT_NORMAL
 var _message_box: MessageBox
 
 @onready var _level: AsciiLevel = $Level
@@ -71,17 +73,27 @@ func _ready() -> void:
 	_level.teleport_requested.connect(_on_teleport_requested)
 	# Simplified like the keyhole until there is an overworld: both exits
 	# end the level the same way.
-	_level.end_requested.connect(func(_secret: bool) -> void: _on_keyhole_opened())
+	_level.end_requested.connect(func(secret: bool) -> void: _end_level(PackPlay.EXIT_SECRET if secret else PackPlay.EXIT_NORMAL))
 	_message_box = MessageBox.new()
 	add_child(_message_box)
-	_level_data = EditorSession.level if EditorSession.playtesting else _load_test_room()
+	if PackPlay.playing():
+		_level_data = PackPlay.level()
+	else:
+		_level_data = EditorSession.level if EditorSession.playtesting else _load_test_room()
 	_restart_level()
+	if PackPlay.playing():
+		PackPlay.give_to(_player)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	var key := event as InputEventKey
 	if key != null and key.pressed and not key.echo and key.physical_keycode == KEY_F4:
 		_toggle_reference_level()
+	elif event.is_action_pressed(&"toggle_editor") and PackPlay.playing():
+		# Leaves the level for the map, like Start+Select on a cleared level.
+		PackPlay.take_from(_player)
+		PackPlay.level_id = ""
+		get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
 	elif event.is_action_pressed(&"toggle_editor"):
 		# Back to the level editor (with the level being tested, if any).
 		EditorSession.playtesting = false
@@ -91,7 +103,11 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if level_cleared:
 		_goal_timer -= 1
-		if _goal_timer <= 0:
+		if _goal_timer <= 0 and PackPlay.playing():
+			PackPlay.take_from(_player)
+			PackPlay.finish(_exit)
+			get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+		elif _goal_timer <= 0:
 			_restart_level()
 		return
 	_keep_player_inside()
@@ -131,7 +147,7 @@ func _load_test_room() -> LevelData:
 
 ## Starts the level from its beginning: no checkpoint, full time.
 func _restart_level() -> void:
-	_midway_reached = false
+	_midway_reached = PackPlay.playing() and PackPlay.midway_level == PackPlay.level_id
 	level_cleared = false
 	_player.scripted_input = null
 	_player.set_physics_process(true)
@@ -173,6 +189,8 @@ func _tick_time() -> void:
 
 func _on_midway_reached() -> void:
 	_midway_reached = true
+	if PackPlay.playing():
+		PackPlay.midway_level = PackPlay.level_id
 	_player.reach_midway()
 
 
@@ -180,6 +198,7 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 	if level_cleared:
 		return
 	level_cleared = true
+	_exit = PackPlay.EXIT_NORMAL
 	_goal_timer = GOAL_FRAMES
 	GoalCoin.convert_all(get_tree(), _enemies, _view_rect())
 	var walk := PlayerInput.new()
@@ -189,11 +208,18 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 
 
 ## The key went into the keyhole: everything stops and the level ends
-## through its secret exit (simplified: no spotlight, the level restarts).
+## through its secret exit (simplified: no spotlight; outside a pack the
+## level restarts).
 func _on_keyhole_opened() -> void:
+	_end_level(PackPlay.EXIT_SECRET)
+
+
+## Ends the level like the keyhole does, through `exit`.
+func _end_level(exit: int) -> void:
 	if level_cleared:
 		return
 	level_cleared = true
+	_exit = exit
 	_goal_timer = GOAL_FRAMES
 	WorldClock.freeze_frames = GOAL_FRAMES
 	_player.set_physics_process(false)
@@ -201,6 +227,13 @@ func _on_keyhole_opened() -> void:
 
 
 func _on_player_died() -> void:
+	if PackPlay.playing():
+		# Back to the map, like the original.
+		PackPlay.take_from(_player)
+		PackPlay.died()
+		get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+		set_physics_process(false)
+		return
 	_player.lives -= 1
 	if _player.lives <= 0:
 		# No game over screen yet: start over.

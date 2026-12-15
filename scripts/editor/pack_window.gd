@@ -15,6 +15,7 @@ var _name: LineEdit
 var _list: ItemList
 var _ids: Array[String] = []
 var _add: Button
+var _play: Button
 var _row_buttons: Array[Button] = []
 var _status: Label
 var _open_menu: PopupMenu
@@ -65,6 +66,8 @@ func _ready() -> void:
 	_button(files, &"PACK_NEW", _new_pack)
 	_button(files, &"PACK_OPEN", _show_open)
 	_button(files, &"PACK_SAVE", save)
+	_play = _button(files, &"PACK_PLAY", play)
+	_play.tooltip_text = &"PACK_PLAY_TIP"
 	_status = Label.new()
 	_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_status.custom_minimum_size.x = LIST_SIZE.x
@@ -110,6 +113,16 @@ func save() -> bool:
 	return true
 
 
+## Plays the pack from its overworld map (the editor key comes back).
+func play() -> void:
+	var pack := EditorSession.pack
+	if pack == null or pack.levels.is_empty():
+		return
+	EditorSession.playtesting = false
+	PackPlay.start(pack, true)
+	editor.get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+
+
 func _say(text: String) -> void:
 	_status.text = text
 	if not visible:
@@ -145,6 +158,7 @@ func _refresh_buttons() -> void:
 	for button in _row_buttons:
 		button.disabled = none
 	_add.disabled = EditorSession.pack != null and EditorSession.pack.levels.size() >= PackData.MAX_LEVELS
+	_play.disabled = EditorSession.pack == null or EditorSession.pack.levels.is_empty()
 
 
 func _selected() -> String:

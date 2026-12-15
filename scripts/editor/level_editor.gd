@@ -96,7 +96,9 @@ func _ready() -> void:
 	panel.editor = self
 	$UI.add_child(panel)
 	if EditorSession.level != null:
+		var unsaved := EditorSession.dirty  # A playtest does not save the level.
 		_edit(EditorSession.level, EditorSession.room_id)
+		EditorSession.dirty = unsaved
 		if EditorSession.camera_position != Vector2.INF:
 			_camera.position = EditorSession.camera_position
 		_set_zoom(EditorSession.zoom)

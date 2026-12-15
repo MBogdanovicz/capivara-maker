@@ -2350,3 +2350,18 @@ msgstr "Remove the level \"%s\" from the pack?"
 
 msgid "PACK_DISCARD_CHANGES"
 msgstr "The pack has unsaved changes. Discard them?"
+
+msgid "PACK_PLAY"
+msgstr "Play"
+
+msgid "PACK_PLAY_TIP"
+msgstr "Plays the pack from its map (F2 comes back)"
+
+msgid "MAP_EXITS"
+msgstr "Exits %d/%d"
+
+msgid "MAP_LIVES"
+msgstr "Lives %d"
+
+msgid "MAP_GAME_OVER"
+msgstr "GAME OVER"

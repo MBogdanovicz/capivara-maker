@@ -411,6 +411,27 @@ Edit, Remove and reordering. While a level of the pack is open, File > Save
 saves the whole pack to `user://packs/<name>.json`; the pack keeps unsaved
 changes of the other levels in memory (`EditorSession.pack_dirty`).
 
+### Step 2: the playable map
+
+`PackPlay` (scripts/overworld/pack_play.gd, static) is the pack being
+played: map, cell, exits found per level, and what the capybara carries
+between levels (lives, coins, form, reserve item, midway level). The editor's
+pack window starts it ("Play"); F2 goes back to the editor.
+`OverworldScreen` (scenes/overworld.tscn) draws the map (placeholder colors;
+level spots yellow with one exit, red with two or more) and walks the
+capybara with `OverworldWalker`: path cells and spots are walkable; it
+follows bends and stops at spots, crossings and dead ends; from a level not
+cleared yet only the way back is open. Speed $D0/256 px per frame
+(ROM $04:9414). A main map without spots plays on a ready-made layout of the
+levels (`OverworldMap.auto_layout`, not stored). Maps store paths since pack
+format version 2.
+
+In the level, the goal ends through exit 0 and the keyhole (or the end level
+rule's secret option) through exit 1; then the game returns to the map.
+Dying returns to the map small, one life less; the last life is a game over
+(lives start again; saving comes in step 6). The HUD shows "Exits found/total"
+(total = normal + 1 when the level has a keyhole or a secret end rule).
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|
