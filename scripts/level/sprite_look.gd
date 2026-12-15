@@ -20,6 +20,7 @@ static func attach(node: Node2D, sprite: Dictionary) -> void:
 	var bug := node as PillBug
 	if bug != null:
 		bug.contact_box = SpriteArt.contact_rect(sprite)
+	SpriteTweaks.apply(node, sprite.get("props", {}))
 
 
 ## The Model state `host` shows now (one of `states`).

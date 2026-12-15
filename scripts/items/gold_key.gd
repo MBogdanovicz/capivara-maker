@@ -170,7 +170,7 @@ func _landing_bounce() -> Array[int]:
 
 
 ## $1686 bit 3: no contact with other sprites (ROM `$01:A421`).
-func ignores_sprites() -> bool:
+func _ignores_sprites() -> bool:
 	return true
 
 
@@ -186,7 +186,7 @@ func _release_hop(_carrier_on_floor: bool) -> float:
 func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 	if mode != Mode.STUNNED:
 		return
-	if input.run_held and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
+	if input.run_held and is_carryable() and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
 		capybara.grab(self)
 		return
 	# ROM: (sprite Y - player Y + 8) with the player's Y 32 px above its feet.

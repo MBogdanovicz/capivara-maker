@@ -91,7 +91,7 @@ func _process_mode() -> void:
 
 
 ## Keeps its direction when it hurts the capybara ($1686 = 10).
-func faces_on_touch() -> bool:
+func _faces_on_touch() -> bool:
 	return false
 
 

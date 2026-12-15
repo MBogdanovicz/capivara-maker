@@ -18,6 +18,9 @@ func run_all() -> void:
 	await test_factory_and_states()
 	await test_editor_adds_and_undoes()
 	await test_playtest_spawns_drawn_sprite()
+	test_tweaks_defaults_and_clean()
+	await test_unstompable_drawn_sprite_hurts()
+	await test_props_window_stores_changes_only()
 
 
 func _sample() -> Dictionary:
@@ -134,3 +137,53 @@ func test_playtest_spawns_drawn_sprite() -> void:
 	EditorSession.level = null
 	EditorSession.playtesting = false
 	await t._frames(1)
+
+
+func test_tweaks_defaults_and_clean() -> void:
+	var walker := SpriteTweaks.defaults(&"base:pill_bug")
+	t._check(walker.stompable and walker.carryable and walker.walk_speed == 8 and walker.gravity == 3,
+		"a pill bug Model gives its own values (%s)" % walker)
+	t._check(not SpriteTweaks.defaults(&"base:bromeliad").stompable, "the bromeliad Model cannot be stomped")
+	var props := SpriteTweaks.clean(&"base:pill_bug", {"walk_speed": 500, "stompable": "no", "carryable": false, "wings": true})
+	t._check(props == {&"walk_speed": 64, &"carryable": false}, "clean keeps known values in range (%s)" % props)
+	t._check(SpriteTweaks.clean(&"base:gold_key", {"walk_speed": 4}).is_empty(), "and drops what the Model does not use")
+	var bug: PillBug = SpriteFactory.PillBugScene.instantiate()
+	SpriteTweaks.apply(bug, {&"walk_speed": 20, &"stompable": false, &"bump_proof": true})
+	t._check(bug.walk_speed == 20 and not bug.can_be_stomped() and not bug.is_bumpable(), "apply gives the node the values")
+	bug.free()
+
+
+func test_unstompable_drawn_sprite_hurts() -> void:
+	await t._setup(t._flat_map(40))
+	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
+	sprite.props = {&"stompable": false}
+	var factory := SpriteFactory.new(t._level, t._player)
+	factory.drawn = {&"sprite:1": sprite}
+	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": Vector2(200, 64)}) as PillBug
+	t._level.add_child(bug)
+	bug.global_position = Vector2(200, 64)
+	bug.walk_speed = 0
+	bug.x_speed = 0
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	p.global_position = Vector2(200, 44)
+	p.y_speed = 32.0
+	await t._wait_for(func() -> bool: return p.is_transforming() or p.power == Capybara.Power.SMALL, 12)
+	t._check(p.power == Capybara.Power.SMALL or p.is_transforming(), "landing on a drawn sprite that cannot be stomped hurts")
+	t._check(bug.mode == PillBug.Mode.WALK, "and the sprite is not stomped")
+
+
+func test_props_window_stores_changes_only() -> void:
+	var window := SpritePropsWindow.new()
+	var stored := [{}]
+	window.on_apply = func(values: Dictionary) -> void: stored[0] = values
+	t.add_child(window)
+	window.open(&"base:pill_bug", {&"walk_speed": 12})
+	(window._fields[&"stompable"] as CheckBox).button_pressed = false
+	window._apply()
+	t._check(stored[0] == {&"walk_speed": 12, &"stompable": false}, "the properties window stores only what differs from the Model (%s)" % stored[0])
+	window._show({})
+	window._apply()
+	t._check(stored[0].is_empty(), "Model values clear them")
+	window.queue_free()

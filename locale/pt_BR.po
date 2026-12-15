@@ -1432,3 +1432,81 @@ msgstr "Cores"
 
 msgid "SPRITES_COLORS_TIP"
 msgstr "As 15 cores do próprio sprite (vão junto quando ele é compartilhado)"
+
+msgid "SPRITES_PROPS"
+msgstr "Propriedades"
+
+msgid "SPRITES_PROPS_TIP"
+msgstr "Como o sprite se comporta; começa com os valores do Modelo (Tweaker)"
+
+msgid "SPRITES_PROPS_TITLE"
+msgstr "Propriedades do sprite"
+
+msgid "SPRITES_PROPS_HINT"
+msgstr "Cada campo começa com o valor do Modelo; só o que você mudar é guardado"
+
+msgid "SPRITES_PROPS_RESET"
+msgstr "Valores do Modelo"
+
+msgid "SPRITES_PROPS_RESET_TIP"
+msgstr "Volta todos os campos para o valor do Modelo"
+
+msgid "SPRITES_PROP_STOMPABLE"
+msgstr "Pode ser pisado"
+
+msgid "SPRITES_PROP_STOMPABLE_TIP"
+msgstr "Desligado: pisar nele machuca a capivara (o spin jump ainda quica)"
+
+msgid "SPRITES_PROP_CARRYABLE"
+msgstr "Pode ser carregado"
+
+msgid "SPRITES_PROP_CARRYABLE_TIP"
+msgstr "Desligado: atordoado, ele é chutado em vez de pego"
+
+msgid "SPRITES_PROP_EMBER_PROOF"
+msgstr "Imune a brasas"
+
+msgid "SPRITES_PROP_EMBER_PROOF_TIP"
+msgstr "Brasas não o machucam"
+
+msgid "SPRITES_PROP_BUMP_PROOF"
+msgstr "Imune a batidas"
+
+msgid "SPRITES_PROP_BUMP_PROOF_TIP"
+msgstr "Bloco batido por baixo, o giro da pipa e o terremoto não o afetam"
+
+msgid "SPRITES_PROP_IGNORES_SPRITES"
+msgstr "Ignora sprites"
+
+msgid "SPRITES_PROP_IGNORES_SPRITES_TIP"
+msgstr "Atravessa outros sprites sem tocar neles"
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH"
+msgstr "Vira ao tocar"
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH_TIP"
+msgstr "Dá meia-volta quando encosta em outro sprite"
+
+msgid "SPRITES_PROP_GOAL_COIN"
+msgstr "Moeda na chegada"
+
+msgid "SPRITES_PROP_GOAL_COIN_TIP"
+msgstr "Vira moeda quando a capivara cruza a chegada"
+
+msgid "SPRITES_PROP_WALK_SPEED"
+msgstr "Velocidade"
+
+msgid "SPRITES_PROP_WALK_SPEED_TIP"
+msgstr "Velocidade andando, em subpixels por quadro (16 = 1 pixel)"
+
+msgid "SPRITES_PROP_GRAVITY"
+msgstr "Gravidade"
+
+msgid "SPRITES_PROP_GRAVITY_TIP"
+msgstr "Velocidade de queda somada a cada quadro, em subpixels"
+
+msgid "SPRITES_PROP_MAX_FALL"
+msgstr "Queda máxima"
+
+msgid "SPRITES_PROP_MAX_FALL_TIP"
+msgstr "Queda mais rápida, em subpixels por quadro"

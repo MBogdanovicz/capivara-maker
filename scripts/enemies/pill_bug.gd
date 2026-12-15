@@ -68,6 +68,8 @@ var slot: int = 0
 ## Where it touches the capybara, from its feet (subclasses set their own;
 ## a drawn sprite's box replaces it, SpriteArt).
 var contact_box := CONTACT_RECT
+## A drawn sprite's properties (SpriteTweaks): name -> value.
+var tweaks: Dictionary = {}
 var direction: int = -1
 var x_speed: float = 0.0
 var y_speed: float = 0.0
@@ -484,19 +486,19 @@ func turns_on_contact() -> bool:
 
 ## Turns to face the capybara when it hurts it, unless tweaker $1686 bit 4
 ## ("don't change direction if touched") is set (ROM $01:A903).
-func faces_on_touch() -> bool:
+func _faces_on_touch() -> bool:
 	return true
 
 
 ## False for enemies a plain stomp cannot hurt (tweaker $1656 bit 4 clear):
 ## landing on them hurts, a spin jump bounces off (ROM $01:A8C9-A8E3).
-func can_be_stomped() -> bool:
+func _can_be_stomped() -> bool:
 	return true
 
 
 ## No contact with other sprites at all (tweaker $1686 bit 3, checked for
 ## both sprites at ROM `$01:A421`).
-func ignores_sprites() -> bool:
+func _ignores_sprites() -> bool:
 	return false
 
 
@@ -507,8 +509,37 @@ func drops_without_direction() -> bool:
 
 
 ## True for enemies embers pass through (tweaker $166E bit 4, checked in the fireball loop FireRtLoopStart, bank $02).
-func ember_proof() -> bool:
+func _ember_proof() -> bool:
 	return false
+
+
+## The Model's answers below, unless a drawn sprite's properties
+## (SpriteTweaks, `tweaks`) change them.
+func can_be_stomped() -> bool:
+	return tweaks.get(&"stompable", _can_be_stomped())
+
+
+func ember_proof() -> bool:
+	return tweaks.get(&"ember_proof", _ember_proof())
+
+
+func faces_on_touch() -> bool:
+	return tweaks.get(&"faces_on_touch", _faces_on_touch())
+
+
+func ignores_sprites() -> bool:
+	return tweaks.get(&"ignores_sprites", _ignores_sprites())
+
+
+## Run picks it up while it is stunned.
+func is_carryable() -> bool:
+	return tweaks.get(&"carryable", true)
+
+
+## Kite spins, quakes and bumped blocks hit it (callers check this before
+## bump_from_below; the key and the springboard ignore them anyway).
+func is_bumpable() -> bool:
+	return not tweaks.get(&"bump_proof", false)
 
 
 ## Thrown or sliding: a kicked shell, or a stunned enemy in the air.

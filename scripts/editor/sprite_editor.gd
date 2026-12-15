@@ -41,6 +41,7 @@ var _speed: SpinBox
 var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
+var _props_window: SpritePropsWindow
 
 
 func _ready() -> void:
@@ -123,6 +124,13 @@ func _build_list(row: HBoxContainer) -> void:
 		grid.add_child(spin)
 		_box.append(spin)
 		_body.append(spin)
+	var props := _button(column, &"SPRITES_PROPS", _open_props)
+	props.tooltip_text = &"SPRITES_PROPS_TIP"
+	_body.append(props)
+	_props_window = SpritePropsWindow.new()
+	_props_window.on_apply = func(values: Dictionary) -> void:
+		_change(func(art: Dictionary) -> void: art.props = values)
+	add_child(_props_window)
 
 
 func _menu(column: VBoxContainer, label_text: StringName, action: Callable) -> OptionButton:
@@ -391,7 +399,13 @@ func _use_model(index: int) -> void:
 	_change(func(art: Dictionary) -> void:
 		art.model = SpriteArt.MODELS[index]
 		art.box = SpriteArt.default_box(art.model, art.width, art.height)
+		art.props = SpriteTweaks.clean(art.model, art.get("props", {}))
 		SpriteArt.fit_states(art))
+
+
+func _open_props() -> void:
+	if not _art.is_empty():
+		_props_window.open(_art.model, _art.get("props", {}))
 
 
 func _use_size(index: int) -> void:

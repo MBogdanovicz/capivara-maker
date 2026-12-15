@@ -954,7 +954,7 @@ func _bump_enemies_on_top(cell: Vector2i, hitter_x: float) -> void:
 			continue
 		var feet := bug.global_position
 		var reach := (TILE_SIZE + PillBug.SIZE.x) / 2.0
-		if absf(feet.y - top) <= 2.0 and absf(feet.x - center.x) < reach:
+		if absf(feet.y - top) <= 2.0 and absf(feet.x - center.x) < reach and bug.is_bumpable():
 			bug.bump_from_below(hitter_x)
 
 
@@ -962,15 +962,15 @@ func _bump_enemies_on_top(cell: Vector2i, hitter_x: float) -> void:
 func _quake_items(cell: Vector2i) -> void:
 	var box := Rect2(map_to_local(cell) - Vector2(TILE_SIZE, TILE_SIZE) / 2.0 + QUAKE_RECT.position, QUAKE_RECT.size)
 	box.position = to_global(box.position)
-	# The direction compares with the capybara's position now (ROM $02:94B2).
-	var hitter_x := _player_x(cell)
+	var hitter_x := _player_x(cell)  # The capybara's position now (ROM $02:94B2).
 	for node in get_tree().get_nodes_in_group(&"items"):
 		var item := node as PowerItem
 		if item != null and box.intersects(item.get_body_rect()):
 			item.bump_from_block(hitter_x)
-	for bug: Node in get_tree().get_nodes_in_group(&"enemies"):
-		if bug is PillBug and tile_at(cell) != Vector2i(-1, -1) and box.intersects((bug as PillBug).get_rect()):  # Not broken ones.
-			(bug as PillBug).bump_from_below(hitter_x)
+	for node: Node in get_tree().get_nodes_in_group(&"enemies"):
+		var bug := node as PillBug  # Not for broken blocks:
+		if bug != null and tile_at(cell) != Vector2i(-1, -1) and box.intersects(bug.get_rect()) and bug.is_bumpable():
+			bug.bump_from_below(hitter_x)
 
 
 func _player_x(cell: Vector2i) -> float:

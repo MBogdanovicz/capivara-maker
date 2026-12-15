@@ -116,7 +116,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 	# and the board's 16 above its own.
 	var d := global_position.y - capybara._frame_start_pos.y + 20.0
 	if d >= 0.0 and d < TOP_FROM:
-		if input.run_held and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
+		if input.run_held and is_carryable() and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
 			capybara.grab(self, false)  # Leaves the carrying flag clear: the double carry.
 		capybara.x_raw &= 0xFF
 		capybara.push_x(1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0)
@@ -128,7 +128,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 
 
 ## Tweaker $166E bit 4.
-func ember_proof() -> bool:
+func _ember_proof() -> bool:
 	return true
 
 

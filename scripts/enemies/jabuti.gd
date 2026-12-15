@@ -181,7 +181,7 @@ func _process_kicked() -> void:
 
 ## The winged kind keeps its direction when it hurts the capybara ($1686 = 52;
 ## the walking jabuti has 02 and turns).
-func faces_on_touch() -> bool:
+func _faces_on_touch() -> bool:
 	return not winged
 
 

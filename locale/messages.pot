@@ -1431,3 +1431,81 @@ msgstr ""
 
 msgid "SPRITES_COLORS_TIP"
 msgstr ""
+
+msgid "SPRITES_PROPS"
+msgstr ""
+
+msgid "SPRITES_PROPS_TIP"
+msgstr ""
+
+msgid "SPRITES_PROPS_TITLE"
+msgstr ""
+
+msgid "SPRITES_PROPS_HINT"
+msgstr ""
+
+msgid "SPRITES_PROPS_RESET"
+msgstr ""
+
+msgid "SPRITES_PROPS_RESET_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMPABLE"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMPABLE_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_CARRYABLE"
+msgstr ""
+
+msgid "SPRITES_PROP_CARRYABLE_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_EMBER_PROOF"
+msgstr ""
+
+msgid "SPRITES_PROP_EMBER_PROOF_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_BUMP_PROOF"
+msgstr ""
+
+msgid "SPRITES_PROP_BUMP_PROOF_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_IGNORES_SPRITES"
+msgstr ""
+
+msgid "SPRITES_PROP_IGNORES_SPRITES_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH"
+msgstr ""
+
+msgid "SPRITES_PROP_FACES_ON_TOUCH_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_GOAL_COIN"
+msgstr ""
+
+msgid "SPRITES_PROP_GOAL_COIN_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_WALK_SPEED"
+msgstr ""
+
+msgid "SPRITES_PROP_WALK_SPEED_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_GRAVITY"
+msgstr ""
+
+msgid "SPRITES_PROP_GRAVITY_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_MAX_FALL"
+msgstr ""
+
+msgid "SPRITES_PROP_MAX_FALL_TIP"
+msgstr ""

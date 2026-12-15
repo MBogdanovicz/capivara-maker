@@ -224,7 +224,7 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
 
 Proposal and Marcelo's answers (Dec 14): drawn sprites work like drawn
 blocks. Build order: 1 carryable springboard (fixed sprite, done), 2 format +
-basic editor (done), 3 Tweaker-style properties, 4 sprite rules (the block
+basic editor (done), 3 Tweaker-style properties (done), 4 sprite rules (the block
 rules system), 5 sprites with no Model (rules only) and spawning sprites.
 
 - `scripts/data/sprite_art.gd` (SpriteArt): a drawn sprite is
@@ -245,6 +245,15 @@ rules system), 5 sprites with no Model (rules only) and spawning sprites.
   h), state, frames, speed, pencil/fill/picker, own colors. Drawn sprites
   are listed after the fixed ones in the level editor and show their art
   there (fixed sprites keep their letter markers until the redraw).
+- Properties (`scripts/data/sprite_tweaks.gd`, SpriteTweaks; the
+  Properties button opens `SpritePropsWindow`): like the original's Tweaker,
+  each starts at the Model's value (read from a node made for the Model) and
+  the sprite stores only those it changes ("props"). Yes/no ones go to
+  `PillBug.tweaks` and are read through the public hooks (`can_be_stomped`,
+  `ember_proof`, `faces_on_touch`, `ignores_sprites`, `is_carryable`,
+  `is_bumpable`, goal coin); walk speed, gravity and max fall set the node's
+  values. Each Model lists only the properties that change something for it
+  (SpriteTweaks.USED); changing the Model drops the others.
 - Not yet: the shell-less jabuti that leaves a stomped jabuti keeps the
   default look.
 

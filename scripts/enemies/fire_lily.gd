@@ -35,15 +35,15 @@ func _ready() -> void:
 	add_child(shape)
 
 
-func can_be_stomped() -> bool:
+func _can_be_stomped() -> bool:
 	return false
 
 
-func ember_proof() -> bool:
+func _ember_proof() -> bool:
 	return true
 
 
-func faces_on_touch() -> bool:
+func _faces_on_touch() -> bool:
 	return false  # $1686 = 10.
 
 
