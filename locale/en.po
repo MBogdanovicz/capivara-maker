@@ -1590,3 +1590,12 @@ msgstr "Through blocks"
 
 msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
 msgstr "Moves through blocks and walls without touching them (like a bullet); with gravity it falls through the floor"
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr "Capybara near"
+
+msgid "RULES_NEAR_TIP"
+msgstr "At most this many pixels to the side of the block or sprite (16 = touching it, like the original's bullet cannon)"
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr "On screen"

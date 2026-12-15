@@ -29,6 +29,7 @@ func run_all() -> void:
 	await test_spawn_sprite_rule()
 	await test_stomp_results()
 	await test_through_blocks()
+	await test_capybara_near_condition()
 
 
 func _sample() -> Dictionary:
@@ -343,3 +344,21 @@ func test_through_blocks() -> void:
 	await t._frames(30)
 	t._check(bug.global_position.x > 100.0 and is_equal_approx(bug.global_position.y, 32.0),
 		"a sprite that goes through blocks flies through a wall (x %.0f)" % bug.global_position.x)
+
+
+func test_capybara_near_condition() -> void:
+	await t._setup(t._flat_map(40))
+	var rule := _rule(&"every_n", &"coins", 1)
+	rule.value = 1
+	var near := BlockRules.new_condition(&"capybara_near")
+	near.not = true
+	rule.conditions = [near]
+	_spiky(Vector2(200, 80), {}, [rule], &"base:none")
+	var p := t._player
+	p.global_position = Vector2(210, 80)
+	var coins := p.coins
+	await t._frames(5)
+	t._check(p.coins == coins, "'not capybara near' stops the rule while the capybara is next to it")
+	p.global_position = Vector2(260, 80)
+	await t._frames(5)
+	t._check(p.coins > coins, "and lets it run once the capybara is away")

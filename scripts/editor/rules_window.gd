@@ -200,9 +200,9 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 		&"sprite_is":
 			_choice(row, BlockRules.SPRITE_TYPES.map(func(type: StringName) -> String: return tr(EditorOverlay.sprite_name_key(type))),
 				condition.value, set_value)
-		&"x_speed_above", &"y_speed_above", &"random":
+		&"x_speed_above", &"y_speed_above", &"random", &"capybara_near":
 			var values: Vector2i = BlockRules.CONDITION_RANGES[condition.kind]
-			var tip := &"" if condition.kind == &"random" else &"RULES_SPEED_TIP"
+			var tip := &"" if condition.kind == &"random" else (&"RULES_NEAR_TIP" if condition.kind == &"capybara_near" else &"RULES_SPEED_TIP")
 			_number(row, values, condition.value, tip, set_value)
 	_button(row, &"✕", func() -> void: _edit(func() -> void: rule.conditions.remove_at(c))).tooltip_text = &"RULES_DELETE_LINE"
 	if condition.kind == &"counter_is":

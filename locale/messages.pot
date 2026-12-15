@@ -1584,3 +1584,12 @@ msgstr ""
 
 msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
 msgstr ""
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr ""
+
+msgid "RULES_NEAR_TIP"
+msgstr ""
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr ""

@@ -1585,3 +1585,12 @@ msgstr "Atravessa blocos"
 
 msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
 msgstr "Passa por blocos e paredes sem tocar neles (como uma bala); com gravidade, cai através do chão"
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr "Capivara perto"
+
+msgid "RULES_NEAR_TIP"
+msgstr "No máximo esta distância em pixels para o lado do bloco ou sprite (16 = encostada, como o canhão de balas do original)"
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr "Na tela"

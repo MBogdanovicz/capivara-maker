@@ -62,6 +62,7 @@ const CONDITIONS: Array[StringName] = [
 	&"moving_up", &"moving_down", &"facing", &"held", &"pressed",
 	&"x_speed_above", &"y_speed_above", &"random", &"switch_on", &"counter_is", &"timer_running",
 	&"sprite_is", &"sprite_kicked", &"sprite_carried", &"sprite_stunned", &"sprite_on_ground",
+	&"capybara_near", &"on_screen",
 ]
 ## Sprite types sprite_is can name (its value is an index here).
 const SPRITE_TYPES: Array[StringName] = [
@@ -80,7 +81,7 @@ const CONDITION_RANGES := {
 	&"x_speed_above": Vector2i(0, 127), &"y_speed_above": Vector2i(-128, 127), &"random": Vector2i(1, 99),
 	&"switch_on": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_is": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"timer_running": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_is": Vector2i(0, 7),
-	&"carrying": Vector2i(0, 3),
+	&"carrying": Vector2i(0, 3), &"capybara_near": Vector2i(0, 255),
 }
 ## counter_is compares (`op`) the counter with `amount`: equal, less, more.
 const COMPARES: Array[StringName] = [&"equal", &"less", &"more"]
@@ -146,6 +147,9 @@ const OLD_EVENTS := {&"top": &"top", &"below": &"below", &"side": &"side", &"spi
 
 ## The level's switches, counters and timers.
 var state := LevelState.new()
+## The part of the level on screen (set by the game room each frame; empty:
+## everything counts as on screen).
+var view := Rect2()
 ## Makes the sprites spawn_sprite asks for (set by the game room).
 var factory: SpriteFactory
 var _level: AsciiLevel
@@ -227,7 +231,8 @@ static func new_action(action := &"bounce") -> Dictionary:
 
 static func new_condition(kind := &"spinning") -> Dictionary:
 	var values: Vector2i = CONDITION_RANGES.get(kind, Vector2i.ZERO)
-	return {"kind": kind, "value": 50 if kind == &"random" else values.x, "not": false, "op": 0, "amount": 0}
+	var value: int = 50 if kind == &"random" else (16 if kind == &"capybara_near" else values.x)
+	return {"kind": kind, "value": value, "not": false, "op": 0, "amount": 0}
 
 
 ## A rule for the level file.
@@ -859,6 +864,13 @@ func _holds(condition: Dictionary, c: Capybara) -> bool:
 			result = _sprite != null and _sprite.mode == PillBug.Mode.STUNNED
 		&"sprite_on_ground":
 			result = _sprite != null and _sprite.is_on_floor()
+		&"capybara_near":
+			# Within `value` px sideways of the block or sprite, like the
+			# bullet shooter's check (ShootBullet $02:B466: +-16 px).
+			result = absf(c.global_position.x - _center_x()) <= value
+		&"on_screen":
+			var cell_rect := Rect2(Vector2(_cell) * AsciiLevel.TILE_SIZE, Vector2.ONE * AsciiLevel.TILE_SIZE)
+			result = not view.has_area() or view.intersects(cell_rect)
 	return result
 
 
@@ -1014,6 +1026,13 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 			state.set_timer(value, 0)
 		_:
 			_run_on_sprite(action)
+
+
+## The middle of the block (or sprite) the rule runs for.
+func _center_x() -> float:
+	if _sprite != null and is_instance_valid(_sprite):
+		return _sprite.global_position.x
+	return (_cell.x + 0.5) * AsciiLevel.TILE_SIZE
 
 
 ## 1 when the capybara is right of the block's center, else -1.

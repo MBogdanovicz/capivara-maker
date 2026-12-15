@@ -96,6 +96,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_keep_player_inside()
 	_spawner.tick(_view_rect())
+	_level.rules.view = _view_rect()
 	if _player.global_position.y > _level.bounds.end.y + 64.0:
 		_on_player_died()
 	elif Input.is_action_just_pressed(&"reset_player"):
