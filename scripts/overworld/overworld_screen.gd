@@ -19,6 +19,8 @@ const REVEAL_FADE_FRAMES := 10
 ## Frames between the last cell and the walk to the new spot (video: ~16).
 const WALK_DELAY := 16
 const NO_CELL := Vector2i(-1, -1)
+## How long "game saved" shows in the title bar.
+const NOTICE_FRAMES := 120
 
 var walker := OverworldWalker.new()
 var _camera: Camera2D
@@ -31,6 +33,8 @@ var _reveal_frame := 0
 ## showed (like the original after a new path opens); NO_CELL = no walk.
 var _auto_target := NO_CELL
 var _walk_delay := 0
+var _notice := ""
+var _notice_frames := 0
 
 
 func _ready() -> void:
@@ -88,8 +92,14 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _game_over_frames > 0:
 		_game_over_frames -= 1
-	if not PackPlay.reveal_queue.is_empty():
+	if _notice_frames > 0:
+		_notice_frames -= 1
+	if PackPlay.ask_continue:
+		_offer_continue()
+	elif not PackPlay.reveal_queue.is_empty():
 		_reveal_step()
+	elif PackPlay.save_offer != PackPlay.SaveOffer.NONE:
+		_offer_save()
 	elif walker.moving():
 		walker.step()
 	elif _auto_target != NO_CELL:
@@ -100,6 +110,35 @@ func _physics_process(_delta: float) -> void:
 		walker.try_walk(_held_direction())
 	PackPlay.cell = walker.cell
 	PackPlay.back_dir = walker.back_dir
+	_update()
+
+
+## A pack started with a save: continue it or start a new game.
+func _offer_continue() -> void:
+	PackPlay.ask_continue = false
+	var choices: Array[String] = [tr(&"MAP_CONTINUE"), tr(&"MAP_NEW_GAME")]
+	ChoicePrompt.ask(self, tr(&"MAP_CONTINUE_TITLE"), choices, func(index: int) -> void:
+		if index == 0 and PackSave.load_into():
+			get_tree().reload_current_scene())
+
+
+## After the reveal of a beaten castle or palace the original asks to save;
+## with the pack's "save always" option every beaten level saves at once.
+func _offer_save() -> void:
+	var offer := PackPlay.save_offer
+	PackPlay.save_offer = PackPlay.SaveOffer.NONE
+	if offer == PackPlay.SaveOffer.AUTO:
+		_saved(PackSave.save())
+		return
+	var choices: Array[String] = [tr(&"MAP_SAVE_YES"), tr(&"MAP_SAVE_NO")]
+	ChoicePrompt.ask(self, tr(&"MAP_SAVE_TITLE"), choices, func(index: int) -> void:
+		if index == 0:
+			_saved(PackSave.save()))
+
+
+func _saved(result: Error) -> void:
+	_notice = tr(&"MAP_SAVED") if result == OK else tr(&"MAP_SAVE_FAILED")
+	_notice_frames = NOTICE_FRAMES
 	_update()
 
 
@@ -172,12 +211,14 @@ func _update() -> void:
 	var level: LevelData = PackPlay.pack.levels.get(spot.get("level", ""))
 	if _game_over_frames > 0:
 		_title.text = tr(&"MAP_GAME_OVER")
+	elif _notice_frames > 0:
+		_title.text = _notice
 	elif level != null:
 		var level_name := level.name if level.name != "" else tr(&"EDITOR_UNTITLED")
 		_title.text = "%s  %s" % [level_name, tr(&"MAP_EXITS") % [PackPlay.exits_found(spot.level), PackPlay.exits_total(level)]]
 	else:
 		_title.text = PackPlay.pack.name
-	_info.text = tr(&"MAP_LIVES") % PackPlay.lives
+	_info.text = tr(&"MAP_LIVES_INFINITE") if PackPlay.option(PackPlay.OPTION_INFINITE_LIVES) else tr(&"MAP_LIVES") % PackPlay.lives
 	queue_redraw()
 
 

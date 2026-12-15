@@ -147,7 +147,8 @@ func test_progress() -> void:
 	PackPlay.lives = 1
 	PackPlay.enter("2")
 	PackPlay.died()
-	t._check(PackPlay.game_over and PackPlay.lives == Capybara.START_LIVES and PackPlay.cleared("1"), "the last life is a game over; lives start again")
+	var over := PackPlay.game_over and PackPlay.lives == Capybara.START_LIVES and not PackPlay.cleared("1")
+	t._check(over, "the last life is a game over: without a save the pack starts over, lives too")
 	PackPlay.stop()
 
 

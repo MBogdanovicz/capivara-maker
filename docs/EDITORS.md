@@ -532,6 +532,25 @@ position, before the jump lifts it). This makes the Kaizo "yump" possible:
 jump on exactly the first frame after landing on the switch, pressing it and
 leaving it at once (tests/palace_tests.gd).
 
+### Step 6: save and options
+
+`PackSave` (scripts/overworld/pack_save.gd) keeps one save per pack in
+`user://saves/<pack name>.json` ("capivara-save" v1): map, cell, exits found
+and pack flags. Like the original, lives, coins and the form are not saved.
+After the reveal of a beaten castle or palace the map asks "Save the game?"
+(`PackPlay.save_offer`); playing a pack that has a save asks to continue it
+or start a new game. A game over goes back to the last save (or the start of
+the pack), with the starting lives.
+
+Pack options (`PackData.options`, check boxes in the pack window, off by
+default as ROM deviations): `save_always` (every beaten level saves at once,
+no question) and `infinite_lives` (no life is lost, no game over).
+
+The player's death option (`GameSettings.death_mode`, F7 until there is a
+menu) gains PROMPT: a `ChoicePrompt` (scripts/ui/choice_prompt.gd) asks
+"Retry / Back to the map" (a life is lost either way). The last life always
+goes to the map.
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

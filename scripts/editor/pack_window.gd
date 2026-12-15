@@ -18,6 +18,8 @@ var _add: Button
 var _play: Button
 var _map: Button
 var _row_buttons: Array[Button] = []
+## Pack option key -> its check box (PackPlay.OPTION_*).
+var _options: Dictionary = {}
 var _status: Label
 var _open_menu: PopupMenu
 var _confirm: ConfirmationDialog
@@ -71,6 +73,10 @@ func _ready() -> void:
 	_play.tooltip_text = &"PACK_PLAY_TIP"
 	_map = _button(files, &"PACK_EDIT_MAP", edit_map)
 	_map.tooltip_text = &"PACK_EDIT_MAP_TIP"
+	var options := HBoxContainer.new()
+	column.add_child(options)
+	_option(options, PackPlay.OPTION_SAVE_ALWAYS, &"PACK_SAVE_ALWAYS")
+	_option(options, PackPlay.OPTION_INFINITE_LIVES, &"PACK_INFINITE_LIVES")
 	_status = Label.new()
 	_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_status.custom_minimum_size.x = LIST_SIZE.x
@@ -166,6 +172,10 @@ func _refresh_buttons() -> void:
 	_add.disabled = EditorSession.pack != null and EditorSession.pack.levels.size() >= PackData.MAX_LEVELS
 	_play.disabled = EditorSession.pack == null or EditorSession.pack.levels.is_empty()
 	_map.disabled = EditorSession.pack == null
+	for key: String in _options:
+		var box: CheckBox = _options[key]
+		box.disabled = EditorSession.pack == null
+		box.set_pressed_no_signal(EditorSession.pack != null and EditorSession.pack.options.get(key, false) == true)
 
 
 func _selected() -> String:
@@ -318,6 +328,24 @@ func _set_pack(pack: PackData, file: String) -> void:
 	EditorSession.pack_level = ""
 	EditorSession.pack_dirty = false
 	editor.changed.emit()
+
+
+## A check box for pack option `key` (a deviation from the original, off by
+## default: stored only when on).
+func _option(parent: Container, key: String, text: StringName) -> void:
+	var box := CheckBox.new()
+	box.text = text
+	box.tooltip_text = String(text) + "_TIP"
+	box.toggled.connect(func(on: bool) -> void:
+		if EditorSession.pack == null:
+			return
+		if on:
+			EditorSession.pack.options[key] = true
+		else:
+			EditorSession.pack.options.erase(key)
+		_changed())
+	parent.add_child(box)
+	_options[key] = box
 
 
 func _button(parent: Container, key: StringName, pressed: Callable) -> Button:

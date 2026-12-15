@@ -2578,3 +2578,54 @@ msgstr ""
 
 msgid "EDITOR_OPEN_PACK"
 msgstr ""
+
+msgid "DEATH_PROMPT"
+msgstr ""
+
+msgid "DEATH_PROMPT_TITLE"
+msgstr ""
+
+msgid "DEATH_PROMPT_RETRY"
+msgstr ""
+
+msgid "DEATH_PROMPT_EXIT"
+msgstr ""
+
+msgid "MAP_CONTINUE_TITLE"
+msgstr ""
+
+msgid "MAP_CONTINUE"
+msgstr ""
+
+msgid "MAP_NEW_GAME"
+msgstr ""
+
+msgid "MAP_SAVE_TITLE"
+msgstr ""
+
+msgid "MAP_SAVE_YES"
+msgstr ""
+
+msgid "MAP_SAVE_NO"
+msgstr ""
+
+msgid "MAP_SAVED"
+msgstr ""
+
+msgid "MAP_SAVE_FAILED"
+msgstr ""
+
+msgid "MAP_LIVES_INFINITE"
+msgstr ""
+
+msgid "PACK_SAVE_ALWAYS"
+msgstr ""
+
+msgid "PACK_SAVE_ALWAYS_TIP"
+msgstr ""
+
+msgid "PACK_INFINITE_LIVES"
+msgstr ""
+
+msgid "PACK_INFINITE_LIVES_TIP"
+msgstr ""

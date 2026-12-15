@@ -4,12 +4,22 @@ extends RefCounted
 ## exits found in each level and what the capybara carries from level to
 ## level (lives, coins, form, reserve item), like the original's overworld.
 ## Static so it survives the change between the map and level scenes.
-## Saving it to disk comes in a later step.
+## PackSave keeps it on disk.
+
+## What the map does about saving after a level (save_offer).
+enum SaveOffer { NONE, ASK, AUTO }
 
 const OVERWORLD_SCENE := "res://scenes/overworld.tscn"
 const EXIT_NORMAL := 0
 ## Exits 1..3 are secret (goals, keyholes and the "end level" rule pick one).
 const EXIT_SECRET := 1
+## Pack options (PackData.options): save after every level instead of only
+## after castles and palaces; lives never run out.
+const OPTION_SAVE_ALWAYS := "save_always"
+const OPTION_INFINITE_LIVES := "infinite_lives"
+## Spots whose level, once beaten, offers to save (the original: castles,
+## fortresses, ghost houses and switch palaces).
+const SAVE_MODELS: Array[String] = ["castle", "palace"]
 
 static var pack: PackData = null
 ## The editor scene that started it ("" = none): the editor key goes back.
@@ -37,6 +47,11 @@ static var reveal_queue: Array[Vector2i] = []
 ## level is beaten; they start as PackData.flags says (else as each level
 ## sets them).
 static var flags: Dictionary = {}
+## What the map does about saving once the last level's reveal is shown.
+static var save_offer := SaveOffer.NONE
+## True when the pack was just started and has a save: the map offers to
+## continue it.
+static var ask_continue := false
 static var _auto_map: OverworldMap = null
 
 
@@ -54,6 +69,8 @@ static func start(new_pack: PackData, editor := "") -> void:
 	game_over = false
 	reveal_queue.clear()
 	flags = new_pack.flags.duplicate()
+	save_offer = SaveOffer.NONE
+	ask_continue = PackSave.exists(new_pack)
 	back_dir = Vector2i.ZERO
 	_auto_map = null
 	var map := current_map()
@@ -132,19 +149,39 @@ static func finish(exit: int) -> void:
 		midway_level = ""
 	back_dir = Vector2i.ZERO
 	level_id = ""
+	if option(OPTION_SAVE_ALWAYS):
+		save_offer = SaveOffer.AUTO
+	elif current_map().spot_at(cell).get("model", "") in SAVE_MODELS:
+		save_offer = SaveOffer.ASK
 
 
 ## The capybara lost a life in the level: back to the map, small. The last
-## life lost is a game over: lives start again (the save comes later).
+## life lost is a game over: the game starts again from the last save (or
+## from the beginning without one), with the starting lives.
 static func died() -> void:
-	lives -= 1
+	lose_life()
 	power = Capybara.Power.SMALL
 	level_id = ""
 	if lives <= 0:
+		start(pack, editor_scene)
+		PackSave.load_into()
+		ask_continue = false
 		game_over = true
-		lives = Capybara.START_LIVES
-		coins = 0
-		midway_level = ""
+
+
+## One life less, unless the pack's lives are infinite.
+static func lose_life() -> void:
+	if not option(OPTION_INFINITE_LIVES):
+		lives -= 1
+
+
+## True when losing a life now ends the game.
+static func last_life() -> bool:
+	return lives <= 1 and not option(OPTION_INFINITE_LIVES)
+
+
+static func option(key: String) -> bool:
+	return pack != null and pack.options.get(key, false) == true
 
 
 static func exit_found(id: String, exit: int) -> bool:

@@ -2584,3 +2584,54 @@ msgstr "switch palace: sprites stop"
 
 msgid "EDITOR_OPEN_PACK"
 msgstr "Pack: %s"
+
+msgid "DEATH_PROMPT"
+msgstr "Ask: retry or exit"
+
+msgid "DEATH_PROMPT_TITLE"
+msgstr "Try again?"
+
+msgid "DEATH_PROMPT_RETRY"
+msgstr "Retry"
+
+msgid "DEATH_PROMPT_EXIT"
+msgstr "Back to the map"
+
+msgid "MAP_CONTINUE_TITLE"
+msgstr "This pack has a saved game"
+
+msgid "MAP_CONTINUE"
+msgstr "Continue"
+
+msgid "MAP_NEW_GAME"
+msgstr "New game"
+
+msgid "MAP_SAVE_TITLE"
+msgstr "Save the game?"
+
+msgid "MAP_SAVE_YES"
+msgstr "Continue and save"
+
+msgid "MAP_SAVE_NO"
+msgstr "Continue without saving"
+
+msgid "MAP_SAVED"
+msgstr "Game saved"
+
+msgid "MAP_SAVE_FAILED"
+msgstr "Could not save the game"
+
+msgid "MAP_LIVES_INFINITE"
+msgstr "Lives ∞"
+
+msgid "PACK_SAVE_ALWAYS"
+msgstr "Save always"
+
+msgid "PACK_SAVE_ALWAYS_TIP"
+msgstr "Saves after every level beaten. Off: like the original, it asks to save only after castles and palaces."
+
+msgid "PACK_INFINITE_LIVES"
+msgstr "Infinite lives"
+
+msgid "PACK_INFINITE_LIVES_TIP"
+msgstr "Lives never run out (no game over)."
