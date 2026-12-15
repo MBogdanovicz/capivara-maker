@@ -16,9 +16,14 @@ const EmberScript := preload("res://scripts/player/ember.gd")
 ## spin shots only when it allows them.
 static func try_shoot(c: Capybara, input: PlayerInput) -> void:
 	var shot: Dictionary = c.forms.art().get("shot", {})
-	# No embers while ducking (ROM $00:D085).
-	if (shot.is_empty() and c.power != Capybara.Power.PEPPER) or c.carried != null or c.is_ducking or c.mount != null:
+	# No embers while ducking (ROM $00:D085); a shot aimed all 8 ways is
+	# shot ducking too: forward on the ground, aimed in the air.
+	var eight: bool = not shot.is_empty() and FormArt.shot_value(shot, &"aim") == Ember.Aim.EIGHT
+	if c.is_ducking and not eight:
 		return
+	if (shot.is_empty() and c.power != Capybara.Power.PEPPER) or c.carried != null or c.mount != null:
+		return
+	var ducked := c.is_ducking and c.is_on_floor()
 	var direction := c.facing
 	if not input.run_pressed:
 		if not c.is_spinning or not FormArt.shot_value(shot, &"spin_shots"):
@@ -35,7 +40,7 @@ static func try_shoot(c: Capybara, input: PlayerInput) -> void:
 		used_slots.append(ember.slot)
 	var ember: Ember = EmberScript.new()
 	ember.shot = shot
-	if input.run_pressed:  # Aimed with the directional pad (spin shots never are).
+	if input.run_pressed and not ducked:  # Aimed with the directional pad (spin shots never are).
 		ember.aim(direction, input.up_held, input.down_held, input.direction)
 	else:
 		ember.aim(direction)
@@ -43,7 +48,7 @@ static func try_shoot(c: Capybara, input: PlayerInput) -> void:
 		ember.slot += 1
 	ember.shooter = c
 	_dress(ember, c.forms.level_sprites.get(shot.get("sprite", &""), {}))
-	ember.position = c.global_position + Vector2(direction * 4.0, -20.0)
+	ember.position = c.global_position + Vector2(direction * 4.0, -8.0 if ducked else -20.0)
 	c.get_parent().add_child(ember)
 	ember.reset_physics_interpolation()
 	ember.advance()  # Extended sprites run after the player in the same frame.

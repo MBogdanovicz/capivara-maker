@@ -2257,7 +2257,7 @@ msgid "SHOT_AIM"
 msgstr "Mirar"
 
 msgid "SHOT_AIM_TIP"
-msgstr "Mirar com o direcional ao atirar: para cima atira reto para cima; com diagonais, cima e um lado atiram na diagonal; 8 direções também mira para baixo (no ar)"
+msgstr "Mirar com o direcional ao atirar: para cima atira reto para cima; com diagonais, cima e um lado atiram na diagonal; 8 direções também mira para baixo no ar e atira para frente agachado"
 
 msgid "SHOT_AIM_NONE"
 msgstr "Não"

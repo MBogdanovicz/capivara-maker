@@ -149,6 +149,18 @@ func test_aim_up() -> void:
 	ember.aim(1, false, true, 0)
 	t._check(ember.x_speed == 0.0 and ember.y_speed == 64.0, "and down alone straight down")
 	ember.free()
+	c.forms.level_forms[&"form:1"].shot = {&"speed_x": 64, &"speed_y": 0, &"gravity": 0, &"bounce": 0, &"aim": Ember.Aim.EIGHT}
+	for old in c._my_embers():
+		old.queue_free()
+	await t._frames(1)
+	t._input.down_held = true
+	await t._frames(2)
+	t._check(c.is_ducking, "down on the ground ducks")
+	await _shoot()
+	t._input.down_held = false
+	embers = c._my_embers()
+	var forward := not embers.is_empty() and embers[0].x_speed == 64.0 and embers[0].y_speed == 0.0
+	t._check(forward, "all 8 ways: ducking on the ground shoots forward (%s)" % [[embers[0].x_speed, embers[0].y_speed] if not embers.is_empty() else "none"])
 
 
 func test_art() -> void:

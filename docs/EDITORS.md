@@ -338,7 +338,8 @@ bouncing, limit; fly and glide; done), 5 character and form rules.
   and box it shows, speed X (toward the facing) and Y, gravity, max fall,
   bounce (0: the ground puts it out), on-screen limit, life in frames,
   through blocks, pierce, aim with the directional pad (Ember.Aim: none, up,
-  up + up diagonals, all 8 ways; on the run press only), spin shots, effect
+  up + up diagonals, all 8 ways = also down in the air and forward from a
+  duck on the ground; on the run press only), spin shots, effect
   on enemies (coin like the ember, knock out, stun, nothing); stored as the
   values that differ from the ember's (Ember.DEFAULT_SHOT), ready-made in
   FormArt.SHOT_PRESETS. `scripts/player/shooting.gd` (Shooting) spawns it

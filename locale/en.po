@@ -2262,7 +2262,7 @@ msgid "SHOT_AIM"
 msgstr "Aim"
 
 msgid "SHOT_AIM_TIP"
-msgstr "Aiming with the directional pad when shooting: up shoots straight up; with diagonals, up and a side shoot diagonally; all 8 ways also aims down (in the air)"
+msgstr "Aiming with the directional pad when shooting: up shoots straight up; with diagonals, up and a side shoot diagonally; all 8 ways also aims down in the air and shoots forward while ducking"
 
 msgid "SHOT_AIM_NONE"
 msgstr "No"
