@@ -2579,3 +2579,54 @@ msgstr "interruptor de palácio: sprites param"
 
 msgid "EDITOR_OPEN_PACK"
 msgstr "Pack: %s"
+
+msgid "DEATH_PROMPT"
+msgstr "Perguntar: tentar de novo ou sair"
+
+msgid "DEATH_PROMPT_TITLE"
+msgstr "Tentar de novo?"
+
+msgid "DEATH_PROMPT_RETRY"
+msgstr "Tentar de novo"
+
+msgid "DEATH_PROMPT_EXIT"
+msgstr "Voltar ao mapa"
+
+msgid "MAP_CONTINUE_TITLE"
+msgstr "Este pack tem um jogo salvo"
+
+msgid "MAP_CONTINUE"
+msgstr "Continuar"
+
+msgid "MAP_NEW_GAME"
+msgstr "Novo jogo"
+
+msgid "MAP_SAVE_TITLE"
+msgstr "Salvar o jogo?"
+
+msgid "MAP_SAVE_YES"
+msgstr "Continuar e salvar"
+
+msgid "MAP_SAVE_NO"
+msgstr "Continuar sem salvar"
+
+msgid "MAP_SAVED"
+msgstr "Jogo salvo"
+
+msgid "MAP_SAVE_FAILED"
+msgstr "Não foi possível salvar o jogo"
+
+msgid "MAP_LIVES_INFINITE"
+msgstr "Vidas ∞"
+
+msgid "PACK_SAVE_ALWAYS"
+msgstr "Salvar sempre"
+
+msgid "PACK_SAVE_ALWAYS_TIP"
+msgstr "Salva ao terminar qualquer fase. Desligado: como no original, pergunta se quer salvar só depois de castelos e palácios."
+
+msgid "PACK_INFINITE_LIVES"
+msgstr "Vidas infinitas"
+
+msgid "PACK_INFINITE_LIVES_TIP"
+msgstr "As vidas nunca acabam (sem game over)."

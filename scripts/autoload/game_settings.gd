@@ -9,12 +9,12 @@ extends Node
 signal locale_changed(locale: String)
 
 ## What happens when the capybara loses a life in a pack (the player's choice).
-enum DeathMode { RETRY, MAP }
+enum DeathMode { RETRY, MAP, PROMPT }
 
 ## Locales the game ships with. The first entry is the fallback.
 const SUPPORTED_LOCALES: Array[String] = ["en", "pt_BR"]
 const SETTINGS_PATH := "user://settings.cfg"
-const DEATH_KEYS: Array[StringName] = [&"DEATH_RETRY", &"DEATH_MAP"]
+const DEATH_KEYS: Array[StringName] = [&"DEATH_RETRY", &"DEATH_MAP", &"DEATH_PROMPT"]
 
 var death_mode := DeathMode.RETRY
 

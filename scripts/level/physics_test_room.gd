@@ -114,8 +114,7 @@ func _physics_process(_delta: float) -> void:
 		_switch_end()
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
-			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
-			PackPlay.finish(_exit)
+			PackPlay.finish(_exit, _level.rules.state.pack_flags(_level_data.state))
 			_to_map()
 		elif _goal_timer <= 0:
 			_restart_level()
@@ -270,16 +269,30 @@ func _on_player_died() -> void:
 		return
 	if PackPlay.playing():
 		PackPlay.take_from(_player)
-		if GameSettings.death_mode == GameSettings.DeathMode.MAP or PackPlay.lives <= 1:
-			# Back to the map (always on the last life: game over).
-			PackPlay.died()
-			_to_map()
-			return
-		PackPlay.lives -= 1
-		PackPlay.power = Capybara.Power.SMALL
-		ScreenTransition.run(get_tree(), _retry)
+		if GameSettings.death_mode == GameSettings.DeathMode.MAP or PackPlay.last_life():
+			_died_to_map()  # Always on the last life: game over.
+		elif GameSettings.death_mode == GameSettings.DeathMode.PROMPT:
+			var choices: Array[String] = [tr(&"DEATH_PROMPT_RETRY"), tr(&"DEATH_PROMPT_EXIT")]
+			ChoicePrompt.ask(self, tr(&"DEATH_PROMPT_TITLE"), choices, func(index: int) -> void:
+				if index == 0:
+					_retry_in_pack()
+				else:
+					_died_to_map())
+		else:
+			_retry_in_pack()
 		return
 	ScreenTransition.run(get_tree(), _lose_life)
+
+
+func _died_to_map() -> void:
+	PackPlay.died()
+	_to_map()
+
+
+func _retry_in_pack() -> void:
+	PackPlay.lose_life()
+	PackPlay.power = Capybara.Power.SMALL
+	ScreenTransition.run(get_tree(), _retry)
 
 
 ## Instant retry in a pack: the level starts again (from the midway point
