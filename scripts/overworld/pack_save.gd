@@ -1,16 +1,21 @@
 class_name PackSave
 extends RefCounted
 ## The player's save of a pack (one per pack, in user://saves), outside the
-## pack file: where the capybara stands, the exits found and the pack flags.
-## Like the original, lives, coins and the form are not saved: a loaded game
-## starts with the starting lives, small.
+## pack file: where the capybara stands, the exits found, the pack flags and
+## what it carries (lives, coins, form, reserve item; the original saved none
+## of these, Marcelo's call). A game over still starts with the starting
+## lives (PackPlay.died).
 ##
 ## {"format": "capivara-save", "version": 1, "map": "main", "cell": [x, y],
-##  "found": {"1": [0, 1]}, "flags": {"Palace": true}}
+##  "found": {"1": [0, 1]}, "flags": {"Palace": true}, "lives": 5,
+##  "coins": 0, "power": 0, "reserve": -1}
 
 const FORMAT := "capivara-save"
 const VERSION := 1
 const SAVES_DIR := "user://saves"
+const MAX_LIVES := 99
+## Highest reserve item kind kept (PowerItem.Kind values are small).
+const MAX_ITEM := 63
 
 
 static func path_for(pack: PackData) -> String:
@@ -39,6 +44,7 @@ static func encode() -> Dictionary:
 		"format": FORMAT, "version": VERSION, "map": PackPlay.map_id,
 		"cell": [PackPlay.cell.x, PackPlay.cell.y],
 		"found": PackPlay.found.duplicate(true), "flags": PackPlay.flags.duplicate(),
+		"lives": PackPlay.lives, "coins": PackPlay.coins, "power": PackPlay.power, "reserve": PackPlay.reserve,
 	}
 
 
@@ -70,9 +76,19 @@ static func apply(data: Variant) -> bool:
 	for flag: Variant in flags:
 		if flag is String and flags[flag] is bool:
 			PackPlay.flags[flag] = flags[flag]
+	PackPlay.lives = _number(data, "lives", 1, MAX_LIVES, Capybara.START_LIVES)
+	PackPlay.coins = _number(data, "coins", 0, 99, 0)
+	PackPlay.power = _number(data, "power", 0, Capybara.Power.size() - 1, Capybara.Power.SMALL) as Capybara.Power
+	PackPlay.reserve = _number(data, "reserve", ReserveBox.EMPTY, MAX_ITEM, ReserveBox.EMPTY)
 	PackPlay.back_dir = Vector2i.ZERO
 	PackPlay.reveal_queue.clear()
 	return true
+
+
+## data[key] as a whole number from low to high, else `fallback`.
+static func _number(data: Dictionary, key: String, low: int, high: int, fallback: int) -> int:
+	var value: Variant = data.get(key)
+	return int(value) if value is float and value >= low and value <= high else fallback
 
 
 ## Level id -> sorted exits; null when the data is not valid. Levels the pack

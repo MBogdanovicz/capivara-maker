@@ -114,8 +114,7 @@ func _physics_process(_delta: float) -> void:
 		_switch_end()
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
-			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
-			PackPlay.finish(_exit)
+			PackPlay.finish(_exit, _level.rules.state.pack_flags(_level_data.state))
 			_to_map()
 		elif _goal_timer <= 0:
 			_restart_level()

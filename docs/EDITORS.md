@@ -535,10 +535,11 @@ leaving it at once (tests/palace_tests.gd).
 ### Step 6: save and options
 
 `PackSave` (scripts/overworld/pack_save.gd) keeps one save per pack in
-`user://saves/<pack name>.json` ("capivara-save" v1): map, cell, exits found
-and pack flags. Like the original, lives, coins and the form are not saved.
-After the reveal of a beaten castle or palace the map asks "Save the game?"
-(`PackPlay.save_offer`); playing a pack that has a save asks to continue it
+`user://saves/<pack name>.json` ("capivara-save" v1): map, cell, exits found,
+pack flags and what the capybara carries (lives, coins, form, reserve item;
+the original saved none of these). After the reveal of a beaten castle or
+palace, or of any level that changed a pack flag, the map asks "Save the
+game?" (`PackPlay.save_offer`); playing a pack that has a save asks to continue it
 or start a new game. A game over goes back to the last save (or the start of
 the pack), with the starting lives.
 

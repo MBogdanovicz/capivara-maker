@@ -19,6 +19,7 @@ func run_all() -> void:
 	test_game_over_loads_save()
 	test_infinite_lives()
 	await test_prompt()
+	await test_map_asks_to_save()
 	DirAccess.remove_absolute(PackSave.path_for(_pack()))
 	PackPlay.stop()
 
@@ -45,13 +46,17 @@ func test_round_trip() -> void:
 	PackPlay.flags = {"Palace": true}
 	PackPlay.cell = Vector2i(3, 1)
 	PackPlay.lives = 9
+	PackPlay.coins = 42
+	PackPlay.power = Capybara.Power.KITE
+	PackPlay.reserve = PowerItem.Kind.PEPPER
 	t._check(PackSave.save() == OK, "the game saves")
 	PackPlay.start(pack)
 	t._check(PackPlay.ask_continue, "then starting the pack offers to continue")
 	var loaded := PackSave.load_into()
 	var same := PackPlay.found == {"1": [0, 2]} and PackPlay.flags == {"Palace": true} and PackPlay.cell == Vector2i(3, 1)
 	t._check(loaded and same, "continuing loads the exits found, the flags and where the capybara stood")
-	t._check(PackPlay.lives == Capybara.START_LIVES, "lives are not saved (like the original)")
+	var carried := PackPlay.coins == 42 and PackPlay.power == Capybara.Power.KITE and PackPlay.reserve == PowerItem.Kind.PEPPER
+	t._check(PackPlay.lives == 9 and carried, "lives, coins, form and reserve item are saved too (the original did not)")
 
 
 func test_bad_saves() -> void:
@@ -78,6 +83,11 @@ func test_save_offer() -> void:
 	PackPlay.enter("2")
 	PackPlay.finish(PackPlay.EXIT_NORMAL)
 	t._check(PackPlay.save_offer == PackPlay.SaveOffer.ASK, "beating a castle asks to save")
+	PackPlay.save_offer = PackPlay.SaveOffer.NONE
+	PackPlay.cell = Vector2i(3, 1)
+	PackPlay.enter("1")
+	PackPlay.finish(PackPlay.EXIT_NORMAL, {"Palace": true})
+	t._check(PackPlay.save_offer == PackPlay.SaveOffer.ASK and PackPlay.flags.Palace, "so does a level that turned a pack flag on")
 	PackPlay.pack.options[PackPlay.OPTION_SAVE_ALWAYS] = true
 	PackPlay.save_offer = PackPlay.SaveOffer.NONE
 	PackPlay.cell = Vector2i(3, 1)
@@ -122,3 +132,22 @@ func test_prompt() -> void:
 	prompt.pick(0)
 	await t._frames(1)
 	t._check(picked == [1] and not t.get_tree().paused, "picking a choice closes it once and the game goes on")
+
+
+func test_map_asks_to_save() -> void:
+	var pack := _pack()
+	pack.maps[0].spots[2].model = "palace"
+	PackPlay.start(pack)
+	PackPlay.ask_continue = false
+	PackPlay.cell = Vector2i(5, 1)
+	PackPlay.enter("2")
+	PackPlay.finish(PackPlay.EXIT_NORMAL)
+	var screen := OverworldScreen.new()
+	t.add_child(screen)
+	await t._frames(3)
+	var prompts := screen.find_children("*", "ChoicePrompt", true, false)
+	t._check(prompts.size() == 1, "back on the map after a palace, it asks to save")
+	if not prompts.is_empty():
+		(prompts[0] as ChoicePrompt).pick(1)
+	screen.queue_free()
+	await t._frames(1)

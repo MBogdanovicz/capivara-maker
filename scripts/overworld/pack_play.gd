@@ -18,7 +18,8 @@ const EXIT_SECRET := 1
 const OPTION_SAVE_ALWAYS := "save_always"
 const OPTION_INFINITE_LIVES := "infinite_lives"
 ## Spots whose level, once beaten, offers to save (the original: castles,
-## fortresses, ghost houses and switch palaces).
+## fortresses, ghost houses and switch palaces). A level that changed a pack
+## flag offers it too, whatever its spot.
 const SAVE_MODELS: Array[String] = ["castle", "palace"]
 
 static var pack: PackData = null
@@ -134,8 +135,11 @@ static func enter(id: String) -> void:
 	level_id = id
 
 
-## The level ended through `exit` (EXIT_NORMAL or a secret one).
-static func finish(exit: int) -> void:
+## The level ended through `exit` (EXIT_NORMAL or a secret one), with its
+## pack switches as `level_flags` (they are kept).
+static func finish(exit: int, level_flags := {}) -> void:
+	var flags_before := flags.duplicate()
+	flags.merge(level_flags, true)
 	var before := current_map().revealed_cells(exit_found)
 	var exits: Array = found.get(level_id, [])
 	if not exit in exits:
@@ -151,8 +155,8 @@ static func finish(exit: int) -> void:
 	level_id = ""
 	if option(OPTION_SAVE_ALWAYS):
 		save_offer = SaveOffer.AUTO
-	elif current_map().spot_at(cell).get("model", "") in SAVE_MODELS:
-		save_offer = SaveOffer.ASK
+	elif current_map().spot_at(cell).get("model", "") in SAVE_MODELS or flags != flags_before:
+		save_offer = SaveOffer.ASK  # Also when a level changed a pack flag (pressed a palace switch).
 
 
 ## The capybara lost a life in the level: back to the map, small. The last
@@ -167,6 +171,11 @@ static func died() -> void:
 		PackSave.load_into()
 		ask_continue = false
 		game_over = true
+		# Back to the save with the starting lives, small, no coins.
+		lives = Capybara.START_LIVES
+		coins = 0
+		power = Capybara.Power.SMALL
+		reserve = ReserveBox.EMPTY
 
 
 ## One life less, unless the pack's lives are infinite.
