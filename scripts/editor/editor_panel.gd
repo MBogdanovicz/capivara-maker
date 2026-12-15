@@ -192,7 +192,7 @@ func _build_palette() -> void:
 	_extra = SpinBox.new()
 	_extra.max_value = 255
 	_extra.tooltip_text = &"EDITOR_EXTRA_TIP"
-	_extra.value_changed.connect(func(value: float) -> void: editor.sprite_extra = int(value))
+	_extra.value_changed.connect(_set_extra)
 	_extra_row.add_child(_extra)
 	_exit_row = HBoxContainer.new()
 	column.add_child(_exit_row)
@@ -200,7 +200,7 @@ func _build_palette() -> void:
 	exit_label.text = &"EDITOR_EXIT"
 	_exit_row.add_child(exit_label)
 	_exit = OptionButton.new()
-	_exit.item_selected.connect(func(index: int) -> void: editor.sprite_extra = index)
+	_exit.item_selected.connect(_set_extra)
 	_exit_row.add_child(_exit)
 
 
@@ -496,6 +496,12 @@ func _refresh() -> void:
 		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
 	if _message_frames == 0:
 		_status.text = _status_text()
+
+
+## The number for the next placed sprite/goal, and for the picked one.
+func _set_extra(value: float) -> void:
+	editor.sprite_extra = int(value)
+	PickedItem.set_value(editor, int(value))
 
 
 ## The exit menu: Normal + Secret 1-3 for goals, Secret 1-3 for keyholes

@@ -16,6 +16,7 @@ const GAME_OVER_FRAMES := 180
 ## ($04:EAA4).
 const REVEAL_FRAMES := 6
 const REVEAL_FADE_FRAMES := 4
+const NO_CELL := Vector2i(-1, -1)
 
 var walker := OverworldWalker.new()
 var _camera: Camera2D
@@ -24,6 +25,9 @@ var _info: Label
 var _game_over_frames := 0
 ## Frames into the reveal of PackPlay.reveal_queue[0].
 var _reveal_frame := 0
+## Once the reveal ends, the capybara walks by itself to the first spot it
+## showed (like the original after a new path opens); NO_CELL = no walk.
+var _auto_target := NO_CELL
 
 
 func _ready() -> void:
@@ -34,6 +38,10 @@ func _ready() -> void:
 	walker.target = PackPlay.cell
 	walker.back_dir = PackPlay.back_dir
 	walker.hidden = PackPlay.hidden_cells()
+	for cell in PackPlay.reveal_queue:
+		if not walker.map.spot_at(cell).is_empty():
+			_auto_target = cell
+			break
 	walker.is_cleared = func(spot: Dictionary) -> bool: return PackPlay.cleared(spot.get("level", ""))
 	_camera = Camera2D.new()
 	_camera.position_smoothing_enabled = false
@@ -81,6 +89,8 @@ func _physics_process(_delta: float) -> void:
 		_reveal_step()
 	elif walker.moving():
 		walker.step()
+	elif _auto_target != NO_CELL:
+		_auto_walk()
 	elif Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"spin_jump"):
 		_enter_spot()
 	else:
@@ -97,6 +107,31 @@ func _reveal_step() -> void:
 		return
 	_reveal_frame = 0
 	walker.hidden.erase(PackPlay.reveal_queue.pop_front())
+
+
+## One leg of the walk to _auto_target (the walker stops at every spot and
+## crossing on the way).
+func _auto_walk() -> void:
+	var dir := _first_step(walker.cell, _auto_target)
+	if dir == Vector2i.ZERO or not walker.try_walk(dir):
+		_auto_target = NO_CELL
+
+
+## The first step of the shortest walkable way from `from` to `to` (ZERO when
+## there is none or they are the same cell).
+func _first_step(from: Vector2i, to: Vector2i) -> Vector2i:
+	var first := {from: Vector2i.ZERO}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		if cell == to:
+			return first[cell]
+		for dir in OverworldWalker.DIRECTIONS:
+			var next: Vector2i = cell + dir
+			if not first.has(next) and walker.map.walkable(next) and not walker.hidden.has(next):
+				first[next] = dir if cell == from else first[cell]
+				queue.append(next)
+	return Vector2i.ZERO
 
 
 static func _held_direction() -> Vector2i:

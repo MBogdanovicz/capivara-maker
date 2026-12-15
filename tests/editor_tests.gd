@@ -405,6 +405,19 @@ func _test_goal_and_checkpoint(editor: LevelEditor) -> void:
 	editor.paint(Vector2i(40, 24))
 	var goal: Dictionary = editor.room.objects[0]
 	t._check(goal.type == &"base:goal" and goal.length == GoalTape.POSTS_HEIGHT, "a click places goal posts of the usual height")
+	editor.paint(Vector2i(40, 22))
+	t._check(editor.room.objects.size() == 1 and editor.picked.get("kind") == "object", "clicking a placed goal picks it")
+	PickedItem.set_value(editor, 2)
+	t._check(editor.room.objects[0].get("exit") == 2 and editor.picked.get("kind") == "object", "the panel then changes its exit")
+	editor.undo()
+	t._check(not editor.room.objects[0].has("exit"), "as one undo step")
+	editor.select_sprite(&"base:keyhole")
+	editor.paint(Vector2i(10, 24))
+	editor.paint(Vector2i(10, 24))
+	PickedItem.set_value(editor, 1)
+	t._check(editor.room.sprites.size() == 1 and editor.room.sprites[0].extra == 1, "a placed keyhole is picked and changed the same way")
+	editor.paint(Vector2i(10, 24), true)
+	goal = editor.room.objects[0]
 	var room := editor.room
 	var post: bool = RoomData.object_cells(goal).get(Vector2i(42, 20)) == &"base:post"
 	t._check(room.block_at(Vector2i(40, 24)) == BlockIds.EMPTY and post, "the posts are part of the object, not loose blocks")

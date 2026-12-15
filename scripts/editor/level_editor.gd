@@ -41,6 +41,8 @@ var erasing := false
 var block: StringName = &"base:ground"
 var sprite_type: StringName = &"base:pill_bug"
 var sprite_extra := 0
+## The placed sprite or goal the side panel edits (PickedItem), or {}.
+var picked := {}
 ## Properties new platforms get (the last ones chosen).
 var platform_props := MovingPlatform.default_props()
 ## The item the sprite tool puts in blocks ("" = it places sprites).
@@ -198,6 +200,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	picked = {}
 	link_from = {}
 	link_to = {}
 	if tool != Tool.SELECT:
@@ -242,6 +245,7 @@ func begin_stroke(erase: bool) -> void:
 	_stroke = []
 	_stroke_active = true
 	_stroke_erase = erase or erasing
+	picked = {}
 	_unlinked = {}
 	_last_cell = NO_CELL
 	_pipe_from = NO_CELL
@@ -280,6 +284,8 @@ func end_stroke() -> void:
 	if not _stroke_active:
 		return
 	var pipe := object_preview()
+	if PickedItem.pick_goal(self, pipe, _pipe_to == pipe.get("cell")):
+		pipe = {}
 	var box := box_preview() if box_fill and _drawing_object() and not block in BlockIds.OBJECTS else Rect2i()
 	if tool == Tool.SELECT:
 		_end_select_stroke()
@@ -915,7 +921,7 @@ func _paint_sprite(cell: Vector2i) -> void:
 				return
 			sprite.props = platform_props.duplicate()
 			_platform_cell = cell
-		if index >= 0 and room.sprites[index] == sprite:
+		if PickedItem.pick_sprite(self, index):
 			return
 		if index >= 0:
 			sprites.remove_at(index)

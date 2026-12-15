@@ -73,6 +73,7 @@ func _draw() -> void:
 	_draw_exits()
 	_draw_teleport_spots()
 	_draw_selection()
+	_draw_picked()
 	_draw_cursor()
 
 
@@ -180,6 +181,17 @@ func _draw_exits() -> void:
 
 static func _mouth_center(dir: int) -> Vector2:
 	return [Vector2(16, 4), Vector2(12, 16), Vector2(16, 12), Vector2(4, 16)][dir]
+
+
+## The placed sprite or goal the side panel edits.
+func _draw_picked() -> void:
+	var item := PickedItem.find(editor)
+	if item.is_empty() or editor.picked.room != editor.room.id:
+		return
+	var cells: Dictionary = RoomData.object_cells(item) if editor.picked.kind == "object" else {item.cell: true}
+	var line := 1.0 / editor.current_zoom()
+	for cell: Vector2i in cells:
+		draw_rect(Rect2(Vector2(cell * RoomData.TILE), Vector2.ONE * RoomData.TILE), SELECTION, false, line * 2.0)
 
 
 func _draw_selection() -> void:
