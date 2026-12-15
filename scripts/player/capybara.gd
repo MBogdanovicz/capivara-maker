@@ -14,6 +14,8 @@ signal p_speed_changed(active: bool)
 signal hurt
 ## Hit while small. The level decides what happens (respawn for now).
 signal died
+## Stomped (or spin jumped on) an enemy: character rules listen to it.
+signal stomped
 signal power_changed(power: Power)
 signal coins_changed(coins: int, lives: int)
 ## Landed from a kite dive: the ground shakes (ROM $02:9475, 0x30 frames).

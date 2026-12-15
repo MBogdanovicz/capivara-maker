@@ -232,6 +232,7 @@ func _enter_room(room: RoomData) -> void:
 		_level.use_level_art(_level_data.blocks, _level_data.palettes)
 		_factory.drawn = _level_data.sprites
 		_level.rules.load_sprites(_level_data.sprites)
+		_level.rules.load_character(_level_data.character, _level_data.played_character(), _level_data.forms)
 	_level.load_room(room)
 	_level.rules.room_loaded()
 	_camera.bounds = _level.bounds

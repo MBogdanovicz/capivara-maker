@@ -2275,3 +2275,30 @@ msgstr "Up + diagonals"
 
 msgid "SHOT_AIM_EIGHT"
 msgstr "8 directions"
+
+msgid "RULES_TITLE_CHARACTER"
+msgstr "Character rules"
+
+msgid "RULES_HINT_CHARACTER"
+msgstr "When something happens to the capybara playing it, if the conditions hold, the actions run on the capybara. A form's rules run only while the capybara has it."
+
+msgid "RULES_TRIGGER_BUTTON_PRESSED"
+msgstr "Button pressed"
+
+msgid "RULES_TRIGGER_BUTTON_RELEASED"
+msgstr "Button let go"
+
+msgid "RULES_TRIGGER_JUMPS"
+msgstr "It jumps"
+
+msgid "RULES_TRIGGER_HURT"
+msgstr "It gets hurt"
+
+msgid "RULES_TRIGGER_STOMPS"
+msgstr "It stomps an enemy"
+
+msgid "CHARACTERS_RULES_TIP"
+msgstr "The character's rules: buttons and moments of the capybara playing it run actions (for example, down + run = a dash)"
+
+msgid "FORMS_RULES_TIP"
+msgstr "The form's rules: they run only while the capybara has this form"

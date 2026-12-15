@@ -11,7 +11,8 @@ extends RefCounted
 ## StringName (DAMAGE_SMALL, DAMAGE_BIG, DAMAGE_DIE or a form id), props:
 ## Dictionary, shot: Dictionary (empty: no own shot; else "sprite" = the
 ## drawn sprite whose art it shows, "" for the ember's, and the SHOT values
-## that differ from the ember's)}. Ids "form:N".
+## that differ from the ember's), rules: Array (BlockRules with character
+## triggers, run while the capybara has the form)}. Ids "form:N".
 
 const PREFIX := "form:"
 const MAX_FORMS := 8
@@ -48,13 +49,14 @@ static func is_custom(id: StringName) -> bool:
 
 
 static func new_form(form_name: String) -> Dictionary:
-	return {"name": form_name, "model": Capybara.Power.PEPPER, "big": true, "damage_to": DAMAGE_SMALL, "props": {}, "shot": {}}
+	return {"name": form_name, "model": Capybara.Power.PEPPER, "big": true, "damage_to": DAMAGE_SMALL, "props": {}, "shot": {}, "rules": []}
 
 
 static func to_data(form: Dictionary) -> Dictionary:
 	return {
 		"name": form.name, "model": String(MODELS[form.model]), "big": form.big,
 		"damage_to": String(form.damage_to), "props": form.props, "shot": form.get("shot", {}),
+		"rules": (form.get("rules", []) as Array).map(BlockRules.to_data),
 	}
 
 
@@ -68,12 +70,13 @@ static func from_data(data: Variant) -> Dictionary:
 	var model := MODELS.find(StringName(str(d.get("model", ""))))
 	var damage := StringName(str(d.get("damage_to", DAMAGE_SMALL)))
 	var known_damage := damage in [DAMAGE_SMALL, DAMAGE_BIG, DAMAGE_DIE] or is_custom(damage)
-	if not form_name is String or (form_name as String).length() > LevelFormat.MAX_NAME or model < 0 or not known_damage:
+	var rules: Variant = BlockRules.read_rules(d.get("rules", []))
+	if not form_name is String or (form_name as String).length() > LevelFormat.MAX_NAME or model < 0 or not known_damage or rules == null:
 		return {}
 	return {
 		"name": form_name, "model": model, "big": d.get("big", model != Capybara.Power.SMALL) == true,
 		"damage_to": damage, "props": CharacterArt.clean_physics(d.get("props", {})),
-		"shot": clean_shot(d.get("shot", {})),
+		"shot": clean_shot(d.get("shot", {})), "rules": rules,
 	}
 
 

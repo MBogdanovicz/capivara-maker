@@ -123,7 +123,7 @@ static func from_data(data: Variant) -> Dictionary:
 	var art := SpriteArt.from_data(data, true)
 	if not art.is_empty():
 		art.props = clean_physics(data.get("props", {}) if data is Dictionary else {})
-		art.rules = []
+		art.rules = art.get("rules", [])  # Character triggers (BlockRules.CHARACTER_TRIGGERS).
 		art.hitbox = read_hitbox(data.get("hitbox"))
 	return art
 

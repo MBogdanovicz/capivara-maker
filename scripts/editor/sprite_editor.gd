@@ -152,22 +152,29 @@ func _build_list(row: HBoxContainer) -> void:
 	_props_window.on_apply = func(values: Dictionary) -> void:
 		_change(func(art: Dictionary) -> void: art.props = values)
 	add_child(_props_window)
-	_rules_button = _button(more, &"", func() -> void:
+	_build_rules(more)
+
+
+## The rules button (its text counts them) and window: sprite triggers, or
+## a character's.
+func _build_rules(row: HBoxContainer) -> void:
+	_rules_button = _button(row, &"", func() -> void:
 		if not _art.is_empty():
 			_rules_window.open(_art.get("rules", [])))
 	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
-	_rules_button.tooltip_text = tr(&"SPRITES_RULES_TIP")  # Not auto-translated: the text has a count.
+	_rules_button.tooltip_text = tr(&"CHARACTERS_RULES_TIP" if for_character else &"SPRITES_RULES_TIP")  # Not auto-translated: the text has a count.
 	_body.append(_rules_button)
 	_rules_window = RulesWindow.new()
 	_rules_window.editor = editor
-	_rules_window.for_sprite = true
+	_rules_window.for_sprite = not for_character
+	_rules_window.for_character = for_character
 	_rules_window.changed.connect(func(rules: Array) -> void: _change(func(art: Dictionary) -> void: art.rules = rules))
 	_rules_window.pick_requested.connect(_pick_spot)
 	add_child(_rules_window)
 
 
-## A character's rows: plays in this level, and its physics (in place of
-## the Model menu, box, properties and rules).
+## A character's rows: plays in this level, its physics and its rules (in
+## place of the Model menu, box and properties).
 func _build_character_rows(column: VBoxContainer) -> void:
 	_play = CheckBox.new()
 	_play.text = &"CHARACTERS_PLAY"
@@ -178,7 +185,9 @@ func _build_character_rows(column: VBoxContainer) -> void:
 		editor.edit_level(func() -> void: editor.level.character = id))
 	column.add_child(_play)
 	_body.append(_play)
-	var physics := _button(column, &"CHARACTERS_PHYSICS", func() -> void:
+	var row := HBoxContainer.new()
+	column.add_child(row)
+	var physics := _button(row, &"CHARACTERS_PHYSICS", func() -> void:
 		if not _art.is_empty():
 			_physics_window.open(_art.get("props", {})))
 	physics.tooltip_text = &"CHARACTERS_PHYSICS_TIP"
@@ -187,6 +196,7 @@ func _build_character_rows(column: VBoxContainer) -> void:
 	_physics_window.on_apply = func(values: Dictionary) -> void:
 		_change(func(art: Dictionary) -> void: art.props = values)
 	add_child(_physics_window)
+	_build_rules(row)
 
 
 ## A character's hitbox: width and height of the body of the shown state's
@@ -434,9 +444,8 @@ func _reload() -> void:
 			(control as SpinBox).editable = not _art.is_empty()
 	if for_character:
 		_play.set_pressed_no_signal(_id != &"" and editor.level.character == _id)
-	else:
-		_rules_button.text = tr(&"RULES_BUTTON") % (_art.get("rules", []) as Array).size()
-	if not for_character and _rules_window.visible and not _art.is_empty():
+	_rules_button.text = tr(&"RULES_BUTTON") % (_art.get("rules", []) as Array).size()
+	if _rules_window.visible and not _art.is_empty():
 		_rules_window.show_rules(_art.get("rules", []))
 	if _art.is_empty():
 		_canvas.art = {}

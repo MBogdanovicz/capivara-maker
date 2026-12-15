@@ -25,6 +25,8 @@ var _damage_ids: Array[StringName] = []
 var _fields: Array[Control] = []
 var _physics_window: CharacterPhysicsWindow
 var _shot_window: ShotWindow
+var _rules_button: Button
+var _rules_window: RulesWindow
 
 
 func _ready() -> void:
@@ -79,7 +81,9 @@ func _ready() -> void:
 			_physics_window.open(_form().get("props", {})))
 	physics.tooltip_text = &"FORMS_PHYSICS_TIP"
 	_fields.append(physics)
-	var shot := _button(right, &"FORMS_SHOT", func() -> void:
+	var pair := HBoxContainer.new()  # Shot and rules share a row: the screen is short.
+	right.add_child(pair)
+	var shot := _button(pair, &"FORMS_SHOT", func() -> void:
 		if _id != &"":
 			_shot_window.sprites = editor.level.sprites
 			_shot_window.open(_form().get("shot", {})))
@@ -93,6 +97,18 @@ func _ready() -> void:
 	_physics_window.on_apply = func(values: Dictionary) -> void:
 		_change(func(form: Dictionary) -> void: form.props = values)
 	add_child(_physics_window)
+	_rules_button = _button(pair, &"", func() -> void:
+		if _id != &"":
+			_rules_window.open(_form().get("rules", [])))
+	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rules_button.tooltip_text = tr(&"FORMS_RULES_TIP")  # Not auto-translated: the text has a count.
+	_fields.append(_rules_button)
+	_rules_window = RulesWindow.new()
+	_rules_window.editor = editor
+	_rules_window.for_character = true
+	_rules_window.changed.connect(func(rules: Array) -> void: _change(func(form: Dictionary) -> void: form.rules = rules))
+	_rules_window.pick_requested.connect(_pick_spot)
+	add_child(_rules_window)
 	editor.changed.connect(_reload)
 
 
@@ -122,9 +138,13 @@ func _reload() -> void:
 			(control as LineEdit).editable = _id != &""
 	if _id == &"":
 		_name.text = ""
+		_rules_button.text = tr(&"RULES_BUTTON") % 0
 		return
 	_list.select(_ids.find(_id))
 	var form := _form()
+	_rules_button.text = tr(&"RULES_BUTTON") % (form.get("rules", []) as Array).size()
+	if _rules_window.visible:
+		_rules_window.show_rules(form.get("rules", []))
 	_name.text = form.name
 	_model.select(form.model)
 	_size.select(1 if form.big else 0)
@@ -146,6 +166,18 @@ func _change(edit: Callable) -> void:
 	edit.call(form)
 	var id := _id
 	editor.edit_level(func() -> void: editor.level.forms[id] = form)
+
+
+## A teleport rule's spot: the windows step aside and the next click on the
+## room sets it (as in the blocks editor).
+func _pick_spot(index: int, action: int) -> void:
+	_rules_window.hide()
+	hide()
+	editor.notice.emit(&"RULES_PICK_NOTICE")
+	editor.picking = func(room_id: String, cell: Vector2i) -> void:
+		open()
+		_rules_window.open(_form().get("rules", []))
+		_rules_window.set_spot(index, action, room_id, cell)
 
 
 func _set_name() -> void:

@@ -2269,3 +2269,30 @@ msgstr ""
 
 msgid "SHOT_AIM_EIGHT"
 msgstr ""
+
+msgid "RULES_TITLE_CHARACTER"
+msgstr ""
+
+msgid "RULES_HINT_CHARACTER"
+msgstr ""
+
+msgid "RULES_TRIGGER_BUTTON_PRESSED"
+msgstr ""
+
+msgid "RULES_TRIGGER_BUTTON_RELEASED"
+msgstr ""
+
+msgid "RULES_TRIGGER_JUMPS"
+msgstr ""
+
+msgid "RULES_TRIGGER_HURT"
+msgstr ""
+
+msgid "RULES_TRIGGER_STOMPS"
+msgstr ""
+
+msgid "CHARACTERS_RULES_TIP"
+msgstr ""
+
+msgid "FORMS_RULES_TIP"
+msgstr ""

@@ -49,11 +49,26 @@ const SPRITE_RULE_TRIGGERS: Array[StringName] = [
 	&"player_top", &"player_side", &"player_touch", &"lands", &"hits_wall", &"appears",
 	&"switch_changed", &"counter_changed", &"timer_ended", &"every_n",
 ]
+## A drawn character's or form's own triggers (their rules run on the
+## capybara, the form's only while it has the form): a button pressed or let
+## go (value = BUTTONS index), it jumps, lands, gets hurt, stomps an enemy.
+const CHARACTER_TRIGGERS: Array[StringName] = [&"button_pressed", &"button_released", &"jumps", &"lands", &"hurt", &"stomps"]
+## The triggers the characters and forms editors offer.
+const CHARACTER_RULE_TRIGGERS: Array[StringName] = [
+	&"button_pressed", &"button_released", &"jumps", &"lands", &"hurt", &"stomps",
+	&"switch_changed", &"counter_changed", &"timer_ended", &"room_loads", &"every_n",
+]
+## Actions a character's rules cannot use (no block, no sprite of its own).
+const NOT_CHARACTER_ACTIONS: Array[StringName] = [
+	&"enter_pipe", &"spring", &"sprite_kill", &"sprite_stun", &"sprite_bounce", &"sprite_turn", &"sprite_coin",
+	&"sprite_face", &"sprite_walk_speed",
+]
 ## Actions that need a block (a sprite's rules cannot use them).
 const BLOCK_ONLY_ACTIONS: Array[StringName] = [&"enter_pipe", &"spring"]
 const TRIGGER_RANGES := {
 	&"switch_changed": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_changed": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"timer_ended": Vector2i(0, LevelState.MAX_TIMERS - 1), &"every_n": Vector2i(1, 600),
+	&"button_pressed": Vector2i(0, 6), &"button_released": Vector2i(0, 6),
 }
 ## When the contact starts, every frame while touching, when it ends.
 const TIMINGS: Array[StringName] = [&"start", &"every", &"end"]
@@ -185,6 +200,10 @@ var _bumping := false
 var _drawn_seen: Dictionary = {}
 ## "instance trigger" keys of the capybara's contacts with drawn sprites.
 var _drawn_touching: Dictionary = {}
+## The played drawn character ("" = the capybara) and the capybara whose
+## jumps, landings, hurts and stomps run character rules.
+var _character: StringName = &""
+var _watched: Capybara = null
 
 
 func _init(level: AsciiLevel) -> void:
@@ -265,7 +284,8 @@ static func from_data(data: Variant) -> Dictionary:
 	rule.timing = StringName(str(data.get("timing", "")))
 	var conditions: Variant = data.get("conditions", [])
 	var actions: Variant = data.get("actions", [])
-	if not (rule.trigger in TRIGGERS or rule.trigger in SPRITE_OWN_TRIGGERS) or not rule.timing in TIMINGS or not conditions is Array or not actions is Array:
+	var known: bool = rule.trigger in TRIGGERS or rule.trigger in SPRITE_OWN_TRIGGERS or rule.trigger in CHARACTER_TRIGGERS
+	if not known or not rule.timing in TIMINGS or not conditions is Array or not actions is Array:
 		return {}
 	if (conditions as Array).size() > MAX_CONDITIONS or (actions as Array).size() > MAX_ACTIONS:
 		return {}
@@ -407,6 +427,63 @@ func load_sprites(sprites: Dictionary) -> void:
 		for rule: Dictionary in rules:
 			if rule.trigger in GLOBAL_TRIGGERS and not id in _global.get_or_add(rule.trigger, []):
 				_global[rule.trigger].append(id)
+
+
+## Takes the rules of the played character (`id`, "" = none) and of the
+## level's forms (FormArt), after load_sprites().
+func load_character(id: StringName, character: Dictionary, forms: Dictionary) -> void:
+	_character = id
+	var owners := {id: character} if id != &"" else {}
+	owners.merge(forms)
+	for owner: StringName in owners:
+		var rules: Array = owners[owner].get("rules", [])
+		if rules.is_empty():
+			continue
+		_rules[owner] = rules
+		for rule: Dictionary in rules:
+			if rule.trigger in GLOBAL_TRIGGERS and not owner in _global.get_or_add(rule.trigger, []):
+				_global[rule.trigger].append(owner)
+	var c := _level.get_tree().get_first_node_in_group(&"player") as Capybara if _level.is_inside_tree() else null
+	if c != null:
+		_watch(c)
+
+
+## The character and form whose rules run now.
+func _character_owners(c: Capybara) -> Array[StringName]:
+	var out: Array[StringName] = []
+	for owner in [_character, c.forms.current]:
+		if owner != &"" and _rules.has(owner):
+			out.append(owner)
+	return out
+
+
+## Runs the character's and current form's rules for `trigger` (`value`:
+## the button of a button trigger).
+func fire_character(trigger: StringName, value: int, c: Capybara) -> void:
+	if not is_instance_valid(c):
+		return
+	for owner in _character_owners(c):
+		for rule: Dictionary in (_rules[owner] as Array).duplicate():
+			if rule.trigger == trigger and (not trigger in [&"button_pressed", &"button_released"] or rule.value == value):
+				_run_character(rule, c)
+	_run_events()
+
+
+func _run_character(rule: Dictionary, c: Capybara) -> void:
+	_cell = _level.cell_at(c.global_position - Vector2(0.0, 1.0))
+	if _passes(rule.conditions, c):
+		_run_all(rule.actions.filter(func(a: Dictionary) -> bool: return not a.action in NOT_CHARACTER_ACTIONS), _cell, c)
+
+
+## Character triggers that come from the capybara's own moments.
+func _watch(c: Capybara) -> void:
+	if _watched == c:
+		return
+	_watched = c
+	c.jumped.connect(func() -> void: fire_character(&"jumps", 0, c))
+	c.landed.connect(func() -> void: fire_character(&"lands", 0, c))
+	c.hurt.connect(func() -> void: fire_character(&"hurt", 0, c))
+	c.stomped.connect(func() -> void: fire_character(&"stomps", 0, c))
 
 
 ## Back to the level's start state (a new try: start or after dying).
@@ -639,6 +716,10 @@ func _run_on_cells(id: StringName, rule: Dictionary) -> void:
 		for bug in _drawn_sprites(id):
 			_run_drawn(bug, rule, c)
 		return
+	if CharacterArt.is_custom(id) or FormArt.is_custom(id):
+		if id in _character_owners(c):
+			_run_character(rule, c)
+		return
 	for cell in _level.cells_with(id):
 		_cell = cell
 		if _level.drawn_id(cell) == id and _passes(rule.conditions, c):
@@ -690,6 +771,12 @@ func check(c: Capybara, input: PlayerInput = null) -> void:
 	if _rules.is_empty():
 		return
 	_read_buttons(input)
+	_watch(c)
+	if not _character_owners(c).is_empty():
+		for i in BUTTONS.size():
+			var held: bool = _held.get(BUTTONS[i], false)
+			if held != _was_held.get(BUTTONS[i], false):
+				fire_character(&"button_pressed" if held else &"button_released", i, c)
 	var now := {}
 	_touch_points(c, now)
 	var ended: Array = _touching.keys().filter(func(key: String) -> bool: return not now.has(key))
