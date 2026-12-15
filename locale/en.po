@@ -1599,3 +1599,255 @@ msgstr "At most this many pixels to the side of the block or sprite (16 = touchi
 
 msgid "RULES_COND_ON_SCREEN"
 msgstr "On screen"
+
+msgid "EDITOR_CHARACTERS"
+msgstr "Characters editor…"
+
+msgid "CHARACTERS_TITLE"
+msgstr "Characters"
+
+msgid "CHARACTERS_NEW_TIP"
+msgstr "Draw a new playable character. It starts as a copy of the capybara: same physics and abilities"
+
+msgid "CHARACTERS_DELETE_TIP"
+msgstr "Delete this character (the level goes back to the capybara if it played with it)"
+
+msgid "CHARACTERS_DEFAULT_NAME"
+msgstr "Character %d"
+
+msgid "CHARACTERS_PLAY"
+msgstr "Play this level with it"
+
+msgid "CHARACTERS_PLAY_TIP"
+msgstr "The level is played with this character instead of the capybara"
+
+msgid "CHARACTERS_PHYSICS"
+msgstr "Physics…"
+
+msgid "CHARACTERS_PHYSICS_TIP"
+msgstr "Speeds, jump and gravity of this character (the capybara's until changed)"
+
+msgid "CHARACTER_FORM_SMALL"
+msgstr "Small"
+
+msgid "CHARACTER_FORM_BIG"
+msgstr "Big"
+
+msgid "CHARACTER_FORM_PEPPER"
+msgstr "Pepper"
+
+msgid "CHARACTER_FORM_KITE"
+msgstr "Kite"
+
+msgid "CHARACTER_STATE_IDLE"
+msgstr "Standing"
+
+msgid "CHARACTER_STATE_WALK"
+msgstr "Walking"
+
+msgid "CHARACTER_STATE_RUN"
+msgstr "Running"
+
+msgid "CHARACTER_STATE_JUMP"
+msgstr "Jumping"
+
+msgid "CHARACTER_STATE_FALL"
+msgstr "Falling"
+
+msgid "CHARACTER_STATE_DUCK"
+msgstr "Ducking"
+
+msgid "CHARACTER_STATE_LOOK_UP"
+msgstr "Looking up"
+
+msgid "CHARACTER_STATE_TURN"
+msgstr "Turning"
+
+msgid "CHARACTER_STATE_SPIN"
+msgstr "Spin jump"
+
+msgid "CHARACTER_STATE_CLIMB"
+msgstr "Climbing"
+
+msgid "CHARACTER_STATE_CARRY"
+msgstr "Carrying"
+
+msgid "CHARACTER_STATE_RIDE"
+msgstr "Riding"
+
+msgid "CHARACTER_STATE_SLIDE"
+msgstr "Sliding"
+
+msgid "CHARACTER_STATE_FLY"
+msgstr "Flying"
+
+msgid "CHARACTER_STATE_WIN"
+msgstr "Level cleared"
+
+msgid "CHARACTER_PHYSICS_TITLE"
+msgstr "Physics"
+
+msgid "CHARACTER_PHYSICS_HINT"
+msgstr "Every value is the capybara's (the original's) until you change it. Speeds in subpixels per frame (16 = 1 pixel, 60 frames per second)"
+
+msgid "CHARACTER_PRESET"
+msgstr "Ready-made…"
+
+msgid "CHARACTER_PRESET_TIP"
+msgstr "Fill the values with a ready-made set"
+
+msgid "CHARACTER_PRESET_CAPYBARA"
+msgstr "Capybara (original)"
+
+msgid "CHARACTER_PRESET_FAST"
+msgstr "Fast"
+
+msgid "CHARACTER_PRESET_HIGH_JUMP"
+msgstr "High jump"
+
+msgid "CHARACTER_PRESET_FLOATY"
+msgstr "Floaty"
+
+msgid "CHARACTER_PRESET_HEAVY"
+msgstr "Heavy"
+
+msgid "CHARACTER_ADVANCED"
+msgstr "Advanced"
+
+msgid "CHARACTER_PHYSICS_RESET"
+msgstr "Capybara values"
+
+msgid "CHARACTER_PHYSICS_RESET_TIP"
+msgstr "Every value back to the capybara's"
+
+msgid "CHARACTER_PHYSICS_WALK_CAP"
+msgstr "Walk"
+
+msgid "CHARACTER_PHYSICS_WALK_CAP_TIP"
+msgstr "Top speed walking"
+
+msgid "CHARACTER_PHYSICS_RUN_CAP"
+msgstr "Run"
+
+msgid "CHARACTER_PHYSICS_RUN_CAP_TIP"
+msgstr "Top speed holding run"
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP"
+msgstr "Sprint"
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP_TIP"
+msgstr "Top speed with the P-meter full"
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL"
+msgstr "Accel."
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL_TIP"
+msgstr "Speed gained per frame on the ground (raw units, 256 = 1 subpixel)"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK"
+msgstr "Turn"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK_TIP"
+msgstr "Speed lost per frame turning around while walking (raw units)"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN"
+msgstr "Turn run"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN_TIP"
+msgstr "Speed lost per frame turning around while running (raw units)"
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION"
+msgstr "Friction"
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION_TIP"
+msgstr "Speed lost per frame on the ground with no direction held (raw units)"
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL"
+msgstr "Air accel."
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL_TIP"
+msgstr "Speed gained per frame in the air (raw units)"
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION"
+msgstr "Air friction"
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION_TIP"
+msgstr "Speed lost per frame in the air with no direction held (raw units; 0 in the original)"
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS"
+msgstr "Jump speed (by running speed)"
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS_TIP"
+msgstr "Upward speed of a jump, one value per running speed (slowest first)"
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS"
+msgstr "Spin jump speed (by running speed)"
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS_TIP"
+msgstr "Upward speed of a spin jump, one value per running speed (slowest first)"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD"
+msgstr "Gravity (held)"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD_TIP"
+msgstr "Gravity per frame while the jump button is held and rising"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED"
+msgstr "Gravity"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED_TIP"
+msgstr "Gravity per frame otherwise"
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED"
+msgstr "Max fall"
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED_TIP"
+msgstr "Fastest fall speed"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE"
+msgstr "Stomp"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_TIP"
+msgstr "Upward speed after stomping an enemy"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD"
+msgstr "Stomp held"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD_TIP"
+msgstr "Upward speed after a stomp with jump held"
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE"
+msgstr "Spin kill"
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE_TIP"
+msgstr "Upward speed after a spin jump destroys an enemy"
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX"
+msgstr "P-meter"
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX_TIP"
+msgstr "Frames of running to fill the P-meter (counting its gain)"
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN"
+msgstr "P gain"
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN_TIP"
+msgstr "P-meter gained per frame at running speed"
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN"
+msgstr "P drain"
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN_TIP"
+msgstr "P-meter lost per frame otherwise"
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD"
+msgstr "P speed"
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
+msgstr "Speed from which the P-meter fills"
+
+msgid "CHARACTERS_HITBOX"
+msgstr "Hitbox (this form)"
+
+msgid "CHARACTERS_HITBOX_TIP"
+msgstr "Width and height of the body that hits blocks, for the form of the shown state: small, or big (also pepper and kite; ducking uses the small one). Centered on the feet. Touching enemies and items follows it. The capybara's: 12 x 14 small, 12 x 24 big"

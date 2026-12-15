@@ -277,6 +277,36 @@ rules system, done), 5 sprites with no Model (rules only) and spawning sprites
 - Not yet: the shell-less jabuti that leaves a stomped jabuti keeps the
   default look.
 
+## Characters and power-ups editor
+
+Proposal and Marcelo's answers (Dec 15): a level may play with a drawn
+character instead of the capybara. It starts as an exact copy (the
+original's physics and abilities). Build order: 1 character base (done),
+2 ability toggles and presets (floating jump, double jump, charged jump),
+3 forms (Model small/big/pepper/kite, damage-to form, form item), 4 form
+abilities (shoot a drawn sprite with direction, speed, straight or
+bouncing, limit; fly and glide), 5 character and form rules.
+
+- `scripts/data/character_art.gd` (CharacterArt): stored like a drawn
+  sprite (SpriteArt dictionary) with model `base:capybara`, states
+  "<form>_<state>" (4 forms x 15 states) and props = the PlayerPhysics
+  values it changes (CharacterArt.PHYSICS, ranges; jump tables 8 values).
+  Level format version 9: "characters" (blank states left out) and the
+  played "character" (LevelData.character, "" = the capybara).
+- Physics presets (CharacterArt.PRESETS): capybara, fast, high jump,
+  floaty, heavy. Applied after GameRules.physics_for in physics_test_room.
+- In game, `CharacterLook` (child of the capybara) draws the art state for
+  the form and state (CharacterArt.pick falls back: same state of the
+  small/big form, then the form's standing, then small). With nothing drawn
+  the capybara's own look stays. The level-cleared state shows after the
+  goal or keyhole, where drawn. Hitbox: the small and big block bodies
+  (Capybara.small_body/big_body, set_bodies; ducking uses the small one), the
+  contact boxes change by the same amount; stored as "hitbox" [sw, sh, bw, bh].
+- Editor: File > Characters editor (`SpriteEditor` with `for_character`):
+  no Model, box or rules; "Play this level with it" and the physics window
+  (`CharacterPhysicsWindow`: basic values, Advanced for the rest, ready-made
+  sets, stores only differences).
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

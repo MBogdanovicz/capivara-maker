@@ -91,6 +91,12 @@ const EmberScript := preload("res://scripts/player/ember.gd")
 ## When set, movement reads this instead of polling Input (used by tests,
 ## replays and future touch controls).
 var scripted_input: PlayerInput = null
+## Block bodies of the small and big forms (a drawn character may change
+## them, CharacterArt hitbox; the contact boxes follow by the same amount).
+var small_body := BODY_SIZE
+var big_body := BIG_BODY_SIZE
+## The input of the last frame (a drawn character's look reads it).
+var last_input: PlayerInput = null
 
 ## Horizontal speed in raw units (PlayerPhysics.SPEED_ONE = 1 subpixel/frame),
 ## positive = right. Like the original's speed:sub-speed pair, only the whole
@@ -233,6 +239,7 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	last_input = input
 	Carry.new_frame(self)
 	if input.reserve_pressed:  # Checked even during form changes ($00:C569).
 		drop_reserve()
@@ -383,14 +390,24 @@ func is_invulnerable() -> bool:
 func body_size() -> Vector2:
 	if mount != null:
 		return Anteater.RIDER_BIG_BODY if _body_big else Anteater.RIDER_BODY
-	return BIG_BODY_SIZE if _body_big else BODY_SIZE
+	return big_body if _body_big else small_body
 
 
 ## Box against enemies and items: small when small or ducking (ROM `$03:B674`).
 func contact_size() -> Vector2:
 	if mount != null:
 		return Anteater.RIDER_BIG_CONTACT if is_big() and not is_ducking else Anteater.RIDER_CONTACT
-	return BIG_CONTACT_SIZE if is_big() and not is_ducking else CONTACT_SIZE
+	if is_big() and not is_ducking:
+		return BIG_CONTACT_SIZE + big_body - BIG_BODY_SIZE
+	return CONTACT_SIZE + small_body - BODY_SIZE
+
+
+## Changes the form bodies (a drawn character's hitbox).
+func set_bodies(small: Vector2, big: Vector2) -> void:
+	small_body = small
+	big_body = big
+	if _shape != null:
+		_resize_shape()
 
 
 func is_stuck_in_ceiling() -> bool:
@@ -874,9 +891,9 @@ func _stand_up_push() -> int:
 	if level == null:
 		return 0
 	var feet := global_position
-	var half := BIG_BODY_SIZE.x / 2.0 - 0.1
-	var top := feet.y - BIG_BODY_SIZE.y + 0.5
-	var low := feet.y - BODY_SIZE.y - 0.5
+	var half := big_body.x / 2.0 - 0.1
+	var top := feet.y - big_body.y + 0.5
+	var low := feet.y - small_body.y - 0.5
 	if _solid_at(level, Vector2(feet.x, top)) or _solid_at(level, Vector2(feet.x, low)):
 		return -1
 	for y in [top, low]:
@@ -904,7 +921,7 @@ func _hit_block_at_head() -> void:
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	if level == null:
 		return
-	var cell := level.cell_at(global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5))
+	var cell := level.cell_at(global_position - Vector2(0, big_body.y - 0.5))
 	if level.is_hittable(cell):
 		level.hit_from_below(cell, self)
 
@@ -915,7 +932,7 @@ func _hit_block_at_head() -> void:
 ## bonk over a pixel (about 3 in 16; details in docs/PHYSICS.md, $00:ED28).
 func _start_phasing(jump_speed: float) -> void:
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
-	if level == null or not is_big() or not _solid_at(level, global_position - Vector2(0, BIG_BODY_SIZE.y - 0.5)):
+	if level == null or not is_big() or not _solid_at(level, global_position - Vector2(0, big_body.y - 0.5)):
 		return
 	var gravity := int(physics.gravity_held)
 	var sub := (y_sub + int(jump_speed) + gravity) & 15

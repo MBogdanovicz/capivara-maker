@@ -1593,3 +1593,255 @@ msgstr ""
 
 msgid "RULES_COND_ON_SCREEN"
 msgstr ""
+
+msgid "EDITOR_CHARACTERS"
+msgstr ""
+
+msgid "CHARACTERS_TITLE"
+msgstr ""
+
+msgid "CHARACTERS_NEW_TIP"
+msgstr ""
+
+msgid "CHARACTERS_DELETE_TIP"
+msgstr ""
+
+msgid "CHARACTERS_DEFAULT_NAME"
+msgstr ""
+
+msgid "CHARACTERS_PLAY"
+msgstr ""
+
+msgid "CHARACTERS_PLAY_TIP"
+msgstr ""
+
+msgid "CHARACTERS_PHYSICS"
+msgstr ""
+
+msgid "CHARACTERS_PHYSICS_TIP"
+msgstr ""
+
+msgid "CHARACTER_FORM_SMALL"
+msgstr ""
+
+msgid "CHARACTER_FORM_BIG"
+msgstr ""
+
+msgid "CHARACTER_FORM_PEPPER"
+msgstr ""
+
+msgid "CHARACTER_FORM_KITE"
+msgstr ""
+
+msgid "CHARACTER_STATE_IDLE"
+msgstr ""
+
+msgid "CHARACTER_STATE_WALK"
+msgstr ""
+
+msgid "CHARACTER_STATE_RUN"
+msgstr ""
+
+msgid "CHARACTER_STATE_JUMP"
+msgstr ""
+
+msgid "CHARACTER_STATE_FALL"
+msgstr ""
+
+msgid "CHARACTER_STATE_DUCK"
+msgstr ""
+
+msgid "CHARACTER_STATE_LOOK_UP"
+msgstr ""
+
+msgid "CHARACTER_STATE_TURN"
+msgstr ""
+
+msgid "CHARACTER_STATE_SPIN"
+msgstr ""
+
+msgid "CHARACTER_STATE_CLIMB"
+msgstr ""
+
+msgid "CHARACTER_STATE_CARRY"
+msgstr ""
+
+msgid "CHARACTER_STATE_RIDE"
+msgstr ""
+
+msgid "CHARACTER_STATE_SLIDE"
+msgstr ""
+
+msgid "CHARACTER_STATE_FLY"
+msgstr ""
+
+msgid "CHARACTER_STATE_WIN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_TITLE"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_HINT"
+msgstr ""
+
+msgid "CHARACTER_PRESET"
+msgstr ""
+
+msgid "CHARACTER_PRESET_TIP"
+msgstr ""
+
+msgid "CHARACTER_PRESET_CAPYBARA"
+msgstr ""
+
+msgid "CHARACTER_PRESET_FAST"
+msgstr ""
+
+msgid "CHARACTER_PRESET_HIGH_JUMP"
+msgstr ""
+
+msgid "CHARACTER_PRESET_FLOATY"
+msgstr ""
+
+msgid "CHARACTER_PRESET_HEAVY"
+msgstr ""
+
+msgid "CHARACTER_ADVANCED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_RESET"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_RESET_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_WALK_CAP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_WALK_CAP_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_RUN_CAP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_RUN_CAP_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
+msgstr ""
+
+msgid "CHARACTERS_HITBOX"
+msgstr ""
+
+msgid "CHARACTERS_HITBOX_TIP"
+msgstr ""

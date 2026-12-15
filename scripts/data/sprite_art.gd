@@ -56,6 +56,13 @@ const DEFAULT_COLORS := [
 ]
 
 
+## The art states of `model` (a drawn character's are CharacterArt's).
+static func states_of(model: StringName) -> Array:
+	if model == CharacterArt.MODEL:
+		return CharacterArt.state_keys()
+	return STATES.get(model, [&"idle"])
+
+
 static func is_custom(id: StringName) -> bool:
 	return String(id).begins_with(PREFIX)
 
@@ -104,7 +111,7 @@ static func contact_rect(sprite: Dictionary) -> Rect2:
 ## and drops the states the Model does not have.
 static func fit_states(sprite: Dictionary) -> void:
 	var states: Dictionary = sprite.states
-	var wanted: Array = STATES.get(sprite.model, [&"idle"])
+	var wanted: Array = states_of(sprite.model)
 	for state: StringName in states.keys():
 		if not state in wanted:
 			states.erase(state)
@@ -194,7 +201,8 @@ static func to_data(sprite: Dictionary) -> Dictionary:
 
 
 ## A sprite from to_data(), or an empty dictionary when anything is wrong.
-static func from_data(data: Variant) -> Dictionary:
+## `character`: a drawn character's art (CharacterArt) instead.
+static func from_data(data: Variant, character := false) -> Dictionary:
 	if not data is Dictionary:
 		return {}
 	var d: Dictionary = data
@@ -204,7 +212,8 @@ static func from_data(data: Variant) -> Dictionary:
 	var sprite_name: Variant = d.get("name", "")
 	var colors := _colors(d.get("colors"))
 	var box_data: Variant = d.get("box")
-	var ok: bool = model in MODELS and width >= MIN_SIZE and width <= MAX_SIZE and height >= MIN_SIZE and height <= MAX_SIZE \
+	var known: bool = model == CharacterArt.MODEL if character else model in MODELS
+	var ok: bool = known and width >= MIN_SIZE and width <= MAX_SIZE and height >= MIN_SIZE and height <= MAX_SIZE \
 		and sprite_name is String and (sprite_name as String).length() <= LevelFormat.MAX_NAME \
 		and colors.size() == COLORS and box_data is Array and (box_data as Array).size() == 4
 	if not ok:

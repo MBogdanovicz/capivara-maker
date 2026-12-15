@@ -7,7 +7,9 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 8 added drawn sprites "sprite_art" (SpriteArt.to_data plus "id");
+## Layout (version 9 added drawn playable characters "characters" (CharacterArt,
+## blank states left out) and the played "character";
+## version 8 added drawn sprites "sprite_art" (SpriteArt.to_data plus "id");
 ## version 7 added sprite "props" (MovingPlatform); version 6 added the level state (switches, counters, timers,
 ## LevelState.to_data); version 5 added open block rules (BlockRules, older rules are
 ## converted) and solidity per kind of thing; version 4 added drawn blocks; version 2 kept the time in each room (the start room's
@@ -41,7 +43,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 8
+const VERSION := 9
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -104,6 +106,8 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"palettes": _palettes_to_list(level.palettes),
 		"blocks": _blocks_to_list(level.blocks),
 		"sprite_art": _sprites_to_list(level.sprites),
+		"characters": _characters_to_list(level.characters),
+		"character": String(level.character),
 		"state": LevelState.to_data(level.state),
 		"rooms": rooms,
 	}
@@ -133,6 +137,11 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 		_read_blocks(level, d.blocks, errors)
 	if d.has("sprite_art"):
 		_read_sprite_art(level, d.sprite_art, errors)
+	if d.has("characters"):
+		_read_characters(level, d.characters, errors)
+	level.character = StringName(str(d.get("character", "")))
+	if level.character != &"" and not level.characters.has(level.character):
+		errors.append("the played character '%s' is missing" % level.character)
 	if d.has("state"):
 		var state: Variant = LevelState.from_data(d.state)
 		if state == null:
@@ -484,6 +493,37 @@ static func _sprites_to_list(sprites: Dictionary) -> Array:
 		entry.id = String(id)
 		out.append(entry)
 	return out
+
+
+static func _characters_to_list(characters: Dictionary) -> Array:
+	var out: Array = []
+	for id: StringName in characters:
+		var entry := SpriteArt.to_data(characters[id])
+		var states: Dictionary = entry.states
+		for key: String in states.keys():
+			var frames: Array = states[key].frames
+			if frames.size() == 1 and (frames[0] as String).replace("0", "") == "":
+				states.erase(key)
+		entry.erase("rules")
+		entry.hitbox = CharacterArt.hitbox_to_data(characters[id].get("hitbox", CharacterArt.default_hitbox()))
+		entry.id = String(id)
+		out.append(entry)
+	return out
+
+
+static func _read_characters(level: LevelData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > CharacterArt.MAX_CHARACTERS:
+		errors.append("too many drawn characters")
+		return
+	for entry: Variant in data:
+		var art := CharacterArt.from_data(entry)
+		var id := StringName(str(entry.get("id", ""))) if entry is Dictionary else &""
+		if art.is_empty() or not CharacterArt.is_custom(id):
+			errors.append("a drawn character is damaged")
+		elif level.characters.has(id):
+			errors.append("drawn character '%s' appears twice" % id)
+		else:
+			level.characters[id] = art
 
 
 static func _read_sprite_art(level: LevelData, data: Variant, errors: Array[String]) -> void:
