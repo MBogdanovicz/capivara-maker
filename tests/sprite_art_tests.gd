@@ -2,6 +2,7 @@ extends RefCounted
 ## Headless tests for drawn sprites (SpriteArt, SpriteLook, the sprites
 ## editor). Run from physics_tests.gd, whose helpers they use.
 
+const BlockTests := preload("res://tests/block_tests.gd")
 const EditorScene := preload("res://scenes/editor/level_editor.tscn")
 const MainScene := preload("res://scenes/main.tscn")
 
@@ -30,6 +31,7 @@ func run_all() -> void:
 	await test_stomp_results()
 	await test_through_blocks()
 	await test_capybara_near_condition()
+	await test_cannon_block_shoots_both_ways()
 
 
 func _sample() -> Dictionary:
@@ -362,3 +364,37 @@ func test_capybara_near_condition() -> void:
 	p.global_position = Vector2(260, 80)
 	await t._frames(5)
 	t._check(p.coins > coins, "and lets it run once the capybara is away")
+
+
+## A cannon: a solid drawn block in the air whose rule makes a bullet (a
+## Model-less sprite that goes through blocks) inside it, toward the capybara.
+func test_cannon_block_shoots_both_ways() -> void:
+	var level := LevelData.new()
+	var cannon: Dictionary = BlockTests._art(&"base:dirt")
+	var rule := _rule(&"every_n", &"spawn_sprite", 32)
+	rule.value = 20
+	rule.actions[0].target = &"sprite:1"
+	cannon.rules = [rule]
+	level.blocks[&"level:1"] = cannon
+	var bullet := SpriteArt.new_sprite("Bullet", &"base:none")
+	bullet.props = {&"through_blocks": true, &"gravity": 0, &"walk_speed": 32, &"player_contact": true}
+	await t._setup(t._flat_map(16))
+	t._level.use_level_art(level.blocks, BlockArt.default_palettes())
+	t._level.build(t._flat_map(16))
+	var factory := SpriteFactory.new(t._level, t._player)
+	factory.drawn = {&"sprite:1": bullet}
+	t._level.rules.factory = factory
+	t._level.rules.load_sprites({&"sprite:1": bullet})
+	t._level.refresh_cell(Vector2i(8, 2), &"level:1")
+	for side: int in [1, -1]:
+		for node in t.get_tree().get_nodes_in_group(&"rule_spawned"):
+			node.free()
+		t._player.global_position = Vector2(8 * 16 + 8 + side * 80, 5 * 16)
+		await t._wait_for(func() -> bool: return not t.get_tree().get_nodes_in_group(&"rule_spawned").is_empty(), 25)
+		var made := t.get_tree().get_nodes_in_group(&"rule_spawned")
+		var shot: PillBug = made[0] if not made.is_empty() else null
+		var start := shot.global_position if shot != null else Vector2.ZERO
+		await t._frames(5)
+		var ok := shot != null and is_instance_valid(shot) and is_equal_approx(start.y, 48.0) \
+			and signf(shot.global_position.x - start.x) == side
+		t._check(ok, "a cannon block in the air shoots from its own cell toward the capybara (side %d, at %s)" % [side, start])
