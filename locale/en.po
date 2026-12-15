@@ -1354,3 +1354,86 @@ msgstr "Note block"
 msgid "RULES_CARRY_ANY"
 msgstr "anything"
 
+msgid "EDITOR_SPRITES"
+msgstr "Sprites editor…"
+
+msgid "SPRITES_TITLE"
+msgstr "Sprites"
+
+msgid "SPRITES_NEW_TIP"
+msgstr "Draw a new sprite"
+
+msgid "SPRITES_DELETE_TIP"
+msgstr "Delete this sprite and every copy placed in the level"
+
+msgid "SPRITES_DEFAULT_NAME"
+msgstr "Sprite %d"
+
+msgid "SPRITES_MODEL"
+msgstr "Model"
+
+msgid "SPRITES_MODEL_TIP"
+msgstr "The fixed sprite whose behavior this one takes (like a custom sprite in a ROM hack)"
+
+msgid "SPRITES_SIZE"
+msgstr "Size"
+
+msgid "SPRITES_SIZE_TIP"
+msgstr "Size of the drawing in pixels; the drawing stays on the sprite's feet"
+
+msgid "SPRITES_BOX"
+msgstr "Hitbox"
+
+msgid "SPRITES_BOX_TIP"
+msgstr "Where the sprite touches the capybara, in pixels of the drawing (yellow outline)"
+
+msgid "SPRITES_BOX_X"
+msgstr "Left"
+
+msgid "SPRITES_BOX_Y"
+msgstr "Top"
+
+msgid "SPRITES_BOX_W"
+msgstr "Width"
+
+msgid "SPRITES_BOX_H"
+msgstr "Height"
+
+msgid "SPRITES_STATE"
+msgstr "State"
+
+msgid "SPRITES_STATE_TIP"
+msgstr "Each state of the Model has its own drawing; a state left blank shows the first one"
+
+msgid "SPRITES_STATE_WALK"
+msgstr "Walking"
+
+msgid "SPRITES_STATE_STUNNED"
+msgstr "Stunned"
+
+msgid "SPRITES_STATE_SHELL"
+msgstr "Shell"
+
+msgid "SPRITES_STATE_FLY"
+msgstr "Flying"
+
+msgid "SPRITES_STATE_IDLE"
+msgstr "Normal"
+
+msgid "SPRITES_STATE_UP"
+msgstr "Up"
+
+msgid "SPRITES_STATE_HALF"
+msgstr "Half squashed"
+
+msgid "SPRITES_STATE_DOWN"
+msgstr "Squashed"
+
+msgid "SPRITES_FACING"
+msgstr "Draw it facing right: it is mirrored when it turns left."
+
+msgid "SPRITES_COLORS"
+msgstr "Colors"
+
+msgid "SPRITES_COLORS_TIP"
+msgstr "The sprite's own 15 colors (they go with it when it is shared)"

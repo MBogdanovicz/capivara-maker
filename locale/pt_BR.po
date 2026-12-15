@@ -1349,3 +1349,86 @@ msgstr "Bloco de nota"
 msgid "RULES_CARRY_ANY"
 msgstr "qualquer coisa"
 
+msgid "EDITOR_SPRITES"
+msgstr "Editor de sprites…"
+
+msgid "SPRITES_TITLE"
+msgstr "Sprites"
+
+msgid "SPRITES_NEW_TIP"
+msgstr "Desenhar um sprite novo"
+
+msgid "SPRITES_DELETE_TIP"
+msgstr "Apagar este sprite e todas as cópias colocadas na fase"
+
+msgid "SPRITES_DEFAULT_NAME"
+msgstr "Sprite %d"
+
+msgid "SPRITES_MODEL"
+msgstr "Modelo"
+
+msgid "SPRITES_MODEL_TIP"
+msgstr "O sprite fixo cujo comportamento este usa (como um sprite custom de ROM hack)"
+
+msgid "SPRITES_SIZE"
+msgstr "Tamanho"
+
+msgid "SPRITES_SIZE_TIP"
+msgstr "Tamanho do desenho em pixels; o desenho fica apoiado nos pés do sprite"
+
+msgid "SPRITES_BOX"
+msgstr "Caixa de colisão"
+
+msgid "SPRITES_BOX_TIP"
+msgstr "Onde o sprite toca a capivara, em pixels do desenho (contorno amarelo)"
+
+msgid "SPRITES_BOX_X"
+msgstr "Esquerda"
+
+msgid "SPRITES_BOX_Y"
+msgstr "Topo"
+
+msgid "SPRITES_BOX_W"
+msgstr "Largura"
+
+msgid "SPRITES_BOX_H"
+msgstr "Altura"
+
+msgid "SPRITES_STATE"
+msgstr "Estado"
+
+msgid "SPRITES_STATE_TIP"
+msgstr "Cada estado do Modelo tem seu desenho; um estado em branco mostra o primeiro"
+
+msgid "SPRITES_STATE_WALK"
+msgstr "Andando"
+
+msgid "SPRITES_STATE_STUNNED"
+msgstr "Atordoado"
+
+msgid "SPRITES_STATE_SHELL"
+msgstr "Casco"
+
+msgid "SPRITES_STATE_FLY"
+msgstr "Voando"
+
+msgid "SPRITES_STATE_IDLE"
+msgstr "Normal"
+
+msgid "SPRITES_STATE_UP"
+msgstr "Em pé"
+
+msgid "SPRITES_STATE_HALF"
+msgstr "Meio amassado"
+
+msgid "SPRITES_STATE_DOWN"
+msgstr "Amassado"
+
+msgid "SPRITES_FACING"
+msgstr "Desenhe olhando para a direita: ele é espelhado quando vira para a esquerda."
+
+msgid "SPRITES_COLORS"
+msgstr "Cores"
+
+msgid "SPRITES_COLORS_TIP"
+msgstr "As 15 cores do próprio sprite (vão junto quando ele é compartilhado)"

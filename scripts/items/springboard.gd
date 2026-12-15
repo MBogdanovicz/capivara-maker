@@ -52,6 +52,10 @@ var look := 0
 var _still := 0
 
 
+func _init() -> void:
+	contact_box = CONTACT_RECT
+
+
 func _ready() -> void:
 	super._ready()
 	remove_from_group(&"keys")  # Opens no keyhole.
@@ -127,9 +131,6 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 func ember_proof() -> bool:
 	return true
 
-
-func get_contact_rect() -> Rect2:
-	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
 
 
 ## Placeholder art: an original wooden board over a coiled spring, lower as it

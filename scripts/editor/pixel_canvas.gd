@@ -1,8 +1,10 @@
 class_name PixelCanvas
 extends Control
-## One frame of a drawn block (BlockArt), zoomed in, for the blocks editor:
-## the left button (or a finger) uses the tool, the right button paints
-## transparent. With `preview` it only shows the block, animated.
+## One frame of a drawn block (BlockArt) or of a drawn sprite's state
+## (SpriteArt, with `colors`, `width`, `height` and `box` set), zoomed in, for
+## the blocks and sprites editors: the left button (or a finger) uses the
+## tool, the right button paints transparent. With `preview` it only shows
+## the art, animated.
 
 ## A pixel was pressed or dragged over with the left (or right) button.
 signal pixel_pressed(pixel: Vector2i, erase: bool)
@@ -17,6 +19,12 @@ const HITBOX := Color(1.0, 0.85, 0.2, 0.9)
 
 var art: Dictionary = {}
 var palettes: Array[PackedColorArray] = []
+## A sprite's own colors (then `palettes` is not used).
+var colors := PackedColorArray()
+var width := BlockArt.SIZE
+var height := BlockArt.SIZE
+## A sprite's contact box, outlined.
+var box := Rect2i()
 var frame := 0
 ## Show the animation instead of `frame`, with no input.
 var preview := false
@@ -36,31 +44,35 @@ func _process(_delta: float) -> void:
 
 
 func _draw() -> void:
-	var size_px := BlockArt.SIZE
-	var scale_px := minf(size.x, size.y) / size_px
+	var scale_px := _scale()
 	# A checkerboard shows what is transparent.
-	for y in size_px / 2:
-		for x in size_px / 2:
+	for y in ceili(height / 2.0):
+		for x in ceili(width / 2.0):
 			var back := BACK_LIGHT if (x + y) % 2 == 0 else BACK_DARK
-			draw_rect(Rect2(Vector2(x, y) * scale_px * 2.0, Vector2.ONE * scale_px * 2.0), back)
-	if art.is_empty() or palettes.is_empty():
+			var cell := Rect2(Vector2(x, y) * scale_px * 2.0, Vector2.ONE * scale_px * 2.0)
+			draw_rect(cell.intersection(Rect2(Vector2.ZERO, Vector2(width, height) * scale_px)), back)
+	if art.is_empty() or (palettes.is_empty() and colors.is_empty()):
 		return
 	var frames: Array = art.frames
 	var shown := frame
 	if preview:
 		shown = (Engine.get_physics_frames() / maxi(1, art.speed)) % frames.size()
 	var pixels: PackedByteArray = frames[clampi(shown, 0, frames.size() - 1)]
-	var colors: PackedColorArray = palettes[clampi(art.palette, 0, BlockArt.PALETTES - 1)]
+	var shown_colors := colors if not colors.is_empty() else palettes[clampi(art.palette, 0, BlockArt.PALETTES - 1)]
 	for i in pixels.size():
 		if pixels[i] > 0:
-			draw_rect(Rect2(Vector2(i % size_px, i / size_px) * scale_px, Vector2.ONE * scale_px), colors[pixels[i] - 1])
+			draw_rect(Rect2(Vector2(i % width, i / width) * scale_px, Vector2.ONE * scale_px), shown_colors[pixels[i] - 1])
 	if preview:
 		return
-	for i in range(1, size_px):
-		var at := i * scale_px
-		draw_line(Vector2(at, 0), Vector2(at, size_px * scale_px), GRID)
-		draw_line(Vector2(0, at), Vector2(size_px * scale_px, at), GRID)
-	_draw_hitbox(size_px * scale_px)
+	for i in range(1, width):
+		draw_line(Vector2(i * scale_px, 0), Vector2(i * scale_px, height * scale_px), GRID)
+	for i in range(1, height):
+		draw_line(Vector2(0, i * scale_px), Vector2(width * scale_px, i * scale_px), GRID)
+	if not colors.is_empty():
+		if box.has_area():
+			draw_rect(Rect2(Vector2(box.position) * scale_px, Vector2(box.size) * scale_px), HITBOX, false, 2.0)
+		return
+	_draw_hitbox(BlockArt.SIZE * scale_px)
 
 
 ## The collision the capybara meets (its solidity, else what the block acts
@@ -93,9 +105,13 @@ func _gui_input(event: InputEvent) -> void:
 		accept_event()
 
 
+func _scale() -> float:
+	return minf(size.x / width, size.y / height)
+
+
 func _press(point: Vector2) -> void:
-	var pixel := Vector2i((point / (minf(size.x, size.y) / BlockArt.SIZE)).floor())
-	if pixel == _last or pixel.x < 0 or pixel.y < 0 or pixel.x >= BlockArt.SIZE or pixel.y >= BlockArt.SIZE:
+	var pixel := Vector2i((point / _scale()).floor())
+	if pixel == _last or pixel.x < 0 or pixel.y < 0 or pixel.x >= width or pixel.y >= height:
 		return
 	_last = pixel
 	pixel_pressed.emit(pixel, _erase)

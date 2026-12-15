@@ -7,7 +7,8 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 7 added sprite "props" (MovingPlatform); version 6 added the level state (switches, counters, timers,
+## Layout (version 8 added drawn sprites "sprite_art" (SpriteArt.to_data plus "id");
+## version 7 added sprite "props" (MovingPlatform); version 6 added the level state (switches, counters, timers,
 ## LevelState.to_data); version 5 added open block rules (BlockRules, older rules are
 ## converted) and solidity per kind of thing; version 4 added drawn blocks; version 2 kept the time in each room (the start room's
 ## counted); version 1 files had a room "messages" list and one block id per
@@ -40,7 +41,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 7
+const VERSION := 8
 
 const MAX_ROOMS := 64
 const MAX_WIDTH := 4096
@@ -102,6 +103,7 @@ static func to_dict(level: LevelData) -> Dictionary:
 		"options": level.options,
 		"palettes": _palettes_to_list(level.palettes),
 		"blocks": _blocks_to_list(level.blocks),
+		"sprite_art": _sprites_to_list(level.sprites),
 		"state": LevelState.to_data(level.state),
 		"rooms": rooms,
 	}
@@ -129,6 +131,8 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 		_read_palettes(level, d.palettes, errors)
 	if d.has("blocks"):
 		_read_blocks(level, d.blocks, errors)
+	if d.has("sprite_art"):
+		_read_sprite_art(level, d.sprite_art, errors)
 	if d.has("state"):
 		var state: Variant = LevelState.from_data(d.state)
 		if state == null:
@@ -156,6 +160,9 @@ static func from_dict(data: Variant, errors: Array[String]) -> LevelData:
 				level.time = clampi(_int(room_data.get("time", 0), 0), 0, MAX_TIME)
 	_check_pipe_links(level, errors)
 	for room: RoomData in level.rooms.values():
+		for sprite: Dictionary in room.sprites:
+			if SpriteArt.is_custom(sprite.type) and not level.sprites.has(sprite.type):
+				errors.append("room '%s': drawn sprite '%s' is missing" % [room.id, sprite.type])
 		for screen: int in room.exits:
 			if not level.rooms.has(room.exits[screen].room):
 				errors.append("room '%s': an exit leads to the missing room '%s'" % [room.id, room.exits[screen].room])
@@ -409,7 +416,7 @@ static func _read_sprites(room: RoomData, data: Variant, where: String, errors: 
 			continue
 		var type := StringName(str(entry.get("type", "")))
 		var cell := Vector2i(_int(entry.get("x"), -1), _int(entry.get("y"), -1))
-		if not SpriteIds.is_known(type):
+		if not SpriteIds.is_known(type) and not SpriteArt.is_custom(type):
 			errors.append(where + "unknown sprite '%s'" % type)
 		elif cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			errors.append(where + "sprite '%s' is outside the room" % type)
@@ -468,6 +475,30 @@ static func _blocks_to_list(blocks: Dictionary) -> Array:
 			entry.model = String(block.model)
 		out.append(entry)
 	return out
+
+
+static func _sprites_to_list(sprites: Dictionary) -> Array:
+	var out: Array = []
+	for id: StringName in sprites:
+		var entry := SpriteArt.to_data(sprites[id])
+		entry.id = String(id)
+		out.append(entry)
+	return out
+
+
+static func _read_sprite_art(level: LevelData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > SpriteArt.MAX_SPRITES:
+		errors.append("too many drawn sprites")
+		return
+	for entry: Variant in data:
+		var sprite := SpriteArt.from_data(entry)
+		var id := StringName(str(entry.get("id", ""))) if entry is Dictionary else &""
+		if sprite.is_empty() or not SpriteArt.is_custom(id):
+			errors.append("a drawn sprite is damaged")
+		elif level.sprites.has(id):
+			errors.append("drawn sprite '%s' appears twice" % id)
+		else:
+			level.sprites[id] = sprite
 
 
 static func _read_palettes(level: LevelData, data: Variant, errors: Array[String]) -> void:

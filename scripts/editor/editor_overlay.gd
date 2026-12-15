@@ -44,6 +44,8 @@ const SPRITE_COLORS := {
 }
 
 var editor: LevelEditor
+## Drawn sprite id -> [art hash, ImageTexture of its icon].
+var _drawn_icons := {}
 
 
 func _ready() -> void:
@@ -111,6 +113,13 @@ static func content_color(content: StringName) -> Color:
 
 func _draw_sprite(sprite: Dictionary) -> void:
 	var cell: Vector2i = sprite.cell
+	var art: Dictionary = editor.level.sprites.get(sprite.type, {})
+	if not art.is_empty():
+		# A drawn sprite shows its own art, its bottom middle on the cell's.
+		var texture := _drawn_texture(sprite.type, art)
+		var feet := Vector2(cell * RoomData.TILE) + Vector2(RoomData.TILE / 2.0, RoomData.TILE)
+		draw_texture(texture, feet - Vector2(art.width / 2.0, art.height))
+		return
 	var rect := Rect2(Vector2(cell * RoomData.TILE) + Vector2(1, 1), Vector2(14, 14))
 	if sprite.type == &"base:platform":
 		_draw_platform(sprite, rect)
@@ -120,6 +129,22 @@ func _draw_sprite(sprite: Dictionary) -> void:
 	draw_string(ThemeDB.fallback_font, rect.position + Vector2(1, 10), label, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE, Color.BLACK)
 	if sprite.extra != 0:
 		draw_string(ThemeDB.fallback_font, rect.position + Vector2(8, 15), str(sprite.extra), HORIZONTAL_ALIGNMENT_LEFT, -1, 6, Color.BLACK)
+
+
+func _drawn_texture(id: StringName, art: Dictionary) -> ImageTexture:
+	var art_hash := art.hash()
+	var cached: Array = _drawn_icons.get(id, [])
+	if cached.is_empty() or cached[0] != art_hash:
+		cached = [art_hash, ImageTexture.create_from_image(SpriteArt.icon(art))]
+		_drawn_icons[id] = cached
+	return cached[1]
+
+
+## A sprite's name: its translated type name, or a drawn sprite's own.
+static func sprite_label(level: LevelData, type: StringName) -> String:
+	if level != null and level.sprites.has(type):
+		return level.sprites[type].name
+	return TranslationServer.translate(sprite_name_key(type))
 
 
 func _draw_entrance(feet: Vector2) -> void:
