@@ -92,9 +92,13 @@ const ACTIONS: Array[StringName] = [
 	&"item", &"turn_into", &"bump", &"shatter", &"message", &"shake", &"end_level",
 	&"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop",
 	&"sprite_kill", &"sprite_stun", &"sprite_bounce", &"sprite_turn", &"sprite_coin", &"sprite_face", &"sprite_walk_speed",
+	&"spawn_sprite",
 ]
 ## Actions on a cell (offset / search).
-const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter"]
+const WORLD_ACTIONS: Array[StringName] = [&"item", &"turn_into", &"bump", &"shatter", &"spawn_sprite"]
+## Sprites rules may have made that are in the room at once (the original
+## has 12 sprite slots in all); more spawns wait for some to go.
+const MAX_SPAWNED := 16
 ## Value range of the actions that take a value: bounce/push strength,
 ## speeds in subpixels/frame (x: positive = right or as `aim` says; y:
 ## positive = down), form (Capybara.Power), frames, counts, pipe direction
@@ -108,7 +112,7 @@ const ACTION_RANGES := {
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"counter_add": Vector2i(0, LevelState.MAX_COUNTERS - 1), &"timer_start": Vector2i(0, LevelState.MAX_TIMERS - 1),
 	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_bounce": Vector2i(1, 127),
-	&"sprite_walk_speed": Vector2i(0, 64),
+	&"sprite_walk_speed": Vector2i(0, 64), &"spawn_sprite": Vector2i(-127, 127),
 }
 ## What a switch action does (`mode`): on, off, the other way.
 const SWITCH_MODES: Array[StringName] = [&"on", &"off", &"toggle"]
@@ -142,6 +146,8 @@ const OLD_EVENTS := {&"top": &"top", &"below": &"below", &"side": &"side", &"spi
 
 ## The level's switches, counters and timers.
 var state := LevelState.new()
+## Makes the sprites spawn_sprite asks for (set by the game room).
+var factory: SpriteFactory
 var _level: AsciiLevel
 ## Drawn block id -> its rules.
 var _rules: Dictionary = {}
@@ -209,12 +215,13 @@ static func new_action(action := &"bounce") -> Dictionary:
 			value = 48
 		&"sprite_walk_speed":
 			value = 8
-		&"end_level", &"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop":
+		&"end_level", &"spawn_sprite", &"switch", &"counter_set", &"counter_add", &"timer_start", &"timer_stop":
 			value = 0
 	return {
-		"action": action, "value": value, "room": "", "cell": Vector2i.ZERO, "target": &"",
+		"action": action, "value": value, "room": "", "cell": Vector2i.ZERO,
+		"target": &"base:pill_bug" if action == &"spawn_sprite" else &"",
 		"offset": Vector2i.ZERO, "search": 0, "aim": 0, "text": "", "mode": 0,
-		"amount": 60 if action == &"timer_start" else 1, "limit": 0,
+		"amount": 60 if action == &"timer_start" else (0 if action == &"spawn_sprite" else 1), "limit": 0,
 	}
 
 
@@ -355,6 +362,10 @@ static func _action_from_data(data: Variant) -> Dictionary:
 	action.amount = clampi(_number(data.get("amount", action.amount)), -most, most)
 	if action.action == &"item" and not action.target in BlockIds.CONTENTS:
 		return {}
+	if action.action == &"spawn_sprite":
+		if not (action.target in SPRITE_TYPES or SpriteArt.is_custom(action.target)):
+			return {}
+		action.amount = clampi(action.amount, -127, 127)
 	return action
 
 
@@ -898,6 +909,29 @@ func _run_world(action: Dictionary, cell: Vector2i, c: Capybara) -> void:
 			_level.bump_block(cell, c)
 		&"shatter":
 			_level.shatter(cell)
+		&"spawn_sprite":
+			_spawn(action, cell)
+
+
+## A sprite of type `target` with its feet at the bottom of `cell`, facing
+## the capybara, moving at `value` toward it (negative: away) and `amount`
+## up or down (negative: up).
+func _spawn(action: Dictionary, cell: Vector2i) -> void:
+	if factory == null or _level.get_tree().get_nodes_in_group(&"rule_spawned").size() >= MAX_SPAWNED:
+		return
+	var feet := RoomData.feet_of(cell)
+	var node := factory.make({"type": action.target, "cell": cell, "extra": 0, "position": feet})
+	if node == null:
+		return
+	node.add_to_group(&"rule_spawned")
+	node.reset_physics_interpolation()
+	var bug := node as PillBug
+	if bug != null:
+		var toward := 1 if factory.player.global_position.x >= feet.x else -1
+		if action.value != 0:
+			bug.direction = toward * signi(action.value)
+			bug.x_speed = action.value * toward
+		bug.y_speed = action.amount
 
 
 func _run(action: Dictionary, cell: Vector2i, c: Capybara) -> void:

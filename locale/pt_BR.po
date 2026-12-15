@@ -1552,3 +1552,15 @@ msgstr "Contato do Modelo"
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr "Desligado: encostar nele não faz nada sozinho (sem pisão, dano ou pegar); as regras decidem"
+
+msgid "SPRITE_NONE"
+msgstr "Nenhum (só regras)"
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr "Criar sprite"
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr "Velocidade em direção à capivara, em subpixels por quadro (negativo: para longe; quem anda usa a própria velocidade ao tocar o chão)"
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr "Velocidade vertical, em subpixels por quadro (negativo: para cima)"

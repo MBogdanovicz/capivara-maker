@@ -1551,3 +1551,15 @@ msgstr ""
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr ""
+
+msgid "SPRITE_NONE"
+msgstr ""
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr ""
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr ""
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr ""

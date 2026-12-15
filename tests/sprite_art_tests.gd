@@ -25,6 +25,8 @@ func run_all() -> void:
 	await test_rules_bounce_off_without_model_contact()
 	await test_rules_on_own_moments()
 	await test_rules_on_switch()
+	await test_model_less_sprite()
+	await test_spawn_sprite_rule()
 
 
 func _sample() -> Dictionary:
@@ -188,13 +190,14 @@ func test_spin_bounces_off_unstompable_drawn_sprite() -> void:
 		"a spin jump bounces off a drawn sprite that cannot be stomped, unhurt, and leaves it alone")
 
 
-func _spiky(feet: Vector2, props := {&"stompable": false}, rules := []) -> PillBug:
-	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
+func _spiky(feet: Vector2, props := {&"stompable": false}, rules := [], model := &"base:pill_bug") -> PillBug:
+	var sprite := SpriteArt.new_sprite("Spiky", model)
 	sprite.props = props
 	sprite.rules = rules
 	t._level.rules.load_sprites({&"sprite:1": sprite})
 	var factory := SpriteFactory.new(t._level, t._player)
 	factory.drawn = {&"sprite:1": sprite}
+	t._level.rules.factory = factory
 	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": feet}) as PillBug
 	t._level.add_child(bug)
 	bug.global_position = feet
@@ -275,3 +278,38 @@ func test_rules_on_switch() -> void:
 	await t._frames(1)
 	t._check(not is_instance_valid(bug) or bug.mode == PillBug.Mode.DEAD or bug.is_queued_for_deletion(),
 		"a switch-changed rule runs on the drawn sprite")
+
+
+func test_model_less_sprite() -> void:
+	await t._setup(t._flat_map(40))
+	var bug := _spiky(Vector2(200, 64), {}, [_rule(&"player_touch", &"coins", 1)], &"base:none")
+	bug.walk_speed = SpriteTweaks.defaults(&"base:none").walk_speed
+	var x := bug.global_position.x
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	var coins := p.coins
+	p.global_position = Vector2(200, 44)
+	p.y_speed = 32.0
+	await t._frames(12)
+	t._check(p.power == Capybara.Power.BIG and bug.mode == PillBug.Mode.WALK and is_equal_approx(bug.global_position.x, x),
+		"a sprite with no Model stands still and touching it neither hurts nor stomps")
+	t._check(p.coins == coins + 1, "only its rules act (a touch rule gave a coin: %d -> %d)" % [coins, p.coins])
+
+
+func test_spawn_sprite_rule() -> void:
+	await t._setup(t._flat_map(40))
+	var spawn := _rule(&"every_n", &"spawn_sprite", 16)
+	spawn.value = 1
+	spawn.actions[0].offset = Vector2i(0, -2)
+	spawn.actions[0].amount = -32
+	_spiky(Vector2(200, 64), {}, [spawn], &"base:none")
+	t._player.global_position = Vector2(100, 80)
+	await t._frames(2)
+	var made := t.get_tree().get_nodes_in_group(&"rule_spawned")
+	t._check(made.size() >= 1 and made[0] is PillBug, "a spawn rule makes the sprite")
+	if not made.is_empty():
+		var bug: PillBug = made[0]
+		t._check(bug.direction == -1 and bug.y_speed < 0.0, "facing and moving toward the capybara, thrown up (dir %d, y %.0f)" % [bug.direction, bug.y_speed])
+	await t._frames(40)
+	t._check(t.get_tree().get_nodes_in_group(&"rule_spawned").size() <= BlockRules.MAX_SPAWNED, "never more than the spawn limit at once")

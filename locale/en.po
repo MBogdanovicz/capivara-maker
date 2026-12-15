@@ -1557,3 +1557,15 @@ msgstr "Model contact"
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr "Off: touching it does nothing by itself (no stomp, hurt or grab); its rules decide"
+
+msgid "SPRITE_NONE"
+msgstr "None (rules only)"
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr "Make a sprite"
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr "Speed toward the capybara, in subpixels per frame (negative: away; a walker takes its walk speed once on the ground)"
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr "Vertical speed, in subpixels per frame (negative: up)"

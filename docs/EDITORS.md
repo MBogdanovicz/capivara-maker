@@ -225,7 +225,8 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
 Proposal and Marcelo's answers (Dec 14): drawn sprites work like drawn
 blocks. Build order: 1 carryable springboard (fixed sprite, done), 2 format +
 basic editor (done), 3 Tweaker-style properties (done), 4 sprite rules (the block
-rules system, done), 5 sprites with no Model (rules only) and spawning sprites.
+rules system, done), 5 sprites with no Model (rules only) and spawning sprites
+(done).
 
 - `scripts/data/sprite_art.gd` (SpriteArt): a drawn sprite is
   {name, model, width, height (8..32), colors (its own 15), box, states}.
@@ -265,6 +266,14 @@ rules system, done), 5 sprites with no Model (rules only) and spawning sprites.
   (enter pipe, spring) are left out. The "Model contact" property off
   drops the Model's own contact with the capybara (no stomp, hurt or grab),
   so rules decide: e.g. a spiky sprite you bounce off with any jump.
+- Model "None" (`base:none`, SpriteFactory.make_free): a plain body that
+  stands still, with no Model contact, ember/bump-proof, ignoring sprites;
+  its properties and rules make it what it is.
+- Action "Make a sprite" (`spawn_sprite`, a world action: offset/search from
+  the block or sprite): any fixed or drawn sprite type, facing the capybara,
+  with an X speed toward it (negative: away) and a Y speed (projectiles).
+  At most BlockRules.MAX_SPAWNED made by rules at once; off-screen ones are
+  erased by the spawner like other strays.
 - Not yet: the shell-less jabuti that leaves a stomped jabuti keeps the
   default look.
 

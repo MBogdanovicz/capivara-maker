@@ -29,6 +29,7 @@ const USED := {
 	&"base:quero_quero": STILL, &"base:bromeliad": STILL, &"base:fire_lily": STILL,
 	&"base:macaco": [&"player_contact", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
 	&"base:gold_key": OBJECT, &"base:springboard": OBJECT,
+	&"base:none": WALKER,
 }
 
 static var _defaults := {}
@@ -47,8 +48,9 @@ static func defaults(model: StringName) -> Dictionary:
 	var values := {}
 	if bug != null:
 		values = {
-			&"player_contact": true, &"stompable": bug.can_be_stomped(), &"carryable": true, &"ember_proof": bug.ember_proof(),
-			&"bump_proof": model in [&"base:gold_key", &"base:springboard"], &"ignores_sprites": bug.ignores_sprites(),
+			&"player_contact": bug.has_player_contact(), &"stompable": bug.can_be_stomped(), &"carryable": bug.is_carryable(),
+			&"ember_proof": bug.ember_proof(), &"bump_proof": model in [&"base:gold_key", &"base:springboard"] or not bug.is_bumpable(),
+			&"ignores_sprites": bug.ignores_sprites(),
 			&"faces_on_touch": bug.faces_on_touch(), &"goal_coin": GoalCoin._turns_into_coin(bug),
 			&"walk_speed": bug.walk_speed, &"gravity": bug.gravity, &"max_fall": bug.max_fall_speed,
 		}
@@ -114,4 +116,6 @@ static func _make(model: StringName) -> PillBug:
 			bug = GoldKey.new()
 		&"base:springboard":
 			bug = Springboard.new()
+		&"base:none":
+			bug = SpriteFactory.make_free()
 	return bug

@@ -57,6 +57,7 @@ func _ready() -> void:
 	_spawner.name = "Spawner"
 	_factory = SpriteFactory.new(_enemies, _player)
 	_factory.on_keyhole = func(keyhole: Keyhole) -> void: keyhole.opened.connect(_on_keyhole_opened)
+	_level.rules.factory = _factory
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
 	_camera.set_target(_player)
