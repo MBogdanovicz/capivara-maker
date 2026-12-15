@@ -240,6 +240,8 @@ static func _room_to_dict(room: RoomData) -> Dictionary:
 	for object in room.objects:
 		var cell: Vector2i = object.cell
 		var entry := {"type": String(object.type), "x": cell.x, "y": cell.y, "dir": object.dir, "length": object.length}
+		if object.has("exit"):
+			entry.exit = object.exit
 		for key: String in ["id", "label", "link", "bends", "width"]:
 			if object.has(key):
 				entry[key] = object[key].duplicate() if object[key] is Dictionary else object[key]
@@ -377,6 +379,8 @@ static func _read_objects(room: RoomData, data: Variant, where: String, errors: 
 			continue
 		if object.type == &"base:pipe":
 			_read_pipe_link(object, entry, where, errors)
+		elif object.type == &"base:goal" and entry.has("exit"):
+			object.exit = clampi(_int(entry.exit, 0), 0, PackData.MAX_EXITS - 1)
 		room.objects.append(object)
 
 

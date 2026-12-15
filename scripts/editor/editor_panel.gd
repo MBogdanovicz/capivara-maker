@@ -39,6 +39,9 @@ var _shown_tool := -1
 var _shown_art := 0
 var _extra_row: HBoxContainer
 var _extra: SpinBox
+## Replaces the extra number for things that end the level: which exit.
+var _exit_row: HBoxContainer
+var _exit: OptionButton
 var _status: Label
 var _message_frames := 0
 var _open_window: PopupPanel
@@ -63,7 +66,7 @@ var _pack: PackWindow
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	theme = _make_theme()
+	theme = make_theme()
 	_build_tool_bar()
 	_build_palette()
 	_build_status()
@@ -189,8 +192,16 @@ func _build_palette() -> void:
 	_extra = SpinBox.new()
 	_extra.max_value = 255
 	_extra.tooltip_text = &"EDITOR_EXTRA_TIP"
-	_extra.value_changed.connect(func(value: float) -> void: editor.sprite_extra = int(value))
+	_extra.value_changed.connect(_set_extra)
 	_extra_row.add_child(_extra)
+	_exit_row = HBoxContainer.new()
+	column.add_child(_exit_row)
+	var exit_label := Label.new()
+	exit_label.text = &"EDITOR_EXIT"
+	_exit_row.add_child(exit_label)
+	_exit = OptionButton.new()
+	_exit.item_selected.connect(_set_extra)
+	_exit_row.add_child(_exit)
 
 
 func _build_status() -> void:
@@ -326,7 +337,7 @@ func _button(parent: Control, text: StringName, action: Callable) -> Button:
 	return button
 
 
-static func _make_theme() -> Theme:
+static func make_theme() -> Theme:
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	var panel := StyleBoxFlat.new()
@@ -471,12 +482,53 @@ func _refresh() -> void:
 	for button: Button in _actions.get_children():
 		button.disabled = not has_selection
 	_paste.disabled = EditSelection.is_empty(EditorSession.clipboard)
-	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"" and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
+	# The Exit / Extra row: for what is about to be placed, or for the
+	# sprite or goal picked with the select tool.
+	var picked := PickedItem.find(editor) if selecting else {}
+	var type: StringName = picked.get("type", &"")
+	if editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"":
+		type = editor.sprite_type
+	elif editor.tool == LevelEditor.Tool.BLOCKS and editor.block == &"base:goal":
+		type = &"base:goal"
+	var exit_kind := &""
+	if type in [&"base:goal", &"base:goal_tape"]:
+		exit_kind = &"goal"
+	elif type == &"base:keyhole":
+		exit_kind = &"keyhole"
+	_refresh_exit(exit_kind)
+	_extra_row.visible = exit_kind == &"" and type != &"" and SpriteIds.TYPES.get(type, "") != ""
 	_extra.set_value_no_signal(editor.sprite_extra)
 	if _extra_row.visible:
-		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
+		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(type)) + "_EXTRA"
 	if _message_frames == 0:
 		_status.text = _status_text()
+
+
+## The number for the next placed sprite/goal, and for the picked one.
+func _set_extra(value: float) -> void:
+	editor.sprite_extra = int(value)
+	PickedItem.set_value(editor, int(value))
+
+
+## The exit menu: Normal + Secret 1-3 for goals, Secret 1-3 for keyholes
+## (the item index is the stored extra).
+func _refresh_exit(kind: StringName) -> void:
+	_exit_row.visible = kind != &""
+	if kind == &"":
+		return
+	_exit_row.tooltip_text = &"EDITOR_GOAL_EXIT_TIP" if kind == &"goal" else &"SPRITE_KEYHOLE_EXTRA"
+	var names: Array[String] = []
+	for exit in range(1, PackData.MAX_EXITS):
+		names.append(tr(&"EDITOR_EXIT_SECRET") % exit)
+	if kind == &"goal":
+		names.push_front(tr(&"EDITOR_EXIT_NORMAL"))
+	if _exit.item_count != names.size() or _exit.get_item_text(0) != names[0]:
+		_exit.clear()
+		for exit_name in names:
+			_exit.add_item(exit_name)
+	if editor.sprite_extra >= names.size():
+		editor.sprite_extra = 0
+	_exit.select(editor.sprite_extra)
 
 
 func _status_text() -> String:

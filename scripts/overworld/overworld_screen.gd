@@ -4,27 +4,33 @@ extends Node2D
 ## spots, and the capybara walking between them. Jump or spin on a level spot
 ## plays that level; the game comes back here when it ends.
 ##
-## Placeholder look until the map editor draws tiles: plain colors, path
-## lines, round level spots (yellow: one exit, red: two or more).
+## The map is drawn by OverworldDraw (level spots yellow with one exit, red
+## with two or more).
 
 const TILE := OverworldWalker.TILE
-const GROUND := Color(0.36, 0.62, 0.3)
-## Around the map (and behind a map smaller than the screen).
-const SEA := Color(0.22, 0.42, 0.72)
-const PATH := Color(0.86, 0.74, 0.48)
-const SPOT_COLORS := {
-	&"level": Color(0.98, 0.84, 0.2), &"castle": Color(0.6, 0.6, 0.66), &"palace": Color(0.55, 0.4, 0.85),
-	&"star": Color(1, 1, 0.6), &"pipe": Color(0.2, 0.7, 0.3), &"start": Color(0.85, 0.45, 0.3),
-}
-const RED_SPOT := Color(0.9, 0.25, 0.2)
 ## Frames the "game over" line stays on.
 const GAME_OVER_FRAMES := 180
+## Frames each revealed cell takes: measured on the original (a video of
+## Marcelo's, Dec 15: a new path tile every ~14 frames, each fading in over
+## ~10 in steps of 3 frames). The ROM reading (ColorFadeTimer to $40 in 4
+## frames, $04:EAC9/$00:AFA3) gave 6; the video wins.
+const REVEAL_FRAMES := 14
+const REVEAL_FADE_FRAMES := 10
+## Frames between the last cell and the walk to the new spot (video: ~16).
+const WALK_DELAY := 16
+const NO_CELL := Vector2i(-1, -1)
 
 var walker := OverworldWalker.new()
 var _camera: Camera2D
 var _title: Label
 var _info: Label
 var _game_over_frames := 0
+## Frames into the reveal of PackPlay.reveal_queue[0].
+var _reveal_frame := 0
+## Once the reveal ends, the capybara walks by itself to the first spot it
+## showed (like the original after a new path opens); NO_CELL = no walk.
+var _auto_target := NO_CELL
+var _walk_delay := 0
 
 
 func _ready() -> void:
@@ -34,6 +40,11 @@ func _ready() -> void:
 	walker.cell = PackPlay.cell
 	walker.target = PackPlay.cell
 	walker.back_dir = PackPlay.back_dir
+	walker.hidden = PackPlay.hidden_cells()
+	for cell in PackPlay.reveal_queue:
+		if not walker.map.spot_at(cell).is_empty():
+			_auto_target = cell
+			break
 	walker.is_cleared = func(spot: Dictionary) -> bool: return PackPlay.cleared(spot.get("level", ""))
 	_camera = Camera2D.new()
 	_camera.position_smoothing_enabled = false
@@ -66,9 +77,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_editor") and PackPlay.from_editor:
+	if event.is_action_pressed(&"toggle_editor") and PackPlay.editor_scene != "":
+		var back := PackPlay.editor_scene
 		PackPlay.stop()
-		get_tree().change_scene_to_file.call_deferred(EditorSession.EDITOR_SCENE)
+		get_tree().change_scene_to_file.call_deferred(back)
 
 
 func _physics_process(_delta: float) -> void:
@@ -76,8 +88,12 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _game_over_frames > 0:
 		_game_over_frames -= 1
-	if walker.moving():
+	if not PackPlay.reveal_queue.is_empty():
+		_reveal_step()
+	elif walker.moving():
 		walker.step()
+	elif _auto_target != NO_CELL:
+		_auto_walk()
 	elif Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"spin_jump"):
 		_enter_spot()
 	else:
@@ -85,6 +101,44 @@ func _physics_process(_delta: float) -> void:
 	PackPlay.cell = walker.cell
 	PackPlay.back_dir = walker.back_dir
 	_update()
+
+
+## Shows the next cell of the reveal queue; the capybara waits meanwhile.
+func _reveal_step() -> void:
+	_reveal_frame += 1
+	if _reveal_frame < REVEAL_FRAMES:
+		return
+	_reveal_frame = 0
+	walker.hidden.erase(PackPlay.reveal_queue.pop_front())
+	_walk_delay = WALK_DELAY
+
+
+## One leg of the walk to _auto_target (the walker stops at every spot and
+## crossing on the way).
+func _auto_walk() -> void:
+	if _walk_delay > 0:
+		_walk_delay -= 1
+		return
+	var dir := _first_step(walker.cell, _auto_target)
+	if dir == Vector2i.ZERO or not walker.try_walk(dir):
+		_auto_target = NO_CELL
+
+
+## The first step of the shortest walkable way from `from` to `to` (ZERO when
+## there is none or they are the same cell).
+func _first_step(from: Vector2i, to: Vector2i) -> Vector2i:
+	var first := {from: Vector2i.ZERO}
+	var queue: Array[Vector2i] = [from]
+	while not queue.is_empty():
+		var cell: Vector2i = queue.pop_front()
+		if cell == to:
+			return first[cell]
+		for dir in OverworldWalker.DIRECTIONS:
+			var next: Vector2i = cell + dir
+			if not first.has(next) and walker.map.walkable(next) and not walker.hidden.has(next):
+				first[next] = dir if cell == from else first[cell]
+				queue.append(next)
+	return Vector2i.ZERO
 
 
 static func _held_direction() -> Vector2i:
@@ -99,7 +153,13 @@ static func _held_direction() -> Vector2i:
 
 func _enter_spot() -> void:
 	var spot := walker.map.spot_at(walker.cell)
-	if spot.is_empty() or not StringName(spot.model) in OverworldMap.LEVEL_MODELS:
+	if spot.get("target", "") != "" and PackPlay.pack.map(spot.target) != null:
+		set_physics_process(false)
+		ScreenTransition.run(get_tree(), func() -> void:
+			PackPlay.travel(spot.target)
+			get_tree().reload_current_scene(), true)
+		return
+	if spot.is_empty() or not StringName(spot.model) in OverworldMap.LEVEL_MODELS or not PackPlay.pack.levels.has(spot.get("level", "")):
 		return
 	PackPlay.enter(spot.level)
 	set_physics_process(false)
@@ -122,36 +182,9 @@ func _update() -> void:
 
 
 func _draw() -> void:
-	var map := walker.map
-	draw_rect(Rect2(-1024, -1024, map.width * TILE + 2048, map.height * TILE + 2048), SEA)
-	draw_rect(Rect2(0, 0, map.width * TILE, map.height * TILE), GROUND)
-	var half := Vector2(TILE, TILE) / 2.0
-	for y in map.height:
-		for x in map.width:
-			var cell := Vector2i(x, y)
-			if not map.walkable(cell):
-				continue
-			var center := Vector2(cell * TILE) + half
-			draw_circle(center, 3, PATH)
-			for dir: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-				if map.walkable(cell + dir):
-					draw_line(center, center + Vector2(dir * TILE), PATH, 4)
-	for spot in map.spots:
-		_draw_spot(spot, Vector2(spot.x, spot.y) * TILE + half)
-	var at := walker.position()
-	draw_circle(at + Vector2(0, 2), 6, Color(0.45, 0.3, 0.18))
-	draw_circle(at + Vector2(4 if walker.direction.x >= 0 else -4, -2), 3.5, Color(0.55, 0.38, 0.22))
-
-
-func _draw_spot(spot: Dictionary, center: Vector2) -> void:
-	var model := StringName(spot.model)
-	var color: Color = SPOT_COLORS.get(model, Color.WHITE)
-	if model == &"level":
-		var level: LevelData = PackPlay.pack.levels.get(spot.get("level", ""))
-		if PackPlay.exits_total(level) >= 2:
-			color = RED_SPOT
-		draw_circle(center, 5, Color.BLACK)
-		draw_circle(center, 4, color.darkened(0.35) if PackPlay.cleared(spot.level) else color)
-	else:
-		draw_rect(Rect2(center - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
-		draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), color)
+	OverworldDraw.draw_map(self, walker.map, PackPlay.pack, PackPlay.cleared, Engine.get_physics_frames(), walker.hidden)
+	if not PackPlay.reveal_queue.is_empty() and _reveal_frame > 0:
+		var amount := minf(float(_reveal_frame - _reveal_frame % 3 + 3) / REVEAL_FADE_FRAMES, 1.0)  # Steps of 3 frames.
+		var cell: Vector2i = PackPlay.reveal_queue[0]
+		OverworldDraw.draw_appearing(self, walker.map, cell, walker.hidden, PackPlay.pack, PackPlay.cleared, amount)
+	OverworldDraw.draw_capybara(self, walker.position(), walker.direction.x)

@@ -427,7 +427,8 @@ levels (`OverworldMap.auto_layout`, not stored). Maps store paths since pack
 format version 2.
 
 In the level, the goal ends through exit 0 and the keyhole (or the end level
-rule's secret option) through exit 1; then the game returns to the map.
+rule's secret option) through exit 1; then the game returns to the map
+(step 4 lets each of them pick exit 0-3).
 Losing a life follows the player's choice (`GameSettings.death_mode`, F7 until
 a settings menu exists): RETRY (default, Marcelo) restarts the level or its
 midway point, small; MAP goes back to the map. The last life always goes to
@@ -439,7 +440,56 @@ level, through pipes and after losing a life, with the game paused: MOSAIC
 (ROM $00:9F37, 15 steps of 2 frames, brightness 15 -> 0 while the mosaic grows
 to 16 px, then back; to and from the map it only fades, like GMTransitionFade),
 FADE, IRIS or NONE (`GameSettings`, F6). The HUD shows "Exits found/total"
-(total = normal + 1 when the level has a keyhole or a secret end rule).
+(total = the exits the level can end through, `PackPlay.exits_of`).
+
+### Step 3: the map editor
+
+Pack window > "Map…" opens `MapEditor` (scenes/editor/map_editor.tscn, panel
+`MapEditorPanel`); F2 or "Levels" goes back to the level editor. Tools:
+Terrain (ready-made tiles from `OverworldDraw`: grass, water, sand, dirt, rock,
+forest, snow, lava; water/lava ripple), Path, Spots (level, castle, switch
+palace, star, pipe, start; one start per map), Eraser (or right click).
+Clicking a spot selects it: levels, castles and palaces pick a level of the
+pack, stars and pipes pick another map. The Map menu switches maps, adds or
+removes submaps (stars/pipes to a removed map lead nowhere), resizes and
+saves the pack. Undo/redo per stroke. An empty main map starts from the
+ready-made layout. In play, a star or pipe with a target takes the capybara
+to the star/pipe leading back on that map (`PackPlay.travel`); a beaten
+castle is drawn in ruins.
+
+Part 2: "Draw tiles…" (Terrain tool) opens `MapTileWindow`: the pack's own
+tiles (`PackData.map_tiles`, BlockArt pixels: 16x16, up to 8 frames, speed)
+in one of the pack's 8 map palettes of 15 colors (`map_palettes`; the color
+picker changes a palette color for every tile using it). A map cell holds
+`OverworldDraw.READY_TILES` + the drawn tile's index; removing a drawn tile
+turns its cells to grass and moves the later ones down. Drawn tiles are drawn
+over grass (transparent pixels show it). Pack format version 3.
+
+### Step 4: what each exit reveals
+
+A level has up to 4 exits (`PackData.MAX_EXITS`): 0 normal, 1-3 secret.
+The goal object and goal tape sprite have an "Exit" menu (Normal, Secret
+1-3; goal stored as object "exit", tape as its extra), the keyhole's menu
+picks secret 1-3 (its extra 0-2), chosen before placing; a click on a placed
+one with the Select tool picks it (`PickedItem`, outlined) and the menu (or
+the Extra number of any sprite) then changes it, and the "end level" rule action takes normal / secret 1-3.
+`PackPlay.exits_of(level)` lists the exits a level can end through (the
+HUD's total).
+
+In the map editor, a selected level spot shows "Reveals: <exit> (n)": picking
+an exit paints (click/drag adds, right click or Eraser removes) the cells it
+reveals, numbered in order; another tool or spot stops painting. Painting a
+spot also adds its paths: the way from the opening spot first, then the
+paths beyond it up to a crossing or dead end (`OverworldMap.branches`); a
+path to another spot that stays shown stays shown. Stored per
+spot as `reveals` {exit: [cells]} (pack format 3). In play, those cells (path
+and spot) stay hidden and unwalkable until the exit is found; then
+`PackPlay.reveal_queue` shows them one at a time on the map: 14 frames each,
+growing in over 10 in steps of 3 (measured on a video of the original, Dec
+15; the ROM reading of ColorFadeTimer, $04:EAC9/$00:AFA3, suggested 6 and
+did not match). The capybara waits meanwhile; 16 frames after the last cell
+it walks by itself to the first spot revealed (shortest
+walkable way, stopping at each spot or crossing like a normal walk).
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

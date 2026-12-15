@@ -2386,3 +2386,168 @@ msgstr "Back to the map"
 
 msgid "HUD_PLAY_OPTIONS"
 msgstr "Transition (F6): %s   Losing a life (F7): %s"
+
+msgid "PACK_EDIT_MAP"
+msgstr "Map…"
+
+msgid "PACK_EDIT_MAP_TIP"
+msgstr "Edits the pack's overworld map (F2 comes back)"
+
+msgid "MAP_TOOL_TERRAIN"
+msgstr "Terrain"
+
+msgid "MAP_TOOL_TERRAIN_TIP"
+msgstr "Paints the ground (right click: back to grass)"
+
+msgid "MAP_TOOL_PATH"
+msgstr "Path"
+
+msgid "MAP_TOOL_PATH_TIP"
+msgstr "Paints the paths the capybara walks (right click erases)"
+
+msgid "MAP_TOOL_SPOTS"
+msgstr "Spots"
+
+msgid "MAP_TOOL_SPOTS_TIP"
+msgstr "Places levels, castles, palaces, stars, pipes and the start; click a spot to pick what it opens"
+
+msgid "MAP_PATH_HINT"
+msgstr "Drag to draw a path"
+
+msgid "MAP_BACK"
+msgstr "Levels"
+
+msgid "MAP_BACK_TIP"
+msgstr "Back to the level editor (F2)"
+
+msgid "MAP_MAIN"
+msgstr "Main map"
+
+msgid "MAP_SUB"
+msgstr "Submap %s"
+
+msgid "MAP_NEW_SUB"
+msgstr "New submap"
+
+msgid "MAP_REMOVE_SUB"
+msgstr "Remove this submap"
+
+msgid "MAP_SIZE"
+msgstr "Size…"
+
+msgid "MAP_SIZE_TITLE"
+msgstr "Width and height (tiles)"
+
+msgid "MAP_NOWHERE"
+msgstr "(leads nowhere)"
+
+msgid "MAP_SAVE_NEEDS_NAME"
+msgstr "Give the pack a name in the Pack window to save it."
+
+msgid "MAP_STATUS"
+msgstr "%s  %dx%d  (%d, %d)"
+
+msgid "MAP_TILE_GRASS"
+msgstr "Grass"
+
+msgid "MAP_TILE_WATER"
+msgstr "Water"
+
+msgid "MAP_TILE_SAND"
+msgstr "Sand"
+
+msgid "MAP_TILE_DIRT"
+msgstr "Dirt"
+
+msgid "MAP_TILE_ROCK"
+msgstr "Rock"
+
+msgid "MAP_TILE_FOREST"
+msgstr "Forest"
+
+msgid "MAP_TILE_SNOW"
+msgstr "Snow"
+
+msgid "MAP_TILE_LAVA"
+msgstr "Lava"
+
+msgid "MAP_SPOT_LEVEL"
+msgstr "Level"
+
+msgid "MAP_SPOT_CASTLE"
+msgstr "Castle"
+
+msgid "MAP_SPOT_PALACE"
+msgstr "Switch palace"
+
+msgid "MAP_SPOT_STAR"
+msgstr "Warp star"
+
+msgid "MAP_SPOT_PIPE"
+msgstr "Pipe"
+
+msgid "MAP_SPOT_START"
+msgstr "Start"
+
+msgid "MAP_DRAW_TILES"
+msgstr "Draw tiles…"
+
+msgid "MAP_DRAW_TILES_TIP"
+msgstr "Draws the pack's own map tiles in the map palettes"
+
+msgid "MAP_TILES_TITLE"
+msgstr "Map tiles"
+
+msgid "MAP_PALETTE"
+msgstr "Palette %d"
+
+msgid "MAP_COLOR_TIP"
+msgstr "Changes this color for every tile that uses the palette"
+
+msgid "MAP_TRANSPARENT"
+msgstr "Transparent (the grass shows)"
+
+msgid "MAP_NEW_TILE"
+msgstr "Tile %d"
+
+msgid "RULES_EXIT_SECRET_2"
+msgstr "secret exit 2"
+
+msgid "RULES_EXIT_SECRET_3"
+msgstr "secret exit 3"
+
+msgid "EDITOR_GOAL_EXIT_TIP"
+msgstr "Exit of the goal: 0 normal, 1-3 a secret exit"
+
+msgid "SPRITE_KEYHOLE_EXTRA"
+msgstr "0-2: opens secret exit 1-3"
+
+msgid "SPRITE_GOAL_TAPE_EXTRA"
+msgstr "0: normal exit, 1-3: a secret exit"
+
+msgid "MAP_REVEAL_NONE"
+msgstr "Reveals: —"
+
+msgid "MAP_REVEAL_EXIT"
+msgstr "Reveals: %s (%d)"
+
+msgid "MAP_REVEAL_TIP"
+msgstr "What each exit of this level reveals on the map. Pick an exit, then click the cells it shows, in order (right click or eraser takes one away). They stay hidden until the player finds that exit."
+
+msgid "MAP_REVEAL_STATUS"
+msgstr "Painting what the %s exit reveals: click adds, right click removes (%d cells)"
+
+msgid "MAP_EXIT_NORMAL"
+msgstr "normal"
+
+msgid "MAP_EXIT_SECRET"
+msgstr "secret %d"
+
+msgid "EDITOR_EXIT"
+msgstr "Exit"
+
+msgid "EDITOR_EXIT_NORMAL"
+msgstr "Normal"
+
+msgid "EDITOR_EXIT_SECRET"
+msgstr "Secret %d"

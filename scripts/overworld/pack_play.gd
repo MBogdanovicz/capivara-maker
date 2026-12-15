@@ -8,13 +8,12 @@ extends RefCounted
 
 const OVERWORLD_SCENE := "res://scenes/overworld.tscn"
 const EXIT_NORMAL := 0
-## Exits 1..3 are secret. Until levels can pick one, the keyhole and the
-## "end level (secret)" rule action use the first.
+## Exits 1..3 are secret (goals, keyholes and the "end level" rule pick one).
 const EXIT_SECRET := 1
 
 static var pack: PackData = null
-## Started from the editor's pack window (the editor key goes back there).
-static var from_editor := false
+## The editor scene that started it ("" = none): the editor key goes back.
+static var editor_scene := ""
 static var map_id := "main"
 static var cell := Vector2i.ZERO
 ## The only way out of a level spot not cleared yet: back where the
@@ -32,12 +31,14 @@ static var reserve := ReserveBox.EMPTY
 static var midway_level := ""
 ## True once after the last life is lost, for the map to show it.
 static var game_over := false
+## Cells the last exit found reveals, for the map to show one by one.
+static var reveal_queue: Array[Vector2i] = []
 static var _auto_map: OverworldMap = null
 
 
-static func start(new_pack: PackData, editor := false) -> void:
+static func start(new_pack: PackData, editor := "") -> void:
 	pack = new_pack
-	from_editor = editor
+	editor_scene = editor
 	map_id = new_pack.maps[0].id
 	level_id = ""
 	found = {}
@@ -47,6 +48,7 @@ static func start(new_pack: PackData, editor := false) -> void:
 	reserve = ReserveBox.EMPTY
 	midway_level = ""
 	game_over = false
+	reveal_queue.clear()
 	back_dir = Vector2i.ZERO
 	_auto_map = null
 	var map := current_map()
@@ -83,17 +85,44 @@ static func level() -> LevelData:
 	return pack.levels.get(level_id) if playing() else null
 
 
+## Takes the capybara through a star or pipe to map `target`: onto the
+## star or pipe there that leads back, else its start or first spot.
+static func travel(target: String) -> bool:
+	if pack == null or pack.map(target) == null or target == map_id:
+		return false
+	var from := map_id
+	map_id = target
+	_auto_map = null
+	var map := current_map()
+	back_dir = Vector2i.ZERO
+	cell = Vector2i.ZERO
+	var fallback: Dictionary = map.spots[0] if not map.spots.is_empty() else {}
+	for spot in map.spots:
+		if spot.get("target", "") == from:
+			fallback = spot
+			break
+		if spot.model == "start":
+			fallback = spot
+	if not fallback.is_empty():
+		cell = Vector2i(fallback.x, fallback.y)
+	return true
+
+
 static func enter(id: String) -> void:
 	level_id = id
 
 
 ## The level ended through `exit` (EXIT_NORMAL or a secret one).
 static func finish(exit: int) -> void:
+	var before := current_map().revealed_cells(exit_found)
 	var exits: Array = found.get(level_id, [])
 	if not exit in exits:
 		exits.append(exit)
 		exits.sort()
 	found[level_id] = exits
+	for cell in current_map().revealed_cells(exit_found):
+		if not cell in before:
+			reveal_queue.append(cell)
 	if midway_level == level_id:
 		midway_level = ""
 	back_dir = Vector2i.ZERO
@@ -113,6 +142,22 @@ static func died() -> void:
 		midway_level = ""
 
 
+static func exit_found(id: String, exit: int) -> bool:
+	return exit in (found.get(id, []) as Array)
+
+
+## Cells of the map on screen still hidden (not revealed yet, or waiting in
+## the reveal queue).
+static func hidden_cells() -> Dictionary:
+	var map := current_map()
+	var hidden := map.hidden_cells()
+	for cell in map.revealed_cells(exit_found):
+		hidden.erase(cell)
+	for cell in reveal_queue:
+		hidden[cell] = true
+	return hidden
+
+
 static func cleared(id: String) -> bool:
 	return not (found.get(id, []) as Array).is_empty()
 
@@ -121,31 +166,45 @@ static func exits_found(id: String) -> int:
 	return (found.get(id, []) as Array).size()
 
 
-## How many exits a level has: the normal one plus a secret one when it has
-## a keyhole or a rule that ends it through the secret exit.
+## How many exits a level has (exits_of).
 static func exits_total(level: LevelData) -> int:
+	return exits_of(level).size()
+
+
+## The exits a level can end through, sorted: always the normal one, plus
+## each goal's, keyhole's and "end level" rule's.
+static func exits_of(level: LevelData) -> Array[int]:
+	var exits: Array[int] = [EXIT_NORMAL]
 	if level == null:
-		return 0
+		return []
+	var add := func(exit: int) -> void:
+		if exit >= 0 and exit < PackData.MAX_EXITS and not exit in exits:
+			exits.append(exit)
 	for room: RoomData in level.rooms.values():
 		for sprite in room.sprites:
 			if sprite.type == &"base:keyhole":
-				return 2
+				add.call(1 + clampi(sprite.get("extra", 0), 0, PackData.MAX_EXITS - 2))
+			elif sprite.type == &"base:goal_tape":
+				add.call(sprite.get("extra", 0))
+		for object in room.objects:
+			if object.type == &"base:goal":
+				add.call(object.get("exit", EXIT_NORMAL))
 	for group: Dictionary in [level.blocks, level.sprites, level.characters, level.forms]:
 		for art: Variant in group.values():
-			if art is Dictionary and _ends_secret(art.get("rules", [])):
-				return 2
-	return 1
+			if art is Dictionary:
+				_rule_exits(art.get("rules", []), add)
+	exits.sort()
+	return exits
 
 
-static func _ends_secret(rules: Variant) -> bool:
+static func _rule_exits(rules: Variant, add: Callable) -> void:
 	if not rules is Array:
-		return false
+		return
 	for rule: Variant in rules:
 		if rule is Dictionary:
 			for action: Variant in rule.get("actions", []):
-				if action is Dictionary and action.get("action") == &"end_level" and action.get("value", 0) == 1:
-					return true
-	return false
+				if action is Dictionary and action.get("action") == &"end_level":
+					add.call(int(action.get("value", 0)))
 
 
 ## Gives the capybara what it carries into the level.

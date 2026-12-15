@@ -41,6 +41,9 @@ var erasing := false
 var block: StringName = &"base:ground"
 var sprite_type: StringName = &"base:pill_bug"
 var sprite_extra := 0
+## The placed sprite or goal the side panel edits (PickedItem; a click with
+## the select tool picks it), or {}.
+var picked := {}
 ## Properties new platforms get (the last ones chosen).
 var platform_props := MovingPlatform.default_props()
 ## The item the sprite tool puts in blocks ("" = it places sprites).
@@ -198,6 +201,7 @@ func _edit(data: LevelData, room_id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	picked = {}
 	link_from = {}
 	link_to = {}
 	if tool != Tool.SELECT:
@@ -242,6 +246,7 @@ func begin_stroke(erase: bool) -> void:
 	_stroke = []
 	_stroke_active = true
 	_stroke_erase = erase or erasing
+	picked = {}
 	_unlinked = {}
 	_last_cell = NO_CELL
 	_pipe_from = NO_CELL
@@ -346,6 +351,8 @@ func object_preview() -> Dictionary:
 		var rise := _pipe_from.y - _pipe_to.y + 1
 		var shortest: int = MIN_POSTS[block]
 		object.length = rise if rise >= shortest else DEFAULT_POSTS[block]
+		if block == &"base:goal" and sprite_extra > 0:
+			object.exit = clampi(sprite_extra, 0, PackData.MAX_EXITS - 1)  # The extra row picks it.
 	for cell: Vector2i in RoomData.object_cells(object):
 		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			return {}
@@ -677,6 +684,8 @@ func _end_select_stroke() -> void:
 		_move_selection(_select_to - _move_from)
 	elif _select_from != NO_CELL:
 		selection = selection_preview()
+		if _select_to == _select_from:
+			PickedItem.pick_at(self, _select_from)  # A click picks a sprite or goal for the panel.
 	_select_from = NO_CELL
 	_move_from = NO_CELL
 	_overlay.queue_redraw()

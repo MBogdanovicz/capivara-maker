@@ -11,6 +11,7 @@ const MAX_MAPS := 8
 const MAX_FLAGS := 32
 ## The normal exit plus up to 3 secret ones.
 const MAX_EXITS := 4
+const MAX_MAP_TILES := 248
 
 var name := ""
 var author := ""
@@ -22,6 +23,13 @@ var maps: Array[OverworldMap] = []
 var flags: Dictionary = {}
 ## Pack-wide play options (later: save after any level, infinite lives).
 var options: Dictionary = {}
+## The maps' own 8 palettes of 15 colors, shared by every map.
+var map_palettes: Array[PackedColorArray] = BlockArt.default_palettes()
+## Drawn map tiles {name, palette, frames, speed, credits} (BlockArt pixels);
+## a map cell holds OverworldDraw.READY_TILES + their index.
+var map_tiles: Array[Dictionary] = []
+## Goes up on every change to the drawn tiles or palettes (textures cache).
+var art_version := 0
 
 
 func _init() -> void:
@@ -82,6 +90,30 @@ func map(id: String) -> OverworldMap:
 		if each.id == id:
 			return each
 	return null
+
+
+## A new drawn map tile (one transparent frame); its cell index.
+func add_map_tile(tile_name: String) -> int:
+	if map_tiles.size() >= MAX_MAP_TILES:
+		return -1
+	map_tiles.append({"name": tile_name, "palette": 0, "frames": [BlockArt.blank_frame()], "speed": BlockArt.DEFAULT_SPEED, "credits": []})
+	art_version += 1
+	return OverworldDraw.READY_TILES + map_tiles.size() - 1
+
+
+## Removes a drawn tile: its cells turn to grass, later tiles move down one.
+func remove_map_tile(index: int) -> void:
+	var at := index - OverworldDraw.READY_TILES
+	if at < 0 or at >= map_tiles.size():
+		return
+	map_tiles.remove_at(at)
+	for map in maps:
+		for i in map.cells.size():
+			if map.cells[i] == index:
+				map.cells[i] = 0
+			elif map.cells[i] > index:
+				map.cells[i] -= 1
+	art_version += 1
 
 
 ## A copy of one level to play or share alone.

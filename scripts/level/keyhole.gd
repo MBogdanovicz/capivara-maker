@@ -14,6 +14,8 @@ signal opened
 const CONTACT_RECT := Rect2(3, -9, 1, 2)
 
 var is_open := false
+## The secret exit it opens (1-3, PackPlay); the placed sprite's extra + 1.
+var exit := 1
 
 
 func _physics_process(_delta: float) -> void:

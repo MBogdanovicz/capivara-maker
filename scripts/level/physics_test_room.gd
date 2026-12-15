@@ -58,7 +58,7 @@ func _ready() -> void:
 	_spawner = SpriteSpawner.new()
 	_spawner.name = "Spawner"
 	_factory = SpriteFactory.new(_enemies, _player)
-	_factory.on_keyhole = func(keyhole: Keyhole) -> void: keyhole.opened.connect(_on_keyhole_opened)
+	_factory.on_keyhole = func(keyhole: Keyhole) -> void: keyhole.opened.connect(func() -> void: _end_level(keyhole.exit))
 	_level.rules.factory = _factory
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
@@ -73,7 +73,7 @@ func _ready() -> void:
 	_level.teleport_requested.connect(_on_teleport_requested)
 	# Simplified like the keyhole until there is an overworld: both exits
 	# end the level the same way.
-	_level.end_requested.connect(func(secret: bool) -> void: _end_level(PackPlay.EXIT_SECRET if secret else PackPlay.EXIT_NORMAL))
+	_level.end_requested.connect(_end_level)
 	_message_box = MessageBox.new()
 	add_child(_message_box)
 	if PackPlay.playing():
@@ -194,11 +194,12 @@ func _on_midway_reached() -> void:
 	_player.reach_midway()
 
 
-func _on_goal_reached(_broke_tape: bool) -> void:
+## The goal tape was crossed: the level ends through the goal's `exit`.
+func _on_goal_reached(exit: int) -> void:
 	if level_cleared:
 		return
 	level_cleared = true
-	_exit = PackPlay.EXIT_NORMAL
+	_exit = exit
 	_goal_timer = GOAL_FRAMES
 	GoalCoin.convert_all(get_tree(), _enemies, _view_rect())
 	var walk := PlayerInput.new()
@@ -207,14 +208,9 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 	CharacterLook.celebrate(_player)
 
 
-## The key went into the keyhole: everything stops and the level ends
-## through its secret exit (simplified: no spotlight; outside a pack the
-## level restarts).
-func _on_keyhole_opened() -> void:
-	_end_level(PackPlay.EXIT_SECRET)
-
-
-## Ends the level like the keyhole does, through `exit`.
+## The key went into the keyhole (or a rule ended the level): everything
+## stops and the level ends through `exit` (simplified: no spotlight;
+## outside a pack the level restarts).
 func _end_level(exit: int) -> void:
 	if level_cleared:
 		return
@@ -443,7 +439,8 @@ func _spawn_goals() -> void:
 			var tape := GoalTape.new()
 			_goals.add_child(tape)
 			tape.setup(RoomData.feet_of(sprite.cell))
-			tape.reached.connect(_on_goal_reached)
+			var exit: int = clampi(sprite.get("extra", 0), 0, PackData.MAX_EXITS - 1)
+			tape.reached.connect(func(_broke: bool) -> void: _on_goal_reached(exit))
 	# Goal objects: the tape starts in the middle column one cell above the
 	# bottom (as the reference level places it) and travels to the top.
 	for object in _room.objects:
@@ -452,4 +449,5 @@ func _spawn_goals() -> void:
 			_goals.add_child(tape)
 			tape.turn_frames = GoalTape.travel_for(object.length)
 			tape.setup(RoomData.feet_of(object.cell + Vector2i(1, -1)))
-			tape.reached.connect(_on_goal_reached)
+			var exit: int = object.get("exit", PackPlay.EXIT_NORMAL)
+			tape.reached.connect(func(_broke: bool) -> void: _on_goal_reached(exit))

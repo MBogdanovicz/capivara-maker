@@ -51,7 +51,7 @@ signal message_requested(text: String)
 ## A block rule sends the capybara to `feet` in room `room` (BlockRules).
 signal teleport_requested(room: String, feet: Vector2)
 ## A block rule ends the level (through its secret exit when `secret`).
-signal end_requested(secret: bool)
+signal end_requested(exit: int)
 
 enum Content { NONE, COIN, GROW, POWER, KITE, VINE, EGG, DRAWN }
 

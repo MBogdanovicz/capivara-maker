@@ -16,6 +16,7 @@ var _list: ItemList
 var _ids: Array[String] = []
 var _add: Button
 var _play: Button
+var _map: Button
 var _row_buttons: Array[Button] = []
 var _status: Label
 var _open_menu: PopupMenu
@@ -68,6 +69,8 @@ func _ready() -> void:
 	_button(files, &"PACK_SAVE", save)
 	_play = _button(files, &"PACK_PLAY", play)
 	_play.tooltip_text = &"PACK_PLAY_TIP"
+	_map = _button(files, &"PACK_EDIT_MAP", edit_map)
+	_map.tooltip_text = &"PACK_EDIT_MAP_TIP"
 	_status = Label.new()
 	_status.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_status.custom_minimum_size.x = LIST_SIZE.x
@@ -100,14 +103,9 @@ func save() -> bool:
 		_status.text = tr(&"PACK_NEEDS_NAME")
 		_name.grab_focus()
 		return false
-	DirAccess.make_dir_recursive_absolute(EditorSession.PACKS_DIR)
-	if PackFormat.save_file(pack, EditorSession.pack_path(pack_name)) != OK:
+	if EditorSession.save_pack() != OK:
 		_say(tr(&"EDITOR_SAVE_FAILED") % pack_name)
 		return false
-	EditorSession.pack_file = pack_name
-	EditorSession.pack_dirty = false
-	if EditorSession.in_pack():
-		EditorSession.dirty = false
 	_say(tr(&"EDITOR_SAVED") % pack_name)
 	editor.changed.emit()
 	return true
@@ -119,8 +117,16 @@ func play() -> void:
 	if pack == null or pack.levels.is_empty():
 		return
 	EditorSession.playtesting = false
-	PackPlay.start(pack, true)
+	PackPlay.start(pack, EditorSession.EDITOR_SCENE)
 	editor.get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+
+
+## Opens the map editor on the pack's maps (the level stays open in memory).
+func edit_map() -> void:
+	if EditorSession.pack == null:
+		return
+	hide()
+	editor.get_tree().change_scene_to_file.call_deferred(EditorSession.MAP_EDITOR_SCENE)
 
 
 func _say(text: String) -> void:
@@ -159,6 +165,7 @@ func _refresh_buttons() -> void:
 		button.disabled = none
 	_add.disabled = EditorSession.pack != null and EditorSession.pack.levels.size() >= PackData.MAX_LEVELS
 	_play.disabled = EditorSession.pack == null or EditorSession.pack.levels.is_empty()
+	_map.disabled = EditorSession.pack == null
 
 
 func _selected() -> String:
