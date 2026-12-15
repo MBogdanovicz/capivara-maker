@@ -200,9 +200,9 @@ func _condition_line(lines: VBoxContainer, rule: Dictionary, c: int) -> void:
 		&"sprite_is":
 			_choice(row, BlockRules.SPRITE_TYPES.map(func(type: StringName) -> String: return tr(EditorOverlay.sprite_name_key(type))),
 				condition.value, set_value)
-		&"x_speed_above", &"y_speed_above", &"random":
+		&"x_speed_above", &"y_speed_above", &"random", &"capybara_near":
 			var values: Vector2i = BlockRules.CONDITION_RANGES[condition.kind]
-			var tip := &"" if condition.kind == &"random" else &"RULES_SPEED_TIP"
+			var tip := &"" if condition.kind == &"random" else (&"RULES_NEAR_TIP" if condition.kind == &"capybara_near" else &"RULES_SPEED_TIP")
 			_number(row, values, condition.value, tip, set_value)
 	_button(row, &"✕", func() -> void: _edit(func() -> void: rule.conditions.remove_at(c))).tooltip_text = &"RULES_DELETE_LINE"
 	if condition.kind == &"counter_is":
@@ -263,6 +263,13 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 				func(i: int) -> void: _edit(func() -> void: action.mode = i))
 			_number(row, BlockRules.ACTION_RANGES[&"spring"], action.value, &"RULES_SPRING_TIP", set_value)
 			_number(row, Vector2i(0, 128), action.limit, &"RULES_SPRING_HIGH_TIP", func(v: int) -> void: _edit(func() -> void: action.limit = v))
+		&"spawn_sprite":
+			var types := _spawn_types()
+			var labels: Array = types.map(func(type: StringName) -> String:
+				return editor.level.sprites[type].name if SpriteArt.is_custom(type) else tr(EditorOverlay.sprite_name_key(type)))
+			_choice(row, labels, maxi(0, types.find(action.target)), func(i: int) -> void: _edit(func() -> void: action.target = types[i]))
+			_number(row, BlockRules.ACTION_RANGES[&"spawn_sprite"], action.value, &"RULES_SPAWN_X_TIP", set_value)
+			_number(row, Vector2i(-127, 127), action.amount, &"RULES_SPAWN_Y_TIP", func(v: int) -> void: _edit(func() -> void: action.amount = v))
 		&"message":
 			var text := LineEdit.new()
 			text.max_length = BlockRules.MAX_MESSAGE
@@ -294,6 +301,14 @@ func _where_line(lines: VBoxContainer, action: Dictionary) -> void:
 		func(i: int) -> void: _edit(func() -> void: action.search = i)).tooltip_text = tr(&"RULES_SEARCH_TIP")
 	if action.search != 0:
 		_number(row, Vector2i(0, BlockRules.MAX_SEARCH), action.limit, &"RULES_LIMIT_TIP", func(v: int) -> void: _edit(func() -> void: action.limit = v))
+
+
+## What spawn_sprite can make: the fixed sprites, then the level's drawn ones.
+func _spawn_types() -> Array[StringName]:
+	var types: Array[StringName] = BlockRules.SPRITE_TYPES.duplicate()
+	if editor != null and editor.level != null:
+		types.append_array(editor.level.sprites.keys())
+	return types
 
 
 func _triggers() -> Array[StringName]:

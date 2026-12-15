@@ -57,6 +57,7 @@ func _ready() -> void:
 	_spawner.name = "Spawner"
 	_factory = SpriteFactory.new(_enemies, _player)
 	_factory.on_keyhole = func(keyhole: Keyhole) -> void: keyhole.opened.connect(_on_keyhole_opened)
+	_level.rules.factory = _factory
 	_spawner.factory = _make_sprite
 	add_child(_spawner)
 	_camera.set_target(_player)
@@ -95,6 +96,7 @@ func _physics_process(_delta: float) -> void:
 		return
 	_keep_player_inside()
 	_spawner.tick(_view_rect())
+	_level.rules.view = _view_rect()
 	if _player.global_position.y > _level.bounds.end.y + 64.0:
 		_on_player_died()
 	elif Input.is_action_just_pressed(&"reset_player"):

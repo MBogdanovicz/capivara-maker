@@ -27,7 +27,7 @@ const MAX_SPEED := 120
 ## Fixed sprites a drawn one can take its behavior from.
 const MODELS: Array[StringName] = [
 	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
-	&"base:fire_lily", &"base:macaco", &"base:gold_key", &"base:springboard",
+	&"base:fire_lily", &"base:macaco", &"base:gold_key", &"base:springboard", &"base:none",
 ]
 ## The looks each Model shows (SpriteLook.state_of() picks one).
 const STATES := {
@@ -40,6 +40,7 @@ const STATES := {
 	&"base:macaco": [&"walk"],
 	&"base:gold_key": [&"idle"],
 	&"base:springboard": [&"up", &"half", &"down"],
+	&"base:none": [&"idle"],
 }
 ## Ready sizes (the editor's menu).
 const SIZES: Array[Vector2i] = [Vector2i(16, 16), Vector2i(16, 24), Vector2i(16, 32), Vector2i(24, 24), Vector2i(32, 16), Vector2i(32, 32)]

@@ -1551,3 +1551,45 @@ msgstr ""
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr ""
+
+msgid "SPRITE_NONE"
+msgstr ""
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr ""
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr ""
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_MODEL"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_SMUSHED"
+msgstr ""
+
+msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
+msgstr ""
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr ""
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr ""
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr ""
+
+msgid "RULES_NEAR_TIP"
+msgstr ""
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr ""

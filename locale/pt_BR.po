@@ -1552,3 +1552,45 @@ msgstr "Contato do Modelo"
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr "Desligado: encostar nele não faz nada sozinho (sem pisão, dano ou pegar); as regras decidem"
+
+msgid "SPRITE_NONE"
+msgstr "Nenhum (só regras)"
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr "Criar sprite"
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr "Velocidade em direção à capivara, em subpixels por quadro (negativo: para longe; quem anda usa a própria velocidade ao tocar o chão)"
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr "Velocidade vertical, em subpixels por quadro (negativo: para cima)"
+
+msgid "SPRITES_PROP_STOMP_RESULT"
+msgstr "Ao ser pisado"
+
+msgid "SPRITES_PROP_STOMP_RESULT_TIP"
+msgstr "O que o pisão faz com ele (se pode ser pisado): o do Modelo, fica esmagado, ou cai direto para fora da tela (como uma bala)"
+
+msgid "SPRITES_PROP_STOMP_RESULT_MODEL"
+msgstr "Do Modelo"
+
+msgid "SPRITES_PROP_STOMP_RESULT_SMUSHED"
+msgstr "Esmagado"
+
+msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
+msgstr "Cai da tela"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr "Atravessa blocos"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr "Passa por blocos e paredes sem tocar neles (como uma bala); com gravidade, cai através do chão"
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr "Capivara perto"
+
+msgid "RULES_NEAR_TIP"
+msgstr "No máximo esta distância em pixels para o lado do bloco ou sprite (16 = encostada, como o canhão de balas do original)"
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr "Na tela"

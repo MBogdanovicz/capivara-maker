@@ -21,6 +21,12 @@ static func attach(node: Node2D, sprite: Dictionary) -> void:
 	if bug != null:
 		bug.contact_box = SpriteArt.contact_rect(sprite)
 	SpriteTweaks.apply(node, sprite.get("props", {}))
+	if bug != null and sprite.model == &"base:none":
+		# With no Model it starts moving at once, at its walk speed toward
+		# the capybara (it faces it when made), also in the air: a bullet
+		# placed in the level flies (in the original, the way it goes is
+		# picked from the player's side when it is loaded).
+		bug.x_speed = bug.walk_speed * bug.direction
 
 
 ## The Model state `host` shows now (one of `states`).
@@ -68,5 +74,10 @@ func _draw() -> void:
 	var flip := bug != null and bug.direction < 0
 	var dead := bug != null and bug.mode == PillBug.Mode.DEAD
 	var half := Vector2(art.width, art.height) / 2.0
+	if bug != null and bug.smushed:
+		# Smushed flat on its feet.
+		draw_set_transform(Vector2(0, -half.y / 2.0), 0.0, Vector2(-1.0 if flip else 1.0, 0.5))
+		draw_texture(texture, -half)
+		return
 	draw_set_transform(Vector2(0, -half.y), 0.0, Vector2(-1.0 if flip else 1.0, -1.0 if dead else 1.0))
 	draw_texture(texture, -half)

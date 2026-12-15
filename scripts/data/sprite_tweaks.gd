@@ -5,14 +5,17 @@ extends RefCounted
 ## the ones it changes, SpriteArt "props"). In game they are PillBug.tweaks
 ## (the yes/no ones) and the movement values.
 
-## name -> [kind, low, high] (kind "bool" or "int"; ranges for "int").
+## name -> [kind, low, high] (kind "bool", "int" with its range, or "enum"
+## with its choices, stored as the index).
 const PROPS := {
 	&"player_contact": ["bool"],
 	&"stompable": ["bool"],
+	&"stomp_result": ["enum", [&"model", &"smushed", &"falls"]],
 	&"carryable": ["bool"],
 	&"ember_proof": ["bool"],
 	&"bump_proof": ["bool"],
 	&"ignores_sprites": ["bool"],
+	&"through_blocks": ["bool"],
 	&"faces_on_touch": ["bool"],
 	&"goal_coin": ["bool"],
 	&"walk_speed": ["int", 0, 64],
@@ -20,15 +23,17 @@ const PROPS := {
 	&"max_fall": ["int", 0, 127],
 }
 ## The properties each Model uses (the others would change nothing).
-const WALKER := [&"player_contact", &"stompable", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch",
+const WALKER := [&"player_contact", &"stompable", &"stomp_result", &"carryable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"through_blocks",
+	&"faces_on_touch",
 	&"goal_coin", &"walk_speed", &"gravity", &"max_fall"]
-const STILL := [&"player_contact", &"stompable", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
+const STILL := [&"player_contact", &"stompable", &"stomp_result", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"]
 const OBJECT := [&"player_contact", &"carryable", &"ember_proof", &"ignores_sprites", &"goal_coin", &"gravity", &"max_fall"]
 const USED := {
 	&"base:pill_bug": WALKER, &"base:jabuti": WALKER, &"base:jabuti_winged": WALKER,
 	&"base:quero_quero": STILL, &"base:bromeliad": STILL, &"base:fire_lily": STILL,
 	&"base:macaco": [&"player_contact", &"ember_proof", &"bump_proof", &"ignores_sprites", &"faces_on_touch", &"goal_coin"],
 	&"base:gold_key": OBJECT, &"base:springboard": OBJECT,
+	&"base:none": WALKER,
 }
 
 static var _defaults := {}
@@ -47,8 +52,10 @@ static func defaults(model: StringName) -> Dictionary:
 	var values := {}
 	if bug != null:
 		values = {
-			&"player_contact": true, &"stompable": bug.can_be_stomped(), &"carryable": true, &"ember_proof": bug.ember_proof(),
-			&"bump_proof": model in [&"base:gold_key", &"base:springboard"], &"ignores_sprites": bug.ignores_sprites(),
+			&"stomp_result": int(bug.tweaks.get(&"stomp_result", 0)),
+			&"player_contact": bug.has_player_contact(), &"stompable": bug.can_be_stomped(), &"carryable": bug.is_carryable(),
+			&"ember_proof": bug.ember_proof(), &"bump_proof": model in [&"base:gold_key", &"base:springboard"] or not bug.is_bumpable(),
+			&"ignores_sprites": bug.ignores_sprites(), &"through_blocks": false,
 			&"faces_on_touch": bug.faces_on_touch(), &"goal_coin": GoalCoin._turns_into_coin(bug),
 			&"walk_speed": bug.walk_speed, &"gravity": bug.gravity, &"max_fall": bug.max_fall_speed,
 		}
@@ -70,6 +77,8 @@ static func clean(model: StringName, props: Variant) -> Dictionary:
 		var spec: Array = PROPS[name]
 		if spec[0] == "bool" and value is bool:
 			out[name] = value
+		elif spec[0] == "enum" and (value is int or value is float):
+			out[name] = clampi(int(value), 0, (spec[1] as Array).size() - 1)
 		elif spec[0] == "int" and (value is int or value is float):
 			out[name] = clampi(int(value), spec[1], spec[2])
 	return out
@@ -114,4 +123,6 @@ static func _make(model: StringName) -> PillBug:
 			bug = GoldKey.new()
 		&"base:springboard":
 			bug = Springboard.new()
+		&"base:none":
+			bug = SpriteFactory.make_free()
 	return bug

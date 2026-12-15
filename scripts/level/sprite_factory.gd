@@ -20,6 +20,18 @@ func _init(sprite_parent: Node2D, capybara: Capybara) -> void:
 	player = capybara
 
 
+## The body of a sprite with no Model (only a drawn sprite uses it): it
+## stands still and nothing touches it until its properties or rules say so.
+static func make_free() -> PillBug:
+	var bug: PillBug = PillBugScene.instantiate()
+	bug.walk_speed = 0
+	bug.tweaks = {
+		&"player_contact": false, &"stompable": false, &"carryable": false, &"ember_proof": true, &"bump_proof": true,
+		&"ignores_sprites": true, &"faces_on_touch": false,
+	}
+	return bug
+
+
 ## The node, or null for a type this factory does not make.
 func make(entry: Dictionary) -> Node2D:
 	if drawn.has(entry.type):
@@ -80,6 +92,12 @@ func make(entry: Dictionary) -> Node2D:
 			parent.add_child(kite)
 			kite.rest_kite(feet)
 			node = kite
+		&"base:none":
+			var free := make_free()
+			parent.add_child(free)
+			free.global_position = feet
+			free.face_toward(player.global_position.x)
+			node = free
 		&"base:gold_key":
 			var key := GoldKey.new()
 			parent.add_child(key)

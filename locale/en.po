@@ -1557,3 +1557,45 @@ msgstr "Model contact"
 
 msgid "SPRITES_PROP_PLAYER_CONTACT_TIP"
 msgstr "Off: touching it does nothing by itself (no stomp, hurt or grab); its rules decide"
+
+msgid "SPRITE_NONE"
+msgstr "None (rules only)"
+
+msgid "RULES_ACTION_SPAWN_SPRITE"
+msgstr "Make a sprite"
+
+msgid "RULES_SPAWN_X_TIP"
+msgstr "Speed toward the capybara, in subpixels per frame (negative: away; a walker takes its walk speed once on the ground)"
+
+msgid "RULES_SPAWN_Y_TIP"
+msgstr "Vertical speed, in subpixels per frame (negative: up)"
+
+msgid "SPRITES_PROP_STOMP_RESULT"
+msgstr "When stomped"
+
+msgid "SPRITES_PROP_STOMP_RESULT_TIP"
+msgstr "What a stomp does to it (if it can be stomped): the Model's own, smushed flat, or falls straight off the screen (like a bullet)"
+
+msgid "SPRITES_PROP_STOMP_RESULT_MODEL"
+msgstr "Model's"
+
+msgid "SPRITES_PROP_STOMP_RESULT_SMUSHED"
+msgstr "Smushed"
+
+msgid "SPRITES_PROP_STOMP_RESULT_FALLS"
+msgstr "Falls off"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS"
+msgstr "Through blocks"
+
+msgid "SPRITES_PROP_THROUGH_BLOCKS_TIP"
+msgstr "Moves through blocks and walls without touching them (like a bullet); with gravity it falls through the floor"
+
+msgid "RULES_COND_CAPYBARA_NEAR"
+msgstr "Capybara near"
+
+msgid "RULES_NEAR_TIP"
+msgstr "At most this many pixels to the side of the block or sprite (16 = touching it, like the original's bullet cannon)"
+
+msgid "RULES_COND_ON_SCREEN"
+msgstr "On screen"
