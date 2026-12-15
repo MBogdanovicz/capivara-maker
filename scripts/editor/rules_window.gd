@@ -249,7 +249,7 @@ func _action_line(lines: VBoxContainer, index: int, a: int) -> void:
 		&"enter_pipe":
 			_choice(row, _labels("RULES_PIPE_", PIPE_DIRS), action.value, set_value)
 		&"end_level":
-			_choice(row, _labels("RULES_EXIT_", [&"normal", &"secret"]), action.value, set_value)
+			_choice(row, _labels("RULES_EXIT_", [&"normal", &"secret", &"secret_2", &"secret_3"]), action.value, set_value)
 		&"switch":
 			_choice(row, _state_names("switches"), action.value, set_value)
 			_choice(row, _labels("RULES_SWITCH_", BlockRules.SWITCH_MODES), action.mode,

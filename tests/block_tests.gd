@@ -526,7 +526,7 @@ func test_exit_pipe() -> void:
 	level.build(t._flat_map(14))
 	level.refresh_cell(Vector2i(6, 5), &"level:1")
 	var ended: Array = []
-	level.end_requested.connect(func(secret: bool) -> void: ended.append(secret))
+	level.end_requested.connect(func(exit: int) -> void: ended.append(exit))
 	t._player.global_position = Vector2(6 * 16 + 8, 5 * 16)
 	await t._frames(3)
 	t._input.down_held = true
@@ -534,7 +534,7 @@ func test_exit_pipe() -> void:
 	t._input.down_held = false
 	t._check(t._player.pipe.is_entering() and ended.is_empty(), "down on the exit pipe goes in first")
 	await t._wait_for(func() -> bool: return not ended.is_empty(), 60)
-	t._check(ended == [false], "then the level ends through its normal exit")
+	t._check(ended == [0], "then the level ends through its normal exit")
 
 
 func _state_defs() -> Dictionary:

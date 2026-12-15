@@ -10,7 +10,8 @@ extends RefCounted
 ##            "spots": [{"x", "y", "model", "level"?, "target"?}]}]}
 
 const FORMAT := "capivara-pack"
-## 2: maps have "paths". 3: "map_palettes" and drawn "map_tiles".
+## 2: maps have "paths". 3: "map_palettes", drawn "map_tiles" and what each
+## level spot's exits reveal ("reveals").
 const VERSION := 3
 const MAX_ID := 16
 const MAX_SPOTS := 1024
@@ -58,7 +59,7 @@ static func to_dict(pack: PackData) -> Dictionary:
 			"cells": LevelFormat.encode_runs(map.cells),
 			"paths": LevelFormat.encode_runs(PackedInt32Array(Array(map.paths))),
 			"music": map.music,
-			"spots": map.spots.duplicate(true),
+			"spots": map.spots.map(_spot_to_dict),
 		})
 	return {
 		"format": FORMAT,
@@ -194,6 +195,38 @@ static func _read_map(data: Variant, pack: PackData, errors: Array[String]) -> O
 	return map
 
 
+static func _spot_to_dict(spot: Dictionary) -> Dictionary:
+	var out := spot.duplicate(true)
+	if spot.has("reveals"):
+		var reveals := {}
+		for exit: int in spot.reveals:
+			reveals[str(exit)] = (spot.reveals[exit] as Array).map(func(c: Vector2i) -> Array: return [c.x, c.y])
+		out.reveals = reveals
+	return out
+
+
+## Exit -> revealed cells, or null when damaged.
+static func _read_reveals(data: Variant, map: OverworldMap) -> Variant:
+	if not data is Dictionary:
+		return null
+	var reveals := {}
+	for key: Variant in data:
+		var exit := _int(int(key) if key is String and (key as String).is_valid_int() else -1, -1)
+		var cells: Variant = data[key]
+		if exit < 0 or exit >= PackData.MAX_EXITS or not cells is Array or (cells as Array).size() > MAX_SPOTS:
+			return null
+		var list: Array[Vector2i] = []
+		for pair: Variant in cells:
+			if not pair is Array or (pair as Array).size() != 2:
+				return null
+			var cell := Vector2i(_int(pair[0], -1), _int(pair[1], -1))
+			if not map.has_cell(cell):
+				return null
+			list.append(cell)
+		reveals[exit] = list
+	return reveals
+
+
 ## Tiles and paths, false when damaged.
 static func _read_tiles(map: OverworldMap, d: Dictionary, where: String, errors: Array[String], map_tile_count: int) -> bool:
 	var count := map.width * map.height
@@ -224,6 +257,12 @@ static func _read_spot(data: Variant, map: OverworldMap, pack: PackData, where: 
 			errors.append("%s: spot at %d,%d opens the missing level '%s'" % [where, cell.x, cell.y, str(d.get("level"))])
 			return {}
 		spot.level = level
+		if d.has("reveals"):
+			var reveals: Variant = _read_reveals(d.reveals, map)
+			if reveals == null:
+				errors.append("%s: what the spot at %d,%d reveals is damaged" % [where, cell.x, cell.y])
+				return {}
+			spot.reveals = reveals
 	elif model == &"star" or model == &"pipe":
 		spot.target = _id(d.get("target", ""))
 	return spot

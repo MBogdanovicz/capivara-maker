@@ -2504,3 +2504,36 @@ msgstr "Transparente (aparece a grama)"
 
 msgid "MAP_NEW_TILE"
 msgstr "Tile %d"
+
+msgid "RULES_EXIT_SECRET_2"
+msgstr "saída secreta 2"
+
+msgid "RULES_EXIT_SECRET_3"
+msgstr "saída secreta 3"
+
+msgid "EDITOR_GOAL_EXIT_TIP"
+msgstr "Saída da chegada: 0 normal, 1-3 uma saída secreta"
+
+msgid "SPRITE_KEYHOLE_EXTRA"
+msgstr "0-2: abre a saída secreta 1-3"
+
+msgid "SPRITE_GOAL_TAPE_EXTRA"
+msgstr "0: saída normal, 1-3: uma saída secreta"
+
+msgid "MAP_REVEAL_NONE"
+msgstr "Revela: —"
+
+msgid "MAP_REVEAL_EXIT"
+msgstr "Revela: %s (%d)"
+
+msgid "MAP_REVEAL_TIP"
+msgstr "O que cada saída desta fase revela no mapa. Escolha uma saída e clique nas células que ela mostra, em ordem (botão direito ou borracha tira uma). Elas ficam escondidas até o jogador achar essa saída."
+
+msgid "MAP_REVEAL_STATUS"
+msgstr "Pintando o que a saída %s revela: clique põe, botão direito tira (%d células)"
+
+msgid "MAP_EXIT_NORMAL"
+msgstr "normal"
+
+msgid "MAP_EXIT_SECRET"
+msgstr "secreta %d"

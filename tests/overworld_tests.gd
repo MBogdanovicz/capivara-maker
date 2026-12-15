@@ -18,6 +18,8 @@ func run_all() -> void:
 	test_paths_saved()
 	test_progress()
 	test_exits_total()
+	test_reveals()
+	await test_reveal_animation()
 	await test_transition()
 
 
@@ -157,6 +159,73 @@ func test_exits_total() -> void:
 	var block := {"rules": [{"actions": [{"action": &"end_level", "value": 1}]}]}
 	other.blocks[&"level:1"] = block
 	t._check(PackPlay.exits_total(other) == 2, "so does a rule that ends the level through the secret exit")
+	var many := LevelEditor.blank_level()
+	many.first_room().objects.append({"type": &"base:goal", "cell": Vector2i(9, 9), "dir": 0, "length": 4, "exit": 2})
+	many.first_room().sprites.append({"type": &"base:keyhole", "cell": Vector2i(5, 5), "extra": 2})
+	t._check(PackPlay.exits_of(many) == [0, 2, 3], "goals and keyholes pick their exit: %s" % str(PackPlay.exits_of(many)))
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(many), errors)
+	t._check(back != null and back.first_room().objects[-1].get("exit") == 2, "a goal's exit is saved (%s)" % ", ".join(errors))
+
+
+## A map where level 1 (at 2,1) reveals the way to level 2 through its
+## secret exit: start 1,1 - level 1 at 2,1 - path 3,1 - level 2 at 4,1.
+func _reveal_pack() -> PackData:
+	var pack := _pack(2)
+	var map := pack.maps[0]
+	map.spots.append({"x": 1, "y": 1, "model": "start"})
+	map.spots.append({"x": 2, "y": 1, "model": "level", "level": "1", "reveals": {1: [Vector2i(3, 1), Vector2i(4, 1)]}})
+	map.spots.append({"x": 4, "y": 1, "model": "level", "level": "2"})
+	map.set_path(Vector2i(3, 1), true)
+	return pack
+
+
+func test_reveals() -> void:
+	var pack := _reveal_pack()
+	var errors: Array[String] = []
+	var back := PackFormat.from_json(PackFormat.to_json(pack), errors)
+	var reveals: Dictionary = back.maps[0].spot_at(Vector2i(2, 1)).get("reveals", {}) if back != null else {}
+	t._check(reveals.get(1) == [Vector2i(3, 1), Vector2i(4, 1)], "what an exit reveals is saved, in order (%s)" % ", ".join(errors))
+	PackPlay.start(pack)
+	var hidden := PackPlay.hidden_cells()
+	t._check(hidden.has(Vector2i(3, 1)) and hidden.has(Vector2i(4, 1)) and hidden.size() == 2, "revealed cells start hidden")
+	var walker := _walker(pack.maps[0], Vector2i(2, 1))
+	walker.hidden = hidden
+	t._check(not walker.try_walk(Vector2i.RIGHT), "no walking onto hidden cells")
+	PackPlay.enter("1")
+	PackPlay.finish(PackPlay.EXIT_NORMAL)
+	t._check(PackPlay.reveal_queue.is_empty(), "the normal exit reveals nothing here")
+	PackPlay.enter("1")
+	PackPlay.finish(PackPlay.EXIT_SECRET)
+	t._check(PackPlay.reveal_queue == [Vector2i(3, 1), Vector2i(4, 1)], "finding the secret exit queues its cells in order")
+	t._check(PackPlay.hidden_cells().size() == 2, "they stay hidden until the map shows them")
+	PackPlay.reveal_queue.clear()
+	t._check(PackPlay.hidden_cells().is_empty(), "then they are shown for good")
+	PackPlay.enter("1")
+	PackPlay.finish(PackPlay.EXIT_SECRET)
+	t._check(PackPlay.reveal_queue.is_empty(), "an exit found again reveals nothing new")
+	pack.maps[0].spot_at(Vector2i(2, 1)).reveals[1].append(Vector2i(20, 1))
+	pack.maps[0].resize(16, 16)
+	t._check(pack.maps[0].spot_at(Vector2i(2, 1)).reveals[1] == [Vector2i(3, 1), Vector2i(4, 1)], "shrinking the map drops revealed cells outside it")
+	PackPlay.stop()
+
+
+func test_reveal_animation() -> void:
+	PackPlay.start(_reveal_pack())
+	PackPlay.cell = Vector2i(2, 1)
+	PackPlay.enter("1")
+	PackPlay.finish(PackPlay.EXIT_SECRET)
+	var screen := OverworldScreen.new()
+	t.add_child(screen)
+	t._check(screen.walker.hidden.size() == 2, "the map opens with the new cells hidden")
+	await t._frames(OverworldScreen.REVEAL_FRAMES + 1)
+	t._check(not screen.walker.hidden.has(Vector2i(3, 1)) and screen.walker.hidden.has(Vector2i(4, 1)), "they appear one at a time")
+	await t._frames(OverworldScreen.REVEAL_FRAMES)
+	t._check(screen.walker.hidden.is_empty() and PackPlay.reveal_queue.is_empty(), "until all are shown (%d frames each)" % OverworldScreen.REVEAL_FRAMES)
+	t._check(screen.walker.try_walk(Vector2i.RIGHT), "then the capybara can walk there")
+	screen.queue_free()
+	PackPlay.stop()
+	await t._frames(1)
 
 
 func test_transition() -> void:

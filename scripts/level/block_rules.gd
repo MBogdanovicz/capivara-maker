@@ -124,7 +124,7 @@ const ACTION_RANGES := {
 	&"set_y": Vector2i(-127, 127), &"add_y": Vector2i(-127, 127), &"move_x": Vector2i(-64, 64),
 	&"lock_toward": Vector2i(1, 127), &"spring": Vector2i(1, 127), &"set_form": Vector2i(0, 3),
 	&"invulnerable": Vector2i(1, 255), &"coins": Vector2i(1, 99), &"lives": Vector2i(-9, 9),
-	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 1),
+	&"enter_pipe": Vector2i(0, 3), &"shake": Vector2i(1, 60), &"end_level": Vector2i(0, 3),
 	&"switch": Vector2i(0, LevelState.MAX_SWITCHES - 1), &"counter_set": Vector2i(0, LevelState.MAX_COUNTERS - 1),
 	&"counter_add": Vector2i(0, LevelState.MAX_COUNTERS - 1), &"timer_start": Vector2i(0, LevelState.MAX_TIMERS - 1),
 	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_bounce": Vector2i(1, 127),
@@ -1100,7 +1100,7 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 		&"shake":
 			c.ground_pounded.emit(value)
 		&"end_level":
-			_level.end_requested.emit(value == 1)
+			_level.end_requested.emit(value)
 		&"switch":
 			if state.set_switch(value, action.mode):
 				_events.append([&"switch_changed", value])

@@ -20,8 +20,10 @@ var height := DEFAULT_SIZE
 var cells := PackedInt32Array()
 ## 1 where a path runs, row by row. Spots are always walkable.
 var paths := PackedByteArray()
-## {x, y, model, level, target}: level = pack level id for LEVEL_MODELS,
-## target = map id for "star" and "pipe".
+## {x, y, model, level, target, reveals}: level = pack level id for
+## LEVEL_MODELS, target = map id for "star" and "pipe", reveals = exit (0-3)
+## -> the cells of this map whose path and spot stay hidden until that exit
+## of the level is found, in the order they appear.
 var spots: Array[Dictionary] = []
 ## Music of this map (used once the music editor exists).
 var music := ""
@@ -48,6 +50,9 @@ func resize(new_width: int, new_height: int) -> void:
 				cells[y * width + x] = old[y * old_width + x]
 				paths[y * width + x] = old_paths[y * old_width + x]
 	spots = spots.filter(func(spot: Dictionary) -> bool: return has_cell(Vector2i(spot.x, spot.y)))
+	for spot in spots:
+		for exit: int in spot.get("reveals", {}):
+			spot.reveals[exit] = (spot.reveals[exit] as Array).filter(has_cell)
 
 
 func has_cell(cell: Vector2i) -> bool:
@@ -59,6 +64,28 @@ func spot_at(cell: Vector2i) -> Dictionary:
 		if spot.x == cell.x and spot.y == cell.y:
 			return spot
 	return {}
+
+
+## Cells some exit reveals: hidden until then.
+func hidden_cells() -> Dictionary:
+	var cells := {}
+	for spot in spots:
+		for exit: int in spot.get("reveals", {}):
+			for cell: Vector2i in spot.reveals[exit]:
+				cells[cell] = true
+	return cells
+
+
+## The cells revealed once `found(level_id, exit)` holds, in reveal order.
+func revealed_cells(found: Callable) -> Array[Vector2i]:
+	var cells: Array[Vector2i] = []
+	for spot in spots:
+		for exit: int in spot.get("reveals", {}):
+			if found.call(spot.get("level", ""), exit):
+				for cell: Vector2i in spot.reveals[exit]:
+					if not cell in cells:
+						cells.append(cell)
+	return cells
 
 
 func set_path(cell: Vector2i, on: bool) -> void:

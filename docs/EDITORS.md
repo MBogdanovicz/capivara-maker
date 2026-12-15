@@ -427,7 +427,8 @@ levels (`OverworldMap.auto_layout`, not stored). Maps store paths since pack
 format version 2.
 
 In the level, the goal ends through exit 0 and the keyhole (or the end level
-rule's secret option) through exit 1; then the game returns to the map.
+rule's secret option) through exit 1; then the game returns to the map
+(step 4 lets each of them pick exit 0-3).
 Losing a life follows the player's choice (`GameSettings.death_mode`, F7 until
 a settings menu exists): RETRY (default, Marcelo) restarts the level or its
 midway point, small; MAP goes back to the map. The last life always goes to
@@ -439,7 +440,7 @@ level, through pipes and after losing a life, with the game paused: MOSAIC
 (ROM $00:9F37, 15 steps of 2 frames, brightness 15 -> 0 while the mosaic grows
 to 16 px, then back; to and from the map it only fades, like GMTransitionFade),
 FADE, IRIS or NONE (`GameSettings`, F6). The HUD shows "Exits found/total"
-(total = normal + 1 when the level has a keyhole or a secret end rule).
+(total = the exits the level can end through, `PackPlay.exits_of`).
 
 ### Step 3: the map editor
 
@@ -463,6 +464,26 @@ picker changes a palette color for every tile using it). A map cell holds
 `OverworldDraw.READY_TILES` + the drawn tile's index; removing a drawn tile
 turns its cells to grass and moves the later ones down. Drawn tiles are drawn
 over grass (transparent pixels show it). Pack format version 3.
+
+### Step 4: what each exit reveals
+
+A level has up to 4 exits (`PackData.MAX_EXITS`): 0 normal, 1-3 secret.
+The goal object has an "Exit" field (sprite extra row, stored as object
+"exit"), the keyhole's extra picks secret 1-3, the goal tape sprite's extra is
+its exit, and the "end level" rule action takes normal / secret 1-3.
+`PackPlay.exits_of(level)` lists the exits a level can end through (the
+HUD's total).
+
+In the map editor, a selected level spot shows "Reveals: <exit> (n)": picking
+an exit paints (click/drag adds, right click or Eraser removes) the cells it
+reveals, numbered in order; another tool or spot stops painting. Stored per
+spot as `reveals` {exit: [cells]} (pack format 3). In play, those cells (path
+and spot) stay hidden and unwalkable until the exit is found; then
+`PackPlay.reveal_queue` shows them one at a time on the map: 6 frames each,
+growing in over 4 (the original fades an event tile in over 4 frames,
+ColorFadeTimer +2 eight times a frame up to $40, ROM $04:EAC9/$00:AFA3, plus
+a frame to set up and one to place it, $04:EAA4). The capybara waits
+meanwhile.
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

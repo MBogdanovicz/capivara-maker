@@ -81,6 +81,7 @@ func test_editor() -> void:
 	t._check(not editor.remove_map(), "the main map stays")
 	editor.paint(Vector2i(7, 5), true)
 	t._check(map.spot_at(Vector2i(7, 5)).is_empty(), "the eraser removes a spot")
+	_test_reveal_painting(editor)
 	var errors: Array[String] = []
 	var back := PackFormat.from_json(PackFormat.to_json(EditorSession.pack), errors)
 	t._check(back != null, "the edited pack is valid (%s)" % ", ".join(errors))
@@ -88,6 +89,31 @@ func test_editor() -> void:
 	EditorSession.pack = null
 	EditorSession.pack_dirty = false
 	await t._frames(1)
+
+
+func _test_reveal_painting(editor: MapEditor) -> void:
+	var map := editor.map
+	editor.select_model(&"level")
+	editor.paint(Vector2i(6, 5))
+	editor.paint_reveals(1)
+	t._check(editor.reveal_exit == 1, "a level spot's exit can be painted")
+	editor.begin_stroke(false)
+	for x in range(7, 10):
+		editor.stroke_to(Vector2i(x, 5))
+	editor.end_stroke()
+	var spot := map.spot_at(Vector2i(6, 5))
+	t._check(spot.reveals[1] == [Vector2i(7, 5), Vector2i(8, 5), Vector2i(9, 5)], "painted cells are revealed in stroke order")
+	editor.paint(Vector2i(8, 5), true)
+	t._check(editor.revealed_by(1) == [Vector2i(7, 5), Vector2i(9, 5)], "right click takes a cell away")
+	t._check(map.walkable(Vector2i(6, 5)) and not map.walkable(Vector2i(8, 5)), "painting reveals changes no path")
+	editor.undo()
+	t._check(editor.revealed_by(1).size() == 3, "undo works on reveals")
+	editor.select_tool(MapEditor.Tool.PATH)
+	t._check(editor.reveal_exit == -1, "another tool stops painting reveals")
+	editor.select_model(&"star")
+	editor.paint(Vector2i(10, 6))
+	editor.paint_reveals(0)
+	t._check(editor.reveal_exit == -1, "only level spots reveal")
 
 
 func test_travel() -> void:

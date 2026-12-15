@@ -25,6 +25,9 @@ var erasing := false
 ## The spot being edited (Vector2i(-1, -1) = none).
 var selected := Vector2i(-1, -1)
 var hover_cell := Vector2i(-1, -1)
+## The exit of the selected level spot whose revealed cells the clicks
+## paint (-1 = not painting).
+var reveal_exit := -1
 
 var _camera: Camera2D
 var _undo: Array[Dictionary] = []
@@ -65,6 +68,7 @@ func show_map(id: String) -> void:
 		return
 	map = next
 	selected = Vector2i(-1, -1)
+	reveal_exit = -1
 	_undo.clear()
 	_redo.clear()
 	_camera.position = Vector2(map.width, map.height) * TILE / 2.0
@@ -77,18 +81,21 @@ func show_map(id: String) -> void:
 
 func select_tool(new_tool: Tool) -> void:
 	tool = new_tool
+	reveal_exit = -1
 	changed.emit()
 
 
 func select_tile(index: int) -> void:
 	tile = clampi(index, 0, OverworldDraw.READY_TILES + pack().map_tiles.size() - 1)
 	tool = Tool.TERRAIN
+	reveal_exit = -1
 	changed.emit()
 
 
 func select_model(new_model: StringName) -> void:
 	model = new_model
 	tool = Tool.SPOTS
+	reveal_exit = -1
 	changed.emit()
 
 
@@ -117,6 +124,9 @@ func paint(cell: Vector2i, erase := false) -> void:
 
 
 func _apply(cell: Vector2i, erase: bool) -> void:
+	if reveal_exit >= 0:
+		_paint_reveal(cell, erase)
+		return
 	match tool:
 		Tool.TERRAIN:
 			map.cells[cell.y * map.width + cell.x] = 0 if erase else tile
@@ -129,6 +139,7 @@ func _apply(cell: Vector2i, erase: bool) -> void:
 					selected = Vector2i(-1, -1)
 			elif not map.spot_at(cell).is_empty():
 				selected = cell
+				reveal_exit = -1
 			else:
 				_place_spot(cell)
 
@@ -147,6 +158,7 @@ func _place_spot(cell: Vector2i) -> void:
 		map.spots = map.spots.filter(func(s: Dictionary) -> bool: return s.model != "start")
 	map.spots.append(spot)
 	selected = cell
+	reveal_exit = -1
 
 
 ## The first level of the pack no map opens yet (else the first level).
@@ -172,6 +184,36 @@ func set_spot_level(id: String) -> void:
 		_save_undo()
 		spot.level = id
 		_after_edit()
+
+
+## Starts painting what `exit` of the selected level spot reveals (-1 stops).
+func paint_reveals(exit: int) -> void:
+	var spot := selected_spot()
+	reveal_exit = exit if spot.has("level") and exit >= 0 and exit < PackData.MAX_EXITS else -1
+	queue_redraw()
+	changed.emit()
+
+
+## The cells `exit` of the selected spot reveals, in order.
+func revealed_by(exit: int) -> Array:
+	return selected_spot().get("reveals", {}).get(exit, [])
+
+
+func _paint_reveal(cell: Vector2i, erase: bool) -> void:
+	var spot := selected_spot()
+	if spot.is_empty():
+		return
+	if not spot.has("reveals"):
+		spot.reveals = {}
+	var cells: Array = spot.reveals.get(reveal_exit, [])
+	if erase:
+		cells.erase(cell)
+	elif not cell in cells:
+		cells.append(cell)
+	if cells.is_empty():
+		spot.reveals.erase(reveal_exit)
+	else:
+		spot.reveals[reveal_exit] = cells
 
 
 ## Points the selected star or pipe to another map ("" = nowhere yet).
@@ -257,6 +299,7 @@ func _restore(state: Dictionary) -> void:
 	map.spots.assign(state.spots)
 	if map.spot_at(selected).is_empty():
 		selected = Vector2i(-1, -1)
+		reveal_exit = -1
 
 
 func _after_edit() -> void:
@@ -311,6 +354,12 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, Vector2(map.width, map.height) * TILE), Color(1, 1, 1, 0.5), false, 1.0)
 	if map.has_cell(selected):
 		draw_rect(Rect2(Vector2(selected * TILE) - Vector2.ONE, Vector2(TILE + 2, TILE + 2)), Color.WHITE, false, 1.0)
+	if reveal_exit >= 0:
+		var cells := revealed_by(reveal_exit)
+		for i in cells.size():
+			var at := Vector2(cells[i] * TILE)
+			draw_rect(Rect2(at, Vector2(TILE, TILE)), Color(0.3, 0.9, 1, 0.45))
+			draw_string(ThemeDB.fallback_font, at + Vector2(1, TILE - 3), str(i + 1), HORIZONTAL_ALIGNMENT_LEFT, -1, 8)
 	if map.has_cell(hover_cell):
 		draw_rect(Rect2(Vector2(hover_cell * TILE), Vector2(TILE, TILE)), Color(1, 1, 1, 0.35), false, 1.0)
 

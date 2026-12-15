@@ -21,6 +21,9 @@ var _spot_box: PanelContainer
 var _spot_label: Label
 var _spot_link: OptionButton
 var _link_ids: Array[String] = []
+var _reveal_menu: OptionButton
+## Exit per item of _reveal_menu (-1 = not painting).
+var _reveal_exits: Array[int] = []
 var _status: Label
 var _size_window: PopupPanel
 var _width: SpinBox
@@ -102,6 +105,13 @@ func _build_side() -> void:
 	_spot_link.fit_to_longest_item = false
 	_spot_link.item_selected.connect(_on_link)
 	spot_column.add_child(_spot_link)
+	_reveal_menu = OptionButton.new()
+	_reveal_menu.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_reveal_menu.custom_minimum_size.x = 92
+	_reveal_menu.fit_to_longest_item = false
+	_reveal_menu.tooltip_text = &"MAP_REVEAL_TIP"
+	_reveal_menu.item_selected.connect(func(index: int) -> void: editor.paint_reveals(_reveal_exits[index]))
+	spot_column.add_child(_reveal_menu)
 	var status_bar := PanelContainer.new()
 	status_bar.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	status_bar.grow_vertical = Control.GROW_DIRECTION_BEGIN
@@ -157,7 +167,9 @@ func _refresh() -> void:
 	_refresh_spot()
 	var text := _message
 	_message = ""
-	if text == "":
+	if text == "" and editor.reveal_exit >= 0:
+		text = tr(&"MAP_REVEAL_STATUS") % [_exit_name(editor.reveal_exit), editor.revealed_by(editor.reveal_exit).size()]
+	elif text == "":
 		var title := EditorSession.pack.name if EditorSession.pack.name != "" else tr(&"EDITOR_UNTITLED")
 		if EditorSession.pack_dirty:
 			title += "*"
@@ -219,6 +231,7 @@ func _refresh_spot() -> void:
 	_spot_label.text = tr(OverworldDraw.MODEL_NAMES.get(StringName(spot.model), &""))
 	_spot_link.clear()
 	_link_ids.clear()
+	_fill_reveal_menu(spot)
 	_spot_link.visible = spot.has("level") or spot.has("target")
 	if spot.has("level"):
 		for id: String in EditorSession.pack.levels:
@@ -234,6 +247,31 @@ func _refresh_spot() -> void:
 				_spot_link.add_item(_map_name(map))
 				_link_ids.append(map.id)
 		_spot_link.select(maxi(0, _link_ids.find(spot.target)))
+
+
+## "Reveals": one item per exit of the spot's level (with how many cells it
+## reveals); picking one paints its cells on the map.
+func _fill_reveal_menu(spot: Dictionary) -> void:
+	_reveal_menu.clear()
+	_reveal_exits.clear()
+	_reveal_menu.visible = spot.has("level")
+	if not spot.has("level"):
+		return
+	_reveal_menu.add_item(tr(&"MAP_REVEAL_NONE"))
+	_reveal_exits.append(-1)
+	var exits := PackPlay.exits_of(EditorSession.pack.levels.get(spot.level))
+	for exit: int in spot.get("reveals", {}):
+		if not exit in exits:
+			exits.append(exit)  # Kept from before the level lost that exit.
+	exits.sort()
+	for exit in exits:
+		_reveal_menu.add_item(tr(&"MAP_REVEAL_EXIT") % [_exit_name(exit), spot.get("reveals", {}).get(exit, []).size()])
+		_reveal_exits.append(exit)
+	_reveal_menu.select(maxi(0, _reveal_exits.find(editor.reveal_exit)))
+
+
+func _exit_name(exit: int) -> String:
+	return tr(&"MAP_EXIT_NORMAL") if exit == PackPlay.EXIT_NORMAL else tr(&"MAP_EXIT_SECRET") % exit
 
 
 func _on_link(index: int) -> void:

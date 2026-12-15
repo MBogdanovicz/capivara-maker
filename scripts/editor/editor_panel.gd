@@ -471,9 +471,12 @@ func _refresh() -> void:
 	for button: Button in _actions.get_children():
 		button.disabled = not has_selection
 	_paste.disabled = EditSelection.is_empty(EditorSession.clipboard)
-	_extra_row.visible = editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"" and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
+	var goal := editor.tool == LevelEditor.Tool.BLOCKS and editor.block == &"base:goal"
+	_extra_row.visible = goal or editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"" and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
 	_extra.set_value_no_signal(editor.sprite_extra)
-	if _extra_row.visible:
+	if goal:
+		_extra_row.tooltip_text = &"EDITOR_GOAL_EXIT_TIP"
+	elif _extra_row.visible:
 		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
 	if _message_frames == 0:
 		_status.text = _status_text()

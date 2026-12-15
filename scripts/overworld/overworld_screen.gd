@@ -10,12 +10,20 @@ extends Node2D
 const TILE := OverworldWalker.TILE
 ## Frames the "game over" line stays on.
 const GAME_OVER_FRAMES := 180
+## Frames each revealed cell takes to appear: the original fades an event
+## tile in over 4 frames (ColorFadeTimer +2 eight times a frame up to $40,
+## ROM $04:EAC9 / $00:AFA3) plus a frame to set it up and one to place it
+## ($04:EAA4).
+const REVEAL_FRAMES := 6
+const REVEAL_FADE_FRAMES := 4
 
 var walker := OverworldWalker.new()
 var _camera: Camera2D
 var _title: Label
 var _info: Label
 var _game_over_frames := 0
+## Frames into the reveal of PackPlay.reveal_queue[0].
+var _reveal_frame := 0
 
 
 func _ready() -> void:
@@ -25,6 +33,7 @@ func _ready() -> void:
 	walker.cell = PackPlay.cell
 	walker.target = PackPlay.cell
 	walker.back_dir = PackPlay.back_dir
+	walker.hidden = PackPlay.hidden_cells()
 	walker.is_cleared = func(spot: Dictionary) -> bool: return PackPlay.cleared(spot.get("level", ""))
 	_camera = Camera2D.new()
 	_camera.position_smoothing_enabled = false
@@ -68,7 +77,9 @@ func _physics_process(_delta: float) -> void:
 		return
 	if _game_over_frames > 0:
 		_game_over_frames -= 1
-	if walker.moving():
+	if not PackPlay.reveal_queue.is_empty():
+		_reveal_step()
+	elif walker.moving():
 		walker.step()
 	elif Input.is_action_just_pressed(&"jump") or Input.is_action_just_pressed(&"spin_jump"):
 		_enter_spot()
@@ -77,6 +88,15 @@ func _physics_process(_delta: float) -> void:
 	PackPlay.cell = walker.cell
 	PackPlay.back_dir = walker.back_dir
 	_update()
+
+
+## Shows the next cell of the reveal queue; the capybara waits meanwhile.
+func _reveal_step() -> void:
+	_reveal_frame += 1
+	if _reveal_frame < REVEAL_FRAMES:
+		return
+	_reveal_frame = 0
+	walker.hidden.erase(PackPlay.reveal_queue.pop_front())
 
 
 static func _held_direction() -> Vector2i:
@@ -120,5 +140,9 @@ func _update() -> void:
 
 
 func _draw() -> void:
-	OverworldDraw.draw_map(self, walker.map, PackPlay.pack, PackPlay.cleared, Engine.get_physics_frames())
+	OverworldDraw.draw_map(self, walker.map, PackPlay.pack, PackPlay.cleared, Engine.get_physics_frames(), walker.hidden)
+	if not PackPlay.reveal_queue.is_empty() and _reveal_frame > 0:
+		var amount := minf(float(_reveal_frame) / REVEAL_FADE_FRAMES, 1.0)
+		var cell: Vector2i = PackPlay.reveal_queue[0]
+		OverworldDraw.draw_appearing(self, walker.map, cell, walker.hidden, PackPlay.pack, PackPlay.cleared, amount)
 	OverworldDraw.draw_capybara(self, walker.position(), walker.direction.x)

@@ -346,6 +346,8 @@ func object_preview() -> Dictionary:
 		var rise := _pipe_from.y - _pipe_to.y + 1
 		var shortest: int = MIN_POSTS[block]
 		object.length = rise if rise >= shortest else DEFAULT_POSTS[block]
+		if block == &"base:goal" and sprite_extra > 0:
+			object.exit = clampi(sprite_extra, 0, PackData.MAX_EXITS - 1)  # The extra row picks it.
 	for cell: Vector2i in RoomData.object_cells(object):
 		if cell.x < 0 or cell.y < 0 or cell.x >= room.width or cell.y >= room.height:
 			return {}

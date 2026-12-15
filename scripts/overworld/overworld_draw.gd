@@ -53,7 +53,8 @@ static func tile_textures(pack: PackData) -> Array[Texture2D]:
 
 
 ## The whole map. `cleared` tells whether a level id was cleared (or null).
-static func draw_map(canvas: CanvasItem, map: OverworldMap, pack: PackData, cleared: Callable, frame: int) -> void:
+## `hidden` cells show their terrain only (no path, no spot).
+static func draw_map(canvas: CanvasItem, map: OverworldMap, pack: PackData, cleared: Callable, frame: int, hidden := {}) -> void:
 	canvas.draw_rect(Rect2(-1024, -1024, map.width * TILE + 2048, map.height * TILE + 2048), SEA)
 	var textures := tile_textures(pack) if pack != null else ([] as Array[Texture2D])
 	for y in map.height:
@@ -70,15 +71,33 @@ static func draw_map(canvas: CanvasItem, map: OverworldMap, pack: PackData, clea
 	for y in map.height:
 		for x in map.width:
 			var cell := Vector2i(x, y)
-			if map.paths[y * map.width + x] == 0 and map.spot_at(cell).is_empty():
-				continue
-			var center := Vector2(cell * TILE) + half
-			canvas.draw_circle(center, 3, PATH)
-			for dir: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-				if map.walkable(cell + dir):
-					canvas.draw_line(center, center + Vector2(dir * TILE), PATH, 4)
+			if map.walkable(cell) and not hidden.has(cell):
+				draw_path(canvas, map, cell, hidden, [Vector2i.RIGHT, Vector2i.DOWN])
 	for spot in map.spots:
-		draw_spot(canvas, spot, Vector2(spot.x, spot.y) * TILE + half, pack, cleared)
+		if not hidden.has(Vector2i(spot.x, spot.y)):
+			draw_spot(canvas, spot, Vector2(spot.x, spot.y) * TILE + half, pack, cleared)
+
+
+## The path dot of `cell` and its lines toward the walkable, shown neighbours
+## in `dirs`.
+static func draw_path(canvas: CanvasItem, map: OverworldMap, cell: Vector2i, hidden: Dictionary, dirs: Array) -> void:
+	var center := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2
+	canvas.draw_circle(center, 3, PATH)
+	for dir: Vector2i in dirs:
+		if map.walkable(cell + dir) and not hidden.has(cell + dir):
+			canvas.draw_line(center, center + Vector2(dir * TILE), PATH, 4)
+
+
+## A cell appearing (an exit revealed it): path and spot grow from its
+## center as `amount` goes from 0 to 1.
+static func draw_appearing(canvas: CanvasItem, map: OverworldMap, cell: Vector2i, hidden: Dictionary, pack: PackData, cleared: Callable, amount: float) -> void:
+	var center := Vector2(cell * TILE) + Vector2(TILE, TILE) / 2
+	canvas.draw_set_transform(center * (1.0 - amount), 0, Vector2(amount, amount))
+	draw_path(canvas, map, cell, hidden, OverworldWalker.DIRECTIONS)
+	var spot := map.spot_at(cell)
+	if not spot.is_empty():
+		draw_spot(canvas, spot, center, pack, cleared)
+	canvas.draw_set_transform(Vector2.ZERO)
 
 
 ## One terrain tile (water and lava ripple every 16 frames).

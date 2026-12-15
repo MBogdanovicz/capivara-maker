@@ -17,9 +17,9 @@ const TYPES := {
 	&"base:macaco": "",
 	&"base:kite": "",
 	&"base:gold_key": "",
-	&"base:keyhole": "",
+	&"base:keyhole": "0-2: the secret exit it opens (1-3)",
 	&"base:hidden_guava": "",
-	&"base:goal_tape": "",
+	&"base:goal_tape": "0: normal exit, 1-3: a secret exit",
 	&"base:platform": "",
 	&"base:springboard": "",
 }

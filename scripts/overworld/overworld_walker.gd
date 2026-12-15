@@ -19,6 +19,8 @@ var direction := Vector2i.ZERO
 var progress := 0
 ## The way back out of an uncleared level spot (ZERO = any way).
 var back_dir := Vector2i.ZERO
+## Cells not revealed yet: no walking there.
+var hidden: Dictionary = {}
 ## Tells whether a level spot is cleared: func(spot: Dictionary) -> bool.
 var is_cleared: Callable = func(_spot: Dictionary) -> bool: return true
 
@@ -35,7 +37,7 @@ func position() -> Vector2:
 
 ## Starts walking in `dir` when standing and a path leads there.
 func try_walk(dir: Vector2i) -> bool:
-	if moving() or dir == Vector2i.ZERO or not map.walkable(cell + dir):
+	if moving() or dir == Vector2i.ZERO or not _walkable(cell + dir):
 		return false
 	if back_dir != Vector2i.ZERO and dir != back_dir and _blocks(cell):
 		return false
@@ -70,9 +72,13 @@ func _next_direction() -> Vector2i:
 		return Vector2i.ZERO
 	var ways: Array[Vector2i] = []
 	for dir in DIRECTIONS:
-		if dir != -direction and map.walkable(cell + dir):
+		if dir != -direction and _walkable(cell + dir):
 			ways.append(dir)
 	return ways[0] if ways.size() == 1 else Vector2i.ZERO
+
+
+func _walkable(at: Vector2i) -> bool:
+	return map.walkable(at) and not hidden.has(at)
 
 
 ## True when the spot at `at` holds the capybara until its level is cleared.

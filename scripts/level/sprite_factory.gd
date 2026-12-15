@@ -131,6 +131,7 @@ func make(entry: Dictionary) -> Node2D:
 			var keyhole := Keyhole.new()
 			parent.add_child(keyhole)
 			keyhole.global_position = feet
+			keyhole.exit = 1 + clampi(entry.get("extra", 0), 0, PackData.MAX_EXITS - 2)
 			if on_keyhole.is_valid():
 				on_keyhole.call(keyhole)
 			node = keyhole
