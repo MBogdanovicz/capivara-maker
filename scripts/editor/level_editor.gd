@@ -41,7 +41,8 @@ var erasing := false
 var block: StringName = &"base:ground"
 var sprite_type: StringName = &"base:pill_bug"
 var sprite_extra := 0
-## The placed sprite or goal the side panel edits (PickedItem), or {}.
+## The placed sprite or goal the side panel edits (PickedItem; a click with
+## the select tool picks it), or {}.
 var picked := {}
 ## Properties new platforms get (the last ones chosen).
 var platform_props := MovingPlatform.default_props()
@@ -284,8 +285,6 @@ func end_stroke() -> void:
 	if not _stroke_active:
 		return
 	var pipe := object_preview()
-	if PickedItem.pick_goal(self, pipe, _pipe_to == pipe.get("cell")):
-		pipe = {}
 	var box := box_preview() if box_fill and _drawing_object() and not block in BlockIds.OBJECTS else Rect2i()
 	if tool == Tool.SELECT:
 		_end_select_stroke()
@@ -685,6 +684,8 @@ func _end_select_stroke() -> void:
 		_move_selection(_select_to - _move_from)
 	elif _select_from != NO_CELL:
 		selection = selection_preview()
+		if _select_to == _select_from:
+			PickedItem.pick_at(self, _select_from)  # A click picks a sprite or goal for the panel.
 	_select_from = NO_CELL
 	_move_from = NO_CELL
 	_overlay.queue_redraw()
@@ -921,7 +922,7 @@ func _paint_sprite(cell: Vector2i) -> void:
 				return
 			sprite.props = platform_props.duplicate()
 			_platform_cell = cell
-		if PickedItem.pick_sprite(self, index):
+		if index >= 0 and room.sprites[index] == sprite:
 			return
 		if index >= 0:
 			sprites.remove_at(index)

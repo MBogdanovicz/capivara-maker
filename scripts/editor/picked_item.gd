@@ -1,33 +1,25 @@
 class_name PickedItem
 extends RefCounted
-## A placed sprite or goal the level editor's side panel edits: clicking one
-## already placed with the same tool picks it (instead of placing another),
-## and the panel's Exit / Extra row then changes it. LevelEditor.picked holds
+## A placed sprite or goal the level editor's side panel edits: a click on
+## it with the select tool picks it, and the panel's Exit / Extra row then
+## changes it. LevelEditor.picked holds
 ## {room, cell, kind ("sprite" or "object")}.
 
 
-## Picks the sprite at `index` of the editor's room when it is of the kind
-## being placed (not platforms: clicking those opens their own window).
-static func pick_sprite(editor: LevelEditor, index: int) -> bool:
+## Picks the sprite at `cell`, else the goal covering it (else nothing).
+static func pick_at(editor: LevelEditor, cell: Vector2i) -> void:
 	var room := editor.room
-	if index < 0 or room.sprites[index].type != editor.sprite_type or editor.sprite_type == &"base:platform":
-		return false
-	editor.picked = {"room": room.id, "cell": room.sprites[index].cell, "kind": "sprite"}
-	editor.sprite_extra = room.sprites[index].get("extra", 0)
-	return true
-
-
-## A click (no drag) with the goal on a goal already placed picks it.
-static func pick_goal(editor: LevelEditor, object: Dictionary, clicked: bool) -> bool:
-	if object.get("type") != &"base:goal" or not clicked:
-		return false
-	var index := goal_at(editor.room, object.cell)
-	if index < 0:
-		return false
-	var goal: Dictionary = editor.room.objects[index]
-	editor.picked = {"room": editor.room.id, "cell": goal.cell, "kind": "object"}
-	editor.sprite_extra = goal.get("exit", PackPlay.EXIT_NORMAL)
-	return true
+	var index := room.sprite_index_at(cell)
+	if index >= 0:
+		editor.picked = {"room": room.id, "cell": cell, "kind": "sprite"}
+		editor.sprite_extra = room.sprites[index].get("extra", 0)
+		return
+	index = goal_at(room, cell)
+	if index >= 0:
+		editor.picked = {"room": room.id, "cell": room.objects[index].cell, "kind": "object"}
+		editor.sprite_extra = room.objects[index].get("exit", PackPlay.EXIT_NORMAL)
+	else:
+		editor.picked = {}
 
 
 static func goal_at(room: RoomData, cell: Vector2i) -> int:

@@ -470,8 +470,8 @@ over grass (transparent pixels show it). Pack format version 3.
 A level has up to 4 exits (`PackData.MAX_EXITS`): 0 normal, 1-3 secret.
 The goal object and goal tape sprite have an "Exit" menu (Normal, Secret
 1-3; goal stored as object "exit", tape as its extra), the keyhole's menu
-picks secret 1-3 (its extra 0-2), chosen before placing; clicking a placed
-one with the same tool picks it (`PickedItem`, outlined) and the menu (or
+picks secret 1-3 (its extra 0-2), chosen before placing; a click on a placed
+one with the Select tool picks it (`PickedItem`, outlined) and the menu (or
 the Extra number of any sprite) then changes it, and the "end level" rule action takes normal / secret 1-3.
 `PackPlay.exits_of(level)` lists the exits a level can end through (the
 HUD's total).

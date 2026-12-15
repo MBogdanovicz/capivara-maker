@@ -482,18 +482,24 @@ func _refresh() -> void:
 	for button: Button in _actions.get_children():
 		button.disabled = not has_selection
 	_paste.disabled = EditSelection.is_empty(EditorSession.clipboard)
-	var goal := editor.tool == LevelEditor.Tool.BLOCKS and editor.block == &"base:goal"
-	var sprite := editor.tool == LevelEditor.Tool.SPRITES and editor.item == &""
+	# The Exit / Extra row: for what is about to be placed, or for the
+	# sprite or goal picked with the select tool.
+	var picked := PickedItem.find(editor) if selecting else {}
+	var type: StringName = picked.get("type", &"")
+	if editor.tool == LevelEditor.Tool.SPRITES and editor.item == &"":
+		type = editor.sprite_type
+	elif editor.tool == LevelEditor.Tool.BLOCKS and editor.block == &"base:goal":
+		type = &"base:goal"
 	var exit_kind := &""
-	if goal or sprite and editor.sprite_type == &"base:goal_tape":
+	if type in [&"base:goal", &"base:goal_tape"]:
 		exit_kind = &"goal"
-	elif sprite and editor.sprite_type == &"base:keyhole":
+	elif type == &"base:keyhole":
 		exit_kind = &"keyhole"
 	_refresh_exit(exit_kind)
-	_extra_row.visible = exit_kind == &"" and sprite and SpriteIds.TYPES.get(editor.sprite_type, "") != ""
+	_extra_row.visible = exit_kind == &"" and type != &"" and SpriteIds.TYPES.get(type, "") != ""
 	_extra.set_value_no_signal(editor.sprite_extra)
 	if _extra_row.visible:
-		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(editor.sprite_type)) + "_EXTRA"
+		_extra_row.tooltip_text = String(EditorOverlay.sprite_name_key(type)) + "_EXTRA"
 	if _message_frames == 0:
 		_status.text = _status_text()
 
