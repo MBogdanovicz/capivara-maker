@@ -59,6 +59,15 @@ const FRAMES_PER_SECOND := 60.0
 @export var consistent_p_speed_jump: bool = false
 
 @export_group("Kite form")
+## Frames after a P-speed jump in which the kite takes off (ROM $00:D66C,
+## 0x50); 0: it never flies, it only glides.
+@export var kite_takeoff_frames: int = 0x50
+## Slow fall while a jump button is held (ROM $00:D8E7).
+@export var kite_float_fall_speed: int = 16
+## Flight speed forward (ROM $00:D8A5, 48).
+@export var kite_flight_cap: int = 48
+## Fastest climb, taking off and pulling up out of a dive (ROM 0xC8 = -56).
+@export var kite_climb_speed: int = 56
 ## Quality-of-life change from the original: each twirl in flight turns the
 ## capybara around once (so two quick twirls keep the flight's way). In the original the facing after the spin
 ## depends on the frame counter, so the turn-around is a coin toss.

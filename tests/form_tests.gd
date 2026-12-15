@@ -177,6 +177,14 @@ func test_editor() -> void:
 		t._check(forms._damage.item_count == 4, "it can be hurt into the other form")
 		forms._physics_window.on_apply.call({&"walk_cap": 30})
 		t._check(editor.level.forms[forms._id].props == {&"walk_cap": 30}, "its physics are stored")
+		forms._shot_window.sprites = editor.level.sprites
+		forms._shot_window.open({})
+		forms._shot_window._use_preset(&"straight")
+		var shot: Dictionary = editor.level.forms[forms._id].shot
+		t._check(shot.get(&"speed_x") == 64 and shot.get(&"gravity") == 0 and not shot.has(&"max"), "a ready-made shot is stored (only what differs from the ember)")
+		forms._shot_window._on.button_pressed = false
+		t._check(editor.level.forms[forms._id].shot.is_empty(), "turning the shot off removes it")
+		forms._shot_window.hide()
 		forms.hide()
 	editor.edit_level(func() -> void: editor.level.sprites[&"sprite:1"] = _form_item(&"form:1"))
 	var cell := Vector2i(3, 3)

@@ -31,7 +31,10 @@ const PHYSICS := {
 	&"stomp_bounce": [0, 127], &"stomp_bounce_held": [0, 127], &"spin_kill_bounce": [0, 127],
 	&"p_meter_max": [1, 255], &"p_meter_gain": [0, 16], &"p_meter_drain": [0, 16], &"p_meter_speed_threshold": [0, 127],
 	&"float_frames": [0, 255], &"air_jumps": [0, 3], &"charge_frames": [0, 255], &"charge_jump_speed": [0, 160],
+	&"kite_takeoff_frames": [0, 255], &"kite_float_fall_speed": [1, 64], &"kite_flight_cap": [0, 96], &"kite_climb_speed": [0, 96],
 }
+## Flying and gliding (the kite Model): shown in their own section.
+const FLIGHT: Array[StringName] = [&"kite_takeoff_frames", &"kite_float_fall_speed", &"kite_flight_cap", &"kite_climb_speed"]
 ## Abilities a character may turn off (PlayerPhysics yes/no values, all on
 ## for the capybara).
 const ABILITIES: Array[StringName] = [&"can_spin", &"can_run", &"can_duck", &"can_carry", &"can_climb", &"can_wall_run", &"can_ride"]
@@ -51,6 +54,7 @@ const MOVE_PRESETS := {
 	&"float": {&"float_frames": 90},
 	&"double_jump": {&"air_jumps": 1},
 	&"charged_jump": {&"charge_frames": 60, &"charge_jump_speed": 128},
+	&"glide_only": {&"kite_takeoff_frames": 0},
 }
 ## Ready-made physics: name -> the values it changes from the capybara's.
 const PRESETS := {

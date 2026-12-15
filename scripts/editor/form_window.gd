@@ -24,6 +24,7 @@ var _damage: OptionButton
 var _damage_ids: Array[StringName] = []
 var _fields: Array[Control] = []
 var _physics_window: CharacterPhysicsWindow
+var _shot_window: ShotWindow
 
 
 func _ready() -> void:
@@ -78,6 +79,16 @@ func _ready() -> void:
 			_physics_window.open(_form().get("props", {})))
 	physics.tooltip_text = &"FORMS_PHYSICS_TIP"
 	_fields.append(physics)
+	var shot := _button(right, &"FORMS_SHOT", func() -> void:
+		if _id != &"":
+			_shot_window.sprites = editor.level.sprites
+			_shot_window.open(_form().get("shot", {})))
+	shot.tooltip_text = &"FORMS_SHOT_TIP"
+	_fields.append(shot)
+	_shot_window = ShotWindow.new()
+	_shot_window.on_apply = func(values: Dictionary) -> void:
+		_change(func(form: Dictionary) -> void: form.shot = values)
+	add_child(_shot_window)
 	_physics_window = CharacterPhysicsWindow.new()
 	_physics_window.on_apply = func(values: Dictionary) -> void:
 		_change(func(form: Dictionary) -> void: form.props = values)
