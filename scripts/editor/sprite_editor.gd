@@ -42,6 +42,8 @@ var _swatches: Array[Button] = []
 var _channels: Array[SpinBox] = []
 var _body: Array[Control] = []
 var _props_window: SpritePropsWindow
+var _rules_button: Button
+var _rules_window: RulesWindow
 
 
 func _ready() -> void:
@@ -124,13 +126,28 @@ func _build_list(row: HBoxContainer) -> void:
 		grid.add_child(spin)
 		_box.append(spin)
 		_body.append(spin)
-	var props := _button(column, &"SPRITES_PROPS", _open_props)
+	# Both on one row: the list above needs the height.
+	var more := HBoxContainer.new()
+	column.add_child(more)
+	var props := _button(more, &"SPRITES_PROPS", _open_props)
 	props.tooltip_text = &"SPRITES_PROPS_TIP"
 	_body.append(props)
 	_props_window = SpritePropsWindow.new()
 	_props_window.on_apply = func(values: Dictionary) -> void:
 		_change(func(art: Dictionary) -> void: art.props = values)
 	add_child(_props_window)
+	_rules_button = _button(more, &"", func() -> void:
+		if not _art.is_empty():
+			_rules_window.open(_art.get("rules", [])))
+	_rules_button.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	_rules_button.tooltip_text = tr(&"SPRITES_RULES_TIP")  # Not auto-translated: the text has a count.
+	_body.append(_rules_button)
+	_rules_window = RulesWindow.new()
+	_rules_window.editor = editor
+	_rules_window.for_sprite = true
+	_rules_window.changed.connect(func(rules: Array) -> void: _change(func(art: Dictionary) -> void: art.rules = rules))
+	_rules_window.pick_requested.connect(_pick_spot)
+	add_child(_rules_window)
 
 
 func _menu(column: VBoxContainer, label_text: StringName, action: Callable) -> OptionButton:
@@ -295,6 +312,9 @@ func _reload() -> void:
 			(control as LineEdit).editable = not _art.is_empty()
 		elif control is SpinBox:
 			(control as SpinBox).editable = not _art.is_empty()
+	_rules_button.text = tr(&"RULES_BUTTON") % (_art.get("rules", []) as Array).size()
+	if _rules_window.visible and not _art.is_empty():
+		_rules_window.show_rules(_art.get("rules", []))
 	if _art.is_empty():
 		_canvas.art = {}
 		_preview.art = {}
@@ -401,6 +421,19 @@ func _use_model(index: int) -> void:
 		art.box = SpriteArt.default_box(art.model, art.width, art.height)
 		art.props = SpriteTweaks.clean(art.model, art.get("props", {}))
 		SpriteArt.fit_states(art))
+
+
+## A teleport rule's spot: the windows step aside and the next click on the
+## room sets it (as in the blocks editor).
+func _pick_spot(index: int, action: int) -> void:
+	_rules_window.hide()
+	hide()
+	editor.notice.emit(&"RULES_PICK_NOTICE")
+	editor.picking = func(room_id: String, cell: Vector2i) -> void:
+		show()
+		_reload()
+		_rules_window.open(_art.get("rules", []))
+		_rules_window.set_spot(index, action, room_id, cell)
 
 
 func _open_props() -> void:

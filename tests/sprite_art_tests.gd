@@ -20,7 +20,11 @@ func run_all() -> void:
 	await test_playtest_spawns_drawn_sprite()
 	test_tweaks_defaults_and_clean()
 	await test_unstompable_drawn_sprite_hurts()
+	await test_spin_bounces_off_unstompable_drawn_sprite()
 	await test_props_window_stores_changes_only()
+	await test_rules_bounce_off_without_model_contact()
+	await test_rules_on_own_moments()
+	await test_rules_on_switch()
 
 
 func _sample() -> Dictionary:
@@ -31,6 +35,10 @@ func _sample() -> Dictionary:
 	shell[5] = 3
 	sprite.states[&"shell"].frames[0] = shell
 	sprite.box = Rect2i(3, 10, 10, 14)
+	var rule := BlockRules.new_rule()
+	rule.trigger = &"hits_wall"
+	rule.actions = [BlockRules.new_action(&"sprite_bounce")]
+	sprite.rules = [rule]
 	return sprite
 
 
@@ -155,15 +163,7 @@ func test_tweaks_defaults_and_clean() -> void:
 
 func test_unstompable_drawn_sprite_hurts() -> void:
 	await t._setup(t._flat_map(40))
-	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
-	sprite.props = {&"stompable": false}
-	var factory := SpriteFactory.new(t._level, t._player)
-	factory.drawn = {&"sprite:1": sprite}
-	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": Vector2(200, 64)}) as PillBug
-	t._level.add_child(bug)
-	bug.global_position = Vector2(200, 64)
-	bug.walk_speed = 0
-	bug.x_speed = 0
+	var bug := _spiky(Vector2(200, 64))
 	var p := t._player
 	p.set_power(Capybara.Power.BIG)
 	p._invulnerable = 0
@@ -172,6 +172,35 @@ func test_unstompable_drawn_sprite_hurts() -> void:
 	await t._wait_for(func() -> bool: return p.is_transforming() or p.power == Capybara.Power.SMALL, 12)
 	t._check(p.power == Capybara.Power.SMALL or p.is_transforming(), "landing on a drawn sprite that cannot be stomped hurts")
 	t._check(bug.mode == PillBug.Mode.WALK, "and the sprite is not stomped")
+
+
+func test_spin_bounces_off_unstompable_drawn_sprite() -> void:
+	await t._setup(t._flat_map(40))
+	var bug := _spiky(Vector2(200, 64))
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	p.is_spinning = true
+	p.global_position = Vector2(200, 44)
+	p.y_speed = 32.0
+	var bounced := await t._wait_for(func() -> bool: return p.y_speed < 0.0, 12)
+	t._check(bounced and p.power == Capybara.Power.BIG and bug.mode == PillBug.Mode.WALK,
+		"a spin jump bounces off a drawn sprite that cannot be stomped, unhurt, and leaves it alone")
+
+
+func _spiky(feet: Vector2, props := {&"stompable": false}, rules := []) -> PillBug:
+	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
+	sprite.props = props
+	sprite.rules = rules
+	t._level.rules.load_sprites({&"sprite:1": sprite})
+	var factory := SpriteFactory.new(t._level, t._player)
+	factory.drawn = {&"sprite:1": sprite}
+	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": feet}) as PillBug
+	t._level.add_child(bug)
+	bug.global_position = feet
+	bug.walk_speed = 0
+	bug.x_speed = 0
+	return bug
 
 
 func test_props_window_stores_changes_only() -> void:
@@ -187,3 +216,62 @@ func test_props_window_stores_changes_only() -> void:
 	window._apply()
 	t._check(stored[0].is_empty(), "Model values clear them")
 	window.queue_free()
+
+
+func _rule(trigger: StringName, action: StringName, value := -1) -> Dictionary:
+	var rule := BlockRules.new_rule()
+	rule.trigger = trigger
+	var made := BlockRules.new_action(action)
+	if value >= 0:
+		made.value = value
+	rule.actions = [made]
+	return rule
+
+
+func test_rules_bounce_off_without_model_contact() -> void:
+	await t._setup(t._flat_map(40))
+	var bug := _spiky(Vector2(200, 64), {&"player_contact": false}, [_rule(&"player_top", &"bounce", 1)])
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	p.global_position = Vector2(200, 44)
+	p.y_speed = 32.0
+	var bounced := await t._wait_for(func() -> bool: return p.y_speed < 0.0, 12)
+	t._check(bounced and p.power == Capybara.Power.BIG and bug.mode == PillBug.Mode.WALK,
+		"with the Model contact off, a landing rule makes the capybara bounce off unhurt (the sprite lives)")
+	await t._frames(40)
+	p.global_position = Vector2(bug.global_position.x - 4.0, 80)
+	p.y_speed = 0.0
+	await t._frames(4)
+	t._check(p.power == Capybara.Power.BIG and not p.is_transforming(), "and touching its side does nothing without a rule")
+
+
+func test_rules_on_own_moments() -> void:
+	await t._setup(PackedStringArray(["#..........#", "#S.........#", "#..........#", "###########"]))
+	var speed_rule := _rule(&"appears", &"sprite_walk_speed", 16)
+	var bug := _spiky(Vector2(120, 48), {}, [speed_rule, _rule(&"hits_wall", &"sprite_bounce", 40)])
+	bug.walk_speed = 8
+	bug.direction = 1
+	await t._frames(2)
+	t._check(bug.walk_speed == 16, "an appears rule runs once the sprite is there (walk speed %d)" % bug.walk_speed)
+	var hopped := await t._wait_for(func() -> bool: return bug.y_speed < 0.0, 120)
+	t._check(hopped, "a hits-a-wall rule runs when it reaches the wall")
+	var data := SpriteArt.to_data(SpriteArt.from_data(SpriteArt.to_data(_sample())))
+	t._check((data.rules as Array).size() == 1 and data.rules[0].trigger == "hits_wall", "sprite rules are saved and read back")
+
+
+func test_rules_on_switch() -> void:
+	await t._setup(t._flat_map(40))
+	var rules := t._level.rules
+	rules.reset_state({"switches": [{"name": "A", "on": false}]})
+	var rule := _rule(&"switch_changed", &"sprite_coin")
+	rule.value = 0
+	var bug := _spiky(Vector2(200, 64), {}, [rule])
+	await t._frames(2)
+	var action := BlockRules.new_action(&"switch")
+	action.mode = 2
+	rules._run_state(action, t._player)
+	rules._run_events()
+	await t._frames(1)
+	t._check(not is_instance_valid(bug) or bug.mode == PillBug.Mode.DEAD or bug.is_queued_for_deletion(),
+		"a switch-changed rule runs on the drawn sprite")
