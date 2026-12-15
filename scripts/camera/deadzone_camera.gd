@@ -97,6 +97,8 @@ func snap_to_target() -> void:
 		global_position.x = left + _view_width() / 2.0
 	_clamp_to_bounds()
 	reset_physics_interpolation()
+	# The view moves now, also while the game is paused (screen transitions).
+	force_update_scroll()
 
 
 func _physics_process(_delta: float) -> void:

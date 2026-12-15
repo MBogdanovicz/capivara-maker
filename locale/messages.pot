@@ -2344,3 +2344,39 @@ msgstr ""
 
 msgid "PACK_DISCARD_CHANGES"
 msgstr ""
+
+msgid "PACK_PLAY"
+msgstr ""
+
+msgid "PACK_PLAY_TIP"
+msgstr ""
+
+msgid "MAP_EXITS"
+msgstr ""
+
+msgid "MAP_LIVES"
+msgstr ""
+
+msgid "MAP_GAME_OVER"
+msgstr ""
+
+msgid "TRANSITION_MOSAIC"
+msgstr ""
+
+msgid "TRANSITION_FADE"
+msgstr ""
+
+msgid "TRANSITION_IRIS"
+msgstr ""
+
+msgid "TRANSITION_NONE"
+msgstr ""
+
+msgid "DEATH_RETRY"
+msgstr ""
+
+msgid "DEATH_MAP"
+msgstr ""
+
+msgid "HUD_PLAY_OPTIONS"
+msgstr ""

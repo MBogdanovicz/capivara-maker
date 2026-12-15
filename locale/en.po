@@ -2350,3 +2350,39 @@ msgstr "Remove the level \"%s\" from the pack?"
 
 msgid "PACK_DISCARD_CHANGES"
 msgstr "The pack has unsaved changes. Discard them?"
+
+msgid "PACK_PLAY"
+msgstr "Play"
+
+msgid "PACK_PLAY_TIP"
+msgstr "Plays the pack from its map (F2 comes back)"
+
+msgid "MAP_EXITS"
+msgstr "Exits %d/%d"
+
+msgid "MAP_LIVES"
+msgstr "Lives %d"
+
+msgid "MAP_GAME_OVER"
+msgstr "GAME OVER"
+
+msgid "TRANSITION_MOSAIC"
+msgstr "Mosaic (original)"
+
+msgid "TRANSITION_FADE"
+msgstr "Fade"
+
+msgid "TRANSITION_IRIS"
+msgstr "Circle"
+
+msgid "TRANSITION_NONE"
+msgstr "None"
+
+msgid "DEATH_RETRY"
+msgstr "Retry the level"
+
+msgid "DEATH_MAP"
+msgstr "Back to the map"
+
+msgid "HUD_PLAY_OPTIONS"
+msgstr "Transition (F6): %s   Losing a life (F7): %s"

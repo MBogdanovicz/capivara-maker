@@ -6,11 +6,12 @@ extends RefCounted
 ## {"format": "capivara-pack", "version": 1, "name", "author", "options",
 ##  "flags": {name: start value},
 ##  "levels": [{"id", "level": <level format>}],
-##  "maps": [{"id", "name", "width", "height", "cells": runs, "music",
+##  "maps": [{"id", "name", "width", "height", "cells": runs, "paths": runs, "music",
 ##            "spots": [{"x", "y", "model", "level"?, "target"?}]}]}
 
 const FORMAT := "capivara-pack"
-const VERSION := 1
+## 2: maps have "paths".
+const VERSION := 2
 const MAX_ID := 16
 const MAX_SPOTS := 1024
 ## Tile indexes per map cell (tile art comes with the map editor).
@@ -57,6 +58,7 @@ static func to_dict(pack: PackData) -> Dictionary:
 			"width": map.width,
 			"height": map.height,
 			"cells": LevelFormat.encode_runs(map.cells),
+			"paths": LevelFormat.encode_runs(PackedInt32Array(Array(map.paths))),
 			"music": map.music,
 			"spots": map.spots.duplicate(true),
 		})
@@ -172,11 +174,8 @@ static func _read_map(data: Variant, pack: PackData, errors: Array[String]) -> O
 		errors.append("%s: size %dx%d is not allowed" % [where, width, height])
 		return null
 	map.resize(width, height)
-	var cells: Variant = LevelFormat.decode_runs(d.get("cells"), width * height, MAX_TILES)
-	if cells == null:
-		errors.append("%s: the tiles are damaged" % where)
+	if not _read_tiles(map, d, where, errors):
 		return null
-	map.cells = cells
 	var spots: Variant = d.get("spots", [])
 	if not spots is Array or (spots as Array).size() > MAX_SPOTS:
 		errors.append("%s: up to %d spots" % [where, MAX_SPOTS])
@@ -186,6 +185,19 @@ static func _read_map(data: Variant, pack: PackData, errors: Array[String]) -> O
 		if not spot.is_empty():
 			map.spots.append(spot)
 	return map
+
+
+## Tiles and paths, false when damaged.
+static func _read_tiles(map: OverworldMap, d: Dictionary, where: String, errors: Array[String]) -> bool:
+	var count := map.width * map.height
+	var cells: Variant = LevelFormat.decode_runs(d.get("cells"), count, MAX_TILES)
+	var paths: Variant = LevelFormat.decode_runs(d.paths, count, 2) if d.has("paths") else map.paths
+	if cells == null or paths == null:
+		errors.append("%s: the tiles or paths are damaged" % where)
+		return false
+	map.cells = cells
+	map.paths = PackedByteArray(Array(paths))
+	return true
 
 
 static func _read_spot(data: Variant, map: OverworldMap, pack: PackData, where: String, errors: Array[String]) -> Dictionary:

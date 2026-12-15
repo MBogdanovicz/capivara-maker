@@ -36,6 +36,7 @@ const AbilityTests := preload("res://tests/ability_tests.gd")
 const LmImportTests := preload("res://tests/lm_import_tests.gd")
 const FormTests := preload("res://tests/form_tests.gd")
 const PackTests := preload("res://tests/pack_tests.gd")
+const OverworldTests := preload("res://tests/overworld_tests.gd")
 const ShotTests := preload("res://tests/shot_tests.gd")
 const CharacterRuleTests := preload("res://tests/character_rule_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
@@ -50,6 +51,7 @@ var _input: PlayerInput
 
 
 func _ready() -> void:
+	ScreenTransition.style = ScreenTransition.Style.NONE  # Tests switch rooms at once.
 	await _run_all()
 	for failure in _failures:
 		printerr("FAIL: ", failure)
@@ -126,6 +128,7 @@ func _run_all() -> void:
 	await ShotTests.new(self).run_all()
 	await CharacterRuleTests.new(self).run_all()
 	await PackTests.new(self).run_all()
+	await OverworldTests.new(self).run_all()
 	test_localization()
 
 
