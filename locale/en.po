@@ -2580,4 +2580,4 @@ msgid "RULES_END_FREEZE"
 msgstr "everything stops"
 
 msgid "RULES_END_KEEP_MOVING"
-msgstr "buttons stop (switch)"
+msgstr "switch palace: sprites stop"

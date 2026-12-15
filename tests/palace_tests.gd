@@ -64,9 +64,10 @@ func test_press() -> void:
 	var flat := level.drawn_id(SWITCH + Vector2i.DOWN) == &"base:palace_fl" and level.drawn_id(SWITCH + Vector2i.ONE) == &"base:palace_fr"
 	t._check(game.level_cleared and top_gone and flat, "stepping on the palace switch presses it: the top row goes, the bottom lies flat")
 	t._check(level.rules.state.pack_flags({}) == {"Palace": true}, "and turns the pack flag on (no level switch needed)")
-	t._check(player.is_physics_processing(), "the capybara keeps moving while the level ends")
 	await t._frames(20)
-	t._check(player.is_on_floor() and absf(player.global_position.y - (SWITCH.y + 1) * 16) < 1.0, "it drops onto the flat switch")
+	t._check(WorldClock.is_frozen(), "sprites lock after the press ($00:C948)")
+	var still := not player.is_physics_processing() and absf(player.global_position.y - SWITCH.y * 16) < 0.01
+	t._check(still, "the capybara on the ground stays where it is ($00:C915)")
 	await _end(game)
 
 
@@ -89,8 +90,9 @@ func _jumps_at(offset: int) -> bool:
 		var held := PlayerInput.new()
 		held.jump_held = true
 		player.scripted_input = held
+	var before := player.global_position.y
 	await t._frames(4)
-	var rose: bool = player.y_speed < 0.0 and game.level_cleared
+	var rose: bool = player.global_position.y < before and player.is_physics_processing() and game.level_cleared
 	await _end(game)
 	return rose
 

@@ -513,7 +513,10 @@ built-in 2x2 object `base:palace_switch` (ROM Map16 $EC-$FB: four 16x16
 tiles; only the top two react, $00:EE85). Pressing empties the top row and
 flattens the bottom row (the ROM's flat switch sprite $60 does the same),
 sets the switch, shakes 32 frames and ends the level with the end_level mode
-"keep moving": only the buttons stop (NoButtons, $00:C915), physics runs on.
+"switch palace" ($00:C915 replaces the player routine while $1493 is set):
+from the next frame the buttons stop (NoButtons), sprites lock ($9D,
+$00:C948), and the capybara keeps moving only while in the air; standing,
+it stays where it pressed the switch.
 A switch action naming no level switch sets a pack flag directly
 (`LevelState.extra_flags`).
 

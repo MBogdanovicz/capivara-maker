@@ -39,8 +39,10 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
-## Frames until a level ended by a switch stops the buttons (0 = not waiting).
-var _cut_input_in := 0
+## A switch palace switch ended the level (see _switch_end).
+var _switch_ending := false
+## Where the capybara stood when it pressed the switch (INF: in the air).
+var _switch_from := Vector2.INF
 ## The exit the level is ending through (PackPlay.EXIT_*).
 var _exit := PackPlay.EXIT_NORMAL
 var _message_box: MessageBox
@@ -105,10 +107,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if level_cleared:
 		_goal_timer -= 1
-		if _cut_input_in > 0:
-			_cut_input_in -= 1
-			if _cut_input_in == 0:
-				_player.scripted_input = PlayerInput.new()
+		_switch_end()
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
 			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
@@ -156,6 +155,7 @@ func _load_test_room() -> LevelData:
 func _restart_level() -> void:
 	_midway_reached = PackPlay.playing() and PackPlay.midway_level == PackPlay.level_id
 	level_cleared = false
+	_switch_ending = false
 	_player.scripted_input = null
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
@@ -225,13 +225,34 @@ func _end_level(exit: int, keep_moving := false) -> void:
 	_exit = exit
 	_goal_timer = GOAL_FRAMES
 	if keep_moving:
-		# The switch palace switch: the buttons stop from the next frame on
-		# ($00:C915 NoButtons), everything else keeps moving.
-		_cut_input_in = 1
+		# The switch palace switch: from the next frame on, see _switch_end.
+		_switch_ending = true
+		_switch_from = _player.global_position if _player.is_on_floor() else Vector2.INF
 		return
 	WorldClock.freeze_frames = GOAL_FRAMES
 	_player.set_physics_process(false)
 	CharacterLook.celebrate(_player)
+
+
+## The level end of a switch palace switch ($00:C915, run instead of the
+## player routine while $1493 is set): the frame after the press the buttons
+## stop (NoButtons) and sprites lock ($9D, $00:C948). The capybara only moves
+## while in the air (as the press frame left it: a yump keeps rising) and
+## stays where it is once on the ground.
+func _switch_end() -> void:
+	if not _switch_ending:
+		return
+	_player.scripted_input = PlayerInput.new()
+	WorldClock.freeze_frames = GOAL_FRAMES
+	if _switch_from != Vector2.INF and _player.y_speed >= 0.0:
+		# Pressed standing: the press frame's own step (which ran after the
+		# rules here, unlike the ROM's block code) is undone.
+		_player.global_position = _switch_from
+		_player.y_speed = 0.0
+		_player.set_physics_process(false)
+	elif _player.is_on_floor():
+		_player.set_physics_process(false)
+	_switch_from = Vector2.INF
 
 
 func _on_player_died() -> void:

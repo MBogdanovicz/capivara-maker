@@ -2575,4 +2575,4 @@ msgid "RULES_END_FREEZE"
 msgstr "tudo para"
 
 msgid "RULES_END_KEEP_MOVING"
-msgstr "só os botões param (interruptor)"
+msgstr "interruptor de palácio: sprites param"
