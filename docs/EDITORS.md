@@ -410,6 +410,10 @@ open level into the pack (a new pack when none is open); then "New level",
 Edit, Remove and reordering. While a level of the pack is open, File > Save
 saves the whole pack to `user://packs/<name>.json`; the pack keeps unsaved
 changes of the other levels in memory (`EditorSession.pack_dirty`).
+The pack keeps its own copy of each level: a level file added to a pack is
+not linked to it. So File > Open lists, under the single levels, the levels
+of every saved pack (one title per pack); picking one edits the pack's copy
+(`PackWindow.open_pack`).
 
 ### Step 2: the playable map
 

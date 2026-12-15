@@ -2575,3 +2575,6 @@ msgstr ""
 
 msgid "RULES_END_KEEP_MOVING"
 msgstr ""
+
+msgid "EDITOR_OPEN_PACK"
+msgstr ""

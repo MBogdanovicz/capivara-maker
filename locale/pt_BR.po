@@ -2576,3 +2576,6 @@ msgstr "tudo para"
 
 msgid "RULES_END_KEEP_MOVING"
 msgstr "interruptor de palácio: sprites param"
+
+msgid "EDITOR_OPEN_PACK"
+msgstr "Pack: %s"

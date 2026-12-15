@@ -694,8 +694,26 @@ func _show_open() -> void:
 	for level_name in EditorSession.saved_levels():
 		var index := _open_list.add_item(level_name)
 		_open_list.set_item_metadata(index, level_name)
+	_add_pack_levels()
 	_open_list.select(0)
 	_open_window.popup_centered()
+
+
+## The levels of every saved pack, under a title per pack: a pack keeps its
+## own copy of each level (the open pack's, with unsaved changes, if open).
+func _add_pack_levels() -> void:
+	for pack_name in EditorSession.saved_levels(EditorSession.PACKS_DIR):
+		var pack: PackData = EditorSession.pack if EditorSession.pack_file == pack_name else null
+		if pack == null:
+			pack = PackFormat.load_file(EditorSession.pack_path(pack_name), [] as Array[String])
+		if pack == null or pack.levels.is_empty():
+			continue
+		var title := _open_list.add_item(tr(&"EDITOR_OPEN_PACK") % pack_name)
+		_open_list.set_item_selectable(title, false)
+		_open_list.set_item_disabled(title, true)
+		for id: String in pack.levels:
+			var index := _open_list.add_item("   %s. %s" % [id, (pack.levels[id] as LevelData).name])
+			_open_list.set_item_metadata(index, {"pack": pack_name, "level": id})
 
 
 func _open_selected() -> void:
@@ -703,7 +721,11 @@ func _open_selected() -> void:
 	if selected.is_empty():
 		return
 	_open_window.hide()
-	var errors := editor.open_level(_open_list.get_item_metadata(selected[0]))
+	var picked: Variant = _open_list.get_item_metadata(selected[0])
+	if picked is Dictionary:
+		_pack.open_pack(picked.pack, picked.level)
+		return
+	var errors := editor.open_level(picked)
 	if not errors.is_empty():
 		show_message(tr(&"EDITOR_OPEN_FAILED") % errors[0])
 
