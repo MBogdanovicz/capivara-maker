@@ -93,7 +93,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		# Leaves the level for the map, like Start+Select on a cleared level.
 		PackPlay.take_from(_player)
 		PackPlay.level_id = ""
-		get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+		_to_map()
 	elif event.is_action_pressed(&"toggle_editor"):
 		# Back to the level editor (with the level being tested, if any).
 		EditorSession.playtesting = false
@@ -106,7 +106,7 @@ func _physics_process(_delta: float) -> void:
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
 			PackPlay.finish(_exit)
-			get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
+			_to_map()
 		elif _goal_timer <= 0:
 			_restart_level()
 		return
@@ -227,13 +227,31 @@ func _end_level(exit: int) -> void:
 
 
 func _on_player_died() -> void:
-	if PackPlay.playing():
-		# Back to the map, like the original.
-		PackPlay.take_from(_player)
-		PackPlay.died()
-		get_tree().change_scene_to_file.call_deferred(PackPlay.OVERWORLD_SCENE)
-		set_physics_process(false)
+	if ScreenTransition.running():
 		return
+	if PackPlay.playing():
+		PackPlay.take_from(_player)
+		if GameSettings.death_mode == GameSettings.DeathMode.MAP or PackPlay.lives <= 1:
+			# Back to the map (always on the last life: game over).
+			PackPlay.died()
+			_to_map()
+			return
+		PackPlay.lives -= 1
+		PackPlay.power = Capybara.Power.SMALL
+		ScreenTransition.run(get_tree(), _retry)
+		return
+	ScreenTransition.run(get_tree(), _lose_life)
+
+
+## Instant retry in a pack: the level starts again (from the midway point
+## once reached), small, with what the capybara carried.
+func _retry() -> void:
+	_restart_level()
+	PackPlay.give_to(_player)
+
+
+## Outside a pack: one life less and back to the start or midway point.
+func _lose_life() -> void:
 	_player.lives -= 1
 	if _player.lives <= 0:
 		# No game over screen yet: start over.
@@ -242,6 +260,11 @@ func _on_player_died() -> void:
 		_midway_reached = false
 	_player.big_coins = 0
 	_reset_player()
+
+
+func _to_map() -> void:
+	set_physics_process(false)
+	ScreenTransition.run(get_tree(), func() -> void: get_tree().change_scene_to_file(PackPlay.OVERWORLD_SCENE), true)
 
 
 ## Puts the capybara back at the start (or the midway point) and restores the
@@ -285,6 +308,11 @@ func _enter_room(room: RoomData) -> void:
 ## linked to; otherwise the exit of the screen it is on (256 px wide, the
 ## original's screen exits) says where to go. The level's time keeps running.
 func _on_pipe_entered(_action: int) -> void:
+	ScreenTransition.run(get_tree(), _go_through_pipe)
+
+
+## The room change at the end of a pipe (or door), behind the transition.
+func _go_through_pipe() -> void:
 	var target := _linked_exit(_player.pipe.door_cell)
 	if target.is_empty():
 		target = _room.exits.get(int(_player.global_position.x / 256.0), {})

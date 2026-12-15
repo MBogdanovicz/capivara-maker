@@ -106,6 +106,7 @@ func _process(_delta: float) -> void:
 		tr(&"HUD_SPEED_Y") % _player.y_speed,
 		tr(&"HUD_P_METER") % [_player.p_meter, physics.p_meter_max],
 		tr(&"HUD_LANGUAGE") % TranslationServer.get_locale(),
+		tr(&"HUD_PLAY_OPTIONS") % [tr(ScreenTransition.STYLE_KEYS[ScreenTransition.style]), tr(GameSettings.DEATH_KEYS[GameSettings.death_mode])],
 	])
 	_stats.text = "\n".join(lines)
 

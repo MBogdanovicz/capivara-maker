@@ -428,8 +428,17 @@ format version 2.
 
 In the level, the goal ends through exit 0 and the keyhole (or the end level
 rule's secret option) through exit 1; then the game returns to the map.
-Dying returns to the map small, one life less; the last life is a game over
-(lives start again; saving comes in step 6). The HUD shows "Exits found/total"
+Losing a life follows the player's choice (`GameSettings.death_mode`, F7 until
+a settings menu exists): RETRY (default, Marcelo) restarts the level or its
+midway point, small; MAP goes back to the map. The last life always goes to
+the map as a game over (lives start again; saving comes in step 6). A retry
+prompt (modern ROM hack style) is planned as a third choice.
+
+`ScreenTransition` (scripts/ui/screen_transition.gd) runs between map and
+level, through pipes and after losing a life, with the game paused: MOSAIC
+(ROM $00:9F37, 15 steps of 2 frames, brightness 15 -> 0 while the mosaic grows
+to 16 px, then back; to and from the map it only fades, like GMTransitionFade),
+FADE, IRIS or NONE (`GameSettings`, F6). The HUD shows "Exits found/total"
 (total = normal + 1 when the level has a keyhole or a secret end rule).
 
 ## Level editor controls

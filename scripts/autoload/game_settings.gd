@@ -1,5 +1,6 @@
 extends Node
-## Global settings: input bindings and language.
+## Global settings: input bindings, language and play choices (screen
+## transition, what losing a life does; F6/F7 cycle them until a menu exists).
 ##
 ## Registered as the `GameSettings` autoload. Input actions are created in code
 ## (instead of the project.godot input map) so default bindings live in one
@@ -7,9 +8,15 @@ extends Node
 
 signal locale_changed(locale: String)
 
+## What happens when the capybara loses a life in a pack (the player's choice).
+enum DeathMode { RETRY, MAP }
+
 ## Locales the game ships with. The first entry is the fallback.
 const SUPPORTED_LOCALES: Array[String] = ["en", "pt_BR"]
 const SETTINGS_PATH := "user://settings.cfg"
+const DEATH_KEYS: Array[StringName] = [&"DEATH_RETRY", &"DEATH_MAP"]
+
+var death_mode := DeathMode.RETRY
 
 ## action name -> list of default events (keys use physical keycodes so the
 ## layout matches on AZERTY/ABNT/etc. keyboards).
@@ -27,6 +34,8 @@ var _default_bindings := {
 	&"toggle_language": [_key(KEY_L), _joy_button(JOY_BUTTON_LEFT_SHOULDER)],
 	&"toggle_debug": [_key(KEY_F3)],
 	&"toggle_editor": [_key(KEY_F2)],
+	&"cycle_transition": [_key(KEY_F6)],
+	&"cycle_death": [_key(KEY_F7)],
 }
 
 var _config := ConfigFile.new()
@@ -37,12 +46,25 @@ func _ready() -> void:
 	_config.load(SETTINGS_PATH)  # Missing file is fine: defaults are used.
 	var saved: String = _config.get_value("general", "locale", "")
 	set_locale(saved if saved != "" else detect_system_locale(), false)
+	ScreenTransition.style = clampi(_config.get_value("play", "transition", 0), 0, ScreenTransition.Style.size() - 1) as ScreenTransition.Style
+	death_mode = clampi(_config.get_value("play", "death_mode", 0), 0, DeathMode.size() - 1) as DeathMode
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed(&"toggle_language"):
 		cycle_locale()
 		get_viewport().set_input_as_handled()
+	elif event.is_action_pressed(&"cycle_transition"):
+		ScreenTransition.style = (ScreenTransition.style + 1) % ScreenTransition.Style.size() as ScreenTransition.Style
+		_save_value("play", "transition", ScreenTransition.style)
+	elif event.is_action_pressed(&"cycle_death"):
+		death_mode = (death_mode + 1) % DeathMode.size() as DeathMode
+		_save_value("play", "death_mode", death_mode)
+
+
+func _save_value(section: String, key: String, value: Variant) -> void:
+	_config.set_value(section, key, value)
+	_config.save(SETTINGS_PATH)
 
 
 ## Creates every action that does not exist yet. Safe to call more than once.

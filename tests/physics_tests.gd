@@ -51,6 +51,7 @@ var _input: PlayerInput
 
 
 func _ready() -> void:
+	ScreenTransition.style = ScreenTransition.Style.NONE  # Tests switch rooms at once.
 	await _run_all()
 	for failure in _failures:
 		printerr("FAIL: ", failure)
@@ -127,7 +128,7 @@ func _run_all() -> void:
 	await ShotTests.new(self).run_all()
 	await CharacterRuleTests.new(self).run_all()
 	await PackTests.new(self).run_all()
-	OverworldTests.new(self).run_all()
+	await OverworldTests.new(self).run_all()
 	test_localization()
 
 

@@ -2365,3 +2365,24 @@ msgstr "Lives %d"
 
 msgid "MAP_GAME_OVER"
 msgstr "GAME OVER"
+
+msgid "TRANSITION_MOSAIC"
+msgstr "Mosaic (original)"
+
+msgid "TRANSITION_FADE"
+msgstr "Fade"
+
+msgid "TRANSITION_IRIS"
+msgstr "Circle"
+
+msgid "TRANSITION_NONE"
+msgstr "None"
+
+msgid "DEATH_RETRY"
+msgstr "Retry the level"
+
+msgid "DEATH_MAP"
+msgstr "Back to the map"
+
+msgid "HUD_PLAY_OPTIONS"
+msgstr "Transition (F6): %s   Losing a life (F7): %s"

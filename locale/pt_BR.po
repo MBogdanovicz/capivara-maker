@@ -2360,3 +2360,24 @@ msgstr "Vidas %d"
 
 msgid "MAP_GAME_OVER"
 msgstr "FIM DE JOGO"
+
+msgid "TRANSITION_MOSAIC"
+msgstr "Mosaico (original)"
+
+msgid "TRANSITION_FADE"
+msgstr "Escurecer"
+
+msgid "TRANSITION_IRIS"
+msgstr "Círculo"
+
+msgid "TRANSITION_NONE"
+msgstr "Nenhuma"
+
+msgid "DEATH_RETRY"
+msgstr "Recomeçar a fase"
+
+msgid "DEATH_MAP"
+msgstr "Voltar ao mapa"
+
+msgid "HUD_PLAY_OPTIONS"
+msgstr "Transição (F6): %s   Ao morrer (F7): %s"

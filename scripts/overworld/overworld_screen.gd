@@ -99,7 +99,8 @@ func _enter_spot() -> void:
 	if spot.is_empty() or not StringName(spot.model) in OverworldMap.LEVEL_MODELS:
 		return
 	PackPlay.enter(spot.level)
-	get_tree().change_scene_to_file.call_deferred(EditorSession.GAME_SCENE)
+	set_physics_process(false)
+	ScreenTransition.run(get_tree(), func() -> void: get_tree().change_scene_to_file(EditorSession.GAME_SCENE))
 
 
 func _update() -> void:

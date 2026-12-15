@@ -18,6 +18,7 @@ func run_all() -> void:
 	test_paths_saved()
 	test_progress()
 	test_exits_total()
+	await test_transition()
 
 
 func _pack(count: int) -> PackData:
@@ -156,3 +157,25 @@ func test_exits_total() -> void:
 	var block := {"rules": [{"actions": [{"action": &"end_level", "value": 1}]}]}
 	other.blocks[&"level:1"] = block
 	t._check(PackPlay.exits_total(other) == 2, "so does a rule that ends the level through the secret exit")
+
+
+func test_transition() -> void:
+	var tree := t.get_tree()
+	ScreenTransition.style = ScreenTransition.Style.MOSAIC
+	var calls: Array[int] = []
+	var frames := [0]
+	var counter := func() -> void: frames[0] += 1
+	tree.physics_frame.connect(counter)
+	ScreenTransition.run(tree, func() -> void: calls.append(frames[0]))
+	t._check(tree.paused and ScreenTransition.running(), "the game pauses during a transition")
+	ScreenTransition.run(tree, func() -> void: calls.append(-1))
+	for i in 80:
+		await tree.physics_frame
+		if not ScreenTransition.running():
+			break
+	tree.physics_frame.disconnect(counter)
+	t._check(calls.size() == 1 and calls[0] == 30, "one at a time; the action runs 30 frames in (ROM $00:9F37): %s" % str(calls))
+	t._check(not tree.paused and not ScreenTransition.running(), "then the screen comes back and the game goes on")
+	ScreenTransition.style = ScreenTransition.Style.NONE
+	ScreenTransition.run(tree, func() -> void: calls.append(0))
+	t._check(calls.size() == 2 and not tree.paused, "without a transition the action runs at once")
