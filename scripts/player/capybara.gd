@@ -91,6 +91,8 @@ const EmberScript := preload("res://scripts/player/ember.gd")
 ## When set, movement reads this instead of polling Input (used by tests,
 ## replays and future touch controls).
 var scripted_input: PlayerInput = null
+## The input of the last frame (a drawn character's look reads it).
+var last_input: PlayerInput = null
 
 ## Horizontal speed in raw units (PlayerPhysics.SPEED_ONE = 1 subpixel/frame),
 ## positive = right. Like the original's speed:sub-speed pair, only the whole
@@ -233,6 +235,7 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	last_input = input
 	Carry.new_frame(self)
 	if input.reserve_pressed:  # Checked even during form changes ($00:C569).
 		drop_reserve()

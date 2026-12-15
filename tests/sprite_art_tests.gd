@@ -116,7 +116,7 @@ func test_editor_adds_and_undoes() -> void:
 	await t._frames(1)
 	var sprites: SpriteEditor = null
 	for node in editor.find_children("*", "", true, false):
-		if node is SpriteEditor:
+		if node is SpriteEditor and not (node as SpriteEditor).for_character:
 			sprites = node
 	t._check(sprites != null, "the editor has a sprites editor")
 	if sprites != null:

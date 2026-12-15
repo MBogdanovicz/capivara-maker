@@ -31,6 +31,7 @@ const BlockTests := preload("res://tests/block_tests.gd")
 const PlatformTests := preload("res://tests/platform_tests.gd")
 const TemplateTests := preload("res://tests/template_tests.gd")
 const SpriteArtTests := preload("res://tests/sprite_art_tests.gd")
+const CharacterTests := preload("res://tests/character_tests.gd")
 const CapybaraScene := preload("res://scenes/player/capybara.tscn")
 const PillBugScene := preload("res://scenes/enemies/pill_bug.tscn")
 const TILE := AsciiLevel.TILE_SIZE
@@ -112,6 +113,7 @@ func _run_all() -> void:
 	await PlatformTests.new(self).run_all()
 	await TemplateTests.new(self).run_all()
 	await SpriteArtTests.new(self).run_all()
+	await CharacterTests.new(self).run_all()
 	test_localization()
 
 

@@ -1594,3 +1594,249 @@ msgstr "No máximo esta distância em pixels para o lado do bloco ou sprite (16 
 
 msgid "RULES_COND_ON_SCREEN"
 msgstr "Na tela"
+
+msgid "EDITOR_CHARACTERS"
+msgstr "Editor de personagens…"
+
+msgid "CHARACTERS_TITLE"
+msgstr "Personagens"
+
+msgid "CHARACTERS_NEW_TIP"
+msgstr "Desenhar um novo personagem jogável. Ele começa como cópia da capivara: mesma física e habilidades"
+
+msgid "CHARACTERS_DELETE_TIP"
+msgstr "Apagar este personagem (a fase volta para a capivara se jogava com ele)"
+
+msgid "CHARACTERS_DEFAULT_NAME"
+msgstr "Personagem %d"
+
+msgid "CHARACTERS_PLAY"
+msgstr "Jogar a fase com ele"
+
+msgid "CHARACTERS_PLAY_TIP"
+msgstr "A fase é jogada com este personagem no lugar da capivara"
+
+msgid "CHARACTERS_PHYSICS"
+msgstr "Física…"
+
+msgid "CHARACTERS_PHYSICS_TIP"
+msgstr "Velocidades, pulo e gravidade deste personagem (os da capivara até mudar)"
+
+msgid "CHARACTER_FORM_SMALL"
+msgstr "Pequeno"
+
+msgid "CHARACTER_FORM_BIG"
+msgstr "Grande"
+
+msgid "CHARACTER_FORM_PEPPER"
+msgstr "Pimenta"
+
+msgid "CHARACTER_FORM_KITE"
+msgstr "Pipa"
+
+msgid "CHARACTER_STATE_IDLE"
+msgstr "Parado"
+
+msgid "CHARACTER_STATE_WALK"
+msgstr "Andando"
+
+msgid "CHARACTER_STATE_RUN"
+msgstr "Correndo"
+
+msgid "CHARACTER_STATE_JUMP"
+msgstr "Pulando"
+
+msgid "CHARACTER_STATE_FALL"
+msgstr "Caindo"
+
+msgid "CHARACTER_STATE_DUCK"
+msgstr "Agachado"
+
+msgid "CHARACTER_STATE_LOOK_UP"
+msgstr "Olhando para cima"
+
+msgid "CHARACTER_STATE_TURN"
+msgstr "Virando"
+
+msgid "CHARACTER_STATE_SPIN"
+msgstr "Pulo girando"
+
+msgid "CHARACTER_STATE_CLIMB"
+msgstr "Escalando"
+
+msgid "CHARACTER_STATE_CARRY"
+msgstr "Carregando"
+
+msgid "CHARACTER_STATE_RIDE"
+msgstr "Montado"
+
+msgid "CHARACTER_STATE_SLIDE"
+msgstr "Escorregando"
+
+msgid "CHARACTER_STATE_FLY"
+msgstr "Voando"
+
+msgid "CHARACTER_STATE_WIN"
+msgstr "Fase concluída"
+
+msgid "CHARACTER_PHYSICS_TITLE"
+msgstr "Física"
+
+msgid "CHARACTER_PHYSICS_HINT"
+msgstr "Todo valor é o da capivara (o do original) até você mudar. Velocidades em subpixels por quadro (16 = 1 pixel, 60 quadros por segundo)"
+
+msgid "CHARACTER_PRESET"
+msgstr "Prontos…"
+
+msgid "CHARACTER_PRESET_TIP"
+msgstr "Preencher os valores com um conjunto pronto"
+
+msgid "CHARACTER_PRESET_CAPYBARA"
+msgstr "Capivara (original)"
+
+msgid "CHARACTER_PRESET_FAST"
+msgstr "Rápido"
+
+msgid "CHARACTER_PRESET_HIGH_JUMP"
+msgstr "Pulo alto"
+
+msgid "CHARACTER_PRESET_FLOATY"
+msgstr "Leve (flutua)"
+
+msgid "CHARACTER_PRESET_HEAVY"
+msgstr "Pesado"
+
+msgid "CHARACTER_ADVANCED"
+msgstr "Avançado"
+
+msgid "CHARACTER_PHYSICS_RESET"
+msgstr "Valores da capivara"
+
+msgid "CHARACTER_PHYSICS_RESET_TIP"
+msgstr "Todos os valores de volta aos da capivara"
+
+msgid "CHARACTER_PHYSICS_WALK_CAP"
+msgstr "Andar"
+
+msgid "CHARACTER_PHYSICS_WALK_CAP_TIP"
+msgstr "Velocidade máxima andando"
+
+msgid "CHARACTER_PHYSICS_RUN_CAP"
+msgstr "Correr"
+
+msgid "CHARACTER_PHYSICS_RUN_CAP_TIP"
+msgstr "Velocidade máxima segurando correr"
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP"
+msgstr "Disparada"
+
+msgid "CHARACTER_PHYSICS_SPRINT_CAP_TIP"
+msgstr "Velocidade máxima com o medidor P cheio"
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL"
+msgstr "Aceler."
+
+msgid "CHARACTER_PHYSICS_GROUND_ACCEL_TIP"
+msgstr "Velocidade ganha por quadro no chão (unidades brutas, 256 = 1 subpixel)"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK"
+msgstr "Virada"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_WALK_TIP"
+msgstr "Velocidade perdida por quadro ao virar andando (unidades brutas)"
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN"
+msgstr "Virada corr."
+
+msgid "CHARACTER_PHYSICS_TURN_DECEL_RUN_TIP"
+msgstr "Velocidade perdida por quadro ao virar correndo (unidades brutas)"
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION"
+msgstr "Atrito"
+
+msgid "CHARACTER_PHYSICS_GROUND_FRICTION_TIP"
+msgstr "Velocidade perdida por quadro no chão sem direcional (unidades brutas)"
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL"
+msgstr "Acel. ar"
+
+msgid "CHARACTER_PHYSICS_AIR_ACCEL_TIP"
+msgstr "Velocidade ganha por quadro no ar (unidades brutas)"
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION"
+msgstr "Atrito ar"
+
+msgid "CHARACTER_PHYSICS_AIR_FRICTION_TIP"
+msgstr "Velocidade perdida por quadro no ar sem direcional (unidades brutas; 0 no original)"
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS"
+msgstr "Força do pulo (pela velocidade)"
+
+msgid "CHARACTER_PHYSICS_JUMP_SPEEDS_TIP"
+msgstr "Velocidade para cima do pulo, um valor por velocidade de corrida (do mais lento ao mais rápido)"
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS"
+msgstr "Força do pulo girando (pela velocidade)"
+
+msgid "CHARACTER_PHYSICS_SPIN_JUMP_SPEEDS_TIP"
+msgstr "Velocidade para cima do pulo girando, um valor por velocidade de corrida (do mais lento ao mais rápido)"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD"
+msgstr "Gravidade (segurando)"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_HELD_TIP"
+msgstr "Gravidade por quadro segurando o pulo e subindo"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED"
+msgstr "Gravidade"
+
+msgid "CHARACTER_PHYSICS_GRAVITY_RELEASED_TIP"
+msgstr "Gravidade por quadro nos outros casos"
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED"
+msgstr "Queda máx."
+
+msgid "CHARACTER_PHYSICS_MAX_FALL_SPEED_TIP"
+msgstr "Velocidade máxima de queda"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE"
+msgstr "Pisão"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_TIP"
+msgstr "Velocidade para cima depois de pisar num inimigo"
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD"
+msgstr "Pisão segur."
+
+msgid "CHARACTER_PHYSICS_STOMP_BOUNCE_HELD_TIP"
+msgstr "Velocidade para cima depois de pisar segurando o pulo"
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE"
+msgstr "Giro mata"
+
+msgid "CHARACTER_PHYSICS_SPIN_KILL_BOUNCE_TIP"
+msgstr "Velocidade para cima quando o pulo girando destrói um inimigo"
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX"
+msgstr "Medidor P"
+
+msgid "CHARACTER_PHYSICS_P_METER_MAX_TIP"
+msgstr "Tamanho do medidor P (enche com o ganho por quadro)"
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN"
+msgstr "Ganho P"
+
+msgid "CHARACTER_PHYSICS_P_METER_GAIN_TIP"
+msgstr "Medidor P ganho por quadro em velocidade de corrida"
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN"
+msgstr "Perda P"
+
+msgid "CHARACTER_PHYSICS_P_METER_DRAIN_TIP"
+msgstr "Medidor P perdido por quadro nos outros casos"
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD"
+msgstr "Veloc. P"
+
+msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
+msgstr "Velocidade a partir da qual o medidor P enche"

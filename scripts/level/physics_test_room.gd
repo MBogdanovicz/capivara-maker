@@ -137,7 +137,11 @@ func _restart_level() -> void:
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
 	_player.big_coins = 0
-	_player.physics = GameRules.physics_for(_level_data.options, _base_physics)
+	# A drawn character plays with its own art and physics (CharacterArt).
+	var character := _level_data.played_character()
+	var physics := GameRules.physics_for(_level_data.options, _base_physics)
+	_player.physics = CharacterArt.apply_physics(physics, character.props) if not character.is_empty() else physics
+	CharacterLook.attach(_player, character)
 	_reset_player()
 
 
@@ -178,6 +182,7 @@ func _on_goal_reached(_broke_tape: bool) -> void:
 	var walk := PlayerInput.new()
 	walk.direction = 1
 	_player.scripted_input = walk
+	CharacterLook.celebrate(_player)
 
 
 ## The key went into the keyhole: everything stops and the level ends
@@ -189,6 +194,7 @@ func _on_keyhole_opened() -> void:
 	_goal_timer = GOAL_FRAMES
 	WorldClock.freeze_frames = GOAL_FRAMES
 	_player.set_physics_process(false)
+	CharacterLook.celebrate(_player)
 
 
 func _on_player_died() -> void:
