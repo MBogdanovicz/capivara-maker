@@ -3,7 +3,8 @@ extends PopupPanel
 ## A drawn sprite's properties (SpriteTweaks), like the original editor's
 ## Tweaker: every field shows the value the sprite plays with, which is its
 ## Model's until changed. OK stores only the values that differ from the
-## Model, so a sprite follows its Model for the rest.
+## Model, so a sprite follows its Model for the rest. Every change is stored
+## at once (one undo step each); Close only hides the window.
 
 const CONTROL_WIDTH := 64
 
@@ -11,7 +12,10 @@ const CONTROL_WIDTH := 64
 var on_apply: Callable
 
 var _model: StringName = &""
-var _grid: GridContainer
+## Yes/no properties (check boxes, two per row).
+var _checks: GridContainer
+## Number properties (label and spin box, two per row).
+var _numbers: GridContainer
 ## Property name -> CheckBox or SpinBox.
 var _fields := {}
 
@@ -30,50 +34,61 @@ func _ready() -> void:
 	title.tooltip_text = &"SPRITES_PROPS_HINT"
 	title.mouse_filter = Control.MOUSE_FILTER_PASS
 	column.add_child(title)
-	_grid = GridContainer.new()
-	_grid.columns = 2
-	column.add_child(_grid)
+	_checks = GridContainer.new()
+	_checks.columns = 2
+	column.add_child(_checks)
+	_numbers = GridContainer.new()
+	_numbers.columns = 4
+	column.add_child(_numbers)
 	var buttons := HBoxContainer.new()
 	column.add_child(buttons)
 	var reset := Button.new()
 	reset.text = &"SPRITES_PROPS_RESET"
 	reset.tooltip_text = &"SPRITES_PROPS_RESET_TIP"
 	reset.focus_mode = Control.FOCUS_NONE
-	reset.pressed.connect(func() -> void: _show({}))
+	reset.pressed.connect(func() -> void:
+		_show({})
+		_apply())
 	buttons.add_child(reset)
-	var ok := Button.new()
-	ok.text = &"EDITOR_OK"
-	ok.focus_mode = Control.FOCUS_NONE
-	ok.pressed.connect(_apply)
-	buttons.add_child(ok)
+	var close := Button.new()
+	close.text = &"BLOCKS_CLOSE"
+	close.focus_mode = Control.FOCUS_NONE
+	close.pressed.connect(hide)
+	buttons.add_child(close)
 
 
 ## Shows the properties of a sprite with Model `model` and stored `props`.
 func open(model: StringName, props: Dictionary) -> void:
 	_model = model
-	for child in _grid.get_children():
-		_grid.remove_child(child)
-		child.queue_free()
+	for grid: GridContainer in [_checks, _numbers]:
+		for child in grid.get_children():
+			grid.remove_child(child)
+			child.queue_free()
 	_fields.clear()
 	for name: StringName in SpriteTweaks.used(model):
 		var spec: Array = SpriteTweaks.PROPS[name]
 		var key := "SPRITES_PROP_" + String(name).to_upper()
-		var label := Label.new()
-		label.text = key
-		label.tooltip_text = key + "_TIP"
-		label.mouse_filter = Control.MOUSE_FILTER_PASS
-		_grid.add_child(label)
 		var field: Control
 		if spec[0] == "bool":
-			field = CheckBox.new()
+			var check := CheckBox.new()
+			check.text = key
+			check.toggled.connect(func(_on: bool) -> void: _apply())
+			_checks.add_child(check)
+			field = check
 		else:
+			var label := Label.new()
+			label.text = key
+			label.tooltip_text = key + "_TIP"
+			label.mouse_filter = Control.MOUSE_FILTER_PASS
+			_numbers.add_child(label)
 			var spin := SpinBox.new()
 			spin.min_value = spec[1]
 			spin.max_value = spec[2]
+			spin.custom_minimum_size = Vector2(CONTROL_WIDTH, 0)
+			spin.value_changed.connect(func(_value: float) -> void: _apply())
+			_numbers.add_child(spin)
 			field = spin
-		field.custom_minimum_size = Vector2(CONTROL_WIDTH, 0)
 		field.tooltip_text = key + "_TIP"
-		_grid.add_child(field)
 		_fields[name] = field
 	_show(props)
 	reset_size()
@@ -104,5 +119,4 @@ func _show(props_now: Dictionary) -> void:
 
 
 func _apply() -> void:
-	hide()
 	on_apply.call(props())
