@@ -505,6 +505,7 @@ static func _characters_to_list(characters: Dictionary) -> Array:
 			if frames.size() == 1 and (frames[0] as String).replace("0", "") == "":
 				states.erase(key)
 		entry.erase("rules")
+		entry.hitbox = CharacterArt.hitbox_to_data(characters[id].get("hitbox", CharacterArt.default_hitbox()))
 		entry.id = String(id)
 		out.append(entry)
 	return out

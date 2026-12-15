@@ -299,7 +299,9 @@ bouncing, limit; fly and glide), 5 character and form rules.
   the form and state (CharacterArt.pick falls back: same state of the
   small/big form, then the form's standing, then small). With nothing drawn
   the capybara's own look stays. The level-cleared state shows after the
-  goal or keyhole, where drawn. Hitboxes stay the capybara's.
+  goal or keyhole, where drawn. Hitbox: the small and big block bodies
+  (Capybara.small_body/big_body, set_bodies; ducking uses the small one), the
+  contact boxes change by the same amount; stored as "hitbox" [sw, sh, bw, bh].
 - Editor: File > Characters editor (`SpriteEditor` with `for_character`):
   no Model, box or rules; "Play this level with it" and the physics window
   (`CharacterPhysicsWindow`: basic values, Advanced for the rest, ready-made

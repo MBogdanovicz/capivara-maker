@@ -121,6 +121,7 @@ func _build_list(row: HBoxContainer) -> void:
 	for size in SpriteArt.SIZES:
 		_size.add_item("%d x %d" % [size.x, size.y])
 	if for_character:
+		_build_hitbox(column)
 		return
 	var box_label := Label.new()
 	box_label.text = &"SPRITES_BOX"
@@ -187,6 +188,44 @@ func _build_character_rows(column: VBoxContainer) -> void:
 	add_child(_physics_window)
 
 
+## A character's hitbox: width and height of the body of the shown state's
+## form (small, or big for the other forms), centered on the feet.
+func _build_hitbox(column: VBoxContainer) -> void:
+	var label := Label.new()
+	label.text = &"CHARACTERS_HITBOX"
+	label.tooltip_text = &"CHARACTERS_HITBOX_TIP"
+	label.mouse_filter = Control.MOUSE_FILTER_PASS
+	column.add_child(label)
+	var grid := GridContainer.new()
+	grid.columns = 2
+	column.add_child(grid)
+	for i in 2:
+		var spin := SpinBox.new()
+		spin.min_value = CharacterArt.MIN_BODY[i]
+		spin.max_value = CharacterArt.MAX_BODY[i]
+		spin.custom_minimum_size = Vector2(SIDE_WIDTH / 2.0 - 2.0, 0)
+		spin.tooltip_text = ["SPRITES_BOX_W", "SPRITES_BOX_H"][i]
+		spin.value_changed.connect(func(_value: float) -> void: _apply_box())
+		grid.add_child(spin)
+		_box.append(spin)
+		_body.append(spin)
+
+
+## Which body of the character's hitbox the shown state uses (0 small, 1 big).
+func _body_index() -> int:
+	return CharacterArt.body_of(StringName(String(_state).get_slice("_", 0)))
+
+
+## The box drawn on the canvas: a character's body for the shown state
+## (centered on the feet), else the sprite's box.
+func _shown_box() -> Rect2i:
+	if not for_character:
+		return _art.box
+	var body: Vector2i = _art.hitbox[_body_index()]
+	var box := Rect2i((_art.width - body.x) / 2, _art.height - body.y, body.x, body.y)
+	return box.intersection(Rect2i(0, 0, _art.width, _art.height))
+
+
 ## The drawn things this editor edits: id -> art.
 func _collection() -> Dictionary:
 	return editor.level.characters if for_character else editor.level.sprites
@@ -233,7 +272,7 @@ func _build_canvas(row: HBoxContainer) -> void:
 	_states.item_selected.connect(func(index: int) -> void:
 		_state = SpriteArt.states_of(_art.model)[index]
 		_frame = 0
-		_show_art())
+		_reload())
 	top.add_child(_states)
 	_body.append(_states)
 	_canvas = PixelCanvas.new()
@@ -380,14 +419,19 @@ func _reload() -> void:
 	if not for_character:
 		_model.select(SpriteArt.MODELS.find(_art.model))
 	_size.select(SpriteArt.SIZES.find(Vector2i(_art.width, _art.height)))
-	var box: Rect2i = _art.box
-	var values := [box.position.x, box.position.y, box.size.x, box.size.y]
-	for i in _box.size():
-		_box[i].max_value = _art.width if i % 2 == 0 else _art.height
-		_box[i].set_value_no_signal(values[i])
 	var states: Array = SpriteArt.states_of(_art.model)
 	if not _state in states:
 		_state = states[0]
+	if for_character:
+		var body: Vector2i = _art.hitbox[_body_index()]
+		_box[0].set_value_no_signal(body.x)
+		_box[1].set_value_no_signal(body.y)
+	else:
+		var box: Rect2i = _art.box
+		var values := [box.position.x, box.position.y, box.size.x, box.size.y]
+		for i in _box.size():
+			_box[i].max_value = _art.width if i % 2 == 0 else _art.height
+			_box[i].set_value_no_signal(values[i])
 	_states.clear()
 	for state: StringName in states:
 		_states.add_item(_state_name(state))
@@ -403,7 +447,7 @@ func _show_art() -> void:
 		canvas.colors = _art.colors
 		canvas.width = _art.width
 		canvas.height = _art.height
-		canvas.box = _art.box
+		canvas.box = _shown_box()
 		canvas.frame = _frame
 		canvas.queue_redraw()
 	_speed.set_value_no_signal(state.speed)
@@ -513,6 +557,11 @@ func _use_size(index: int) -> void:
 
 
 func _apply_box() -> void:
+	if for_character:
+		var index := _body_index()
+		var body := Vector2i(int(_box[0].value), int(_box[1].value))
+		_change(func(art: Dictionary) -> void: art.hitbox[index] = body)
+		return
 	var box := Rect2i(int(_box[0].value), int(_box[1].value), int(_box[2].value), int(_box[3].value))
 	_change(func(art: Dictionary) -> void: art.box = SpriteArt.clamp_box(box, art.width, art.height))
 

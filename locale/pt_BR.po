@@ -1840,3 +1840,9 @@ msgstr "Veloc. P"
 
 msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
 msgstr "Velocidade a partir da qual o medidor P enche"
+
+msgid "CHARACTERS_HITBOX"
+msgstr "Hitbox (desta forma)"
+
+msgid "CHARACTERS_HITBOX_TIP"
+msgstr "Largura e altura do corpo que bate nos blocos, para a forma do estado mostrado: pequena, ou grande (vale também para pimenta e pipa; agachado usa a pequena). Centrado nos pés. O toque em inimigos e itens acompanha. Os da capivara: 12 x 14 pequena, 12 x 24 grande"

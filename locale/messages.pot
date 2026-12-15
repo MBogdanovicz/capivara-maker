@@ -1839,3 +1839,9 @@ msgstr ""
 
 msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
 msgstr ""
+
+msgid "CHARACTERS_HITBOX"
+msgstr ""
+
+msgid "CHARACTERS_HITBOX_TIP"
+msgstr ""

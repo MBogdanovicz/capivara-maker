@@ -7,7 +7,9 @@ extends RefCounted
 ##
 ## Stored like a drawn sprite (SpriteArt: name, width, height, colors, box,
 ## states) with model CharacterArt.MODEL, states named "<form>_<state>" and
-## props = the PlayerPhysics values it changes. Ids: "character:N".
+## props = the PlayerPhysics values it changes, plus "hitbox": the block
+## bodies of the small and big forms (Capybara.small_body/big_body; the
+## original's until changed). Ids: "character:N".
 
 const PREFIX := "character:"
 const MODEL := &"base:capybara"
@@ -33,6 +35,10 @@ const PHYSICS := {
 const BASIC: Array[StringName] = [&"walk_cap", &"run_cap", &"sprint_cap", &"ground_accel", &"gravity_held", &"gravity_released", &"max_fall_speed"]
 const TABLES: Array[StringName] = [&"jump_speeds", &"spin_jump_speeds"]
 const TABLE_SIZE := 8
+## Hitbox limits: at least the feet's width (Capybara.FEET_SIZE), at most
+## a block wide and two tall.
+const MIN_BODY := Vector2i(6, 8)
+const MAX_BODY := Vector2i(16, 32)
 ## Ready-made physics: name -> the values it changes from the capybara's.
 const PRESETS := {
 	&"capybara": {},
@@ -64,7 +70,36 @@ static func new_character(character_name: String) -> Dictionary:
 	var art := SpriteArt.new_sprite(character_name, MODEL)
 	SpriteArt.resize(art, 16, 32)
 	art.box = Rect2i(0, 0, 16, 32)
+	art.hitbox = default_hitbox()
 	return art
+
+
+## The capybara's bodies: [small, big].
+static func default_hitbox() -> Array[Vector2i]:
+	return [Vector2i(Capybara.BODY_SIZE), Vector2i(Capybara.BIG_BODY_SIZE)]
+
+
+## Index in the hitbox of the body a form uses (0 small, 1 big).
+static func body_of(form: StringName) -> int:
+	return 0 if form == &"small" else 1
+
+
+## A hitbox from data ([small w, small h, big w, big h]) in range; the
+## capybara's when missing or damaged.
+static func read_hitbox(data: Variant) -> Array[Vector2i]:
+	var out := default_hitbox()
+	if not data is Array or (data as Array).size() != 4:
+		return out
+	for i in 2:
+		var w: Variant = data[i * 2]
+		var h: Variant = data[i * 2 + 1]
+		if (w is int or w is float) and (h is int or h is float):
+			out[i] = Vector2i(int(w), int(h)).clamp(MIN_BODY, MAX_BODY)
+	return out
+
+
+static func hitbox_to_data(hitbox: Array) -> Array:
+	return [hitbox[0].x, hitbox[0].y, hitbox[1].x, hitbox[1].y]
 
 
 static func from_data(data: Variant) -> Dictionary:
@@ -72,6 +107,7 @@ static func from_data(data: Variant) -> Dictionary:
 	if not art.is_empty():
 		art.props = clean_physics(data.get("props", {}) if data is Dictionary else {})
 		art.rules = []
+		art.hitbox = read_hitbox(data.get("hitbox"))
 	return art
 
 

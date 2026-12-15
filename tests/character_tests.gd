@@ -25,6 +25,7 @@ func run_all() -> void:
 func _sample() -> Dictionary:
 	var art := CharacterArt.new_character("Otter")
 	_dot(art, &"small_idle")
+	art.hitbox[1] = Vector2i(10, 28)
 	art.props = {&"walk_cap": 26, &"jump_speeds": [90, 90, 90, 90, 90, 90, 90, 90]}
 	return art
 
@@ -49,6 +50,9 @@ func test_format_round_trip() -> void:
 		return
 	t._check(back.character == &"character:1", "with the character it plays with")
 	t._check(back.characters[&"character:1"] == level.characters[&"character:1"], "and the character the same (blank states filled again)")
+	t._check(back.characters[&"character:1"].hitbox[1] == Vector2i(10, 28), "with its hitbox")
+	var bad := CharacterArt.read_hitbox([1, 99, "x", 20])
+	t._check(bad[0] == Vector2i(6, 32) and bad[1] == Vector2i(Capybara.BIG_BODY_SIZE), "hitbox values are clamped, damaged ones are the capybara's (%s)" % [bad])
 	data = LevelFormat.to_dict(level)
 	data.characters = []
 	errors.clear()
@@ -129,6 +133,11 @@ func test_playtest_uses_character() -> void:
 	t._check(ok, "the playtest plays with the character's physics (%s)" % [player.physics.walk_cap if player != null else "no player"])
 	var looks := player.get_children().filter(func(n: Node) -> bool: return n is CharacterLook) if player != null else []
 	t._check(looks.size() == 1, "and its art")
+	if player != null:
+		player.set_power(Capybara.Power.BIG)
+		await t._frames(2)
+		t._check(player.body_size() == Vector2(10, 28), "and its hitbox (%s)" % player.body_size())
+		t._check(player.contact_size() == Capybara.BIG_CONTACT_SIZE + Vector2(-2, 4), "touching enemies follows it (%s)" % player.contact_size())
 	game.queue_free()
 	EditorSession.level = null
 	EditorSession.playtesting = false
@@ -152,6 +161,11 @@ func test_editor_adds_plays_and_removes() -> void:
 		t._check(CharacterArt.is_custom(id) and editor.level.sprites.is_empty(), "New draws a character")
 		characters._play.button_pressed = true
 		t._check(editor.level.character == id, "the level plays with it")
+		characters._state = &"big_idle"
+		characters._reload()
+		characters._box[1].value = 30
+		var hitbox: Array = editor.level.characters[id].hitbox
+		t._check(hitbox[1] == Vector2i(12, 30) and hitbox[0] == Vector2i(12, 14), "the hitbox fields change the shown form's body")
 		characters._physics_window.on_apply.call({&"run_cap": 40})
 		t._check(editor.level.characters[id].props == {&"run_cap": 40}, "its physics are stored")
 		characters._remove_sprite()

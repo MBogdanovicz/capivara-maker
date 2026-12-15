@@ -1845,3 +1845,9 @@ msgstr "P speed"
 
 msgid "CHARACTER_PHYSICS_P_METER_SPEED_THRESHOLD_TIP"
 msgstr "Speed from which the P-meter fills"
+
+msgid "CHARACTERS_HITBOX"
+msgstr "Hitbox (this form)"
+
+msgid "CHARACTERS_HITBOX_TIP"
+msgstr "Width and height of the body that hits blocks, for the form of the shown state: small, or big (also pepper and kite; ducking uses the small one). Centered on the feet. Touching enemies and items follows it. The capybara's: 12 x 14 small, 12 x 24 big"

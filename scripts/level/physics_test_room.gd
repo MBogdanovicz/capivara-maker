@@ -142,6 +142,8 @@ func _restart_level() -> void:
 	var physics := GameRules.physics_for(_level_data.options, _base_physics)
 	_player.physics = CharacterArt.apply_physics(physics, character.props) if not character.is_empty() else physics
 	CharacterLook.attach(_player, character)
+	var bodies: Array = character.get("hitbox", CharacterArt.default_hitbox())
+	_player.set_bodies(Vector2(bodies[0]), Vector2(bodies[1]))
 	_reset_player()
 
 
