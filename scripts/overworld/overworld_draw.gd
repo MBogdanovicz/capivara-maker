@@ -13,6 +13,8 @@ const TILE_COLORS: Array[Color] = [
 	Color(0.36, 0.62, 0.3), Color(0.22, 0.42, 0.72), Color(0.86, 0.78, 0.52), Color(0.5, 0.36, 0.22),
 	Color(0.48, 0.46, 0.44), Color(0.16, 0.42, 0.2), Color(0.92, 0.94, 0.98), Color(0.85, 0.3, 0.1),
 ]
+## Ready-made tiles come first; drawn tiles (PackData.map_tiles) follow.
+const READY_TILES := 8
 const WATER := 1
 const LAVA := 7
 ## Around the map (and behind a map smaller than the screen).
@@ -29,16 +31,41 @@ const MODEL_NAMES := {
 }
 
 
+## Textures of the drawn tiles (frames side by side), per pack, rebuilt when
+## the pack's art_version changes.
+static var _textures: Array[Texture2D] = []
+static var _textures_of: PackData = null
+static var _textures_version := -1
+
+
 static func tile_count() -> int:
 	return TILE_NAMES.size()
+
+
+static func tile_textures(pack: PackData) -> Array[Texture2D]:
+	if pack != _textures_of or pack.art_version != _textures_version:
+		_textures.clear()
+		for tile in pack.map_tiles:
+			_textures.append(ImageTexture.create_from_image(BlockArt.render(tile, pack.map_palettes)))
+		_textures_of = pack
+		_textures_version = pack.art_version
+	return _textures
 
 
 ## The whole map. `cleared` tells whether a level id was cleared (or null).
 static func draw_map(canvas: CanvasItem, map: OverworldMap, pack: PackData, cleared: Callable, frame: int) -> void:
 	canvas.draw_rect(Rect2(-1024, -1024, map.width * TILE + 2048, map.height * TILE + 2048), SEA)
+	var textures := tile_textures(pack) if pack != null else ([] as Array[Texture2D])
 	for y in map.height:
 		for x in map.width:
-			draw_tile(canvas, map.cells[y * map.width + x], Vector2(x, y) * TILE, frame)
+			var index := map.cells[y * map.width + x]
+			if index < READY_TILES:
+				draw_tile(canvas, index, Vector2(x, y) * TILE, frame)
+			elif index - READY_TILES < textures.size():
+				draw_tile(canvas, 0, Vector2(x, y) * TILE, frame)
+				var art: Dictionary = pack.map_tiles[index - READY_TILES]
+				var shown := (frame / maxi(1, art.speed)) % (art.frames as Array).size()
+				canvas.draw_texture_rect_region(textures[index - READY_TILES], Rect2(Vector2(x, y) * TILE, Vector2(TILE, TILE)), Rect2(shown * TILE, 0, TILE, TILE))
 	var half := Vector2(TILE, TILE) / 2.0
 	for y in map.height:
 		for x in map.width:

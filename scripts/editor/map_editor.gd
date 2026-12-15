@@ -81,7 +81,7 @@ func select_tool(new_tool: Tool) -> void:
 
 
 func select_tile(index: int) -> void:
-	tile = clampi(index, 0, OverworldDraw.tile_count() - 1)
+	tile = clampi(index, 0, OverworldDraw.READY_TILES + pack().map_tiles.size() - 1)
 	tool = Tool.TERRAIN
 	changed.emit()
 
@@ -265,6 +265,13 @@ func _after_edit() -> void:
 	changed.emit()
 
 
+## The drawn tiles or map colors changed (MapTileWindow).
+func art_changed() -> void:
+	EditorSession.pack_dirty = true
+	queue_redraw()
+	changed.emit()
+
+
 func save() -> Error:
 	var result := EditorSession.save_pack()
 	changed.emit()
@@ -287,6 +294,11 @@ func back() -> void:
 
 # --- View and input ------------------------------------------------------------
 
+func _physics_process(_delta: float) -> void:
+	if Engine.get_physics_frames() % 4 == 0:
+		queue_redraw()  # Animated tiles.
+
+
 func cell_at_screen(point: Vector2) -> Vector2i:
 	var world := get_canvas_transform().affine_inverse() * point
 	return Vector2i((world / TILE).floor())
@@ -295,7 +307,7 @@ func cell_at_screen(point: Vector2) -> Vector2i:
 func _draw() -> void:
 	if map == null:
 		return
-	OverworldDraw.draw_map(self, map, pack(), Callable(), 0)
+	OverworldDraw.draw_map(self, map, pack(), Callable(), Engine.get_physics_frames())
 	draw_rect(Rect2(Vector2.ZERO, Vector2(map.width, map.height) * TILE), Color(1, 1, 1, 0.5), false, 1.0)
 	if map.has_cell(selected):
 		draw_rect(Rect2(Vector2(selected * TILE) - Vector2.ONE, Vector2(TILE + 2, TILE + 2)), Color.WHITE, false, 1.0)

@@ -2488,3 +2488,24 @@ msgstr "Pipe"
 
 msgid "MAP_SPOT_START"
 msgstr "Start"
+
+msgid "MAP_DRAW_TILES"
+msgstr "Draw tiles…"
+
+msgid "MAP_DRAW_TILES_TIP"
+msgstr "Draws the pack's own map tiles in the map palettes"
+
+msgid "MAP_TILES_TITLE"
+msgstr "Map tiles"
+
+msgid "MAP_PALETTE"
+msgstr "Palette %d"
+
+msgid "MAP_COLOR_TIP"
+msgstr "Changes this color for every tile that uses the palette"
+
+msgid "MAP_TRANSPARENT"
+msgstr "Transparent (the grass shows)"
+
+msgid "MAP_NEW_TILE"
+msgstr "Tile %d"

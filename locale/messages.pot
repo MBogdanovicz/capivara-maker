@@ -2482,3 +2482,24 @@ msgstr ""
 
 msgid "MAP_SPOT_START"
 msgstr ""
+
+msgid "MAP_DRAW_TILES"
+msgstr ""
+
+msgid "MAP_DRAW_TILES_TIP"
+msgstr ""
+
+msgid "MAP_TILES_TITLE"
+msgstr ""
+
+msgid "MAP_PALETTE"
+msgstr ""
+
+msgid "MAP_COLOR_TIP"
+msgstr ""
+
+msgid "MAP_TRANSPARENT"
+msgstr ""
+
+msgid "MAP_NEW_TILE"
+msgstr ""

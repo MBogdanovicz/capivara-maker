@@ -454,7 +454,15 @@ removes submaps (stars/pipes to a removed map lead nowhere), resizes and
 saves the pack. Undo/redo per stroke. An empty main map starts from the
 ready-made layout. In play, a star or pipe with a target takes the capybara
 to the star/pipe leading back on that map (`PackPlay.travel`); a beaten
-castle is drawn in ruins. Drawn tile art comes next (part 2).
+castle is drawn in ruins.
+
+Part 2: "Draw tiles…" (Terrain tool) opens `MapTileWindow`: the pack's own
+tiles (`PackData.map_tiles`, BlockArt pixels: 16x16, up to 8 frames, speed)
+in one of the pack's 8 map palettes of 15 colors (`map_palettes`; the color
+picker changes a palette color for every tile using it). A map cell holds
+`OverworldDraw.READY_TILES` + the drawn tile's index; removing a drawn tile
+turns its cells to grass and moves the later ones down. Drawn tiles are drawn
+over grass (transparent pixels show it). Pack format version 3.
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

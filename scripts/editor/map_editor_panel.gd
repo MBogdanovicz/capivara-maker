@@ -12,7 +12,10 @@ var _map_menu: MenuButton
 var _tool_buttons: Array[Button] = []
 var _eraser: Button
 var _palette: ItemList
-var _palette_tool := -1
+## What the palette shows: [tool, art version].
+var _palette_key: Array = []
+var _draw_button: Button
+var _tiles_window: MapTileWindow
 var _models: Array[StringName] = []
 var _spot_box: PanelContainer
 var _spot_label: Label
@@ -80,6 +83,12 @@ func _build_side() -> void:
 	_palette.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_palette.item_selected.connect(_on_palette)
 	column.add_child(_palette)
+	_draw_button = _button(column, &"MAP_DRAW_TILES", func() -> void:
+		_tiles_window.open(editor.tile))
+	_draw_button.tooltip_text = &"MAP_DRAW_TILES_TIP"
+	_tiles_window = MapTileWindow.new()
+	_tiles_window.editor = editor
+	add_child(_tiles_window)
 	_spot_box = PanelContainer.new()
 	column.add_child(_spot_box)
 	var spot_column := VBoxContainer.new()
@@ -142,8 +151,9 @@ func _refresh() -> void:
 	_map_menu.text = _map_name(editor.map)
 	for i in _tool_buttons.size():
 		_tool_buttons[i].set_pressed_no_signal(i == editor.tool)
-	if _palette_tool != editor.tool:
+	if _palette_key != [editor.tool, EditorSession.pack.art_version]:
 		_fill_palette()
+	_draw_button.visible = editor.tool == MapEditor.Tool.TERRAIN
 	_refresh_spot()
 	var text := _message
 	_message = ""
@@ -162,14 +172,21 @@ func _map_name(map: OverworldMap) -> String:
 
 
 func _fill_palette() -> void:
-	_palette_tool = editor.tool
+	_palette_key = [editor.tool, EditorSession.pack.art_version]
 	_palette.clear()
 	_models.clear()
 	match editor.tool:
 		MapEditor.Tool.TERRAIN:
 			for i in OverworldDraw.tile_count():
 				_palette.add_item(tr(OverworldDraw.TILE_NAMES[i]), _swatch(OverworldDraw.TILE_COLORS[i]))
-			_palette.select(editor.tile)
+			var textures := OverworldDraw.tile_textures(EditorSession.pack)
+			for i in textures.size():
+				var icon := AtlasTexture.new()
+				icon.atlas = textures[i]
+				icon.region = Rect2(0, 0, BlockArt.SIZE, BlockArt.SIZE)
+				var tile_name: String = EditorSession.pack.map_tiles[i].name
+				_palette.add_item(tile_name if tile_name != "" else tr(&"EDITOR_UNTITLED"), icon)
+			_palette.select(mini(editor.tile, _palette.item_count - 1))
 		MapEditor.Tool.SPOTS:
 			for model in OverworldMap.MODELS:
 				_models.append(model)

@@ -14,6 +14,8 @@ func _init(runner: PhysicsTests) -> void:
 func run_all() -> void:
 	await test_editor()
 	test_travel()
+	test_drawn_tiles()
+	await test_tile_window()
 
 
 func _pack(count: int) -> PackData:
@@ -103,3 +105,62 @@ func test_travel() -> void:
 	t._check(PackPlay.travel("main") and PackPlay.cell == Vector2i(3, 1), "and back")
 	t._check(not PackPlay.travel("nowhere"), "a missing map goes nowhere")
 	PackPlay.stop()
+
+
+func test_drawn_tiles() -> void:
+	var pack := _pack(1)
+	var first := pack.add_map_tile("Bush")
+	var second := pack.add_map_tile("Hut")
+	t._check(first == OverworldDraw.READY_TILES and second == first + 1, "drawn tiles come after the ready-made ones")
+	var pixels: PackedByteArray = pack.map_tiles[1].frames[0]
+	pixels[5] = 3
+	pack.map_tiles[1].frames[0] = pixels
+	pack.map_tiles[1].frames.append(BlockArt.blank_frame())
+	pack.map_palettes[2][0] = Color8(25, 51, 76)
+	pack.map_tiles[1].palette = 2
+	var map := pack.maps[0]
+	map.cells[0] = first
+	map.cells[1] = second
+	var errors: Array[String] = []
+	var back := PackFormat.from_json(PackFormat.to_json(pack), errors)
+	t._check(back != null, "drawn tiles are saved (%s)" % ", ".join(errors))
+	if back != null:
+		var hut: Dictionary = back.map_tiles[1]
+		var drawn := (hut.frames as Array).size() == 2 and (hut.frames[0] as PackedByteArray)[5] == 3
+		t._check(hut.name == "Hut" and hut.palette == 2 and drawn, "with pixels, frames and palette")
+		t._check(back.map_palettes[2][0].is_equal_approx(Color8(25, 51, 76)) and back.maps[0].cells[1] == second, "the map colors and the cells that use them")
+	var data: Dictionary = PackFormat.to_dict(pack)
+	data.map_tiles.pop_back()
+	t._check(PackFormat.from_dict(data, errors) == null, "a cell pointing to a missing drawn tile is refused")
+	var version := pack.art_version
+	pack.remove_map_tile(first)
+	t._check(map.cells[0] == 0 and map.cells[1] == first and pack.map_tiles.size() == 1, "removing a tile turns its cells to grass and moves the later ones down")
+	t._check(pack.art_version > version, "and redraws the art")
+
+
+func test_tile_window() -> void:
+	EditorSession.pack = _pack(1)
+	var editor: MapEditor = MapScene.instantiate()
+	t.add_child(editor)
+	await t._frames(1)
+	var windows := editor.find_children("*", "MapTileWindow", true, false)
+	t._check(windows.size() == 1, "the map editor can draw tiles")
+	if windows.size() == 1:
+		var window: MapTileWindow = windows[0]
+		window.open()
+		window._add()
+		t._check(EditorSession.pack.map_tiles.size() == 1 and editor.tile == OverworldDraw.READY_TILES, "New makes a drawn tile and picks it to paint")
+		window._pick(4)
+		window._on_pixel(Vector2i(2, 3), false)
+		t._check((EditorSession.pack.map_tiles[0].frames[0] as PackedByteArray)[3 * 16 + 2] == 4, "the canvas paints its pixels")
+		window._add_frame()
+		t._check((EditorSession.pack.map_tiles[0].frames as Array).size() == 2, "frames can be added")
+		window._set_color(Color.RED)
+		t._check(EditorSession.pack.map_palettes[0][3] == Color.RED, "the picker changes the palette color")
+		window.hide()
+		editor.paint(Vector2i(1, 1))
+		t._check(editor.map.cells[editor.map.width + 1] == OverworldDraw.READY_TILES, "the drawn tile paints on the map")
+	editor.queue_free()
+	EditorSession.pack = null
+	EditorSession.pack_dirty = false
+	await t._frames(1)

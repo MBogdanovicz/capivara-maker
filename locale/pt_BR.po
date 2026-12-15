@@ -2483,3 +2483,24 @@ msgstr "Cano"
 
 msgid "MAP_SPOT_START"
 msgstr "Início"
+
+msgid "MAP_DRAW_TILES"
+msgstr "Desenhar tiles…"
+
+msgid "MAP_DRAW_TILES_TIP"
+msgstr "Desenha tiles próprios do pack com as paletas do mapa"
+
+msgid "MAP_TILES_TITLE"
+msgstr "Tiles do mapa"
+
+msgid "MAP_PALETTE"
+msgstr "Paleta %d"
+
+msgid "MAP_COLOR_TIP"
+msgstr "Muda esta cor em todos os tiles que usam a paleta"
+
+msgid "MAP_TRANSPARENT"
+msgstr "Transparente (aparece a grama)"
+
+msgid "MAP_NEW_TILE"
+msgstr "Tile %d"

@@ -10,12 +10,10 @@ extends RefCounted
 ##            "spots": [{"x", "y", "model", "level"?, "target"?}]}]}
 
 const FORMAT := "capivara-pack"
-## 2: maps have "paths".
-const VERSION := 2
+## 2: maps have "paths". 3: "map_palettes" and drawn "map_tiles".
+const VERSION := 3
 const MAX_ID := 16
 const MAX_SPOTS := 1024
-## Tile indexes per map cell (tile art comes with the map editor).
-const MAX_TILES := 4096
 
 
 static func save_file(pack: PackData, path: String) -> Error:
@@ -71,6 +69,11 @@ static func to_dict(pack: PackData) -> Dictionary:
 		"flags": pack.flags.duplicate(),
 		"levels": levels,
 		"maps": maps,
+		"map_palettes": _palettes_to_list(pack.map_palettes),
+		"map_tiles": pack.map_tiles.map(func(tile: Dictionary) -> Dictionary: return {
+			"name": tile.name, "palette": tile.palette, "speed": tile.speed, "credits": tile.get("credits", []),
+			"frames": (tile.frames as Array).map(BlockArt.frame_to_hex),
+		}),
 	}
 
 
@@ -91,6 +94,10 @@ static func from_dict(data: Variant, errors: Array[String]) -> PackData:
 	_read_options(pack, d.get("options", {}), errors)
 	_read_flags(pack, d.get("flags", {}), errors)
 	_read_levels(pack, d.get("levels"), errors)
+	if d.has("map_palettes"):
+		_read_palettes(pack, d.map_palettes, errors)
+	if d.has("map_tiles"):
+		_read_tiles_art(pack, d.map_tiles, errors)
 	_read_maps(pack, d.get("maps"), errors)
 	return pack if errors.size() == start else null
 
@@ -174,7 +181,7 @@ static func _read_map(data: Variant, pack: PackData, errors: Array[String]) -> O
 		errors.append("%s: size %dx%d is not allowed" % [where, width, height])
 		return null
 	map.resize(width, height)
-	if not _read_tiles(map, d, where, errors):
+	if not _read_tiles(map, d, where, errors, pack.map_tiles.size()):
 		return null
 	var spots: Variant = d.get("spots", [])
 	if not spots is Array or (spots as Array).size() > MAX_SPOTS:
@@ -188,9 +195,9 @@ static func _read_map(data: Variant, pack: PackData, errors: Array[String]) -> O
 
 
 ## Tiles and paths, false when damaged.
-static func _read_tiles(map: OverworldMap, d: Dictionary, where: String, errors: Array[String]) -> bool:
+static func _read_tiles(map: OverworldMap, d: Dictionary, where: String, errors: Array[String], map_tile_count: int) -> bool:
 	var count := map.width * map.height
-	var cells: Variant = LevelFormat.decode_runs(d.get("cells"), count, MAX_TILES)
+	var cells: Variant = LevelFormat.decode_runs(d.get("cells"), count, OverworldDraw.READY_TILES + map_tile_count)
 	var paths: Variant = LevelFormat.decode_runs(d.paths, count, 2) if d.has("paths") else map.paths
 	if cells == null or paths == null:
 		errors.append("%s: the tiles or paths are damaged" % where)
@@ -220,6 +227,59 @@ static func _read_spot(data: Variant, map: OverworldMap, pack: PackData, where: 
 	elif model == &"star" or model == &"pipe":
 		spot.target = _id(d.get("target", ""))
 	return spot
+
+
+static func _palettes_to_list(palettes: Array[PackedColorArray]) -> Array:
+	return palettes.map(func(colors: PackedColorArray) -> Array:
+		return Array(colors).map(func(color: Color) -> String: return "#" + color.to_html(false)))
+
+
+static func _read_palettes(pack: PackData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() != BlockArt.PALETTES:
+		errors.append("the map colors are damaged")
+		return
+	for p in BlockArt.PALETTES:
+		var row: Variant = data[p]
+		var colors := PackedColorArray()
+		for hex: Variant in row if row is Array else []:
+			if hex is String and Color.html_is_valid(hex):
+				colors.append(Color.html(hex))
+		if colors.size() != BlockArt.COLORS:
+			errors.append("the map colors are damaged")
+			return
+		pack.map_palettes[p] = colors
+
+
+static func _read_tiles_art(pack: PackData, data: Variant, errors: Array[String]) -> void:
+	if not data is Array or (data as Array).size() > PackData.MAX_MAP_TILES:
+		errors.append("a pack has up to %d drawn map tiles" % PackData.MAX_MAP_TILES)
+		return
+	for entry: Variant in data:
+		var tile: Variant = _read_tile_art(entry)
+		if tile == null:
+			errors.append("a drawn map tile is damaged")
+			return
+		pack.map_tiles.append(tile)
+
+
+static func _read_tile_art(entry: Variant) -> Variant:
+	if not entry is Dictionary:
+		return null
+	var frames: Variant = entry.get("frames")
+	var palette := _int(entry.get("palette"), -1)
+	var name: Variant = entry.get("name", "")
+	if not frames is Array or (frames as Array).is_empty() or (frames as Array).size() > BlockArt.MAX_FRAMES:
+		return null
+	if palette < 0 or palette >= BlockArt.PALETTES or not name is String or (name as String).length() > LevelFormat.MAX_NAME:
+		return null
+	var pixels: Array[PackedByteArray] = []
+	for text: Variant in frames:
+		var frame := BlockArt.frame_from_hex(str(text))
+		if frame.is_empty():
+			return null
+		pixels.append(frame)
+	var speed := clampi(_int(entry.get("speed"), BlockArt.DEFAULT_SPEED), 1, BlockArt.MAX_SPEED)
+	return {"name": name, "palette": palette, "frames": pixels, "speed": speed, "credits": LevelFormat.read_credits(entry.get("credits", []))}
 
 
 ## An id: up to MAX_ID letters, digits, "_" or "-" ("" when not valid).
