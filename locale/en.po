@@ -1622,10 +1622,10 @@ msgid "CHARACTERS_PLAY_TIP"
 msgstr "The level is played with this character instead of the capybara"
 
 msgid "CHARACTERS_PHYSICS"
-msgstr "Physics…"
+msgstr "Movement…"
 
 msgid "CHARACTERS_PHYSICS_TIP"
-msgstr "Speeds, jump and gravity of this character (the capybara's until changed)"
+msgstr "Physics and abilities of this character: speeds, jump, gravity, moves (the capybara's until changed)"
 
 msgid "CHARACTER_FORM_SMALL"
 msgstr "Small"
@@ -1685,7 +1685,7 @@ msgid "CHARACTER_STATE_WIN"
 msgstr "Level cleared"
 
 msgid "CHARACTER_PHYSICS_TITLE"
-msgstr "Physics"
+msgstr "Physics and abilities"
 
 msgid "CHARACTER_PHYSICS_HINT"
 msgstr "Every value is the capybara's (the original's) until you change it. Speeds in subpixels per frame (16 = 1 pixel, 60 frames per second)"
@@ -1851,3 +1851,164 @@ msgstr "Hitbox (this form)"
 
 msgid "CHARACTERS_HITBOX_TIP"
 msgstr "Width and height of the body that hits blocks, for the form of the shown state: small, or big (also pepper and kite; ducking uses the small one). Centered on the feet. Touching enemies and items follows it. The capybara's: 12 x 14 small, 12 x 24 big"
+
+msgid "CHARACTER_ABILITIES"
+msgstr "Abilities"
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN"
+msgstr "Spin jump"
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN_TIP"
+msgstr "Off: the spin button jumps normally"
+
+msgid "CHARACTER_PHYSICS_CAN_RUN"
+msgstr "Run"
+
+msgid "CHARACTER_PHYSICS_CAN_RUN_TIP"
+msgstr "Off: walking speed only and no P-meter (the run button still carries things)"
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK"
+msgstr "Duck"
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK_TIP"
+msgstr "Off: down does not duck (pipes still work)"
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY"
+msgstr "Carry"
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY_TIP"
+msgstr "Off: shells, keys and springboards are kicked instead of picked up"
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB"
+msgstr "Climb"
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB_TIP"
+msgstr "Off: vines cannot be climbed"
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN"
+msgstr "Wall run"
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN_TIP"
+msgstr "Off: wall-run triangles do not send it up the wall"
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE"
+msgstr "Ride"
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE_TIP"
+msgstr "Off: it cannot ride the anteater"
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES"
+msgstr "Float"
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES_TIP"
+msgstr "Holding jump while falling stops the fall for this many frames, once per jump (60 = 1 second; 0 = off)"
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS"
+msgstr "Air jumps"
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS_TIP"
+msgstr "Jumps in the air before landing again (1 = double jump; 0 = off)"
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES"
+msgstr "Charge"
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES_TIP"
+msgstr "Ducking this many frames on the ground charges a jump; it flashes when ready (0 = off)"
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED"
+msgstr "Charged jump"
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED_TIP"
+msgstr "Upward speed of a charged jump (the capybara's normal jump: 80 to 97)"
+
+msgid "CHARACTER_MOVE_PRESET_FLOAT"
+msgstr "+ Float"
+
+msgid "CHARACTER_MOVE_PRESET_DOUBLE_JUMP"
+msgstr "+ Double jump"
+
+msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
+msgstr "+ Charged jump"
+
+msgid "LM_IMPORT"
+msgstr "Import…"
+
+msgid "LM_IMPORT_TIP"
+msgstr "Bring pixel art from SNES graphics (GFX/ExGFX .bin and .pal) into this frame"
+
+msgid "LM_IMPORT_BLOCK_TIP"
+msgstr "Bring pixel art from SNES graphics (GFX/ExGFX .bin and .pal) into this frame. Taking the colors changes the block's palette, and every block that uses it"
+
+msgid "LM_IMPORT_TITLE"
+msgstr "Import graphics"
+
+msgid "LM_IMPORT_HINT"
+msgstr "Open a GFX or ExGFX .bin (and a .pal for its colors), drag over the tiles you want and paste them into the frame. Paste several times to put a pose together"
+
+
+
+msgid "LM_IMPORT_BAD_PAL"
+msgstr "That file is not a palette"
+
+msgid "LM_IMPORT_NO_GFX"
+msgstr "Open a GFX .bin"
+
+msgid "LM_IMPORT_STATUS"
+msgstr "%d tiles · selection %d x %d"
+
+msgid "LM_IMPORT_ROW"
+msgstr "Row"
+
+msgid "LM_IMPORT_ROW_TIP"
+msgstr "Palette row the sheet is shown in (8 to F are the sprite rows; the player uses 8)"
+
+msgid "LM_IMPORT_X"
+msgstr "Paste at X"
+
+msgid "LM_IMPORT_X_TIP"
+msgstr "Where the selection's left edge goes in the frame (pixels)"
+
+msgid "LM_IMPORT_Y"
+msgstr "Y"
+
+msgid "LM_IMPORT_Y_TIP"
+msgstr "Where the selection's top edge goes in the frame (pixels)"
+
+msgid "LM_IMPORT_FLIP"
+msgstr "Mirror"
+
+msgid "LM_IMPORT_COLORS"
+msgstr "Use these colors"
+
+msgid "LM_IMPORT_COLORS_TIP"
+msgstr "The row's 15 colors become the drawing's colors"
+
+msgid "LM_IMPORT_PASTE"
+msgstr "Paste"
+
+msgid "LM_IMPORT_PASTE_TIP"
+msgstr "Puts the selected tiles in the frame; what was drawn there is erased first unless Keep drawing is on"
+
+msgid "LM_IMPORT_OPEN"
+msgstr "Open .zip / .bin / .pal…"
+
+msgid "LM_IMPORT_OPEN_TIP"
+msgstr "A graphics pack (.zip), a GFX/ExGFX sheet (.bin) or a palette (.pal)"
+
+msgid "LM_IMPORT_BAD_ZIP"
+msgstr "That zip could not be opened"
+
+msgid "LM_IMPORT_CREDIT"
+msgstr "Credits: original author (required)"
+
+msgid "LM_IMPORT_CREDIT_TIP"
+msgstr "Who made these graphics, and where they came from (for example the SMW Central page). Kept with the drawing and shown in the level's credits"
+
+msgid "LM_CREDITS"
+msgstr "Imported graphics by:"
+
+msgid "LM_IMPORT_KEEP"
+msgstr "Keep drawing"
+
+msgid "LM_IMPORT_KEEP_TIP"
+msgstr "On: the tiles go over what is already drawn (to put a pose together from pieces). Off: the frame is erased first"

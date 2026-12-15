@@ -88,6 +88,27 @@ const FRAMES_PER_SECOND := 60.0
 ## Minimum whole speed that counts as "running at top speed" for the P-meter.
 @export var p_meter_speed_threshold: int = 35
 
+@export_group("Abilities (a drawn character may turn them off or add new ones)")
+## Spin jump; off: the spin button jumps normally.
+@export var can_spin: bool = true
+## Run speeds and the P-meter; off: walking speed only (the button still carries).
+@export var can_run: bool = true
+@export var can_duck: bool = true
+## Picking up shells, keys and springboards.
+@export var can_carry: bool = true
+@export var can_climb: bool = true
+@export var can_wall_run: bool = true
+@export var can_ride: bool = true
+## Floating: holding jump while falling stops the fall for this many frames,
+## once per jump (0 = off).
+@export var float_frames: int = 0
+## Jumps in the air before landing again (0 = off).
+@export var air_jumps: int = 0
+## Ducking this many frames on the ground charges a jump (0 = off) ...
+@export var charge_frames: int = 0
+## ... that starts at this speed (subpixels/frame).
+@export var charge_jump_speed: int = 128
+
 @export_group("Forgiveness (not in the original; set to 0 for pure behavior)")
 ## Frames after leaving a ledge during which a jump is still accepted.
 @export var coyote_frames: int = 0

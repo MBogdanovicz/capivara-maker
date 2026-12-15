@@ -5,11 +5,15 @@ extends PopupPanel
 ## until changed. A ready-made set (CharacterArt.PRESETS) fills them at once.
 ## Only the values that differ from the capybara's are stored, each change
 ## at once (one undo step each); Close only hides the window. The basic
-## values come first; "Advanced" shows the rest, the jump tables included.
+## values come first, then the abilities (on/off) and the new moves (with
+## ready-made ones, added to the rest); "Advanced" shows the other values,
+## the jump tables included.
 
 const CONTROL_WIDTH := 52
 ## The values scroll inside this height, so the window fits the screen.
 const LIST_HEIGHT := 140
+## Ready-made new moves have menu ids from here (physics sets: 1..).
+const MOVE_ID := 100
 
 ## Called with the values to store (only those that differ from the capybara's).
 var on_apply: Callable
@@ -17,7 +21,7 @@ var on_apply: Callable
 var _presets: OptionButton
 var _advanced: CheckButton
 var _more: VBoxContainer
-## Value name -> SpinBox, or Array of SpinBox for a jump table.
+## Value name -> SpinBox, CheckBox (abilities), or Array of SpinBox for a jump table.
 var _fields := {}
 var _base := PlayerPhysics.new()
 
@@ -43,8 +47,11 @@ func _ready() -> void:
 	_presets.focus_mode = Control.FOCUS_NONE
 	_presets.add_item(&"CHARACTER_PRESET")
 	for preset: StringName in CharacterArt.PRESETS:
-		_presets.add_item("CHARACTER_PRESET_" + String(preset).to_upper())
-	_presets.item_selected.connect(_use_preset)
+		_presets.add_item("CHARACTER_PRESET_" + String(preset).to_upper(), _presets.item_count)
+	_presets.add_separator()
+	for i in CharacterArt.MOVE_PRESETS.size():
+		_presets.add_item("CHARACTER_MOVE_PRESET_" + String(CharacterArt.MOVE_PRESETS.keys()[i]).to_upper(), MOVE_ID + i)
+	_presets.item_selected.connect(func(index: int) -> void: _use_preset(_presets.get_item_id(index)))
 	top.add_child(_presets)
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, LIST_HEIGHT)
@@ -57,6 +64,23 @@ func _ready() -> void:
 	fields.add_child(basic)
 	for name in CharacterArt.BASIC:
 		_add_number(basic, name)
+	fields.add_child(_label("CHARACTER_ABILITIES"))
+	var checks := GridContainer.new()
+	checks.columns = 2
+	fields.add_child(checks)
+	for name in CharacterArt.ABILITIES:
+		var check := CheckBox.new()
+		check.text = "CHARACTER_PHYSICS_" + String(name).to_upper()
+		check.tooltip_text = check.text + "_TIP"
+		check.focus_mode = Control.FOCUS_NONE
+		check.toggled.connect(func(_on: bool) -> void: _apply())
+		checks.add_child(check)
+		_fields[name] = check
+	var moves := GridContainer.new()
+	moves.columns = 4
+	fields.add_child(moves)
+	for name in CharacterArt.MOVES:
+		_add_number(moves, name)
 	_advanced = CheckButton.new()
 	_advanced.text = &"CHARACTER_ADVANCED"
 	_advanced.focus_mode = Control.FOCUS_NONE
@@ -69,7 +93,7 @@ func _ready() -> void:
 	grid.columns = 4
 	_more.add_child(grid)
 	for name: StringName in CharacterArt.PHYSICS:
-		if not name in CharacterArt.BASIC and not name in CharacterArt.TABLES:
+		if not name in CharacterArt.BASIC and not name in CharacterArt.TABLES and not name in CharacterArt.MOVES:
 			_add_number(grid, name)
 	for name in CharacterArt.TABLES:
 		_add_table(_more, name)
@@ -158,6 +182,8 @@ func _base_value(name: StringName) -> Variant:
 func _value_of(name: StringName) -> Variant:
 	if name in CharacterArt.TABLES:
 		return (_fields[name] as Array).map(func(spin: SpinBox) -> int: return int(spin.value))
+	if _fields[name] is CheckBox:
+		return (_fields[name] as CheckBox).button_pressed
 	return int((_fields[name] as SpinBox).value)
 
 
@@ -168,15 +194,23 @@ func _show(props: Dictionary) -> void:
 			var spins: Array = _fields[name]
 			for i in spins.size():
 				(spins[i] as SpinBox).set_value_no_signal(value[i])
+		elif _fields[name] is CheckBox:
+			(_fields[name] as CheckBox).set_pressed_no_signal(value)
 		else:
 			(_fields[name] as SpinBox).set_value_no_signal(value)
 
 
-## A ready-made set: the capybara's values with the preset's changes.
-func _use_preset(index: int) -> void:
-	if index == 0:
+## A ready-made set (menu id): physics sets are the capybara's values with
+## the set's changes; ready-made moves are added to the values shown.
+func _use_preset(id: int) -> void:
+	if id <= 0:
 		return
-	_show(CharacterArt.PRESETS.values()[index - 1])
+	if id >= MOVE_ID:
+		var now := values()
+		now.merge(CharacterArt.MOVE_PRESETS.values()[id - MOVE_ID], true)
+		_show(now)
+	else:
+		_show(CharacterArt.PRESETS.values()[id - 1])
 	_apply()
 	_presets.select(0)
 

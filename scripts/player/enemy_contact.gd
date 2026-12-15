@@ -80,7 +80,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 				# spin jump can grab it: the spin goes on (the flag stays set).
 				if spin and c.y_speed >= 0.0:
 					spin_kill(c, bug, input)
-				elif input.run_held and not c.carry_flag and not riding and bug.is_carryable():
+				elif input.run_held and c.physics.can_carry and not c.carry_flag and not riding and bug.is_carryable():
 					c.grab(bug)
 				else:
 					bug.kick(-1 if c.global_position.x >= bug.global_position.x else 1)

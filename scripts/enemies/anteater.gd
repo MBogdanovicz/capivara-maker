@@ -179,7 +179,7 @@ func _land_on_triangle() -> bool:
 
 func _try_mount() -> void:
 	var c := get_tree().get_first_node_in_group(&"player") as Capybara
-	if c == null or c.mount != null or c.carried != null or c.is_on_floor() or c.y_speed < 0.0 \
+	if c == null or not c.physics.can_ride or c.mount != null or c.carried != null or c.is_on_floor() or c.y_speed < 0.0 \
 			or c.pipe.is_active() or c.climb.active:
 		return
 	var saddle := Rect2(global_position + SADDLE.position, SADDLE.size)

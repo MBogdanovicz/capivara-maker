@@ -61,7 +61,7 @@ func update(capybara: Capybara, input: PlayerInput, on_floor: bool, level: Ascii
 
 
 func _can_start(capybara: Capybara, input: PlayerInput, on_floor: bool, on_vine: bool, vine_below: bool) -> bool:
-	if capybara.carried != null or not on_vine or not (input.up_held or input.down_held):
+	if capybara.carried != null or not capybara.physics.can_climb or not on_vine or not (input.up_held or input.down_held):
 		return false
 	return not on_floor or input.up_held or vine_below
 

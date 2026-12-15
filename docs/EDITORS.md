@@ -282,7 +282,7 @@ rules system, done), 5 sprites with no Model (rules only) and spawning sprites
 Proposal and Marcelo's answers (Dec 15): a level may play with a drawn
 character instead of the capybara. It starts as an exact copy (the
 original's physics and abilities). Build order: 1 character base (done),
-2 ability toggles and presets (floating jump, double jump, charged jump),
+2 ability toggles and presets (floating jump, double jump, charged jump; done),
 3 forms (Model small/big/pepper/kite, damage-to form, form item), 4 form
 abilities (shoot a drawn sprite with direction, speed, straight or
 bouncing, limit; fly and glide), 5 character and form rules.
@@ -306,6 +306,40 @@ bouncing, limit; fly and glide), 5 character and form rules.
   no Model, box or rules; "Play this level with it" and the physics window
   (`CharacterPhysicsWindow`: basic values, Advanced for the rest, ready-made
   sets, stores only differences).
+- Abilities (step 2): PlayerPhysics `can_spin` (off: the spin button jumps,
+  ExtraMoves.filter), `can_run` (walk cap, no P-meter; the button still
+  carries), `can_duck`, `can_carry` (stunned things are kicked),
+  `can_climb`, `can_wall_run`, `can_ride`; all on for the capybara. New
+  moves (`scripts/player/extra_moves.gd`, `Capybara.moves`), all off for the
+  capybara: `float_frames` (hold jump while falling: y speed 0, once per
+  jump, letting go ends it), `air_jumps` (a press in the air jumps with the
+  normal table, refilled on landing), `charge_frames` + `charge_jump_speed`
+  (duck on the ground until charged, the look flashes, the next jump starts
+  at that speed). Ready-made moves (CharacterArt.MOVE_PRESETS: float 90
+  frames, double jump, charged jump 60 frames / 128) add to the values
+  shown; they are presets for now, freer custom moves come later.
+
+## Importing Lunar Magic graphics
+
+Decided by Marcelo (Dec 15), replacing the Dec 13 "no image import" rule
+for SNES graphics: a .bin is 16-color pixel art like what the editors draw,
+and the report button covers misuse in both cases. The blocks, sprites and
+characters editors have Import… (`GraphicsImportWindow`): open a graphics pack
+(.zip), a GFX/ExGFX sheet (.bin, uncompressed 4 bits per pixel,
+`SnesGraphics.decode_4bpp`) or a palette (.pal: 768-byte RGB or SNES
+15-bit colors). The sheet shows 16 tiles wide in the chosen palette row;
+drag over whole 8 x 8 tiles (up to the drawing's size), set X/Y, mirror,
+optionally take the row's 15 colors (blocks: the block's level palette),
+and paste into the shown frame (erased first unless "Keep drawing"; the
+window stays open). UI text never names the third-party editor (Marcelo).
+Nothing in the files is run, and asm patches are ignored.
+
+Credits are required (Marcelo: SMW Central authors must be credited): Paste
+works only with the credits field filled in. A credits/readme .txt in the
+zip (or next to the .bin) fills it. The credit is stored with the drawing
+("credits", format v10, LevelFormat.read_credits/add_credit, at most 8
+lines), shown as the name field's tip, and is meant for the automatic
+credits level.
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

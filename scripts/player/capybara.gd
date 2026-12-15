@@ -143,6 +143,8 @@ var reserve := ReserveBox.new()
 ## Going into or out of a pipe.
 var pipe := PipeTravel.new()
 var climb := Climbing.new()
+## A drawn character's extra moves (float, air jumps, charged jump).
+var moves := ExtraMoves.new()
 ## Falling through blocks after a ducked spin jump in a one-block gap.
 var phasing := false
 ## The original's Y subpixel ($13DC), kept from every move: whole pixels
@@ -238,6 +240,7 @@ func _physics_process(_delta: float) -> void:
 ## Advances the simulation by exactly one frame. Order follows the original:
 ## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
+	input = ExtraMoves.filter(physics, input)
 	_frame += 1
 	last_input = input
 	Carry.new_frame(self)
@@ -265,12 +268,15 @@ func step(input: PlayerInput) -> void:
 		# ROM `$00:D5F2` order: the jump (from the speed before this frame's
 		# acceleration), then the P-meter, then the acceleration, whose cap
 		# sees this frame's meter. From the jump frame on, air rules apply.
-		var grounded := on_floor and not _try_jump(on_floor)
+		var jumped := on_floor and _try_jump(on_floor)
+		var grounded := on_floor and not jumped
+		moves.after_jump(self, input, on_floor, jumped)
 		_update_p_meter(input, grounded)
 		_update_horizontal(input, grounded)
 		# Gravity is added before the move, also on the ground (ROM: $00:D7E4
 		# runs after the jump code; the move at $00:DC2D uses it next frame).
 		_apply_gravity(input, on_floor)
+		moves.after_gravity(self, input, on_floor)
 	# Sprites see the speeds after gravity, and a stomp bounce set here is the
 	# speed of the very next move, like the original's sprite pass.
 	EnemyContact.check(self, input)
@@ -339,6 +345,7 @@ func drop_reserve() -> PowerItem:
 
 ## Clears all motion state and the power, e.g. after a respawn.
 func reset_state() -> void:
+	moves = ExtraMoves.new()
 	x_raw = 0
 	y_speed = 0.0
 	p_meter = 0
@@ -514,7 +521,7 @@ func _resize_shape() -> void:
 func _update_ducking(input: PlayerInput, on_floor: bool) -> void:
 	if not on_floor:
 		return
-	var duck := input.down_held and not slide.is_sliding()
+	var duck := input.down_held and physics.can_duck and not slide.is_sliding()
 	if duck == is_ducking:
 		return
 	is_ducking = duck
@@ -555,9 +562,10 @@ func _update_timers(input: PlayerInput, on_floor: bool) -> void:
 ## run mid-jump while holding a direction brakes down to walking speed, like the
 ## original.
 func _current_cap(input: PlayerInput) -> int:
-	if input.run_held and is_p_speed():
+	var run := input.run_held and physics.can_run
+	if run and is_p_speed():
 		speed_mode = SpeedMode.SPRINT
-	elif input.run_held:
+	elif run:
 		speed_mode = SpeedMode.RUN
 	else:
 		speed_mode = SpeedMode.WALK
@@ -632,7 +640,7 @@ func _update_p_meter(input: PlayerInput, on_floor: bool) -> void:
 		_p_jump = false
 	var was_full := is_p_speed()
 	var whole := PlayerPhysics.whole_speed(x_raw)
-	var running_flat_out := input.run_held and _effective_direction(input, on_floor) != 0 \
+	var running_flat_out := input.run_held and physics.can_run and _effective_direction(input, on_floor) != 0 \
 		and absi(whole) >= physics.p_meter_speed_threshold \
 		and (on_floor or _p_jump)
 	if running_flat_out:
