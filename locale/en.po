@@ -1963,7 +1963,7 @@ msgid "LM_IMPORT_ROW_TIP"
 msgstr "Palette row the sheet is shown in (8 to F are the sprite rows; the player uses 8)"
 
 msgid "LM_IMPORT_X"
-msgstr "X"
+msgstr "Paste at X"
 
 msgid "LM_IMPORT_X_TIP"
 msgstr "Where the selection's left edge goes in the frame (pixels)"

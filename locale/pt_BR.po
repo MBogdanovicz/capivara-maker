@@ -1958,7 +1958,7 @@ msgid "LM_IMPORT_ROW_TIP"
 msgstr "Linha da paleta com que a folha é mostrada (8 a F são as linhas de sprites; o jogador usa a 8)"
 
 msgid "LM_IMPORT_X"
-msgstr "X"
+msgstr "Colar em X"
 
 msgid "LM_IMPORT_X_TIP"
 msgstr "Onde fica a borda esquerda da seleção no quadro (pixels)"
