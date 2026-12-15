@@ -20,6 +20,7 @@ func run_all() -> void:
 	await test_playtest_spawns_drawn_sprite()
 	test_tweaks_defaults_and_clean()
 	await test_unstompable_drawn_sprite_hurts()
+	await test_spin_bounces_off_unstompable_drawn_sprite()
 	await test_props_window_stores_changes_only()
 
 
@@ -155,15 +156,7 @@ func test_tweaks_defaults_and_clean() -> void:
 
 func test_unstompable_drawn_sprite_hurts() -> void:
 	await t._setup(t._flat_map(40))
-	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
-	sprite.props = {&"stompable": false}
-	var factory := SpriteFactory.new(t._level, t._player)
-	factory.drawn = {&"sprite:1": sprite}
-	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": Vector2(200, 64)}) as PillBug
-	t._level.add_child(bug)
-	bug.global_position = Vector2(200, 64)
-	bug.walk_speed = 0
-	bug.x_speed = 0
+	var bug := _spiky(Vector2(200, 64))
 	var p := t._player
 	p.set_power(Capybara.Power.BIG)
 	p._invulnerable = 0
@@ -172,6 +165,33 @@ func test_unstompable_drawn_sprite_hurts() -> void:
 	await t._wait_for(func() -> bool: return p.is_transforming() or p.power == Capybara.Power.SMALL, 12)
 	t._check(p.power == Capybara.Power.SMALL or p.is_transforming(), "landing on a drawn sprite that cannot be stomped hurts")
 	t._check(bug.mode == PillBug.Mode.WALK, "and the sprite is not stomped")
+
+
+func test_spin_bounces_off_unstompable_drawn_sprite() -> void:
+	await t._setup(t._flat_map(40))
+	var bug := _spiky(Vector2(200, 64))
+	var p := t._player
+	p.set_power(Capybara.Power.BIG)
+	p._invulnerable = 0
+	p.is_spinning = true
+	p.global_position = Vector2(200, 44)
+	p.y_speed = 32.0
+	var bounced := await t._wait_for(func() -> bool: return p.y_speed < 0.0, 12)
+	t._check(bounced and p.power == Capybara.Power.BIG and bug.mode == PillBug.Mode.WALK,
+		"a spin jump bounces off a drawn sprite that cannot be stomped, unhurt, and leaves it alone")
+
+
+func _spiky(feet: Vector2) -> PillBug:
+	var sprite := SpriteArt.new_sprite("Spiky", &"base:pill_bug")
+	sprite.props = {&"stompable": false}
+	var factory := SpriteFactory.new(t._level, t._player)
+	factory.drawn = {&"sprite:1": sprite}
+	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": feet}) as PillBug
+	t._level.add_child(bug)
+	bug.global_position = feet
+	bug.walk_speed = 0
+	bug.x_speed = 0
+	return bug
 
 
 func test_props_window_stores_changes_only() -> void:
