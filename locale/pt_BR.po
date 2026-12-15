@@ -2215,11 +2215,7 @@ msgstr "Atravessa inimigos"
 msgid "SHOT_PIERCE_TIP"
 msgstr "Continua depois de acertar um inimigo"
 
-msgid "SHOT_AIM_UP"
-msgstr "Mirar para cima"
 
-msgid "SHOT_AIM_UP_TIP"
-msgstr "Segurando para cima atira reto para cima"
 
 msgid "SHOT_SPIN_SHOTS"
 msgstr "No giro"
@@ -2256,3 +2252,21 @@ msgstr "Voo"
 
 msgid "CHARACTER_TAB_ADVANCED"
 msgstr "Avançado"
+
+msgid "SHOT_AIM"
+msgstr "Mirar"
+
+msgid "SHOT_AIM_TIP"
+msgstr "Mirar com o direcional ao atirar: para cima atira reto para cima; com diagonais, cima e um lado atiram na diagonal; 8 direções também mira para baixo (no ar)"
+
+msgid "SHOT_AIM_NONE"
+msgstr "Não"
+
+msgid "SHOT_AIM_UP"
+msgstr "Para cima"
+
+msgid "SHOT_AIM_UP_DIAGONAL"
+msgstr "Cima + diagonais"
+
+msgid "SHOT_AIM_EIGHT"
+msgstr "8 direções"

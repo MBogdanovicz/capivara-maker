@@ -19,6 +19,10 @@ extends CharacterBody2D
 
 ## What a shot does to an enemy it hits (FormArt.SHOT effect).
 enum Effect { COIN, KNOCK, STUN, NONE }
+## Aiming with the directional pad (FormArt.SHOT aim): never; straight up
+## with up; also up-forward diagonally with up and a side; all 8 ways (down
+## and the down diagonals too, in the air: on the ground down ducks).
+enum Aim { NONE, UP, UP_DIAGONAL, EIGHT }
 
 const SIZE := Vector2(8, 8)
 ## Box used against enemies, bigger than the 8x8 sprite: from 2 px left and
@@ -34,7 +38,7 @@ const MAX_ACTIVE := 2
 const DEFAULT_SHOT := {
 	&"speed_x": SPEED_X, &"speed_y": START_Y_SPEED, &"gravity": GRAVITY, &"max_fall": MAX_FALL_SPEED,
 	&"bounce": BOUNCE_SPEED, &"max": MAX_ACTIVE, &"life": 0, &"through_walls": false, &"pierce": false,
-	&"aim_up": false, &"spin_shots": true, &"effect": 0,
+	&"aim": 0, &"spin_shots": true, &"effect": 0,
 }
 ## Erased below the screen once its top is this far past the bottom edge
 ## (ROM: Y on screen >= 0xF0 on a 224-line screen).
@@ -87,15 +91,26 @@ func value(name: StringName) -> Variant:
 	return shot.get(name, DEFAULT_SHOT[name])
 
 
-## Sets the starting speeds from the shot toward `dir`; aiming up (when the
-## shot allows it) sends it straight up at its fastest speed.
-func aim(dir: int, up := false) -> void:
+## Sets the starting speeds from the shot toward `dir`. Aimed with the
+## directional pad (`side` -1/0/1, `up`, `down`) as far as the shot allows
+## (Aim), it flies that way at its fastest speed.
+func aim(dir: int, up := false, down := false, side := 0) -> void:
 	direction = dir
 	x_speed = value(&"speed_x") * dir
 	y_speed = value(&"speed_y")
-	if up and value(&"aim_up"):
-		y_speed = -maxi(absi(value(&"speed_x")), absi(value(&"speed_y")))
+	var mode: Aim = value(&"aim")
+	var vertical := -1 if up and mode >= Aim.UP else (1 if down and mode == Aim.EIGHT else 0)
+	if vertical == 0:
+		return
+	var speed := maxi(absi(value(&"speed_x")), absi(value(&"speed_y")))
+	if side != 0 and mode >= Aim.UP_DIAGONAL:
+		var part := roundf(speed * sqrt(0.5))  # Same speed along the diagonal.
+		x_speed = part * side
+		y_speed = part * vertical
+		direction = side
+	else:
 		x_speed = 0.0
+		y_speed = speed * vertical
 
 
 func _physics_process(_delta: float) -> void:

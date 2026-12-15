@@ -2214,11 +2214,7 @@ msgstr ""
 msgid "SHOT_PIERCE_TIP"
 msgstr ""
 
-msgid "SHOT_AIM_UP"
-msgstr ""
 
-msgid "SHOT_AIM_UP_TIP"
-msgstr ""
 
 msgid "SHOT_SPIN_SHOTS"
 msgstr ""
@@ -2254,4 +2250,22 @@ msgid "CHARACTER_TAB_FLIGHT"
 msgstr ""
 
 msgid "CHARACTER_TAB_ADVANCED"
+msgstr ""
+
+msgid "SHOT_AIM"
+msgstr ""
+
+msgid "SHOT_AIM_TIP"
+msgstr ""
+
+msgid "SHOT_AIM_NONE"
+msgstr ""
+
+msgid "SHOT_AIM_UP"
+msgstr ""
+
+msgid "SHOT_AIM_UP_DIAGONAL"
+msgstr ""
+
+msgid "SHOT_AIM_EIGHT"
 msgstr ""

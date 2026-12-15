@@ -35,7 +35,10 @@ static func try_shoot(c: Capybara, input: PlayerInput) -> void:
 		used_slots.append(ember.slot)
 	var ember: Ember = EmberScript.new()
 	ember.shot = shot
-	ember.aim(direction, input.up_held)
+	if input.run_pressed:  # Aimed with the directional pad (spin shots never are).
+		ember.aim(direction, input.up_held, input.down_held, input.direction)
+	else:
+		ember.aim(direction)
 	while used_slots.has(ember.slot):
 		ember.slot += 1
 	ember.shooter = c

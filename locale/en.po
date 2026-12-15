@@ -2220,11 +2220,7 @@ msgstr "Pierces"
 msgid "SHOT_PIERCE_TIP"
 msgstr "Keeps going after hitting an enemy"
 
-msgid "SHOT_AIM_UP"
-msgstr "Aim up"
 
-msgid "SHOT_AIM_UP_TIP"
-msgstr "Holding up shoots it straight up"
 
 msgid "SHOT_SPIN_SHOTS"
 msgstr "While spinning"
@@ -2261,3 +2257,21 @@ msgstr "Flight"
 
 msgid "CHARACTER_TAB_ADVANCED"
 msgstr "Advanced"
+
+msgid "SHOT_AIM"
+msgstr "Aim"
+
+msgid "SHOT_AIM_TIP"
+msgstr "Aiming with the directional pad when shooting: up shoots straight up; with diagonals, up and a side shoot diagonally; all 8 ways also aims down (in the air)"
+
+msgid "SHOT_AIM_NONE"
+msgstr "No"
+
+msgid "SHOT_AIM_UP"
+msgstr "Up"
+
+msgid "SHOT_AIM_UP_DIAGONAL"
+msgstr "Up + diagonals"
+
+msgid "SHOT_AIM_EIGHT"
+msgstr "8 directions"

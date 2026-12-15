@@ -127,12 +127,28 @@ func test_knock_and_pierce() -> void:
 
 
 func test_aim_up() -> void:
-	var c := await _start({&"speed_x": 64, &"speed_y": 0, &"gravity": 0, &"bounce": 0, &"aim_up": true})
+	var c := await _start({&"speed_x": 64, &"speed_y": 0, &"gravity": 0, &"bounce": 0, &"aim": Ember.Aim.UP})
 	t._input.up_held = true
 	await _shoot()
 	t._input.up_held = false
 	var embers := c._my_embers()
 	t._check(not embers.is_empty() and embers[0].x_speed == 0.0 and embers[0].y_speed == -64.0, "holding up aims it straight up")
+	var ember := Ember.new()
+	ember.shot = {&"speed_x": 64, &"speed_y": 0, &"aim": Ember.Aim.UP}
+	ember.aim(1, true, false, 1)
+	t._check(ember.x_speed == 0.0 and ember.y_speed == -64.0, "aiming up only: a side held still shoots straight up")
+	ember.shot = {&"speed_x": 64, &"speed_y": 0, &"aim": Ember.Aim.UP_DIAGONAL}
+	ember.aim(1, true, false, -1)
+	var diagonal := ember.x_speed == -45.0 and ember.y_speed == -45.0 and ember.direction == -1
+	t._check(diagonal, "up and a side aim it up that way, at the same speed (%s, %s)" % [ember.x_speed, ember.y_speed])
+	ember.aim(1, false, true, 1)
+	t._check(ember.x_speed == 64.0 and ember.y_speed == 0.0, "down does not aim when only up is allowed")
+	ember.shot = {&"speed_x": 64, &"speed_y": 0, &"aim": Ember.Aim.EIGHT}
+	ember.aim(1, false, true, 1)
+	t._check(ember.x_speed == 45.0 and ember.y_speed == 45.0, "all 8 ways: down and a side aim it down diagonally")
+	ember.aim(1, false, true, 0)
+	t._check(ember.x_speed == 0.0 and ember.y_speed == 64.0, "and down alone straight down")
+	ember.free()
 
 
 func test_art() -> void:

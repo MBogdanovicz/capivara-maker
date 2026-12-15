@@ -29,7 +29,8 @@ const DAMAGE_DIE := &"die"
 const SHOT := {
 	&"speed_x": ["int", -96, 96], &"speed_y": ["int", -96, 96], &"gravity": ["int", 0, 8], &"max_fall": ["int", 0, 96],
 	&"bounce": ["int", 0, 96], &"max": ["int", 1, 8], &"life": ["int", 0, 600],
-	&"through_walls": ["bool"], &"pierce": ["bool"], &"aim_up": ["bool"], &"spin_shots": ["bool"],
+	&"through_walls": ["bool"], &"pierce": ["bool"], &"spin_shots": ["bool"],
+	&"aim": ["enum", [&"none", &"up", &"up_diagonal", &"eight"]],
 	&"effect": ["enum", [&"coin", &"knock", &"stun", &"none"]],
 }
 ## Ready-made shots: name -> the values that differ from the ember's.
