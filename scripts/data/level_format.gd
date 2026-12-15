@@ -7,7 +7,8 @@ extends RefCounted
 ## field is checked on load: a level that fails any check does not load at all,
 ## and the reasons are listed in `errors`.
 ##
-## Layout (version 11 added "forms" (FormArt.to_data plus "id"), sprites with
+## Layout (version 12 added form shots (FormArt "shot") and "rules" to
+## characters and forms (BlockRules.CHARACTER_TRIGGERS); version 11 added "forms" (FormArt.to_data plus "id"), sprites with
 ## Model "form item" and form art in characters ("<form id>_<state>");
 ## version 10 added "credits" to drawn blocks, sprites and characters:
 ## the authors of graphics imported into them (GraphicsImportWindow), see read_credits;
@@ -47,7 +48,7 @@ extends RefCounted
 ## }
 
 const FORMAT := "capivara-level"
-const VERSION := 11
+const VERSION := 12
 ## Credit lines a drawing keeps, and their length.
 const MAX_CREDITS := 8
 const MAX_CREDIT := 120
@@ -564,7 +565,6 @@ static func _characters_to_list(characters: Dictionary) -> Array:
 			var frames: Array = states[key].frames
 			if frames.size() == 1 and (frames[0] as String).replace("0", "") == "":
 				states.erase(key)
-		entry.erase("rules")
 		entry.hitbox = CharacterArt.hitbox_to_data(characters[id].get("hitbox", CharacterArt.default_hitbox()))
 		entry.id = String(id)
 		out.append(entry)

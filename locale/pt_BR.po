@@ -2270,3 +2270,30 @@ msgstr "Cima + diagonais"
 
 msgid "SHOT_AIM_EIGHT"
 msgstr "8 direções"
+
+msgid "RULES_TITLE_CHARACTER"
+msgstr "Regras do personagem"
+
+msgid "RULES_HINT_CHARACTER"
+msgstr "Quando algo acontece com a capivara que joga com ele, se as condições valerem, as ações rodam nela. As regras de uma forma só rodam enquanto a capivara tem a forma."
+
+msgid "RULES_TRIGGER_BUTTON_PRESSED"
+msgstr "Apertar botão"
+
+msgid "RULES_TRIGGER_BUTTON_RELEASED"
+msgstr "Soltar botão"
+
+msgid "RULES_TRIGGER_JUMPS"
+msgstr "Ele pula"
+
+msgid "RULES_TRIGGER_HURT"
+msgstr "Ele toma dano"
+
+msgid "RULES_TRIGGER_STOMPS"
+msgstr "Ele pisa num inimigo"
+
+msgid "CHARACTERS_RULES_TIP"
+msgstr "As regras do personagem: botões e momentos da capivara que joga com ele rodam ações (por exemplo, baixo + correr = uma investida)"
+
+msgid "FORMS_RULES_TIP"
+msgstr "As regras da forma: só rodam enquanto a capivara tem esta forma"

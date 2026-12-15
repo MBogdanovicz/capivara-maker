@@ -285,7 +285,7 @@ original's physics and abilities). Build order: 1 character base (done),
 2 ability toggles and presets (floating jump, double jump, charged jump; done),
 3 forms (Model small/big/pepper/kite, damage-to form, form item; done), 4 form
 abilities (shoot a drawn sprite with direction, speed, straight or
-bouncing, limit; fly and glide; done), 5 character and form rules.
+bouncing, limit; fly and glide; done), 5 character and form rules (done).
 
 - `scripts/data/character_art.gd` (CharacterArt): stored like a drawn
   sprite (SpriteArt dictionary) with model `base:capybara`, states
@@ -348,6 +348,16 @@ bouncing, limit; fly and glide; done), 5 character and form rules.
   kite_takeoff_frames (0 = glide only), kite_float_fall_speed,
   kite_flight_cap, kite_climb_speed, in the physics window's own section
   (characters and forms).
+- Character and form rules (step 5): "rules" on characters and forms
+  (format version 12), the BlockRules system with character triggers
+  (BlockRules.CHARACTER_TRIGGERS: button pressed / let go, value = BUTTONS
+  index; jumps, lands, hurt, stomps) plus the global ones (switch, counter,
+  timer, room loads, every N). They run on the capybara (world actions at
+  its cell); a form's only while it has the form; sprite and block-only
+  actions are left out (NOT_CHARACTER_ACTIONS). BlockRules.load_character
+  takes them; the capybara's jumped/landed/hurt/stomped signals fire them.
+  Editor: Rules button next to Movement in the characters editor and in the
+  forms editor (RulesWindow.for_character).
 
 ## Importing Lunar Magic graphics
 

@@ -63,6 +63,7 @@ static func check(c: Capybara, input: PlayerInput) -> void:
 						bug.take_stomp()
 						bounce(c, input)
 						c._bounce_chain += 1
+						c.stomped.emit()
 				elif c.slide.hit_enemy(c, bug):
 					pass
 				elif riding:
@@ -108,6 +109,7 @@ static func check_hazards(c: Capybara, input: PlayerInput = null) -> void:
 ## the anteater the bounce is a plain stomp bounce.
 static func spin_kill(c: Capybara, bug: PillBug, input: PlayerInput) -> void:
 	bug.spin_kill()
+	c.stomped.emit()
 	if c.mount != null:
 		bounce(c, input)
 	else:

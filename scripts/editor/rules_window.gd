@@ -25,6 +25,8 @@ var editor: LevelEditor
 ## A drawn sprite's rules (its own triggers, no block-only actions) instead
 ## of a block's.
 var for_sprite := false
+## A character's or form's rules (character triggers, run on the capybara).
+var for_character := false
 
 var _rules: Array = []
 var _rows: VBoxContainer
@@ -64,6 +66,8 @@ func _ready() -> void:
 		var rule := BlockRules.new_rule()
 		if for_sprite:
 			rule.trigger = &"player_top"
+		elif for_character:
+			rule.trigger = &"button_pressed"
 		_rules.append(rule)
 		_send())
 	_button(buttons, &"STATE_OPEN", func() -> void: _state_window.open()).tooltip_text = &"STATE_OPEN_TIP"
@@ -75,10 +79,10 @@ func _ready() -> void:
 
 ## Shows `rules` (a copy is edited).
 func open(rules: Array) -> void:
-	_title.text = &"RULES_TITLE_SPRITE" if for_sprite else &"RULES_TITLE"
-	_hint.text = &"RULES_HINT_SPRITE" if for_sprite else &"RULES_HINT"
+	_title.text = &"RULES_TITLE_SPRITE" if for_sprite else (&"RULES_TITLE_CHARACTER" if for_character else &"RULES_TITLE")
+	_hint.text = &"RULES_HINT_SPRITE" if for_sprite else (&"RULES_HINT_CHARACTER" if for_character else &"RULES_HINT")
 	show_rules(rules)
-	max_size = Vector2i(get_parent().get_viewport().get_visible_rect().size)  # Never wider than the screen.
+	max_size = Vector2i(get_tree().root.get_visible_rect().size)  # Never wider than the screen (not the window it opens from).
 	popup_centered()
 
 
@@ -135,7 +139,9 @@ func _card(index: int) -> PanelContainer:
 			_choice(top, _state_names("timers"), rule.value, set_value)
 		&"every_n":
 			_number(top, BlockRules.TRIGGER_RANGES[&"every_n"], rule.value, &"RULES_FRAMES_TIP", set_value)
-		&"room_loads", &"lands", &"hits_wall", &"appears":
+		&"button_pressed", &"button_released":
+			_choice(top, _labels("RULES_BUTTON_", BlockRules.BUTTONS), rule.value, set_value)
+		&"room_loads", &"lands", &"hits_wall", &"appears", &"jumps", &"hurt", &"stomps":
 			pass
 		_:
 			var timing := _options(top, _labels("RULES_TIMING_", BlockRules.TIMINGS))
@@ -312,14 +318,17 @@ func _spawn_types() -> Array[StringName]:
 
 
 func _triggers() -> Array[StringName]:
+	if for_character:
+		return BlockRules.CHARACTER_RULE_TRIGGERS
 	return BlockRules.SPRITE_RULE_TRIGGERS if for_sprite else BlockRules.TRIGGERS
 
 
 func _actions() -> Array[StringName]:
-	if not for_sprite:
+	if not for_sprite and not for_character:
 		return BlockRules.ACTIONS
+	var left_out := BlockRules.NOT_CHARACTER_ACTIONS if for_character else BlockRules.BLOCK_ONLY_ACTIONS
 	var out: Array[StringName] = []
-	out.assign(BlockRules.ACTIONS.filter(func(action: StringName) -> bool: return not action in BlockRules.BLOCK_ONLY_ACTIONS))
+	out.assign(BlockRules.ACTIONS.filter(func(action: StringName) -> bool: return not action in left_out))
 	return out
 
 
