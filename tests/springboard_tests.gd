@@ -31,6 +31,7 @@ func run_all() -> void:
 	await test_side_push_and_carry()
 	await test_hit_from_below()
 	await test_double_carry()
+	await test_slow_grab_takes_one()
 
 
 func _board_at(x: float) -> Springboard:
@@ -157,3 +158,35 @@ func test_double_carry() -> void:
 	t._check(p.carried == key and p.carried_too == null and board.mode == PillBug.Mode.STUNNED, "key then board: only the key")
 	t._input.run_held = false
 	await t._frames(1)
+
+
+## $01:AB31: the first board's side push moves the capybara before the
+## second board checks it, so walking slowly into two stacked boards grabs
+## only one; running in deeper can grab both (when the first contact is at
+## least 1 px deep, like the original's inclusive box test $03:B72B).
+func test_slow_grab_takes_one() -> void:
+	var walking := 0
+	var running := 0
+	for start: float in [60.0, 61.5, 63.0, 64.5]:
+		for fast: bool in [false, true]:
+			await t._setup(PackedStringArray(ROOM))
+			var p := t._player
+			_board_at(80)
+			_board_at(80)
+			await t._frames(2)
+			p.global_position.x = start
+			p.x_raw = 40 * 256 if fast else 0
+			t._input.run_held = true
+			t._input.direction = 1
+			await t._wait_for(func() -> bool: return p.carried != null, 120)
+			t._input.direction = 0
+			await t._frames(3)
+			if p.carried_too != null:
+				if fast:
+					running += 1
+				else:
+					walking += 1
+			t._input.run_held = false
+			await t._frames(1)
+	t._check(walking == 0, "walking into two stacked boards grabs one (%d of 4 took both)" % walking)
+	t._check(running > 0, "running into them can grab both (%d of 4)" % running)

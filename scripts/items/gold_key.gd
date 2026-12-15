@@ -74,6 +74,8 @@ func _own_turn() -> void:
 		return
 	var their := capybara.get_contact_rect()
 	their.position += capybara._frame_start_pos - capybara.global_position
+	# The original compares whole pixels ($03:B72B, edges touching count).
+	their.position = their.position.floor()
 	if not get_contact_rect().intersects(their, true):
 		return
 	touch_capybara(capybara, capybara.scripted_input if capybara.scripted_input != null else PlayerInput.from_actions())
@@ -195,7 +197,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 			capybara.stand_on(global_position.y - STAND_HEIGHT)
 	else:
 		capybara.x_raw &= 0xFF  # Only the whole byte is cleared.
-		capybara.global_position.x += 1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0
+		capybara.push_x(1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0)
 
 
 ## Tweaker $166E bit 5: cape spins, quakes and bumped blocks skip the key

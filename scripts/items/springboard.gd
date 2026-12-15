@@ -92,7 +92,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 		if input.run_held and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
 			capybara.grab(self, false)  # Leaves the carrying flag clear: the double carry.
 		capybara.x_raw &= 0xFF
-		capybara.global_position.x += 1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0
+		capybara.push_x(1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0)
 	elif d >= TOP_FROM:
 		if capybara.y_speed >= 0.0:
 			squash_timer = SQUASH_FRAMES

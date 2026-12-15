@@ -1090,6 +1090,14 @@ func stand_on(y: float) -> void:
 	land_on_ramp(false)  # Ends a spin or flight (ROM $00:EE1D: sprite = ground).
 
 
+## A solid sprite pushes the capybara aside (ROM `$01:AB31` moves `$94`):
+## the sprites after it in the same pass see the pushed position, so walking
+## slowly into two stacked springboards touches only the first one.
+func push_x(dx: float) -> void:
+	global_position.x += dx
+	_frame_start_pos.x += dx
+
+
 func grab(bug: PillBug, sets_flag := true) -> void:
 	Carry.grab(self, bug, sets_flag)
 
