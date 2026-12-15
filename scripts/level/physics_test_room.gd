@@ -17,6 +17,9 @@ const FRAMES_PER_SECOND := 0x28 + 1
 ## original walks the player to the right, counts the bonus and fades out
 ## (EndLevelTimer $1493 = $FF at $01:C0F1).
 const GOAL_FRAMES := 0x100
+## Frames from a switch palace press to its message box ($1493 = 8, one
+## step every other frame, $00:C948).
+const SWITCH_MESSAGE_FRAMES := 16
 
 ## Level time left in seconds; 0 = no limit. Read by the HUD.
 var time_left := 0
@@ -39,8 +42,9 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
-## A switch palace switch ended the level (see _switch_end).
-var _switch_ending := false
+## Frames since a switch palace switch ended the level (0: it did not; see
+## _switch_end).
+var _switch_frames := 0
 ## Where the capybara stood when it pressed the switch (INF: in the air).
 var _switch_from := Vector2.INF
 ## The exit the level is ending through (PackPlay.EXIT_*).
@@ -155,7 +159,7 @@ func _load_test_room() -> LevelData:
 func _restart_level() -> void:
 	_midway_reached = PackPlay.playing() and PackPlay.midway_level == PackPlay.level_id
 	level_cleared = false
-	_switch_ending = false
+	_switch_frames = 0
 	_player.scripted_input = null
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
@@ -226,7 +230,7 @@ func _end_level(exit: int, keep_moving := false) -> void:
 	_goal_timer = GOAL_FRAMES
 	if keep_moving:
 		# The switch palace switch: from the next frame on, see _switch_end.
-		_switch_ending = true
+		_switch_frames = 1
 		_switch_from = _player.global_position if _player.is_on_floor() else Vector2.INF
 		return
 	WorldClock.freeze_frames = GOAL_FRAMES
@@ -238,9 +242,15 @@ func _end_level(exit: int, keep_moving := false) -> void:
 ## player routine while $1493 is set): the frame after the press the buttons
 ## stop (NoButtons) and sprites lock ($9D, $00:C948). The capybara only moves
 ## while in the air (as the press frame left it: a yump keeps rising) and
-## stays where it is once on the ground.
+## stays where it is once on the ground. $1493 starts at 8 and drops every
+## other frame; at 0 the message box opens ($00:C95B) and freezes it all.
 func _switch_end() -> void:
-	if not _switch_ending:
+	if _switch_frames == 0:
+		return
+	_switch_frames += 1
+	if _switch_frames > SWITCH_MESSAGE_FRAMES:
+		# The palace message opens and stops everything, in the air too.
+		_player.set_physics_process(false)
 		return
 	_player.scripted_input = PlayerInput.new()
 	WorldClock.freeze_frames = GOAL_FRAMES

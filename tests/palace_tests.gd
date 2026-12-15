@@ -93,6 +93,12 @@ func _jumps_at(offset: int) -> bool:
 	var before := player.global_position.y
 	await t._frames(4)
 	var rose: bool = player.global_position.y < before and player.is_physics_processing() and game.level_cleared
+	if rose:
+		await t._frames(20)
+		var y := player.global_position.y
+		await t._frames(10)
+		t._check(not player.is_physics_processing() and player.global_position.y == y and y < before,
+			"after a yump the message box freezes the capybara in the air ($00:C95B)")
 	await _end(game)
 	return rose
 

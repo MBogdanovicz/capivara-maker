@@ -520,7 +520,9 @@ sets the switch, shakes 32 frames and ends the level with the end_level mode
 "switch palace" ($00:C915 replaces the player routine while $1493 is set):
 from the next frame the buttons stop (NoButtons), sprites lock ($9D,
 $00:C948), and the capybara keeps moving only while in the air; standing,
-it stays where it pressed the switch.
+it stays where it pressed the switch. 16 frames later ($1493 = 8, one step
+every other frame) the palace message opens and freezes everything, so a
+yump stops in the air.
 A switch action naming no level switch sets a pack flag directly
 (`LevelState.extra_flags`).
 
