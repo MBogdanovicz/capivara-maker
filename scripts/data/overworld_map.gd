@@ -23,7 +23,8 @@ var paths := PackedByteArray()
 ## {x, y, model, level, target, reveals}: level = pack level id for
 ## LEVEL_MODELS, target = map id for "star" and "pipe", reveals = exit (0-3)
 ## -> the cells of this map whose path and spot stay hidden until that exit
-## of the level is found, in the order they appear.
+## of the level is found, in the order they appear; a palace's "flag" = the
+## pack flag (pack switch name) it shows pressed once on.
 var spots: Array[Dictionary] = []
 ## Music of this map (used once the music editor exists).
 var music := ""

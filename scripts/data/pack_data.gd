@@ -21,6 +21,7 @@ var maps: Array[OverworldMap] = []
 ## Flag name -> its value when a new game starts (and when a level of the
 ## pack is played alone).
 var flags: Dictionary = {}
+
 ## Pack-wide play options (later: save after any level, infinite lives).
 var options: Dictionary = {}
 ## The maps' own 8 palettes of 15 colors, shared by every map.
@@ -122,3 +123,14 @@ func level_alone(id: String) -> LevelData:
 		return null
 	var errors: Array[String] = []
 	return LevelFormat.from_dict(LevelFormat.to_dict(levels[id]), errors)
+
+
+## The pack switches (LevelState "pack") its levels use, by name, sorted.
+func flag_names() -> Array[String]:
+	var names: Array[String] = []
+	for level: LevelData in levels.values():
+		for entry: Dictionary in level.state.get("switches", []):
+			if entry.get("pack", false) and not entry.name in names:
+				names.append(entry.name)
+	names.sort()
+	return names

@@ -410,6 +410,10 @@ open level into the pack (a new pack when none is open); then "New level",
 Edit, Remove and reordering. While a level of the pack is open, File > Save
 saves the whole pack to `user://packs/<name>.json`; the pack keeps unsaved
 changes of the other levels in memory (`EditorSession.pack_dirty`).
+The pack keeps its own copy of each level: a level file added to a pack is
+not linked to it. So File > Open lists, under the single levels, the levels
+of every saved pack (one title per pack); picking one edits the pack's copy
+(`PackWindow.open_pack`).
 
 ### Step 2: the playable map
 
@@ -490,6 +494,43 @@ growing in over 10 in steps of 3 (measured on a video of the original, Dec
 did not match). The capybara waits meanwhile; 16 frames after the last cell
 it walks by itself to the first spot revealed (shortest
 walkable way, stopping at each spot or crossing like a normal walk).
+
+### Step 5: switch palaces and pack flags
+
+A level switch (LevelState) can be marked "Pack" in the level state window:
+it is then a pack flag, shared by name between the levels of a pack. Played
+in a pack, it starts as `PackPlay.flags` has it (which starts from
+`PackData.flags`, else the level's own start); when the level is beaten its
+pack switches are copied back (`LevelState.pack_flags`). Played alone, the
+level starts it as set in the window (the Dec 13 rule: cross-level state
+must not break standalone play).
+
+Block templates "Palace switch" (stepped on: turns the pack switch "Palace"
+on and ends the level) and "Palace block" (passable copy in the next palette
+while the flag is off, solid while on, like the on/off block). A palace spot
+on the map picks the flag it shows (`spot.flag`, from `PackData.flag_names`)
+and is drawn pressed once that flag is on.
+
+The template also makes a "(pressed)" copy; stepping on the switch turns it
+into that copy (`BlockTemplates.palace_press`). The level editor list has a
+built-in 2x2 object `base:palace_switch` (ROM Map16 $EC-$FB: four 16x16
+tiles; only the top two react, $00:EE85). Pressing empties the top row and
+flattens the bottom row (the ROM's flat switch sprite $60 does the same),
+sets the switch, shakes 32 frames and ends the level with the end_level mode
+"switch palace" ($00:C915 replaces the player routine while $1493 is set):
+from the next frame the buttons stop (NoButtons), sprites lock ($9D,
+$00:C948), and the capybara keeps moving only while in the air; standing,
+it stays where it pressed the switch. 16 frames later ($1493 = 8, one step
+every other frame) the palace message opens and freezes everything, so a
+yump stops in the air.
+A switch action naming no level switch sets a pack flag directly
+(`LevelState.extra_flags`).
+
+Top-contact rules count the capybara as standing when it is on the floor
+even if it jumps that frame (the ROM runs block code with the frame's
+position, before the jump lifts it). This makes the Kaizo "yump" possible:
+jump on exactly the first frame after landing on the switch, pressing it and
+leaving it at once (tests/palace_tests.gd).
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

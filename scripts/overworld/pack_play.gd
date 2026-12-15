@@ -33,6 +33,10 @@ static var midway_level := ""
 static var game_over := false
 ## Cells the last exit found reveals, for the map to show one by one.
 static var reveal_queue: Array[Vector2i] = []
+## Pack flags (pack switches of the levels, by name): on or off. Kept when a
+## level is beaten; they start as PackData.flags says (else as each level
+## sets them).
+static var flags: Dictionary = {}
 static var _auto_map: OverworldMap = null
 
 
@@ -49,6 +53,7 @@ static func start(new_pack: PackData, editor := "") -> void:
 	midway_level = ""
 	game_over = false
 	reveal_queue.clear()
+	flags = new_pack.flags.duplicate()
 	back_dir = Vector2i.ZERO
 	_auto_map = null
 	var map := current_map()

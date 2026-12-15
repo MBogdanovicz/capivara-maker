@@ -4,10 +4,12 @@ extends RefCounted
 ## (on/off), counters (whole numbers) and timers (frames left), so blocks can
 ## talk to each other (a key block opens a gate, the fifth coin block gives a
 ## 1-up). It lasts for one try of the level: rooms keep it, dying or a
-## restart sets it back to the start values. Switch palaces and overworld
-## events will later keep pack-wide flags next to it.
+## restart sets it back to the start values. A switch marked "pack" is a
+## pack flag (switch palaces): played in a pack it starts as the pack has it
+## (PackPlay.flags, by name) and the pack keeps its value when the level is
+## beaten; played alone it starts as set here.
 ##
-## Definitions (LevelData.state): {"switches": [{"name", "on"}],
+## Definitions (LevelData.state): {"switches": [{"name", "on", "pack"?}],
 ## "counters": [{"name", "value"}], "timers": [{"name"}]}.
 
 const MAX_SWITCHES := 32
@@ -20,6 +22,10 @@ const MAX_TIMER_FRAMES := 36000
 const KINDS: Array[String] = ["switches", "counters", "timers"]
 
 var switches: Array[bool] = []
+## Switch names (index order), and pack flags set by name that no switch of
+## the level defines (the built-in palace switch): name -> on.
+var names: Array[String] = []
+var extra_flags: Dictionary = {}
 var counters: Array[int] = []
 ## Frames left; 0 = not running.
 var timers: Array[int] = []
@@ -66,6 +72,8 @@ static func from_data(data: Variant) -> Variant:
 			var out := new_entry(kind, (entry.name as String).left(MAX_NAME))
 			if kind == "switches":
 				out.on = entry.get("on", false) == true
+				if entry.get("pack", false) == true:
+					out.pack = true
 			elif kind == "counters":
 				var value: Variant = entry.get("value", 0)
 				if not (value is int or value is float):
@@ -76,10 +84,28 @@ static func from_data(data: Variant) -> Variant:
 
 
 ## Back to the start values of `defs` (LevelData.state).
-func reset(defs: Dictionary) -> void:
-	switches.assign(defs.get("switches", []).map(func(e: Dictionary) -> bool: return e.on))
+## `flags` (name -> on) gives the pack switches their start.
+func reset(defs: Dictionary, flags := {}) -> void:
+	switches.assign(defs.get("switches", []).map(func(e: Dictionary) -> bool: return flags.get(e.name, e.on) if e.get("pack", false) else e.on))
+	names.assign(defs.get("switches", []).map(func(e: Dictionary) -> String: return e.name))
+	extra_flags.clear()
 	counters.assign(defs.get("counters", []).map(func(e: Dictionary) -> int: return e.value))
 	timers.assign(defs.get("timers", []).map(func(_e: Dictionary) -> int: return 0))
+
+
+## The pack switches of `defs` as they are now: name -> on.
+func pack_flags(defs: Dictionary) -> Dictionary:
+	var out := extra_flags.duplicate()
+	var entries: Array = defs.get("switches", [])
+	for i in mini(entries.size(), switches.size()):
+		if entries[i].get("pack", false):
+			out[entries[i].name] = switches[i]
+	return out
+
+
+## The switch named `switch_name` (-1 when the level has none).
+func index_of(switch_name: String) -> int:
+	return names.find(switch_name)
 
 
 func switch_on(index: int) -> bool:

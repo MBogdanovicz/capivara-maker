@@ -1,6 +1,7 @@
 class_name StateWindow
 extends PopupPanel
-## The level state (LevelState): its switches (with their start, on or off),
+## The level state (LevelState): its switches (with their start, on or off,
+## and whether they are pack flags),
 ## counters (with their start value) and timers, each with a name the rule
 ## cards show. Only the last one of a list can be removed, so the rules that
 ## point at the others keep their meaning. Each change is one undo step.
@@ -89,6 +90,13 @@ func _row(kind: String, index: int, last: bool) -> HBoxContainer:
 		on.button_pressed = entry.on
 		on.toggled.connect(func(value: bool) -> void: _set_entry(kind, index, "on", value))
 		row.add_child(on)
+		var pack := CheckBox.new()
+		pack.text = &"STATE_PACK"
+		pack.tooltip_text = &"STATE_PACK_TIP"
+		pack.focus_mode = Control.FOCUS_NONE
+		pack.button_pressed = entry.get("pack", false)
+		pack.toggled.connect(func(value: bool) -> void: _set_entry(kind, index, "pack", value))
+		row.add_child(pack)
 	elif kind == "counters":
 		var start := SpinBox.new()
 		start.min_value = -LevelState.COUNTER_LIMIT
@@ -115,5 +123,9 @@ func _add(kind: String) -> void:
 
 func _set_entry(kind: String, index: int, key: String, value: Variant) -> void:
 	var entries: Array = editor.level.state[kind]
-	if index < entries.size() and entries[index][key] != value:
-		editor.edit_level(func() -> void: editor.level.state[kind][index][key] = value)
+	if index < entries.size() and entries[index].get(key, false) != value:
+		editor.edit_level(func() -> void:
+			if key == "pack" and not value:
+				editor.level.state[kind][index].erase(key)
+			else:
+				editor.level.state[kind][index][key] = value)

@@ -526,7 +526,7 @@ func test_exit_pipe() -> void:
 	level.build(t._flat_map(14))
 	level.refresh_cell(Vector2i(6, 5), &"level:1")
 	var ended: Array = []
-	level.end_requested.connect(func(exit: int) -> void: ended.append(exit))
+	level.end_requested.connect(func(exit: int, _keep_moving: bool) -> void: ended.append(exit))
 	t._player.global_position = Vector2(6 * 16 + 8, 5 * 16)
 	await t._frames(3)
 	t._input.down_held = true

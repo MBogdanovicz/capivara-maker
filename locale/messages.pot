@@ -2545,3 +2545,36 @@ msgstr ""
 
 msgid "EDITOR_EXIT_SECRET"
 msgstr ""
+
+msgid "STATE_PACK"
+msgstr ""
+
+msgid "STATE_PACK_TIP"
+msgstr ""
+
+msgid "TEMPLATE_PALACE_SWITCH"
+msgstr ""
+
+msgid "TEMPLATE_PALACE_BLOCK"
+msgstr ""
+
+msgid "MAP_FLAG"
+msgstr ""
+
+msgid "MAP_FLAG_NONE"
+msgstr ""
+
+msgid "MAP_FLAG_TIP"
+msgstr ""
+
+msgid "BLOCK_PALACE_SWITCH"
+msgstr ""
+
+msgid "RULES_END_FREEZE"
+msgstr ""
+
+msgid "RULES_END_KEEP_MOVING"
+msgstr ""
+
+msgid "EDITOR_OPEN_PACK"
+msgstr ""

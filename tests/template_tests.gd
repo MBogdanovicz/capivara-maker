@@ -24,6 +24,7 @@ func run_all() -> void:
 	test_presets()
 	await test_note_block_escape()
 	await test_note_block_hits()
+	await test_palace()
 
 
 ## A level whose drawn block level:1 got `template`.
@@ -351,3 +352,25 @@ func test_note_block_hits() -> void:
 	bug.queue_free()
 
 
+
+
+## Palace switch and block: one pack switch ("Palace", off at the start);
+## stepping on the switch turns it on and ends the level; the pack's value
+## wins over the level's start when played in a pack.
+func test_palace() -> void:
+	var level := _level_with(&"palace_block")
+	level.blocks[&"level:9"] = BlockTests._art(&"base:dirt")
+	BlockTemplates.apply(level, &"level:9", &"palace_switch")
+	var flag: Dictionary = level.state.switches[0]
+	t._check(level.state.switches.size() == 1 and flag.name == "Palace" and flag.pack and not flag.on, "palace templates share one pack switch, off")
+	await _play(level)
+	t._level.rules.reset_state(level.state, {"Palace": true})
+	t._check(t._level.rules.state.pack_flags(level.state) == {"Palace": true}, "in a pack the flag starts as the pack has it")
+	t._level.rules.reset_state(level.state)
+	var ended: Array[int] = []
+	t._level.end_requested.connect(func(exit: int, _keep_moving: bool) -> void: ended.append(exit))
+	t._level.refresh_cell(Vector2i(5, 5), &"level:9")
+	await _land_on(Vector2i(5, 5))
+	await t._frames(2)
+	var pressed: bool = t._level.rules.state.pack_flags(level.state) == {"Palace": true}
+	t._check(pressed and ended == [0], "stepping on the switch turns the flag on and ends the level: %s" % str(ended))

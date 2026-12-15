@@ -10,9 +10,13 @@ extends RefCounted
 const NAMES: Array[StringName] = [
 	&"growing", &"exit_pipe", &"wall_jump", &"sticky_ceiling", &"note_block", &"trampoline",
 	&"conveyor_right", &"conveyor_left", &"on_off_switch", &"on_off_block", &"key_gate",
+	&"palace_switch", &"palace_block",
 ]
 ## The switch the on/off templates use (added when the level has none).
 const SWITCH_NAME := "On/Off"
+## The pack switch (pack flag) the palace templates use; it starts off. Levels
+## share a pack flag by its name.
+const PALACE_NAME := "Palace"
 ## Growing block: how many blocks it grows at most, and how long (frames)
 ## the grown part stays after the last hit.
 const GROW_LIMIT := 4
@@ -97,12 +101,46 @@ static func apply(level: LevelData, id: StringName, template: StringName) -> boo
 			move.value = 16 if template == &"conveyor_right" else -16
 			art.rules = [_rule(&"top", &"every", [], [move])]
 		&"on_off_switch", &"on_off_block":
-			return _on_off_pair(level, id, art, template == &"on_off_switch")
+			return _on_off_pair(level, id, art, template == &"on_off_switch", _state(level, "switches", SWITCH_NAME))
+		&"palace_block":
+			return _on_off_pair(level, id, art, false, _state(level, "switches", PALACE_NAME, true))
+		&"palace_switch":
+			# Stepped on, it turns into its pressed copy, turns the pack flag
+			# on and ends the level (the original's switch palace switch).
+			art.acts_like = &"base:block"
+			var pressed := _partner(level, art, "(pressed)")
+			if pressed == &"":
+				return false
+			art.rules = [palace_press(_state(level, "switches", PALACE_NAME, true), {Vector2i.ZERO: pressed})]
 		&"key_gate":
 			var gone := BlockRules.new_action(&"turn_into")
 			gone.target = BlockIds.EMPTY
 			art.rules = [_rule(&"touch", &"every", [BlockRules.new_condition(&"carrying")], [gone])]
 	return true
+
+
+## Pressing a palace switch from above: cells at offsets turn into blocks
+## ({offset: id}), pack switch `flag` turns on (-1: the switch named
+## PALACE_NAME, a pack flag even when the level defines none), the ground
+## shakes ($20 frames, FlatPalaceSwitch in bank $00) and the level ends with the buttons cut
+## but everything moving (yump).
+static func palace_press(flag: int, turns: Dictionary) -> Dictionary:
+	var actions := []
+	for offset: Vector2i in turns:
+		var turn := BlockRules.new_action(&"turn_into")
+		turn.target = turns[offset]
+		turn.offset = offset
+		actions.append(turn)
+	var press := _action(&"switch", maxi(flag, 0))
+	press.mode = BlockRules.SWITCH_MODES.find(&"on")
+	if flag < 0:
+		press.text = PALACE_NAME
+	actions.append(press)
+	actions.append(_action(&"shake", 32))
+	var end := BlockRules.new_action(&"end_level")
+	end.mode = BlockRules.END_KEEP_MOVING
+	actions.append(end)
+	return _rule(&"top", &"start", [], actions)
 
 
 static func _rule(trigger: StringName, timing: StringName, conditions: Array, actions: Array) -> Dictionary:
@@ -159,8 +197,8 @@ static func _sticky() -> Array:
 
 
 ## The index of a switch or timer named `entry_name`, added when missing (a
-## switch starts on).
-static func _state(level: LevelData, kind: String, entry_name: String) -> int:
+## switch starts on; a pack switch starts off).
+static func _state(level: LevelData, kind: String, entry_name: String, pack := false) -> int:
 	var entries: Array = level.state[kind]
 	for i in entries.size():
 		if entries[i].name == entry_name:
@@ -170,7 +208,9 @@ static func _state(level: LevelData, kind: String, entry_name: String) -> int:
 		return 0
 	var entry := LevelState.new_entry(kind, entry_name)
 	if kind == "switches":
-		entry.on = true
+		entry.on = not pack
+		if pack:
+			entry.pack = true
 	entries.append(entry)
 	return entries.size() - 1
 
@@ -235,13 +275,12 @@ static func _growing(level: LevelData, art: Dictionary) -> bool:
 ## its copy in the next palette shows the off state). Both copies follow
 ## the switch when it changes and when the room loads, so every copy in the
 ## level matches its state from the start.
-static func _on_off_pair(level: LevelData, id: StringName, art: Dictionary, switch: bool) -> bool:
+static func _on_off_pair(level: LevelData, id: StringName, art: Dictionary, switch: bool, index: int) -> bool:
 	if switch:
 		art.acts_like = &"base:block"
 	var partner_id := _partner(level, art, "(off)")
 	if partner_id == &"":
 		return false
-	var index := _state(level, "switches", SWITCH_NAME)
 	var partner: Dictionary = level.blocks[partner_id]
 	partner.palette = (int(art.palette) + 1) % BlockArt.PALETTES
 	if not switch:

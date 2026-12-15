@@ -19,6 +19,7 @@ func run_all() -> void:
 	test_progress()
 	test_exits_total()
 	test_reveals()
+	test_palace_flags()
 	await test_reveal_animation()
 	await test_transition()
 
@@ -207,6 +208,23 @@ func test_reveals() -> void:
 	pack.maps[0].spot_at(Vector2i(2, 1)).reveals[1].append(Vector2i(20, 1))
 	pack.maps[0].resize(16, 16)
 	t._check(pack.maps[0].spot_at(Vector2i(2, 1)).reveals[1] == [Vector2i(3, 1), Vector2i(4, 1)], "shrinking the map drops revealed cells outside it")
+	PackPlay.stop()
+
+
+func test_palace_flags() -> void:
+	var pack := _reveal_pack()
+	pack.levels["2"].state.switches.append({"name": "Palace", "on": false, "pack": true})
+	t._check(pack.flag_names() == ["Palace"], "the pack lists its levels' pack switches")
+	var map := pack.maps[0]
+	map.spot_at(Vector2i(4, 1)).model = "palace"
+	map.spot_at(Vector2i(4, 1)).flag = "Palace"
+	var errors: Array[String] = []
+	var back := PackFormat.from_json(PackFormat.to_json(pack), errors)
+	var saved: bool = back != null and back.maps[0].spot_at(Vector2i(4, 1)).get("flag") == "Palace" and back.levels["2"].state.switches[0].get("pack") == true
+	t._check(saved, "a palace's flag and pack switches are saved (%s)" % ", ".join(errors))
+	pack.flags = {"Palace": true}
+	PackPlay.start(pack)
+	t._check(PackPlay.flags == {"Palace": true}, "flags start as the pack sets them")
 	PackPlay.stop()
 
 

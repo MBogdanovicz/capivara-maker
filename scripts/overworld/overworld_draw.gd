@@ -129,6 +129,11 @@ static func draw_spot(canvas: CanvasItem, spot: Dictionary, center: Vector2, pac
 		# A beaten castle lies in ruins.
 		canvas.draw_rect(Rect2(center + Vector2(-6, 0), Vector2(12, 6)), Color.BLACK)
 		canvas.draw_rect(Rect2(center + Vector2(-5, 1), Vector2(10, 4)), color.darkened(0.3))
+	elif model == &"palace" and cleared.is_valid() and PackPlay.flags.get(spot.get("flag", ""), false):
+		# Its flag is on: the switch inside is pressed flat.
+		canvas.draw_rect(Rect2(center - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
+		canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), color.darkened(0.35))
+		canvas.draw_rect(Rect2(center + Vector2(-4, 2), Vector2(8, 3)), color.lightened(0.4))
 	else:
 		canvas.draw_rect(Rect2(center - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
 		canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), color.darkened(0.35) if done else color)

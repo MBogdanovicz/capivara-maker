@@ -277,8 +277,20 @@ func _show_open() -> void:
 	_open_menu.popup(Rect2i(Vector2i(DisplayServer.mouse_get_position()), Vector2i.ZERO))
 
 
-## Opens a saved pack and its first level.
-func _open_pack(pack_name: String) -> void:
+## Opens level `level_id` of a saved pack (the open pack's copy, with its
+## unsaved changes, when it is that pack). Used by the editor's Open list.
+func open_pack(pack_name: String, level_id: String) -> void:
+	if EditorSession.pack != null and EditorSession.pack_file == pack_name and EditorSession.pack.levels.has(level_id):
+		if EditorSession.in_pack():
+			_edit_level(level_id)
+		else:
+			unless_unsaved.call(func() -> void: _edit_level(level_id))
+		return
+	_open_pack(pack_name, level_id)
+
+
+## Opens a saved pack and its first level (or `level_id`).
+func _open_pack(pack_name: String, level_id := "") -> void:
 	var errors: Array[String] = []
 	var pack := PackFormat.load_file(EditorSession.pack_path(pack_name), errors)
 	if pack == null:
@@ -289,7 +301,7 @@ func _open_pack(pack_name: String) -> void:
 		if pack.levels.is_empty():
 			editor.new_level()
 		else:
-			_edit_level(pack.levels.keys()[0])
+			_edit_level(level_id if pack.levels.has(level_id) else pack.levels.keys()[0])
 		_reload()
 	_unless_pack_unsaved(func() -> void:
 		if EditorSession.in_pack():

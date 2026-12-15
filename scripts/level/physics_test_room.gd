@@ -17,6 +17,9 @@ const FRAMES_PER_SECOND := 0x28 + 1
 ## original walks the player to the right, counts the bonus and fades out
 ## (EndLevelTimer $1493 = $FF at $01:C0F1).
 const GOAL_FRAMES := 0x100
+## Frames from a switch palace press to its message box ($1493 = 8, one
+## step every other frame, $00:C948).
+const SWITCH_MESSAGE_FRAMES := 16
 
 ## Level time left in seconds; 0 = no limit. Read by the HUD.
 var time_left := 0
@@ -39,6 +42,11 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
+## Frames since a switch palace switch ended the level (0: it did not; see
+## _switch_end).
+var _switch_frames := 0
+## Where the capybara stood when it pressed the switch (INF: in the air).
+var _switch_from := Vector2.INF
 ## The exit the level is ending through (PackPlay.EXIT_*).
 var _exit := PackPlay.EXIT_NORMAL
 var _message_box: MessageBox
@@ -103,8 +111,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if level_cleared:
 		_goal_timer -= 1
+		_switch_end()
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
+			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
 			PackPlay.finish(_exit)
 			_to_map()
 		elif _goal_timer <= 0:
@@ -149,6 +159,7 @@ func _load_test_room() -> LevelData:
 func _restart_level() -> void:
 	_midway_reached = PackPlay.playing() and PackPlay.midway_level == PackPlay.level_id
 	level_cleared = false
+	_switch_frames = 0
 	_player.scripted_input = null
 	_player.set_physics_process(true)
 	WorldClock.freeze_frames = 0
@@ -211,15 +222,47 @@ func _on_goal_reached(exit: int) -> void:
 ## The key went into the keyhole (or a rule ended the level): everything
 ## stops and the level ends through `exit` (simplified: no spotlight;
 ## outside a pack the level restarts).
-func _end_level(exit: int) -> void:
+func _end_level(exit: int, keep_moving := false) -> void:
 	if level_cleared:
 		return
 	level_cleared = true
 	_exit = exit
 	_goal_timer = GOAL_FRAMES
+	if keep_moving:
+		# The switch palace switch: from the next frame on, see _switch_end.
+		_switch_frames = 1
+		_switch_from = _player.global_position if _player.is_on_floor() else Vector2.INF
+		return
 	WorldClock.freeze_frames = GOAL_FRAMES
 	_player.set_physics_process(false)
 	CharacterLook.celebrate(_player)
+
+
+## The level end of a switch palace switch ($00:C915, run instead of the
+## player routine while $1493 is set): the frame after the press the buttons
+## stop (NoButtons) and sprites lock ($9D, $00:C948). The capybara only moves
+## while in the air (as the press frame left it: a yump keeps rising) and
+## stays where it is once on the ground. $1493 starts at 8 and drops every
+## other frame; at 0 the message box opens ($00:C95B) and freezes it all.
+func _switch_end() -> void:
+	if _switch_frames == 0:
+		return
+	_switch_frames += 1
+	if _switch_frames > SWITCH_MESSAGE_FRAMES:
+		# The palace message opens and stops everything, in the air too.
+		_player.set_physics_process(false)
+		return
+	_player.scripted_input = PlayerInput.new()
+	WorldClock.freeze_frames = GOAL_FRAMES
+	if _switch_from != Vector2.INF and _player.y_speed >= 0.0:
+		# Pressed standing: the press frame's own step (which ran after the
+		# rules here, unlike the ROM's block code) is undone.
+		_player.global_position = _switch_from
+		_player.y_speed = 0.0
+		_player.set_physics_process(false)
+	elif _player.is_on_floor():
+		_player.set_physics_process(false)
+	_switch_from = Vector2.INF
 
 
 func _on_player_died() -> void:
@@ -266,7 +309,7 @@ func _to_map() -> void:
 ## Puts the capybara back at the start (or the midway point) and restores the
 ## blocks, coins, enemies and time.
 func _reset_player() -> void:
-	_level.rules.reset_state(_level_data.state)
+	_level.rules.reset_state(_level_data.state, PackPlay.flags if PackPlay.playing() else {})
 	_enter_room(_level_data.first_room())
 	time_left = _level_data.time
 	_time_frames = FRAMES_PER_SECOND - 1

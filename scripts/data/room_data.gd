@@ -294,6 +294,12 @@ static func object_cells(object: Dictionary) -> Dictionary:
 		return post_cells(object)
 	if object.type in BlockIds.AREAS:
 		return area_cells(object)
+	if object.type == &"base:palace_switch":  # 2x2 from `cell` (top-left).
+		var at: Vector2i = object.cell
+		return {
+			at: &"base:palace_tl", at + Vector2i.RIGHT: &"base:palace_tr",
+			at + Vector2i.DOWN: &"base:palace_bl", at + Vector2i.ONE: &"base:palace_br",
+		}
 	return {}
 
 

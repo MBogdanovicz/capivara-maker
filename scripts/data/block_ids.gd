@@ -27,6 +27,7 @@ const BLOCKS: Array[StringName] = [
 ## they are painted like blocks.
 const OBJECTS: Array[StringName] = [
 	&"base:pipe", &"base:goal", &"base:checkpoint", &"base:terrain", &"base:hill", &"base:platform",
+	&"base:palace_switch",
 ]
 ## Objects dragged out as a box (width x height, `cell` = top-left corner).
 const AREAS: Array[StringName] = [&"base:terrain", &"base:hill", &"base:platform"]

@@ -135,8 +135,12 @@ func test_editor() -> void:
 	window._add_level()
 	t._check(EditorSession.pack.levels.size() == 2 and editor.level != first and EditorSession.pack_level == "2", "then New level adds a blank level and opens it")
 	editor.edit_level(func() -> void: editor.level.name = "Second")
+	editor.select_block(&"base:ground")
+	editor.paint(Vector2i(3, 3))
 	window._list.select(0)
 	window._edit_selected()
+	var kept: bool = (EditorSession.pack.levels["2"] as LevelData).first_room().block_at(Vector2i(3, 3)) == &"base:ground"
+	t._check(kept, "blocks placed after a whole-level change stay in the pack's level")
 	t._check(editor.level == first and EditorSession.pack_level == "1", "picking a level of the pack edits it")
 	t._check(EditorSession.pack_dirty, "the change to the other level waits in the pack")
 	window._name.text = SAVE_NAME
@@ -149,6 +153,18 @@ func test_editor() -> void:
 	t._check(not EditorSession.in_pack() and EditorSession.pack != null, "a new level is not in the pack, which stays open")
 	window._open_pack(SAVE_NAME)
 	t._check(EditorSession.pack_level == "1" and EditorSession.pack_file == SAVE_NAME, "opening a pack edits its first level")
+	var panel: EditorPanel = editor.find_children("*", "EditorPanel", true, false)[0]
+	panel._show_open()
+	panel._open_window.hide()
+	var listed := -1
+	for index in panel._open_list.item_count:
+		if panel._open_list.get_item_metadata(index) is Dictionary and panel._open_list.get_item_metadata(index).level == "2":
+			listed = index
+	t._check(listed >= 0, "the Open list shows the pack's levels")
+	if listed >= 0:
+		panel._open_list.select(listed)
+		panel._open_selected()
+	t._check(EditorSession.pack_level == "2" and editor.level.name == "Second", "and opening one edits the pack's copy")
 	window._list.select(1)
 	window._after_confirm = Callable()
 	window._ask_remove()

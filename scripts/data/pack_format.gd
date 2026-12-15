@@ -7,7 +7,8 @@ extends RefCounted
 ##  "flags": {name: start value},
 ##  "levels": [{"id", "level": <level format>}],
 ##  "maps": [{"id", "name", "width", "height", "cells": runs, "paths": runs, "music",
-##            "spots": [{"x", "y", "model", "level"?, "target"?}]}]}
+##            "spots": [{"x", "y", "model", "level"?, "target"?, "reveals"?,
+##                       "flag"? (palace: the pack flag it shows)}]}]}
 
 const FORMAT := "capivara-pack"
 ## 2: maps have "paths". 3: "map_palettes", drawn "map_tiles" and what each
@@ -263,6 +264,8 @@ static func _read_spot(data: Variant, map: OverworldMap, pack: PackData, where: 
 				errors.append("%s: what the spot at %d,%d reveals is damaged" % [where, cell.x, cell.y])
 				return {}
 			spot.reveals = reveals
+		if model == &"palace" and d.get("flag", "") is String and d.get("flag", "") != "":
+			spot.flag = (d.flag as String).left(LevelState.MAX_NAME)
 	elif model == &"star" or model == &"pipe":
 		spot.target = _id(d.get("target", ""))
 	return spot
