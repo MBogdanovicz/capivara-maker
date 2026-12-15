@@ -75,13 +75,6 @@ const SPIN_BREAK_BOUNCE := 48.0
 ## Turning around while carrying shows a front-facing pose for 8 frames, and no
 ## new turn is possible meanwhile (ROM `$00:D6DB-D6E7`, timer `$1499`).
 const FACE_SCREEN_FRAMES := 8
-## Carried object X offsets from the capybara's center (ROM `$01:9F5B`, picked
-## at `$01:A0B1`): normally 11 in front; during the front pose 4 on the old
-## side for frames 8-5 of the timer, then 4 on the new side for frames 4-1;
-## centered while the turning (skid) pose is set.
-const CARRY_OFFSET_X := 11.0
-const CARRY_FACE_SCREEN_OFFSET_X := 4.0
-const CARRY_FACE_SCREEN_SWITCH := 5
 ## Horizontal offsets of the two feet points used against blocks below.
 const FEET_POINTS: Array[float] = [-3.0, 3.0]
 ## Standing up under a ceiling: a big capybara whose head point (24 px above
@@ -125,8 +118,13 @@ var is_spinning: bool = false
 ## Ducking (ROM `$73`): set on the ground while down is held and kept through
 ## the air until the next landing. A big capybara uses the small body then.
 var is_ducking: bool = false
-## The object being carried (held with the run button), if any.
+## The object being carried (held with the run button), if any; see Carry.
 var carried: PillBug = null
+## A second carried object: the original's "double carry" (see Carry).
+var carried_too: PillBug = null
+## The original's carrying flag ($1470), see Carry.
+var carry_flag := false
+var carried_seen := false
 var power: Power = Power.SMALL
 var coins: int = 0
 var lives: int = START_LIVES
@@ -235,6 +233,7 @@ func _physics_process(_delta: float) -> void:
 ## horizontal speed, jump, gravity, sprite contacts, then move and collide.
 func step(input: PlayerInput) -> void:
 	_frame += 1
+	Carry.new_frame(self)
 	if input.reserve_pressed:  # Checked even during form changes ($00:C569).
 		drop_reserve()
 	if _transform_timer > 0:
@@ -306,7 +305,7 @@ func step(input: PlayerInput) -> void:
 		view_facing = facing
 	elif input.direction != 0 and not kite.is_flying():
 		view_facing = input.direction
-	_update_carry(input)
+	Carry.update(self, input)
 	_try_shoot(input)
 	pipe.try_enter(self, input, get_tree().get_first_node_in_group(&"level") as AsciiLevel)
 	if _invulnerable > 0:
@@ -347,9 +346,7 @@ func reset_state() -> void:
 	phasing = false
 	collision_mask = AsciiLevel.PLAYER_MASK
 	wall_run.type = 0
-	if carried != null and is_instance_valid(carried):
-		carried.release(&"drop", facing, 0.0, is_on_floor(), global_position.x)
-	carried = null
+	Carry.drop_all(self)
 	_invulnerable = INVULNERABLE_FRAMES
 	_transform_timer = 0
 	WorldClock.freeze_frames = 0
@@ -1085,51 +1082,6 @@ func _update_state(input: PlayerInput) -> void:
 		state = State.WALK
 
 
-## Holds the carried object in front, and throws it when run is released:
-## up + release throws it upward, down + release drops it, otherwise it is kicked.
-func _update_carry(input: PlayerInput) -> void:
-	if carried == null:
-		return
-	if not is_instance_valid(carried) or carried.mode != PillBug.Mode.CARRIED:
-		carried = null
-		return
-	if input.run_held:
-		carried.global_position = _carry_position()
-		carried.reset_physics_interpolation()
-		# Drawn in front of the capybara while centered (ROM $01:9F83).
-		carried.z_index = 1 if _turning_pose or _face_screen_timer > 0 else 0
-		return
-	var kind := &"kick"
-	if input.up_held:
-		kind = &"up"
-	elif input.down_held if not carried.drops_without_direction() else input.direction == 0:
-		kind = &"drop"
-	# A kick or an upward throw leaves the object where it was last held
-	# (ROM $01:A00D skips the carry position on the release frame); a drop
-	# places it from the frame-start position (ROM $01:A047).
-	carried.z_index = 0
-	carried.release(kind, facing, x_speed, is_on_floor(), _frame_start_pos.x)
-	carried = null
-
-
-## Feet of a carried object: 1 px above the capybara's feet when small or
-## ducking, 3 px when big (ROM $01:A107-A11D: sprite Y = player Y + $0F / $0D). It follows
-## the frame-start position (ROM $01:A0DA reads $D1/$D3).
-func _carry_position() -> Vector2:
-	# Held like the small form while ducking (ROM $01:A10B).
-	var lift := -3.0 if is_big() and not is_ducking else -1.0
-	return _frame_start_pos + Vector2(_carry_offset_x(), lift)
-
-
-func _carry_offset_x() -> float:
-	if _turning_pose:
-		return 0.0
-	if _face_screen_timer > 0:
-		var old_side := _face_screen_timer >= CARRY_FACE_SCREEN_SWITCH
-		return CARRY_FACE_SCREEN_OFFSET_X * facing * (-1.0 if old_side else 1.0)
-	return CARRY_OFFSET_X * facing
-
-
 ## Stands on a solid sprite: feet at `y`, no fall, on the floor next frame.
 func stand_on(y: float) -> void:
 	global_position.y = y
@@ -1138,10 +1090,16 @@ func stand_on(y: float) -> void:
 	land_on_ramp(false)  # Ends a spin or flight (ROM $00:EE1D: sprite = ground).
 
 
-func grab(bug: PillBug) -> void:
-	carried = bug
-	bug.pick_up()
-	bug.global_position = _carry_position()
+## A solid sprite pushes the capybara aside (ROM `$01:AB31` moves `$94`):
+## the sprites after it in the same pass see the pushed position, so walking
+## slowly into two stacked springboards touches only the first one.
+func push_x(dx: float) -> void:
+	global_position.x += dx
+	_frame_start_pos.x += dx
+
+
+func grab(bug: PillBug, sets_flag := true) -> void:
+	Carry.grab(self, bug, sets_flag)
 
 
 ## For enemies with their own contact routine: bounce, and the feet height at

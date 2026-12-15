@@ -52,11 +52,11 @@ const CONDITIONS: Array[StringName] = [
 ## Sprite types sprite_is can name (its value is an index here).
 const SPRITE_TYPES: Array[StringName] = [
 	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
-	&"base:fire_lily", &"base:macaco", &"base:gold_key",
+	&"base:fire_lily", &"base:macaco", &"base:gold_key", &"base:springboard",
 ]
 ## What `carrying` can ask for (its value is an index here): anything, or
 ## a kind of carried sprite (a shell is its jabuti, winged or not).
-const CARRY_TYPES: Array[StringName] = [&"", &"base:pill_bug", &"base:jabuti", &"base:gold_key"]
+const CARRY_TYPES: Array[StringName] = [&"", &"base:pill_bug", &"base:jabuti", &"base:gold_key", &"base:springboard"]
 ## Value range of the conditions that take a value: form (Capybara.Power),
 ## facing (0 left, 1 right), held/pressed (BUTTONS), speeds in
 ## subpixels/frame (horizontal: either way; vertical: positive = falling),
@@ -493,6 +493,8 @@ func _filter_input(c: Capybara, input: PlayerInput) -> PlayerInput:
 
 ## The kind of a carried sprite as CARRY_TYPES names it.
 static func carried_type(thing: PillBug) -> StringName:
+	if thing is Springboard:
+		return &"base:springboard"
 	if thing is GoldKey:
 		return &"base:gold_key"
 	if thing is Jabuti:

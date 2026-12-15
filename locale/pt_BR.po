@@ -1137,6 +1137,9 @@ msgstr "Virar o sprite"
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr "Sprite vira moeda"
 
+msgid "SPRITE_SPRINGBOARD"
+msgstr "Trampolim"
+
 msgid "SPRITE_PLATFORM"
 msgstr "Plataforma"
 
@@ -1283,7 +1286,7 @@ msgid "TEMPLATE_STICKY_CEILING"
 msgstr "Teto grudento"
 
 msgid "TEMPLATE_TRAMPOLINE"
-msgstr "Trampolim"
+msgstr "Bloco trampolim"
 
 msgid "TEMPLATE_CONVEYOR_RIGHT"
 msgstr "Esteira (direita)"

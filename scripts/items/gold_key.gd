@@ -61,13 +61,21 @@ func _ready() -> void:
 ## start: a jump pressed together with run still grabs the key.
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
-	if WorldClock.is_frozen() or mode != Mode.STUNNED or not can_touch_player():
+	if not WorldClock.is_frozen():
+		_own_turn()
+
+
+## The rest of its turn after the move: the capybara's contact.
+func _own_turn() -> void:
+	if mode != Mode.STUNNED or not can_touch_player():
 		return
 	var capybara := get_tree().get_first_node_in_group(&"player") as Capybara
 	if capybara == null or capybara.pipe.is_active():
 		return
 	var their := capybara.get_contact_rect()
 	their.position += capybara._frame_start_pos - capybara.global_position
+	# The original compares whole pixels ($03:B72B, edges touching count).
+	their.position = their.position.floor()
 	if not get_contact_rect().intersects(their, true):
 		return
 	touch_capybara(capybara, capybara.scripted_input if capybara.scripted_input != null else PlayerInput.from_actions())
@@ -177,7 +185,7 @@ func _release_hop(_carrier_on_floor: bool) -> float:
 func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 	if mode != Mode.STUNNED:
 		return
-	if input.run_held and capybara.carried == null and not capybara.climb.active and capybara.mount == null:
+	if input.run_held and not capybara.carry_flag and not capybara.climb.active and capybara.mount == null:
 		capybara.grab(self)
 		return
 	# ROM: (sprite Y - player Y + 8) with the player's Y 32 px above its feet.
@@ -189,7 +197,7 @@ func touch_capybara(capybara: Capybara, input: PlayerInput) -> void:
 			capybara.stand_on(global_position.y - STAND_HEIGHT)
 	else:
 		capybara.x_raw &= 0xFF  # Only the whole byte is cleared.
-		capybara.global_position.x += 1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0
+		capybara.push_x(1.0 if capybara._frame_start_pos.x >= global_position.x else -1.0)
 
 
 ## Tweaker $166E bit 5: cape spins, quakes and bumped blocks skip the key

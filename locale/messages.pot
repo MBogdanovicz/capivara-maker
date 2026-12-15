@@ -1136,6 +1136,9 @@ msgstr ""
 msgid "RULES_ACTION_SPRITE_COIN"
 msgstr ""
 
+msgid "SPRITE_SPRINGBOARD"
+msgstr ""
+
 msgid "SPRITE_PLATFORM"
 msgstr ""
 

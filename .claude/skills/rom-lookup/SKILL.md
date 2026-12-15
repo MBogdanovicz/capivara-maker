@@ -93,6 +93,8 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Page 0 blocks (hidden 1-up points; only the center point runs them) | `$00:F28C` |
 | Mount (sprite $35): main, mount check, dismount, hit by enemies | `$01:EBCA`, `$01:ED10`, `$01:ED9E`, `$01:F622-F74B` |
 | Egg ($2C): from block, landing, hatch | `$02:89D7`, `$01:9590`, `$01:F799-F86F` |
+| Springboard ($2F): main, squash tables | `$01:E623`, `$01:E611` / `$01:E61A` |
+| Sprite tweaker values by sprite (SMWDisX) | bank_07.asm `Sprite1656Vals` and the five tables after it |
 | Community disassembly with labels (SMWDisX, bank_01.asm) | github.com/IsoFrieze/SMWDisX |
 
 ## After a lookup

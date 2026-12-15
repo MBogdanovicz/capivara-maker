@@ -73,6 +73,11 @@ func make(entry: Dictionary) -> Node2D:
 			parent.add_child(key)
 			key.global_position = feet
 			node = key
+		&"base:springboard":
+			var board := Springboard.new()
+			parent.add_child(board)
+			board.global_position = feet
+			node = board
 		&"base:keyhole":
 			var keyhole := Keyhole.new()
 			parent.add_child(keyhole)
