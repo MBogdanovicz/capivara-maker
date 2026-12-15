@@ -2006,3 +2006,81 @@ msgstr ""
 
 msgid "LM_IMPORT_KEEP_TIP"
 msgstr ""
+
+msgid "SPRITE_FORM_ITEM"
+msgstr ""
+
+msgid "SPRITES_PROP_FORM"
+msgstr ""
+
+msgid "SPRITES_PROP_FORM_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_FORM_NONE"
+msgstr ""
+
+msgid "SPRITES_PROP_ITEM_MOVES"
+msgstr ""
+
+msgid "SPRITES_PROP_ITEM_MOVES_TIP"
+msgstr ""
+
+msgid "SPRITES_PROP_ITEM_MOVES_WALK"
+msgstr ""
+
+msgid "SPRITES_PROP_ITEM_MOVES_STILL"
+msgstr ""
+
+msgid "SPRITES_PROP_ITEM_MOVES_RISE"
+msgstr ""
+
+msgid "EDITOR_FORMS"
+msgstr ""
+
+msgid "FORMS_TITLE"
+msgstr ""
+
+msgid "FORMS_NEW_TIP"
+msgstr ""
+
+msgid "FORMS_NAME_TIP"
+msgstr ""
+
+msgid "FORMS_DEFAULT_NAME"
+msgstr ""
+
+msgid "FORMS_MODEL"
+msgstr ""
+
+msgid "FORMS_MODEL_TIP"
+msgstr ""
+
+msgid "FORMS_SIZE"
+msgstr ""
+
+msgid "FORMS_SIZE_TIP"
+msgstr ""
+
+msgid "FORMS_SIZE_SMALL"
+msgstr ""
+
+msgid "FORMS_SIZE_BIG"
+msgstr ""
+
+msgid "FORMS_DAMAGE"
+msgstr ""
+
+msgid "FORMS_DAMAGE_TIP"
+msgstr ""
+
+msgid "FORMS_DAMAGE_SMALL"
+msgstr ""
+
+msgid "FORMS_DAMAGE_BIG"
+msgstr ""
+
+msgid "FORMS_DAMAGE_DIE"
+msgstr ""
+
+msgid "FORMS_PHYSICS_TIP"
+msgstr ""

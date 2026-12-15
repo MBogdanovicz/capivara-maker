@@ -2007,3 +2007,81 @@ msgstr "Manter o desenho"
 
 msgid "LM_IMPORT_KEEP_TIP"
 msgstr "Ligado: os tiles entram por cima do que já está desenhado (para montar uma pose em pedaços). Desligado: o quadro é apagado antes"
+
+msgid "SPRITE_FORM_ITEM"
+msgstr "Item de forma"
+
+msgid "SPRITES_PROP_FORM"
+msgstr "Forma"
+
+msgid "SPRITES_PROP_FORM_TIP"
+msgstr "A forma (feita em Arquivo > Editor de formas) que a capivara ganha ao tocar nele"
+
+msgid "SPRITES_PROP_FORM_NONE"
+msgstr "(nenhuma)"
+
+msgid "SPRITES_PROP_ITEM_MOVES"
+msgstr "Movimento"
+
+msgid "SPRITES_PROP_ITEM_MOVES_TIP"
+msgstr "Como se move ao sair de um bloco: anda como a goiaba, fica parado como a pimenta, ou sobe e desce planando como a pipa"
+
+msgid "SPRITES_PROP_ITEM_MOVES_WALK"
+msgstr "Anda"
+
+msgid "SPRITES_PROP_ITEM_MOVES_STILL"
+msgstr "Parado"
+
+msgid "SPRITES_PROP_ITEM_MOVES_RISE"
+msgstr "Plana"
+
+msgid "EDITOR_FORMS"
+msgstr "Editor de formas…"
+
+msgid "FORMS_TITLE"
+msgstr "Formas (power-ups)"
+
+msgid "FORMS_NEW_TIP"
+msgstr "Criar uma forma nova (até 8 por fase)"
+
+msgid "FORMS_NAME_TIP"
+msgstr "O nome da forma"
+
+msgid "FORMS_DEFAULT_NAME"
+msgstr "Forma %s"
+
+msgid "FORMS_MODEL"
+msgstr "Modelo"
+
+msgid "FORMS_MODEL_TIP"
+msgstr "Como qual forma da capivara ela joga: pequena, grande, pimenta (cospe brasas) ou pipa (voa). A aparência é desenhada no editor de personagens"
+
+msgid "FORMS_SIZE"
+msgstr "Tamanho"
+
+msgid "FORMS_SIZE_TIP"
+msgstr "Corpo pequeno ou grande (a hitbox do personagem para esse tamanho)"
+
+msgid "FORMS_SIZE_SMALL"
+msgstr "Pequeno"
+
+msgid "FORMS_SIZE_BIG"
+msgstr "Grande"
+
+msgid "FORMS_DAMAGE"
+msgstr "Ao tomar dano"
+
+msgid "FORMS_DAMAGE_TIP"
+msgstr "A forma para a qual a capivara vai ao tomar dano"
+
+msgid "FORMS_DAMAGE_SMALL"
+msgstr "Pequena"
+
+msgid "FORMS_DAMAGE_BIG"
+msgstr "Grande"
+
+msgid "FORMS_DAMAGE_DIE"
+msgstr "Morre"
+
+msgid "FORMS_PHYSICS_TIP"
+msgstr "Física própria da forma: só os valores mudados aqui substituem os do personagem"

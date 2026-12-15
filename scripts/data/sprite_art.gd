@@ -27,7 +27,7 @@ const MAX_SPEED := 120
 ## Fixed sprites a drawn one can take its behavior from.
 const MODELS: Array[StringName] = [
 	&"base:pill_bug", &"base:jabuti", &"base:jabuti_winged", &"base:quero_quero", &"base:bromeliad",
-	&"base:fire_lily", &"base:macaco", &"base:gold_key", &"base:springboard", &"base:none",
+	&"base:fire_lily", &"base:macaco", &"base:gold_key", &"base:springboard", &"base:none", &"base:form_item",
 ]
 ## The looks each Model shows (SpriteLook.state_of() picks one).
 const STATES := {
@@ -41,6 +41,7 @@ const STATES := {
 	&"base:gold_key": [&"idle"],
 	&"base:springboard": [&"up", &"half", &"down"],
 	&"base:none": [&"idle"],
+	&"base:form_item": [&"idle"],
 }
 ## Ready sizes (the editor's menu).
 const SIZES: Array[Vector2i] = [Vector2i(16, 16), Vector2i(16, 24), Vector2i(16, 32), Vector2i(24, 24), Vector2i(32, 16), Vector2i(32, 32)]
@@ -48,6 +49,7 @@ const SIZES: Array[Vector2i] = [Vector2i(16, 16), Vector2i(16, 24), Vector2i(16,
 const MODEL_BOXES := {
 	&"base:gold_key": GoldKey.KEY_CONTACT,
 	&"base:macaco": Macaco.BIG_CONTACT_RECT,
+	&"base:form_item": PowerItem.CONTACT_RECT,
 }
 ## Starting colors (original).
 const DEFAULT_COLORS := [
@@ -114,7 +116,8 @@ static func fit_states(sprite: Dictionary) -> void:
 	var states: Dictionary = sprite.states
 	var wanted: Array = states_of(sprite.model)
 	for state: StringName in states.keys():
-		if not state in wanted:
+		# A character also keeps the art of the level's drawn forms (FormArt).
+		if not state in wanted and not (sprite.model == CharacterArt.MODEL and FormArt.is_custom(state)):
 			states.erase(state)
 	for state: StringName in wanted:
 		if not states.has(state):

@@ -161,9 +161,21 @@ static func apply_physics(physics: PlayerPhysics, props: Dictionary) -> PlayerPh
 ## The art state to show for `form` and `state`: that one, else the same
 ## state of the small or big form, else the form's idle, else small idle.
 ## Empty when nothing of the chain is drawn.
-static func pick(art: Dictionary, form: StringName, state: StringName) -> StringName:
-	var base := &"small" if form == &"small" else &"big"
-	for key: String in ["%s_%s" % [form, state], "%s_%s" % [base, state], "%s_idle" % form, "%s_idle" % base, "small_%s" % state, "small_idle"]:
+static func pick(art: Dictionary, form: StringName, state: StringName, model := &"") -> StringName:
+	# A drawn form (FormArt id) falls back to the form of its Model first.
+	var chain: Array[StringName] = [form]
+	if model != &"" and model != form:
+		chain.append(model)
+	var base := &"small" if chain[-1] == &"small" else &"big"
+	if base != chain[-1]:
+		chain.append(base)
+	var keys: Array[String] = []
+	for f in chain:
+		keys.append("%s_%s" % [f, state])
+	for f in chain:
+		keys.append("%s_idle" % f)
+	keys.append_array(["small_%s" % state, "small_idle"])
+	for key in keys:
 		if _drawn(art, StringName(key)):
 			return StringName(key)
 	return &""

@@ -100,7 +100,7 @@ func hatch(capybara: Capybara) -> void:
 	state = State.GROWING
 	_timer = GROW_FRAMES
 	if capybara != null:
-		capybara._start_transform(&"hatch", GROW_FRAMES)
+		Forms.start_transform(capybara, &"hatch", GROW_FRAMES)
 
 
 func is_ridden() -> bool:

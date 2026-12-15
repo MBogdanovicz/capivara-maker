@@ -19,7 +19,11 @@ extends CharacterBody2D
 ##     its block at -48, slowing by 1 per frame for 44 frames (`$02:8A11`),
 ##     then swings left and right as it drifts down, through walls.
 
-enum Kind { GUAVA, PEPPER, COIN, KITE, ONE_UP }
+enum Kind { GUAVA, PEPPER, COIN, KITE, ONE_UP, FORM }
+## How a form item (Kind.FORM, a drawn sprite with Model "form item") moves:
+## like the guava (walks), the pepper (stays) or the kite (rises, then swings
+## down).
+enum Moves { WALK, STILL, RISE }
 
 const SIZE := Vector2(12, 12)
 ## Box used for contact with the capybara (approximation: one tile).
@@ -57,6 +61,9 @@ const KITE_SWING_END: Array[float] = [32.0, -32.0]
 const KITE_SWING_FALL: Array[float] = [16.0, -4.0, 14.0]
 
 @export var kind: Kind = Kind.GUAVA
+## Kind.FORM: the drawn form (FormArt id) it gives, and how it moves.
+var form_id: StringName = &""
+var moves: Moves = Moves.WALK
 
 var direction: int = 1
 var x_speed: float = 0.0
@@ -80,7 +87,7 @@ var _from_reserve: bool = false
 func _ready() -> void:
 	add_to_group(&"items")
 	collision_layer = 0
-	collision_mask = AsciiLevel.SPRITE_MASK if _emerge_timer == 0 and kind != Kind.KITE else 0
+	collision_mask = AsciiLevel.SPRITE_MASK if _emerge_timer == 0 and moves_as() != Kind.KITE else 0
 	floor_snap_length = 2.0
 	var shape := CollisionShape2D.new()
 	var rect := RectangleShape2D.new()
@@ -174,6 +181,13 @@ func pop_out(dir: int) -> void:
 	y_speed = -COIN_HOP
 
 
+## The kind whose movement it has (a form item moves like one of them).
+func moves_as() -> Kind:
+	if kind != Kind.FORM:
+		return kind
+	return [Kind.GUAVA, Kind.PEPPER, Kind.KITE][moves]
+
+
 func is_emerging() -> bool:
 	return _emerge_timer > 0
 
@@ -191,12 +205,12 @@ func bump_from_block(hitter_x: float) -> void:
 	if _bump_cooldown > 0 or is_emerging():
 		return
 	# A kite still shooting up ignores it (ROM $02:93C5 checks `$154C`).
-	if kind == Kind.KITE and _rise_timer > 0:
+	if moves_as() == Kind.KITE and _rise_timer > 0:
 		return
 	_bump_cooldown = BLOCK_HOP_COOLDOWN
 	direction = -1 if hitter_x >= global_position.x else 1
 	y_speed = -BLOCK_HOP
-	if kind == Kind.KITE:
+	if moves_as() == Kind.KITE:
 		# Rises again for 8 frames, drifting away (ROM $02:9404-94BD).
 		_rise_timer = BLOCK_HOP_COOLDOWN
 		x_speed = COIN_SPEED * direction
@@ -222,7 +236,7 @@ func _physics_process(_delta: float) -> void:
 		_bump_cooldown -= 1
 	if _collect_delay > 0:
 		_collect_delay -= 1
-	if kind == Kind.KITE:
+	if moves_as() == Kind.KITE:
 		_move_kite()
 	elif _from_reserve:
 		global_position.y += RESERVE_FALL_SPEED / PlayerPhysics.SUBPIXELS_PER_PIXEL
@@ -242,7 +256,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _move() -> void:
-	match kind:
+	match moves_as():
 		Kind.GUAVA, Kind.ONE_UP:
 			x_speed = GUAVA_SPEED * direction
 		Kind.PEPPER:
@@ -305,14 +319,14 @@ func _check_collect() -> void:
 	for node in get_tree().get_nodes_in_group(&"player"):
 		var capybara := node as Capybara
 		if capybara != null and capybara.can_collect() and rect.intersects(capybara.get_contact_rect(), true):
-			capybara.collect_item(kind)
+			capybara.collect_item(kind, form_id)
 			queue_free()
 			return
 
 
 ## Placeholder art drawn with primitives (original designs).
 func _draw() -> void:
-	if _from_reserve and kind != Kind.KITE and (_frame & 0x0C) == 0:
+	if _from_reserve and moves_as() != Kind.KITE and (_frame & 0x0C) == 0:
 		return  # Flickers while falling from the reserve box.
 	match kind:
 		Kind.ONE_UP:

@@ -67,15 +67,15 @@ static func celebrate(capybara: Capybara) -> void:
 ## The form whose art shows now: during a form change it flickers between
 ## the old and the new one, like the capybara's own look.
 static func form_of(c: Capybara) -> StringName:
-	var form: StringName = CharacterArt.FORMS[c.power]
+	var form: StringName = c.forms.current if c.forms.current != &"" else CharacterArt.FORMS[c.power]
 	if c._transform_timer > 0 and (c._transform_timer / 4) % 2 == 0:
 		match c._transform_kind:
 			&"grow":
 				form = &"small"
 			&"shrink":
 				form = &"big"
-			&"pepper", &"kite":
-				form = &"big"
+			&"pepper", &"kite", &"form":
+				form = &"big" if c.forms.is_big(c) else &"small"
 	return form
 
 
@@ -96,9 +96,10 @@ func _draw() -> void:
 	if c == null:
 		return
 	var form := form_of(c)
-	var key := CharacterArt.pick(art, form, state_of(c))
+	var model: StringName = CharacterArt.FORMS[c.power]
+	var key := CharacterArt.pick(art, form, state_of(c), model)
 	if won:
-		var win := CharacterArt.pick(art, form, &"win")
+		var win := CharacterArt.pick(art, form, &"win", model)
 		if String(win).ends_with("_win"):
 			key = win
 	var textures: Array = _frames.get(key, [])

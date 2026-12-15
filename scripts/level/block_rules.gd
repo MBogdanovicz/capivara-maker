@@ -997,7 +997,7 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 		&"kill":
 			c.died.emit()
 		&"set_form":
-			if c.power != value:
+			if c.power != value or c.forms.current != &"":
 				c.set_power(value as Capybara.Power)
 		&"invulnerable":
 			c._invulnerable = maxi(c._invulnerable, value)

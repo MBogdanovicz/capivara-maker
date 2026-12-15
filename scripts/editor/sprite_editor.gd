@@ -243,7 +243,21 @@ func _state_name(state: StringName) -> String:
 	if not for_character:
 		return tr("SPRITES_STATE_" + String(state).to_upper())
 	var parts := String(state).split("_", true, 1)
-	return "%s: %s" % [tr("CHARACTER_FORM_" + parts[0].to_upper()), tr("CHARACTER_STATE_" + parts[1].to_upper())]
+	var form := tr("CHARACTER_FORM_" + parts[0].to_upper())
+	if FormArt.is_custom(parts[0]):
+		form = editor.level.forms.get(StringName(parts[0]), {}).get("name", parts[0])
+	return "%s: %s" % [form, tr("CHARACTER_STATE_" + parts[1].to_upper())]
+
+
+## The art states to draw: a character also has them for each drawn form.
+func _state_list() -> Array:
+	var states: Array = SpriteArt.states_of(_art.model)
+	if for_character and editor.level != null:
+		states = states.duplicate()
+		for form: StringName in editor.level.forms:
+			for state: StringName in CharacterArt.STATES:
+				states.append(StringName("%s_%s" % [form, state]))
+	return states
 
 
 func _menu(column: VBoxContainer, label_text: StringName, action: Callable) -> OptionButton:
@@ -277,7 +291,7 @@ func _build_canvas(row: HBoxContainer) -> void:
 	_states.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
 	_states.focus_mode = Control.FOCUS_NONE
 	_states.item_selected.connect(func(index: int) -> void:
-		_state = SpriteArt.states_of(_art.model)[index]
+		_state = _state_list()[index]
 		_frame = 0
 		_reload())
 	top.add_child(_states)
@@ -437,9 +451,11 @@ func _reload() -> void:
 	if not for_character:
 		_model.select(SpriteArt.MODELS.find(_art.model))
 	_size.select(SpriteArt.SIZES.find(Vector2i(_art.width, _art.height)))
-	var states: Array = SpriteArt.states_of(_art.model)
+	var states := _state_list()
 	if not _state in states:
 		_state = states[0]
+	if not _art.states.has(_state):  # A drawn form's state, still blank.
+		_art.states[_state] = {"frames": [SpriteArt.blank_frame(_art.width, _art.height)], "speed": SpriteArt.DEFAULT_SPEED}
 	if for_character:
 		var body: Vector2i = _art.hitbox[_body_index()]
 		_box[0].set_value_no_signal(body.x)
@@ -566,6 +582,7 @@ func _pick_spot(index: int, action: int) -> void:
 
 func _open_props() -> void:
 	if not _art.is_empty():
+		_props_window.forms = editor.level.forms
 		_props_window.open(_art.model, _art.get("props", {}))
 
 

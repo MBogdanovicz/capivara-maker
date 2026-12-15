@@ -283,7 +283,7 @@ Proposal and Marcelo's answers (Dec 15): a level may play with a drawn
 character instead of the capybara. It starts as an exact copy (the
 original's physics and abilities). Build order: 1 character base (done),
 2 ability toggles and presets (floating jump, double jump, charged jump; done),
-3 forms (Model small/big/pepper/kite, damage-to form, form item), 4 form
+3 forms (Model small/big/pepper/kite, damage-to form, form item; done), 4 form
 abilities (shoot a drawn sprite with direction, speed, straight or
 bouncing, limit; fly and glide), 5 character and form rules.
 
@@ -318,6 +318,21 @@ bouncing, limit; fly and glide), 5 character and form rules.
   at that speed). Ready-made moves (CharacterArt.MOVE_PRESETS: float 90
   frames, double jump, charged jump 60 frames / 128) add to the values
   shown; they are presets for now, freer custom moves come later.
+- Forms (step 3): `scripts/data/form_art.gd` (FormArt), level format
+  version 11 "forms" (ids form:N, at most 8): name, Model (a Capybara.Power:
+  it plays as that form), size (small or big body), the form it goes to when
+  hurt (small, big, dies, or another drawn form) and props (PlayerPhysics
+  changes over the character's). `scripts/player/forms.gd` (Forms,
+  `Capybara.forms`) gives and takes them (set_power clears a drawn form) and
+  holds the item and hurt code moved out of capybara.gd. Their look is drawn
+  in the characters editor: states "<form id>_<state>" (CharacterArt.pick
+  falls back to the Model's form). Editor: File > Forms editor (FormWindow).
+- Form item: sprite Model `base:form_item` (PowerItem Kind.FORM), props
+  `form` (the form it gives) and `item_moves` (walks like the guava, still
+  like the pepper, or rises and floats like the kite). Dropping one on a
+  surprise or spinner block in the level editor puts it inside (block
+  content = the sprite id, AsciiLevel Content.DRAWN). Not yet: the reserve
+  box does not keep form items.
 
 ## Importing Lunar Magic graphics
 
