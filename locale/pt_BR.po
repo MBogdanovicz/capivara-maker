@@ -2537,3 +2537,12 @@ msgstr "normal"
 
 msgid "MAP_EXIT_SECRET"
 msgstr "secreta %d"
+
+msgid "EDITOR_EXIT"
+msgstr "Saída"
+
+msgid "EDITOR_EXIT_NORMAL"
+msgstr "Normal"
+
+msgid "EDITOR_EXIT_SECRET"
+msgstr "Secreta %d"

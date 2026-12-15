@@ -110,6 +110,17 @@ func _test_reveal_painting(editor: MapEditor) -> void:
 	t._check(editor.revealed_by(1).size() == 3, "undo works on reveals")
 	editor.select_tool(MapEditor.Tool.PATH)
 	t._check(editor.reveal_exit == -1, "another tool stops painting reveals")
+	for cell: Vector2i in [Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(10, 7)]:
+		editor.paint(cell)
+	editor.select_model(&"castle")
+	editor.paint(Vector2i(9, 7))
+	editor.select_model(&"level")
+	editor.paint(Vector2i(6, 5))
+	editor.paint_reveals(2)
+	editor.paint(Vector2i(9, 7))
+	var way := [Vector2i(6, 6), Vector2i(6, 7), Vector2i(7, 7), Vector2i(8, 7), Vector2i(9, 7), Vector2i(10, 7)]
+	t._check(editor.revealed_by(2) == way, "a revealed spot brings the path from the opening spot and beyond: %s" % str(editor.revealed_by(2)))
+	editor.select_tool(MapEditor.Tool.PATH)
 	editor.select_model(&"star")
 	editor.paint(Vector2i(10, 6))
 	editor.paint_reveals(0)

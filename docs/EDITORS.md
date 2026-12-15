@@ -468,15 +468,18 @@ over grass (transparent pixels show it). Pack format version 3.
 ### Step 4: what each exit reveals
 
 A level has up to 4 exits (`PackData.MAX_EXITS`): 0 normal, 1-3 secret.
-The goal object has an "Exit" field (sprite extra row, stored as object
-"exit"), the keyhole's extra picks secret 1-3, the goal tape sprite's extra is
-its exit, and the "end level" rule action takes normal / secret 1-3.
+The goal object and goal tape sprite have an "Exit" menu (Normal, Secret
+1-3; goal stored as object "exit", tape as its extra), the keyhole's menu
+picks secret 1-3 (its extra 0-2), all chosen before placing, and the "end level" rule action takes normal / secret 1-3.
 `PackPlay.exits_of(level)` lists the exits a level can end through (the
 HUD's total).
 
 In the map editor, a selected level spot shows "Reveals: <exit> (n)": picking
 an exit paints (click/drag adds, right click or Eraser removes) the cells it
-reveals, numbered in order; another tool or spot stops painting. Stored per
+reveals, numbered in order; another tool or spot stops painting. Painting a
+spot also adds its paths: the way from the opening spot first, then the
+paths beyond it up to a crossing or dead end (`OverworldMap.branches`); a
+path to another spot that stays shown stays shown. Stored per
 spot as `reveals` {exit: [cells]} (pack format 3). In play, those cells (path
 and spot) stay hidden and unwalkable until the exit is found; then
 `PackPlay.reveal_queue` shows them one at a time on the map: 6 frames each,

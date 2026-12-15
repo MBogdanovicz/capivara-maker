@@ -209,11 +209,34 @@ func _paint_reveal(cell: Vector2i, erase: bool) -> void:
 	if erase:
 		cells.erase(cell)
 	elif not cell in cells:
-		cells.append(cell)
+		if cell != selected and not map.spot_at(cell).is_empty():
+			_add_with_paths(cells, cell)
+		else:
+			cells.append(cell)
 	if cells.is_empty():
 		spot.reveals.erase(reveal_exit)
 	else:
 		spot.reveals[reveal_exit] = cells
+
+
+## A revealed spot brings its paths along: the way from the opening spot
+## comes first (in walking order), then the spot, then the paths beyond it.
+## Paths that lead to another spot already shown stay shown.
+func _add_with_paths(cells: Array, cell: Vector2i) -> void:
+	var after: Array[Vector2i] = []
+	for branch in map.branches(cell):
+		var path: Array = branch.cells
+		if branch.end == selected:
+			path.reverse()
+			for each: Vector2i in path:
+				if not each in cells:
+					cells.append(each)
+		elif branch.end == Vector2i(-1, -1) or branch.end in cells:
+			after.append_array(path)
+	cells.append(cell)
+	for each in after:
+		if not each in cells:
+			cells.append(each)
 
 
 ## Points the selected star or pipe to another map ("" = nowhere yet).

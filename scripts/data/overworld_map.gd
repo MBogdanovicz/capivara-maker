@@ -98,6 +98,34 @@ func walkable(cell: Vector2i) -> bool:
 	return has_cell(cell) and (paths[cell.y * width + cell.x] == 1 or not spot_at(cell).is_empty())
 
 
+## The paths leaving the spot at `from`, one per direction: {cells, end}
+## where cells run from the spot until the next spot (end, not included), a
+## crossing or a dead end (end = Vector2i(-1, -1)).
+func branches(from: Vector2i) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for dir: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+		var cells: Array[Vector2i] = []
+		var prev := from
+		var cell := from + dir
+		var end := Vector2i(-1, -1)
+		while walkable(cell) and cells.size() < width * height:
+			if not spot_at(cell).is_empty():
+				end = cell
+				break
+			cells.append(cell)
+			var ways: Array[Vector2i] = []
+			for step: Vector2i in [Vector2i.LEFT, Vector2i.RIGHT, Vector2i.UP, Vector2i.DOWN]:
+				if cell + step != prev and walkable(cell + step):
+					ways.append(cell + step)
+			if ways.size() != 1:
+				break
+			prev = cell
+			cell = ways[0]
+		if not cells.is_empty() or end != Vector2i(-1, -1):
+			out.append({"cells": cells, "end": end})
+	return out
+
+
 ## A simple map for a pack whose main map has no spots yet: the start house
 ## and then every level in list order along one path, left to right, in
 ## rows that snake down.
