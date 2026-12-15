@@ -1845,3 +1845,81 @@ msgstr ""
 
 msgid "CHARACTERS_HITBOX_TIP"
 msgstr ""
+
+msgid "CHARACTER_ABILITIES"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_RUN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_RUN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES_TIP"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED"
+msgstr ""
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED_TIP"
+msgstr ""
+
+msgid "CHARACTER_MOVE_PRESET_FLOAT"
+msgstr ""
+
+msgid "CHARACTER_MOVE_PRESET_DOUBLE_JUMP"
+msgstr ""
+
+msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
+msgstr ""

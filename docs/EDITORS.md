@@ -282,7 +282,7 @@ rules system, done), 5 sprites with no Model (rules only) and spawning sprites
 Proposal and Marcelo's answers (Dec 15): a level may play with a drawn
 character instead of the capybara. It starts as an exact copy (the
 original's physics and abilities). Build order: 1 character base (done),
-2 ability toggles and presets (floating jump, double jump, charged jump),
+2 ability toggles and presets (floating jump, double jump, charged jump; done),
 3 forms (Model small/big/pepper/kite, damage-to form, form item), 4 form
 abilities (shoot a drawn sprite with direction, speed, straight or
 bouncing, limit; fly and glide), 5 character and form rules.
@@ -306,6 +306,18 @@ bouncing, limit; fly and glide), 5 character and form rules.
   no Model, box or rules; "Play this level with it" and the physics window
   (`CharacterPhysicsWindow`: basic values, Advanced for the rest, ready-made
   sets, stores only differences).
+- Abilities (step 2): PlayerPhysics `can_spin` (off: the spin button jumps,
+  ExtraMoves.filter), `can_run` (walk cap, no P-meter; the button still
+  carries), `can_duck`, `can_carry` (stunned things are kicked),
+  `can_climb`, `can_wall_run`, `can_ride`; all on for the capybara. New
+  moves (`scripts/player/extra_moves.gd`, `Capybara.moves`), all off for the
+  capybara: `float_frames` (hold jump while falling: y speed 0, once per
+  jump, letting go ends it), `air_jumps` (a press in the air jumps with the
+  normal table, refilled on landing), `charge_frames` + `charge_jump_speed`
+  (duck on the ground until charged, the look flashes, the next jump starts
+  at that speed). Ready-made moves (CharacterArt.MOVE_PRESETS: float 90
+  frames, double jump, charged jump 60 frames / 128) add to the values
+  shown; they are presets for now, freer custom moves come later.
 
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |

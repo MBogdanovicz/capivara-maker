@@ -117,4 +117,6 @@ func _draw() -> void:
 	var color := Color.WHITE
 	if c._invulnerable > 0 and (c._invulnerable / 3) % 2 == 0:
 		color.a = 0.4
+	if c.moves.is_charged(c.physics) and (c._frame / 2) % 2 == 0:
+		color = Color(2, 2, 2, color.a)  # A charged jump flashes.
 	draw_texture(texture, -half, color)

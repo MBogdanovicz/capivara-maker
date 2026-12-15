@@ -93,7 +93,7 @@ func after_move(c: Capybara, level: AsciiLevel, was_on_floor: bool, raw_before: 
 
 ## ROM `$00:F005`.
 func _try_start(c: Capybara, side: int, raw_before: int) -> void:
-	if c.carried != null or c.is_ducking or c.mount != null or not _near_wall(c, side):
+	if c.carried != null or c.is_ducking or c.mount != null or not c.physics.can_wall_run or not _near_wall(c, side):
 		return
 	if (raw_before >> 8) * side < MIN_SPEED:
 		return

@@ -18,6 +18,8 @@ static func draw(c: Capybara) -> void:
 	var f := float(c.facing)
 	if c._face_screen_timer > 0 and c.carried != null or c.climb.active:
 		f = 0.0  # Front (or back, climbing) pose: head centered.
+	if c.moves.is_charged(c.physics) and (c._frame / 2) % 2 == 0:
+		body_color = body_color.lightened(0.5)  # A charged jump flashes.
 	if c._invulnerable > 0 and (c._invulnerable / 3) % 2 == 0:
 		body_color.a = 0.4
 	var size := Capybara.BIG_BODY_SIZE if c.is_big() else Capybara.BODY_SIZE

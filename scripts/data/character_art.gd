@@ -30,7 +30,13 @@ const PHYSICS := {
 	&"gravity_held": [0, 15], &"gravity_released": [0, 15], &"max_fall_speed": [1, 127],
 	&"stomp_bounce": [0, 127], &"stomp_bounce_held": [0, 127], &"spin_kill_bounce": [0, 127],
 	&"p_meter_max": [1, 255], &"p_meter_gain": [0, 16], &"p_meter_drain": [0, 16], &"p_meter_speed_threshold": [0, 127],
+	&"float_frames": [0, 255], &"air_jumps": [0, 3], &"charge_frames": [0, 255], &"charge_jump_speed": [0, 160],
 }
+## Abilities a character may turn off (PlayerPhysics yes/no values, all on
+## for the capybara).
+const ABILITIES: Array[StringName] = [&"can_spin", &"can_run", &"can_duck", &"can_carry", &"can_climb", &"can_wall_run", &"can_ride"]
+## New moves (PlayerPhysics values, off for the capybara): shown with the abilities.
+const MOVES: Array[StringName] = [&"float_frames", &"air_jumps", &"charge_frames", &"charge_jump_speed"]
 ## The values the editor shows first (the rest are under "Advanced").
 const BASIC: Array[StringName] = [&"walk_cap", &"run_cap", &"sprint_cap", &"ground_accel", &"gravity_held", &"gravity_released", &"max_fall_speed"]
 const TABLES: Array[StringName] = [&"jump_speeds", &"spin_jump_speeds"]
@@ -39,6 +45,13 @@ const TABLE_SIZE := 8
 ## a block wide and two tall.
 const MIN_BODY := Vector2i(6, 8)
 const MAX_BODY := Vector2i(16, 32)
+## Ready-made new moves, added to what the character already has (values
+## like the classic games' that inspired them, measured by eye).
+const MOVE_PRESETS := {
+	&"float": {&"float_frames": 90},
+	&"double_jump": {&"air_jumps": 1},
+	&"charged_jump": {&"charge_frames": 60, &"charge_jump_speed": 128},
+}
 ## Ready-made physics: name -> the values it changes from the capybara's.
 const PRESETS := {
 	&"capybara": {},
@@ -118,6 +131,10 @@ static func clean_physics(props: Variant) -> Dictionary:
 		return out
 	for key: Variant in props:
 		var name := StringName(str(key))
+		if name in ABILITIES:
+			if props[key] is bool:
+				out[name] = props[key]
+			continue
 		if not PHYSICS.has(name):
 			continue
 		var span: Array = PHYSICS[name]

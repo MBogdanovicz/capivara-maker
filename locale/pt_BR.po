@@ -1617,10 +1617,10 @@ msgid "CHARACTERS_PLAY_TIP"
 msgstr "A fase é jogada com este personagem no lugar da capivara"
 
 msgid "CHARACTERS_PHYSICS"
-msgstr "Física…"
+msgstr "Movimento…"
 
 msgid "CHARACTERS_PHYSICS_TIP"
-msgstr "Velocidades, pulo e gravidade deste personagem (os da capivara até mudar)"
+msgstr "Física e habilidades deste personagem: velocidades, pulo, gravidade, movimentos (os da capivara até mudar)"
 
 msgid "CHARACTER_FORM_SMALL"
 msgstr "Pequeno"
@@ -1680,7 +1680,7 @@ msgid "CHARACTER_STATE_WIN"
 msgstr "Fase concluída"
 
 msgid "CHARACTER_PHYSICS_TITLE"
-msgstr "Física"
+msgstr "Física e habilidades"
 
 msgid "CHARACTER_PHYSICS_HINT"
 msgstr "Todo valor é o da capivara (o do original) até você mudar. Velocidades em subpixels por quadro (16 = 1 pixel, 60 quadros por segundo)"
@@ -1846,3 +1846,81 @@ msgstr "Hitbox (desta forma)"
 
 msgid "CHARACTERS_HITBOX_TIP"
 msgstr "Largura e altura do corpo que bate nos blocos, para a forma do estado mostrado: pequena, ou grande (vale também para pimenta e pipa; agachado usa a pequena). Centrado nos pés. O toque em inimigos e itens acompanha. Os da capivara: 12 x 14 pequena, 12 x 24 grande"
+
+msgid "CHARACTER_ABILITIES"
+msgstr "Habilidades"
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN"
+msgstr "Pulo girando"
+
+msgid "CHARACTER_PHYSICS_CAN_SPIN_TIP"
+msgstr "Desligado: o botão de girar dá um pulo normal"
+
+msgid "CHARACTER_PHYSICS_CAN_RUN"
+msgstr "Correr"
+
+msgid "CHARACTER_PHYSICS_CAN_RUN_TIP"
+msgstr "Desligado: só velocidade de andar e sem medidor P (o botão de correr ainda carrega coisas)"
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK"
+msgstr "Agachar"
+
+msgid "CHARACTER_PHYSICS_CAN_DUCK_TIP"
+msgstr "Desligado: baixo não agacha (canos continuam funcionando)"
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY"
+msgstr "Carregar"
+
+msgid "CHARACTER_PHYSICS_CAN_CARRY_TIP"
+msgstr "Desligado: cascos, chaves e molas são chutados em vez de pegos"
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB"
+msgstr "Escalar"
+
+msgid "CHARACTER_PHYSICS_CAN_CLIMB_TIP"
+msgstr "Desligado: não sobe em cipós"
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN"
+msgstr "Correr na parede"
+
+msgid "CHARACTER_PHYSICS_CAN_WALL_RUN_TIP"
+msgstr "Desligado: os triângulos de correr na parede não levam para a parede"
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE"
+msgstr "Montar"
+
+msgid "CHARACTER_PHYSICS_CAN_RIDE_TIP"
+msgstr "Desligado: não monta no tamanduá"
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES"
+msgstr "Flutuar"
+
+msgid "CHARACTER_PHYSICS_FLOAT_FRAMES_TIP"
+msgstr "Segurar o pulo caindo segura a queda por esta quantidade de quadros, uma vez por pulo (60 = 1 segundo; 0 = desligado)"
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS"
+msgstr "Pulos no ar"
+
+msgid "CHARACTER_PHYSICS_AIR_JUMPS_TIP"
+msgstr "Pulos no ar antes de pousar de novo (1 = pulo duplo; 0 = desligado)"
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES"
+msgstr "Carga"
+
+msgid "CHARACTER_PHYSICS_CHARGE_FRAMES_TIP"
+msgstr "Agachar esta quantidade de quadros no chão carrega o pulo; pisca quando pronto (0 = desligado)"
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED"
+msgstr "Pulo carregado"
+
+msgid "CHARACTER_PHYSICS_CHARGE_JUMP_SPEED_TIP"
+msgstr "Velocidade para cima do pulo carregado (o pulo normal da capivara: 80 a 97)"
+
+msgid "CHARACTER_MOVE_PRESET_FLOAT"
+msgstr "+ Flutuar"
+
+msgid "CHARACTER_MOVE_PRESET_DOUBLE_JUMP"
+msgstr "+ Pulo duplo"
+
+msgid "CHARACTER_MOVE_PRESET_CHARGED_JUMP"
+msgstr "+ Pulo carregado"
