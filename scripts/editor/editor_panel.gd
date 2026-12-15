@@ -4,7 +4,7 @@ extends Control
 ## the status line and the open/save windows. Built in code; every text is a
 ## message id (docs/LOCALIZATION.md).
 
-enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS }
+enum FileItem { NEW, OPEN, SAVE, SAVE_AS, HEADER, RULES, BLOCKS, SPRITES }
 enum RoomItem { NEW = 1000, DELETE, START, SIZE }
 
 const FONT_SIZE := 8
@@ -54,6 +54,7 @@ var _link_window: PopupPanel
 var _link_chosen := false
 var _windows: LevelWindows
 var _blocks: BlockEditor
+var _sprites: SpriteEditor
 
 
 func _ready() -> void:
@@ -105,6 +106,7 @@ func _build_tool_bar() -> void:
 	popup.add_item(&"EDITOR_HEADER", FileItem.HEADER)
 	popup.add_item(&"EDITOR_RULES", FileItem.RULES)
 	popup.add_item(&"EDITOR_BLOCKS", FileItem.BLOCKS)
+	popup.add_item(&"EDITOR_SPRITES", FileItem.SPRITES)
 	popup.id_pressed.connect(_on_file_item)
 	row.add_child(file)
 	_room_menu = MenuButton.new()
@@ -167,7 +169,12 @@ func _build_palette() -> void:
 	_box = _button(brush, &"EDITOR_BOX", editor.toggle_box_fill)
 	_box.toggle_mode = true
 	_box.tooltip_text = &"EDITOR_BOX_TIP"
-	_button(brush, &"EDITOR_DRAW", open_blocks_editor).tooltip_text = &"EDITOR_DRAW_TIP"
+	# Draws blocks, or sprites while the sprites tool is on.
+	_button(brush, &"EDITOR_DRAW", func() -> void:
+		if editor.tool == LevelEditor.Tool.SPRITES:
+			_open_sprites_editor()
+		else:
+			open_blocks_editor()).tooltip_text = &"EDITOR_DRAW_TIP"
 	_extra_row = HBoxContainer.new()
 	column.add_child(_extra_row)
 	var label := Label.new()
@@ -261,6 +268,13 @@ func _build_windows() -> void:
 		_refresh())
 	add_child(_blocks)
 
+	_sprites = SpriteEditor.new()
+	_sprites.editor = editor
+	_sprites.visibility_changed.connect(func() -> void:
+		editor.covered = _sprites.visible
+		_refresh())
+	add_child(_sprites)
+
 	_confirm = ConfirmationDialog.new()
 	_confirm.dialog_text = &"EDITOR_DISCARD_CHANGES"
 	_confirm.confirmed.connect(func() -> void: _after_confirm.call())
@@ -270,6 +284,11 @@ func _build_windows() -> void:
 ## Opens the blocks editor on the selected drawn block (or the first one).
 func open_blocks_editor() -> void:
 	_blocks.open(editor.block if BlockArt.is_custom(editor.block) else &"")
+
+
+## Opens the sprites editor on the selected drawn sprite (or the first one).
+func _open_sprites_editor() -> void:
+	_sprites.open(editor.sprite_type if SpriteArt.is_custom(editor.sprite_type) else &"")
 
 
 func _button(parent: Control, text: StringName, action: Callable) -> Button:
@@ -313,13 +332,17 @@ func _fill_palette() -> void:
 	_palette_ids.clear()
 	var sprites := editor.tool == LevelEditor.Tool.SPRITES
 	var drawn: Array = editor.level.blocks.keys() if editor.level != null else []
-	var ids: Array = BlockIds.CONTENTS + _palette_sprites() if sprites else _palette_blocks() + drawn
+	var drawn_sprites: Array = editor.level.sprites.keys() if editor.level != null else []
+	var ids: Array = BlockIds.CONTENTS + _palette_sprites() + drawn_sprites if sprites else _palette_blocks() + drawn
 	for id: StringName in ids:
 		var key := StringName(EditorOverlay.block_label(editor.level, id))
 		var icon: Texture2D
 		if sprites and _palette_ids.size() < BlockIds.CONTENTS.size():
 			key = EditorOverlay.item_name_key(id)
 			icon = _dot_icon(EditorOverlay.content_color(id))
+		elif sprites and SpriteArt.is_custom(id):
+			key = editor.level.sprites[id].name
+			icon = ImageTexture.create_from_image(SpriteArt.icon(editor.level.sprites[id]))
 		elif sprites:
 			key = EditorOverlay.sprite_name_key(id)
 			icon = _sprite_icon(id)
@@ -404,7 +427,7 @@ func _refresh() -> void:
 	_flip.visible = editor.tool == LevelEditor.Tool.BLOCKS and editor.level.acts_like(editor.block) in BlockIds.FLIPPABLE
 	_undo.disabled = not editor.history.can_undo()
 	_redo.disabled = not editor.history.can_redo()
-	var art := [editor.level.blocks, editor.level.palettes].hash()
+	var art := [editor.level.blocks, editor.level.palettes, editor.level.sprites].hash()
 	if editor.tool != _shown_tool or art != _shown_art:
 		_shown_tool = editor.tool
 		_shown_art = art
@@ -448,7 +471,7 @@ func _status_text() -> String:
 		var key := &"EDITOR_PIPE_LEADS" if link.enter else &"EDITOR_PIPE_WAY_OUT"
 		what = tr(key) % [editor.room.objects[pipe].get("label", ""), link.room]
 	elif sprite >= 0:
-		what = tr(EditorOverlay.sprite_name_key(editor.room.sprites[sprite].type))
+		what = EditorOverlay.sprite_label(editor.level, editor.room.sprites[sprite].type)
 	elif editor.room.block_at(cell) != BlockIds.EMPTY:
 		what = EditorOverlay.block_label(editor.level, editor.room.block_at(cell))
 	return tr(&"EDITOR_STATUS") % [title, cell.x, cell.y, cell.x / 16, what]
@@ -499,6 +522,8 @@ func _on_file_item(id: int) -> void:
 			_windows.show_rules()
 		FileItem.BLOCKS:
 			open_blocks_editor()
+		FileItem.SPRITES:
+			_open_sprites_editor()
 
 
 ## The room menu: the level's rooms (the start one marked), then new, remove

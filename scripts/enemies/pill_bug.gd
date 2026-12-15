@@ -65,6 +65,9 @@ static var _next_slot: int = 0
 var mode: Mode = Mode.WALK
 ## Sprite slot; its parity picks the frames the capybara contact is checked.
 var slot: int = 0
+## Where it touches the capybara, from its feet (subclasses set their own;
+## a drawn sprite's box replaces it, SpriteArt).
+var contact_box := CONTACT_RECT
 var direction: int = -1
 var x_speed: float = 0.0
 var y_speed: float = 0.0
@@ -238,7 +241,7 @@ func get_rect() -> Rect2:
 
 ## Contact box against the capybara, in global coordinates.
 func get_contact_rect() -> Rect2:
-	return Rect2(global_position + CONTACT_RECT.position, CONTACT_RECT.size)
+	return Rect2(global_position + contact_box.position, contact_box.size)
 
 
 ## Ignores the capybara for the given number of frames.

@@ -1348,3 +1348,86 @@ msgstr ""
 msgid "RULES_CARRY_ANY"
 msgstr ""
 
+msgid "EDITOR_SPRITES"
+msgstr ""
+
+msgid "SPRITES_TITLE"
+msgstr ""
+
+msgid "SPRITES_NEW_TIP"
+msgstr ""
+
+msgid "SPRITES_DELETE_TIP"
+msgstr ""
+
+msgid "SPRITES_DEFAULT_NAME"
+msgstr ""
+
+msgid "SPRITES_MODEL"
+msgstr ""
+
+msgid "SPRITES_MODEL_TIP"
+msgstr ""
+
+msgid "SPRITES_SIZE"
+msgstr ""
+
+msgid "SPRITES_SIZE_TIP"
+msgstr ""
+
+msgid "SPRITES_BOX"
+msgstr ""
+
+msgid "SPRITES_BOX_TIP"
+msgstr ""
+
+msgid "SPRITES_BOX_X"
+msgstr ""
+
+msgid "SPRITES_BOX_Y"
+msgstr ""
+
+msgid "SPRITES_BOX_W"
+msgstr ""
+
+msgid "SPRITES_BOX_H"
+msgstr ""
+
+msgid "SPRITES_STATE"
+msgstr ""
+
+msgid "SPRITES_STATE_TIP"
+msgstr ""
+
+msgid "SPRITES_STATE_WALK"
+msgstr ""
+
+msgid "SPRITES_STATE_STUNNED"
+msgstr ""
+
+msgid "SPRITES_STATE_SHELL"
+msgstr ""
+
+msgid "SPRITES_STATE_FLY"
+msgstr ""
+
+msgid "SPRITES_STATE_IDLE"
+msgstr ""
+
+msgid "SPRITES_STATE_UP"
+msgstr ""
+
+msgid "SPRITES_STATE_HALF"
+msgstr ""
+
+msgid "SPRITES_STATE_DOWN"
+msgstr ""
+
+msgid "SPRITES_FACING"
+msgstr ""
+
+msgid "SPRITES_COLORS"
+msgstr ""
+
+msgid "SPRITES_COLORS_TIP"
+msgstr ""

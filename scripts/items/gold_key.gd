@@ -38,6 +38,10 @@ var in_wall := false
 var _frac := 0.0
 
 
+func _init() -> void:
+	contact_box = KEY_CONTACT
+
+
 func _ready() -> void:
 	super._ready()
 	add_to_group(&"keys")
@@ -147,9 +151,6 @@ func _wall_step(level: AsciiLevel) -> void:
 func _solid(level: AsciiLevel, point: Vector2) -> bool:
 	return level.is_solid(point)
 
-
-func get_contact_rect() -> Rect2:
-	return Rect2(global_position + KEY_CONTACT.position, KEY_CONTACT.size)
 
 
 func player_contact_due() -> bool:

@@ -17,6 +17,8 @@ var options: Dictionary = {}
 var palettes: Array[PackedColorArray] = BlockArt.default_palettes()
 ## Blocks drawn in the level: id ("level:N") -> BlockArt block.
 var blocks: Dictionary = {}
+## Sprites drawn in the level: id ("sprite:N") -> SpriteArt sprite.
+var sprites: Dictionary = {}
 ## Level state the block rules read and change (LevelState.new_state()):
 ## named switches (start on/off), counters (start value) and timers.
 var state: Dictionary = LevelState.new_state()
@@ -34,6 +36,14 @@ func next_block_id() -> StringName:
 	while blocks.has(StringName(BlockArt.PREFIX + str(n))):
 		n += 1
 	return StringName(BlockArt.PREFIX + str(n))
+
+
+## An id no drawn sprite uses yet.
+func next_sprite_id() -> StringName:
+	var n := 1
+	while sprites.has(StringName(SpriteArt.PREFIX + str(n))):
+		n += 1
+	return StringName(SpriteArt.PREFIX + str(n))
 
 
 ## The block a drawn block behaves as (BlockArt acts-like); other ids as they are.

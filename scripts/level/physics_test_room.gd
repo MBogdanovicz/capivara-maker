@@ -219,6 +219,7 @@ func _enter_room(room: RoomData) -> void:
 	_room = room
 	if _level_data != null:
 		_level.use_level_art(_level_data.blocks, _level_data.palettes)
+		_factory.drawn = _level_data.sprites
 	_level.load_room(room)
 	_level.rules.room_loaded()
 	_camera.bounds = _level.bounds

@@ -557,19 +557,18 @@ func _end_stroke() -> void:
 
 
 ## Flood fill: the pixels joined to `start` with its color become `color`.
-static func fill(pixels: PackedByteArray, start: Vector2i, color: int) -> PackedByteArray:
-	var size := BlockArt.SIZE
-	var target := pixels[start.y * size + start.x]
+static func fill(pixels: PackedByteArray, start: Vector2i, color: int, width := BlockArt.SIZE, height := BlockArt.SIZE) -> PackedByteArray:
+	var target := pixels[start.y * width + start.x]
 	if target == color:
 		return pixels
 	var todo: Array[Vector2i] = [start]
 	while not todo.is_empty():
 		var pixel: Vector2i = todo.pop_back()
-		if pixel.x < 0 or pixel.y < 0 or pixel.x >= size or pixel.y >= size:
+		if pixel.x < 0 or pixel.y < 0 or pixel.x >= width or pixel.y >= height:
 			continue
-		if pixels[pixel.y * size + pixel.x] != target:
+		if pixels[pixel.y * width + pixel.x] != target:
 			continue
-		pixels[pixel.y * size + pixel.x] = color
+		pixels[pixel.y * width + pixel.x] = color
 		todo.append_array([pixel + Vector2i.LEFT, pixel + Vector2i.RIGHT, pixel + Vector2i.UP, pixel + Vector2i.DOWN])
 	return pixels
 

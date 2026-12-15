@@ -9,6 +9,8 @@ const JabutiScene := preload("res://scenes/enemies/jabuti.tscn")
 
 var parent: Node2D
 var player: Capybara
+## The level's drawn sprites (LevelData.sprites): id -> SpriteArt sprite.
+var drawn: Dictionary = {}
 ## Called with each keyhole made, to hook up its `opened` signal.
 var on_keyhole: Callable
 
@@ -20,6 +22,16 @@ func _init(sprite_parent: Node2D, capybara: Capybara) -> void:
 
 ## The node, or null for a type this factory does not make.
 func make(entry: Dictionary) -> Node2D:
+	if drawn.has(entry.type):
+		# A drawn sprite: its Model with its art (SpriteLook).
+		var art: Dictionary = drawn[entry.type]
+		var model := entry.duplicate()
+		model.type = art.model
+		var made := make(model)
+		if made != null:
+			SpriteLook.attach(made, art)
+			made.set_meta(&"drawn_sprite", entry.type)
+		return made
 	var feet: Vector2 = entry.position
 	var cell: Vector2i = entry.cell
 	var node: Node2D = null

@@ -1,0 +1,136 @@
+extends RefCounted
+## Headless tests for drawn sprites (SpriteArt, SpriteLook, the sprites
+## editor). Run from physics_tests.gd, whose helpers they use.
+
+const EditorScene := preload("res://scenes/editor/level_editor.tscn")
+const MainScene := preload("res://scenes/main.tscn")
+
+var t: PhysicsTests
+
+
+func _init(runner: PhysicsTests) -> void:
+	t = runner
+
+
+func run_all() -> void:
+	test_format_round_trip()
+	test_resize_keeps_the_feet()
+	await test_factory_and_states()
+	await test_editor_adds_and_undoes()
+	await test_playtest_spawns_drawn_sprite()
+
+
+func _sample() -> Dictionary:
+	var sprite := SpriteArt.new_sprite("Turtle", &"base:jabuti")
+	SpriteArt.resize(sprite, 16, 24)
+	sprite.colors[0] = Color("#123456")
+	var shell: PackedByteArray = sprite.states[&"shell"].frames[0]
+	shell[5] = 3
+	sprite.states[&"shell"].frames[0] = shell
+	sprite.box = Rect2i(3, 10, 10, 14)
+	return sprite
+
+
+func test_format_round_trip() -> void:
+	var level := LevelEditor.blank_level()
+	level.sprites[&"sprite:1"] = _sample()
+	level.first_room().add_sprite(&"sprite:1", Vector2i(4, 10), 0, {})
+	var errors: Array[String] = []
+	var back := LevelFormat.from_json(LevelFormat.to_json(level), errors)
+	t._check(back != null and errors.is_empty(), "a level with a drawn sprite loads back (%s)" % ", ".join(errors))
+	if back == null:
+		return
+	var sprite: Dictionary = back.sprites.get(&"sprite:1", {})
+	t._check(sprite == level.sprites[&"sprite:1"], "the drawn sprite comes back the same")
+	t._check(back.first_room().sprites[0].type == &"sprite:1", "and so does its placed copy")
+	var data := LevelFormat.to_dict(level)
+	(data.sprite_art as Array)[0].model = "base:nothing"
+	errors.clear()
+	t._check(LevelFormat.from_dict(data, errors) == null, "a damaged drawn sprite does not load")
+	data = LevelFormat.to_dict(level)
+	data.sprite_art = []
+	errors.clear()
+	t._check(LevelFormat.from_dict(data, errors) == null, "a placed sprite whose drawing is missing does not load")
+
+
+## Resizing keeps the drawing's bottom middle in place.
+func test_resize_keeps_the_feet() -> void:
+	var sprite := SpriteArt.new_sprite("A")
+	var walk: PackedByteArray = sprite.states[&"walk"].frames[0]
+	walk[15 * 16 + 8] = 1
+	sprite.states[&"walk"].frames[0] = walk
+	SpriteArt.resize(sprite, 32, 32)
+	var frame: PackedByteArray = sprite.states[&"walk"].frames[0]
+	t._check(frame.size() == 32 * 32 and frame[31 * 32 + 16] == 1, "resizing keeps the bottom middle pixel")
+
+
+func test_factory_and_states() -> void:
+	await t._setup(PackedStringArray(["#..........#", "#S.........#", "###########"]))
+	var factory := SpriteFactory.new(t._level, t._player)
+	factory.drawn = {&"sprite:1": _sample()}
+	var node := factory.make({"type": &"sprite:1", "cell": Vector2i(5, 1), "extra": 0, "position": Vector2(80, 32)})
+	var jabuti := node as Jabuti
+	t._check(jabuti != null and node.get_meta(&"sprite_type") == &"base:jabuti", "a drawn sprite is its Model")
+	if jabuti == null:
+		return
+	var look: SpriteLook = null
+	for child in node.get_children():
+		if child is SpriteLook:
+			look = child
+	t._check(look != null and node.self_modulate.a == 0.0, "with its own art instead of the Model's")
+	t._check(jabuti.get_contact_rect() == Rect2(node.global_position + Vector2(-5, -14), Vector2(10, 14)), "and its hitbox (%s)" % jabuti.get_contact_rect())
+	var states: Array = SpriteArt.STATES[&"base:jabuti"]
+	t._check(SpriteLook.state_of(jabuti, states) == &"walk", "walking shows the walk state")
+	jabuti.mode = PillBug.Mode.STUNNED
+	t._check(SpriteLook.state_of(jabuti, states) == &"shell", "in its shell shows the shell state")
+	node.queue_free()
+	var board := Springboard.new()
+	board.look = 2
+	t._check(SpriteLook.state_of(board, SpriteArt.STATES[&"base:springboard"]) == &"down", "a squashed springboard shows its squashed state")
+	board.free()
+
+
+func test_editor_adds_and_undoes() -> void:
+	EditorSession.level = null
+	var editor: LevelEditor = EditorScene.instantiate()
+	t.add_child(editor)
+	await t._frames(1)
+	var sprites: SpriteEditor = null
+	for node in editor.find_children("*", "", true, false):
+		if node is SpriteEditor:
+			sprites = node
+	t._check(sprites != null, "the editor has a sprites editor")
+	if sprites != null:
+		sprites.open()
+		sprites._add_sprite()
+		t._check(editor.level.sprites.size() == 1, "New draws a sprite")
+		sprites._use_model(SpriteArt.MODELS.find(&"base:springboard"))
+		var sprite: Dictionary = editor.level.sprites.values()[0]
+		t._check(sprite.model == &"base:springboard" and sprite.states.has(&"down"), "the Model gives it its states")
+		editor.undo()
+		editor.undo()
+		t._check(editor.level.sprites.is_empty(), "undo takes it away")
+	editor.queue_free()
+	EditorSession.level = null
+	await t._frames(1)
+
+
+func test_playtest_spawns_drawn_sprite() -> void:
+	var level := LevelEditor.blank_level()
+	level.first_room().entrance = RoomData.feet_of(Vector2i(6, LevelEditor.NEW_HEIGHT - 3))
+	level.sprites[&"sprite:1"] = _sample()
+	level.first_room().add_sprite(&"sprite:1", Vector2i(12, LevelEditor.NEW_HEIGHT - 3), 0, {})
+	EditorSession.level = level
+	EditorSession.playtesting = true
+	var game := MainScene.instantiate()
+	t.add_child(game)
+	await t._frames(3)
+	var found := false
+	for node in t.get_tree().get_nodes_in_group(&"enemies"):
+		if node.get_meta(&"drawn_sprite", &"") == &"sprite:1":
+			found = true
+	t._check(found, "the playtest spawns the drawn sprite")
+	game.queue_free()
+	EditorSession.level = null
+	EditorSession.playtesting = false
+	await t._frames(1)

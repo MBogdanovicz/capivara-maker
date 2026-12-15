@@ -67,6 +67,10 @@ var _pitch_jumping: bool = false
 var _stomp_frame: int = -1
 
 
+func _init() -> void:
+	contact_box = BIG_CONTACT_RECT
+
+
 func _ready() -> void:
 	super._ready()
 	gravity = 3
@@ -102,9 +106,6 @@ func player_contact_due() -> bool:
 func faces_on_touch() -> bool:
 	return false
 
-
-func get_contact_rect() -> Rect2:
-	return Rect2(global_position + BIG_CONTACT_RECT.position, BIG_CONTACT_RECT.size)
 
 
 func is_charging() -> bool:

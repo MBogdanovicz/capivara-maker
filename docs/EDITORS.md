@@ -220,6 +220,34 @@ editor with its graphics). Data in `BlockArt`, UI in `scripts/editor/block_edito
   behaviors: ice, P-switch blocks (coin/brown block swap), doors.
   Slopes and water wait for their physics.
 
+## Sprites editor
+
+Proposal and Marcelo's answers (Dec 14): drawn sprites work like drawn
+blocks. Build order: 1 carryable springboard (fixed sprite, done), 2 format +
+basic editor (done), 3 Tweaker-style properties, 4 sprite rules (the block
+rules system), 5 sprites with no Model (rules only) and spawning sprites.
+
+- `scripts/data/sprite_art.gd` (SpriteArt): a drawn sprite is
+  {name, model, width, height (8..32), colors (its own 15), box, states}.
+  The Model (one of SpriteArt.MODELS, a fixed sprite) gives the behavior and
+  the states (SpriteArt.STATES: walk/stunned, walk/shell, fly, idle,
+  up/half/down...), each with up to 8 frames and a speed. Art faces right,
+  bottom middle on the feet; a blank state shows the first one. Stored in the
+  level as "sprite_art" (format version 8), ids "sprite:N"; placed like any
+  sprite type.
+- In game (`SpriteFactory.drawn`), a drawn sprite is its Model's node with
+  `SpriteLook` drawing the art (the node's own drawing hidden by
+  self_modulate, mirrored when facing left, upside down while dying) and the
+  art's box as `PillBug.contact_box` (where it touches the capybara; body and
+  sprite-sprite sizes still come from the Model).
+- Editor: `scripts/editor/sprite_editor.gd` (File > Sprites editor, or Draw
+  with the sprites tool): list, name, Model, size presets, hitbox (x, y, w,
+  h), state, frames, speed, pencil/fill/picker, own colors. Drawn sprites
+  are listed after the fixed ones in the level editor and show their art
+  there (fixed sprites keep their letter markers until the redraw).
+- Not yet: the shell-less jabuti that leaves a stomped jabuti keeps the
+  default look.
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|
