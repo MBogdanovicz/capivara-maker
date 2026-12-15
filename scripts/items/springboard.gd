@@ -37,15 +37,38 @@ const LAUNCH_HIGH := 128
 ## d at and above this is a landing from above ($01:E6C2).
 const TOP_FROM := 28
 
+## Frames it rests after being let go, neither moving nor touching: the
+## release frame, then one in the stunned status that turns it back to
+## normal ($01:9554); after a kick one more in the kicked status
+## ($01:9913 -> $01:AA0B: $167A bit 4), which is PillBug's kick hold. Then
+## its routine touches the capybara at once: it never checks the no-contact
+## timer $154C.
+const STILL_AFTER_RELEASE := 2
+
 ## Frames of the squash left (the original's $1540).
 var squash_timer := 0
 ## SQUASH_LOOK of this frame.
 var look := 0
+var _still := 0
 
 
 func _ready() -> void:
 	super._ready()
 	remove_from_group(&"keys")  # Opens no keyhole.
+
+
+func _physics_process(delta: float) -> void:
+	if _still > 0 and mode == Mode.STUNNED:
+		if not WorldClock.is_frozen():
+			_still -= 1
+		return
+	super._physics_process(delta)
+
+
+func release(kind: StringName, facing: int, carrier_speed: float, carrier_on_floor: bool, carrier_x: float) -> void:
+	super.release(kind, facing, carrier_speed, carrier_on_floor, carrier_x)
+	_grace = 0
+	_still = STILL_AFTER_RELEASE
 
 
 ## The original's sprite timers count down before the sprite's routine runs.

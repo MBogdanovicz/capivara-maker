@@ -32,6 +32,7 @@ func run_all() -> void:
 	await test_hit_from_below()
 	await test_double_carry()
 	await test_slow_grab_takes_one()
+	await test_rests_after_release()
 
 
 func _board_at(x: float) -> Springboard:
@@ -190,3 +191,32 @@ func test_slow_grab_takes_one() -> void:
 			await t._frames(1)
 	t._check(walking == 0, "walking into two stacked boards grabs one (%d of 4 took both)" % walking)
 	t._check(running > 0, "running into them can grab both (%d of 4)" % running)
+
+
+## $01:9554 / $01:AA0B: let go, the board rests for its release frame and one
+## frame in the stunned status (one more after a kick) before its routine
+## runs again; that routine touches the capybara at once (no $154C check).
+func test_rests_after_release() -> void:
+	for kick: bool in [false, true]:
+		await t._setup(PackedStringArray(ROOM))
+		var p := t._player
+		var board := _board_at(60)
+		await t._frames(2)
+		t._input.run_held = true
+		p.global_position.x = 52.0
+		await t._wait_for(func() -> bool: return p.carried == board, 10)
+		p.global_position.y = FLOOR_Y - 60.0
+		p.y_speed = 0.0
+		await t._frames(1)
+		t._input.direction = 1 if kick else 0
+		t._input.run_held = false
+		await t._frames(1)
+		var spot := board.global_position
+		var still := 0
+		for i in 4:
+			if board.global_position == spot:
+				still += 1
+			await t._frames(1)
+		t._input.direction = 0
+		t._check(still == (3 if kick else 2), "let go in the air (%s): rests %d frames" % ["kick" if kick else "drop", still])
+		t._check(board.can_touch_player(), "and can be touched right away")
