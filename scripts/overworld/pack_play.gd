@@ -138,7 +138,11 @@ static func enter(id: String) -> void:
 ## The level ended through `exit` (EXIT_NORMAL or a secret one), with its
 ## pack switches as `level_flags` (they are kept).
 static func finish(exit: int, level_flags := {}) -> void:
-	var flags_before := flags.duplicate()
+	# A flag counts as changed only when its value does (an unknown one is off):
+	# a level just carrying its pack switches as they were asks nothing.
+	var flag_changed := false
+	for flag: String in level_flags:
+		flag_changed = flag_changed or level_flags[flag] != flags.get(flag, false)
 	flags.merge(level_flags, true)
 	var before := current_map().revealed_cells(exit_found)
 	var exits: Array = found.get(level_id, [])
@@ -155,7 +159,7 @@ static func finish(exit: int, level_flags := {}) -> void:
 	level_id = ""
 	if option(OPTION_SAVE_ALWAYS):
 		save_offer = SaveOffer.AUTO
-	elif current_map().spot_at(cell).get("model", "") in SAVE_MODELS or flags != flags_before:
+	elif current_map().spot_at(cell).get("model", "") in SAVE_MODELS or flag_changed:
 		save_offer = SaveOffer.ASK  # Also when a level changed a pack flag (pressed a palace switch).
 
 
