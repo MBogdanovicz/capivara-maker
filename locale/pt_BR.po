@@ -2381,3 +2381,105 @@ msgstr "Voltar ao mapa"
 
 msgid "HUD_PLAY_OPTIONS"
 msgstr "Transição (F6): %s   Ao morrer (F7): %s"
+
+msgid "PACK_EDIT_MAP"
+msgstr "Mapa…"
+
+msgid "PACK_EDIT_MAP_TIP"
+msgstr "Edita o mapa (overworld) do pack (F2 volta)"
+
+msgid "MAP_TOOL_TERRAIN"
+msgstr "Terreno"
+
+msgid "MAP_TOOL_TERRAIN_TIP"
+msgstr "Pinta o chão (botão direito: volta a grama)"
+
+msgid "MAP_TOOL_PATH"
+msgstr "Caminho"
+
+msgid "MAP_TOOL_PATH_TIP"
+msgstr "Pinta os caminhos por onde a capivara anda (botão direito apaga)"
+
+msgid "MAP_TOOL_SPOTS"
+msgstr "Pontos"
+
+msgid "MAP_TOOL_SPOTS_TIP"
+msgstr "Coloca fases, castelos, palaces, estrelas, canos e o início; clique num ponto para escolher o que ele abre"
+
+msgid "MAP_PATH_HINT"
+msgstr "Arraste para desenhar"
+
+msgid "MAP_BACK"
+msgstr "Fases"
+
+msgid "MAP_BACK_TIP"
+msgstr "Volta ao editor de fases (F2)"
+
+msgid "MAP_MAIN"
+msgstr "Mapa principal"
+
+msgid "MAP_SUB"
+msgstr "Submapa %s"
+
+msgid "MAP_NEW_SUB"
+msgstr "Novo submapa"
+
+msgid "MAP_REMOVE_SUB"
+msgstr "Apagar este submapa"
+
+msgid "MAP_SIZE"
+msgstr "Tamanho…"
+
+msgid "MAP_SIZE_TITLE"
+msgstr "Largura e altura (tiles)"
+
+msgid "MAP_NOWHERE"
+msgstr "(não leva a lugar nenhum)"
+
+msgid "MAP_SAVE_NEEDS_NAME"
+msgstr "Dê um nome ao pack na janela Pack para salvar."
+
+msgid "MAP_STATUS"
+msgstr "%s  %dx%d  (%d, %d)"
+
+msgid "MAP_TILE_GRASS"
+msgstr "Grama"
+
+msgid "MAP_TILE_WATER"
+msgstr "Água"
+
+msgid "MAP_TILE_SAND"
+msgstr "Areia"
+
+msgid "MAP_TILE_DIRT"
+msgstr "Terra"
+
+msgid "MAP_TILE_ROCK"
+msgstr "Pedra"
+
+msgid "MAP_TILE_FOREST"
+msgstr "Mata"
+
+msgid "MAP_TILE_SNOW"
+msgstr "Neve"
+
+msgid "MAP_TILE_LAVA"
+msgstr "Lava"
+
+msgid "MAP_SPOT_LEVEL"
+msgstr "Fase"
+
+msgid "MAP_SPOT_CASTLE"
+msgstr "Castelo"
+
+msgid "MAP_SPOT_PALACE"
+msgstr "Switch palace"
+
+msgid "MAP_SPOT_STAR"
+msgstr "Estrela"
+
+msgid "MAP_SPOT_PIPE"
+msgstr "Cano"
+
+msgid "MAP_SPOT_START"
+msgstr "Início"

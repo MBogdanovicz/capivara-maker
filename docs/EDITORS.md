@@ -441,6 +441,21 @@ to 16 px, then back; to and from the map it only fades, like GMTransitionFade),
 FADE, IRIS or NONE (`GameSettings`, F6). The HUD shows "Exits found/total"
 (total = normal + 1 when the level has a keyhole or a secret end rule).
 
+### Step 3: the map editor
+
+Pack window > "Map…" opens `MapEditor` (scenes/editor/map_editor.tscn, panel
+`MapEditorPanel`); F2 or "Levels" goes back to the level editor. Tools:
+Terrain (ready-made tiles from `OverworldDraw`: grass, water, sand, dirt, rock,
+forest, snow, lava; water/lava ripple), Path, Spots (level, castle, switch
+palace, star, pipe, start; one start per map), Eraser (or right click).
+Clicking a spot selects it: levels, castles and palaces pick a level of the
+pack, stars and pipes pick another map. The Map menu switches maps, adds or
+removes submaps (stars/pipes to a removed map lead nowhere), resizes and
+saves the pack. Undo/redo per stroke. An empty main map starts from the
+ready-made layout. In play, a star or pipe with a target takes the capybara
+to the star/pipe leading back on that map (`PackPlay.travel`); a beaten
+castle is drawn in ruins. Drawn tile art comes next (part 2).
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

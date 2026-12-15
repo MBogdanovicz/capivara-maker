@@ -13,8 +13,8 @@ const EXIT_NORMAL := 0
 const EXIT_SECRET := 1
 
 static var pack: PackData = null
-## Started from the editor's pack window (the editor key goes back there).
-static var from_editor := false
+## The editor scene that started it ("" = none): the editor key goes back.
+static var editor_scene := ""
 static var map_id := "main"
 static var cell := Vector2i.ZERO
 ## The only way out of a level spot not cleared yet: back where the
@@ -35,9 +35,9 @@ static var game_over := false
 static var _auto_map: OverworldMap = null
 
 
-static func start(new_pack: PackData, editor := false) -> void:
+static func start(new_pack: PackData, editor := "") -> void:
 	pack = new_pack
-	from_editor = editor
+	editor_scene = editor
 	map_id = new_pack.maps[0].id
 	level_id = ""
 	found = {}
@@ -81,6 +81,29 @@ static func playing() -> bool:
 
 static func level() -> LevelData:
 	return pack.levels.get(level_id) if playing() else null
+
+
+## Takes the capybara through a star or pipe to map `target`: onto the
+## star or pipe there that leads back, else its start or first spot.
+static func travel(target: String) -> bool:
+	if pack == null or pack.map(target) == null or target == map_id:
+		return false
+	var from := map_id
+	map_id = target
+	_auto_map = null
+	var map := current_map()
+	back_dir = Vector2i.ZERO
+	cell = Vector2i.ZERO
+	var fallback: Dictionary = map.spots[0] if not map.spots.is_empty() else {}
+	for spot in map.spots:
+		if spot.get("target", "") == from:
+			fallback = spot
+			break
+		if spot.model == "start":
+			fallback = spot
+	if not fallback.is_empty():
+		cell = Vector2i(fallback.x, fallback.y)
+	return true
 
 
 static func enter(id: String) -> void:

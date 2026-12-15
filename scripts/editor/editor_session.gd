@@ -5,6 +5,7 @@ extends RefCounted
 
 const EDITOR_SCENE := "res://scenes/editor/level_editor.tscn"
 const GAME_SCENE := "res://scenes/main.tscn"
+const MAP_EDITOR_SCENE := "res://scenes/editor/map_editor.tscn"
 const LEVELS_DIR := "user://levels"
 const PACKS_DIR := "user://packs"
 ## The game's own test room, which the editor can open as a copy.
@@ -44,6 +45,24 @@ static func pack_path(pack_name: String) -> String:
 ## True when the edited level is one of the open pack's levels.
 static func in_pack() -> bool:
 	return pack != null and pack.levels.has(pack_level)
+
+
+## Saves the open pack under its name (ERR_INVALID_PARAMETER when it has
+## none yet).
+static func save_pack() -> Error:
+	if pack == null:
+		return ERR_DOES_NOT_EXIST
+	var pack_name := clean_name(pack.name)
+	if pack_name == "":
+		return ERR_INVALID_PARAMETER
+	DirAccess.make_dir_recursive_absolute(PACKS_DIR)
+	var result := PackFormat.save_file(pack, pack_path(pack_name))
+	if result == OK:
+		pack_file = pack_name
+		pack_dirty = false
+		if in_pack():
+			dirty = false
+	return result
 
 
 ## The pack keeps the level being left (with its unsaved changes) in memory.

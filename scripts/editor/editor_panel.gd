@@ -63,7 +63,7 @@ var _pack: PackWindow
 func _ready() -> void:
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	theme = _make_theme()
+	theme = make_theme()
 	_build_tool_bar()
 	_build_palette()
 	_build_status()
@@ -326,7 +326,7 @@ func _button(parent: Control, text: StringName, action: Callable) -> Button:
 	return button
 
 
-static func _make_theme() -> Theme:
+static func make_theme() -> Theme:
 	var theme := Theme.new()
 	theme.default_font_size = FONT_SIZE
 	var panel := StyleBoxFlat.new()

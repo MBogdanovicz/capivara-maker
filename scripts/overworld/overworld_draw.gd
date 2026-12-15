@@ -1,0 +1,94 @@
+class_name OverworldDraw
+extends RefCounted
+## Draws an overworld map (tiles, paths, spots) on a CanvasItem, for the map
+## screen and the map editor. Ready-made terrain tiles are plain shapes until
+## the tile art can be drawn (TILE_NAMES lists them; 0 = grass).
+
+const TILE := 16
+const TILE_NAMES: Array[StringName] = [
+	&"MAP_TILE_GRASS", &"MAP_TILE_WATER", &"MAP_TILE_SAND", &"MAP_TILE_DIRT",
+	&"MAP_TILE_ROCK", &"MAP_TILE_FOREST", &"MAP_TILE_SNOW", &"MAP_TILE_LAVA",
+]
+const TILE_COLORS: Array[Color] = [
+	Color(0.36, 0.62, 0.3), Color(0.22, 0.42, 0.72), Color(0.86, 0.78, 0.52), Color(0.5, 0.36, 0.22),
+	Color(0.48, 0.46, 0.44), Color(0.16, 0.42, 0.2), Color(0.92, 0.94, 0.98), Color(0.85, 0.3, 0.1),
+]
+const WATER := 1
+const LAVA := 7
+## Around the map (and behind a map smaller than the screen).
+const SEA := Color(0.22, 0.42, 0.72)
+const PATH := Color(0.86, 0.74, 0.48)
+const SPOT_COLORS := {
+	&"level": Color(0.98, 0.84, 0.2), &"castle": Color(0.6, 0.6, 0.66), &"palace": Color(0.55, 0.4, 0.85),
+	&"star": Color(1, 1, 0.6), &"pipe": Color(0.2, 0.7, 0.3), &"start": Color(0.85, 0.45, 0.3),
+}
+const RED_SPOT := Color(0.9, 0.25, 0.2)
+const MODEL_NAMES := {
+	&"level": &"MAP_SPOT_LEVEL", &"castle": &"MAP_SPOT_CASTLE", &"palace": &"MAP_SPOT_PALACE",
+	&"star": &"MAP_SPOT_STAR", &"pipe": &"MAP_SPOT_PIPE", &"start": &"MAP_SPOT_START",
+}
+
+
+static func tile_count() -> int:
+	return TILE_NAMES.size()
+
+
+## The whole map. `cleared` tells whether a level id was cleared (or null).
+static func draw_map(canvas: CanvasItem, map: OverworldMap, pack: PackData, cleared: Callable, frame: int) -> void:
+	canvas.draw_rect(Rect2(-1024, -1024, map.width * TILE + 2048, map.height * TILE + 2048), SEA)
+	for y in map.height:
+		for x in map.width:
+			draw_tile(canvas, map.cells[y * map.width + x], Vector2(x, y) * TILE, frame)
+	var half := Vector2(TILE, TILE) / 2.0
+	for y in map.height:
+		for x in map.width:
+			var cell := Vector2i(x, y)
+			if map.paths[y * map.width + x] == 0 and map.spot_at(cell).is_empty():
+				continue
+			var center := Vector2(cell * TILE) + half
+			canvas.draw_circle(center, 3, PATH)
+			for dir: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
+				if map.walkable(cell + dir):
+					canvas.draw_line(center, center + Vector2(dir * TILE), PATH, 4)
+	for spot in map.spots:
+		draw_spot(canvas, spot, Vector2(spot.x, spot.y) * TILE + half, pack, cleared)
+
+
+## One terrain tile (water and lava ripple every 16 frames).
+static func draw_tile(canvas: CanvasItem, tile: int, at: Vector2, frame: int) -> void:
+	var color := TILE_COLORS[clampi(tile, 0, TILE_COLORS.size() - 1)]
+	canvas.draw_rect(Rect2(at, Vector2(TILE, TILE)), color)
+	match tile:
+		WATER, LAVA:
+			var shift := (frame / 16) % 4
+			for row in [4, 11]:
+				canvas.draw_line(at + Vector2(shift + 2, row), at + Vector2(shift + 7, row), color.lightened(0.3), 1)
+		4:
+			canvas.draw_colored_polygon(PackedVector2Array([at + Vector2(2, 14), at + Vector2(8, 3), at + Vector2(14, 14)]), color.darkened(0.25))
+		5:
+			canvas.draw_circle(at + Vector2(8, 7), 5, color.lightened(0.15))
+
+
+static func draw_spot(canvas: CanvasItem, spot: Dictionary, center: Vector2, pack: PackData, cleared: Callable) -> void:
+	var model := StringName(spot.model)
+	var color: Color = SPOT_COLORS.get(model, Color.WHITE)
+	var level: LevelData = pack.levels.get(spot.get("level", "")) if pack != null else null
+	var done: bool = cleared.is_valid() and level != null and cleared.call(spot.level)
+	if model == &"level":
+		if PackPlay.exits_total(level) >= 2:
+			color = RED_SPOT
+		canvas.draw_circle(center, 5, Color.BLACK)
+		canvas.draw_circle(center, 4, color.darkened(0.35) if done else color)
+	elif model == &"castle" and done:
+		# A beaten castle lies in ruins.
+		canvas.draw_rect(Rect2(center + Vector2(-6, 0), Vector2(12, 6)), Color.BLACK)
+		canvas.draw_rect(Rect2(center + Vector2(-5, 1), Vector2(10, 4)), color.darkened(0.3))
+	else:
+		canvas.draw_rect(Rect2(center - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
+		canvas.draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), color.darkened(0.35) if done else color)
+
+
+## The capybara standing on the map.
+static func draw_capybara(canvas: CanvasItem, at: Vector2, facing: int) -> void:
+	canvas.draw_circle(at + Vector2(0, 2), 6, Color(0.45, 0.3, 0.18))
+	canvas.draw_circle(at + Vector2(4 if facing >= 0 else -4, -2), 3.5, Color(0.55, 0.38, 0.22))

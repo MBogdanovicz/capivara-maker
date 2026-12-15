@@ -4,19 +4,10 @@ extends Node2D
 ## spots, and the capybara walking between them. Jump or spin on a level spot
 ## plays that level; the game comes back here when it ends.
 ##
-## Placeholder look until the map editor draws tiles: plain colors, path
-## lines, round level spots (yellow: one exit, red: two or more).
+## The map is drawn by OverworldDraw (level spots yellow with one exit, red
+## with two or more).
 
 const TILE := OverworldWalker.TILE
-const GROUND := Color(0.36, 0.62, 0.3)
-## Around the map (and behind a map smaller than the screen).
-const SEA := Color(0.22, 0.42, 0.72)
-const PATH := Color(0.86, 0.74, 0.48)
-const SPOT_COLORS := {
-	&"level": Color(0.98, 0.84, 0.2), &"castle": Color(0.6, 0.6, 0.66), &"palace": Color(0.55, 0.4, 0.85),
-	&"star": Color(1, 1, 0.6), &"pipe": Color(0.2, 0.7, 0.3), &"start": Color(0.85, 0.45, 0.3),
-}
-const RED_SPOT := Color(0.9, 0.25, 0.2)
 ## Frames the "game over" line stays on.
 const GAME_OVER_FRAMES := 180
 
@@ -66,9 +57,10 @@ func _ready() -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_action_pressed(&"toggle_editor") and PackPlay.from_editor:
+	if event.is_action_pressed(&"toggle_editor") and PackPlay.editor_scene != "":
+		var back := PackPlay.editor_scene
 		PackPlay.stop()
-		get_tree().change_scene_to_file.call_deferred(EditorSession.EDITOR_SCENE)
+		get_tree().change_scene_to_file.call_deferred(back)
 
 
 func _physics_process(_delta: float) -> void:
@@ -99,7 +91,13 @@ static func _held_direction() -> Vector2i:
 
 func _enter_spot() -> void:
 	var spot := walker.map.spot_at(walker.cell)
-	if spot.is_empty() or not StringName(spot.model) in OverworldMap.LEVEL_MODELS:
+	if spot.get("target", "") != "" and PackPlay.pack.map(spot.target) != null:
+		set_physics_process(false)
+		ScreenTransition.run(get_tree(), func() -> void:
+			PackPlay.travel(spot.target)
+			get_tree().reload_current_scene(), true)
+		return
+	if spot.is_empty() or not StringName(spot.model) in OverworldMap.LEVEL_MODELS or not PackPlay.pack.levels.has(spot.get("level", "")):
 		return
 	PackPlay.enter(spot.level)
 	set_physics_process(false)
@@ -122,36 +120,5 @@ func _update() -> void:
 
 
 func _draw() -> void:
-	var map := walker.map
-	draw_rect(Rect2(-1024, -1024, map.width * TILE + 2048, map.height * TILE + 2048), SEA)
-	draw_rect(Rect2(0, 0, map.width * TILE, map.height * TILE), GROUND)
-	var half := Vector2(TILE, TILE) / 2.0
-	for y in map.height:
-		for x in map.width:
-			var cell := Vector2i(x, y)
-			if not map.walkable(cell):
-				continue
-			var center := Vector2(cell * TILE) + half
-			draw_circle(center, 3, PATH)
-			for dir: Vector2i in [Vector2i.RIGHT, Vector2i.DOWN]:
-				if map.walkable(cell + dir):
-					draw_line(center, center + Vector2(dir * TILE), PATH, 4)
-	for spot in map.spots:
-		_draw_spot(spot, Vector2(spot.x, spot.y) * TILE + half)
-	var at := walker.position()
-	draw_circle(at + Vector2(0, 2), 6, Color(0.45, 0.3, 0.18))
-	draw_circle(at + Vector2(4 if walker.direction.x >= 0 else -4, -2), 3.5, Color(0.55, 0.38, 0.22))
-
-
-func _draw_spot(spot: Dictionary, center: Vector2) -> void:
-	var model := StringName(spot.model)
-	var color: Color = SPOT_COLORS.get(model, Color.WHITE)
-	if model == &"level":
-		var level: LevelData = PackPlay.pack.levels.get(spot.get("level", ""))
-		if PackPlay.exits_total(level) >= 2:
-			color = RED_SPOT
-		draw_circle(center, 5, Color.BLACK)
-		draw_circle(center, 4, color.darkened(0.35) if PackPlay.cleared(spot.level) else color)
-	else:
-		draw_rect(Rect2(center - Vector2(6, 6), Vector2(12, 12)), Color.BLACK)
-		draw_rect(Rect2(center - Vector2(5, 5), Vector2(10, 10)), color)
+	OverworldDraw.draw_map(self, walker.map, PackPlay.pack, PackPlay.cleared, Engine.get_physics_frames())
+	OverworldDraw.draw_capybara(self, walker.position(), walker.direction.x)

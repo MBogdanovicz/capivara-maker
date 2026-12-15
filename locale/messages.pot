@@ -2380,3 +2380,105 @@ msgstr ""
 
 msgid "HUD_PLAY_OPTIONS"
 msgstr ""
+
+msgid "PACK_EDIT_MAP"
+msgstr ""
+
+msgid "PACK_EDIT_MAP_TIP"
+msgstr ""
+
+msgid "MAP_TOOL_TERRAIN"
+msgstr ""
+
+msgid "MAP_TOOL_TERRAIN_TIP"
+msgstr ""
+
+msgid "MAP_TOOL_PATH"
+msgstr ""
+
+msgid "MAP_TOOL_PATH_TIP"
+msgstr ""
+
+msgid "MAP_TOOL_SPOTS"
+msgstr ""
+
+msgid "MAP_TOOL_SPOTS_TIP"
+msgstr ""
+
+msgid "MAP_PATH_HINT"
+msgstr ""
+
+msgid "MAP_BACK"
+msgstr ""
+
+msgid "MAP_BACK_TIP"
+msgstr ""
+
+msgid "MAP_MAIN"
+msgstr ""
+
+msgid "MAP_SUB"
+msgstr ""
+
+msgid "MAP_NEW_SUB"
+msgstr ""
+
+msgid "MAP_REMOVE_SUB"
+msgstr ""
+
+msgid "MAP_SIZE"
+msgstr ""
+
+msgid "MAP_SIZE_TITLE"
+msgstr ""
+
+msgid "MAP_NOWHERE"
+msgstr ""
+
+msgid "MAP_SAVE_NEEDS_NAME"
+msgstr ""
+
+msgid "MAP_STATUS"
+msgstr ""
+
+msgid "MAP_TILE_GRASS"
+msgstr ""
+
+msgid "MAP_TILE_WATER"
+msgstr ""
+
+msgid "MAP_TILE_SAND"
+msgstr ""
+
+msgid "MAP_TILE_DIRT"
+msgstr ""
+
+msgid "MAP_TILE_ROCK"
+msgstr ""
+
+msgid "MAP_TILE_FOREST"
+msgstr ""
+
+msgid "MAP_TILE_SNOW"
+msgstr ""
+
+msgid "MAP_TILE_LAVA"
+msgstr ""
+
+msgid "MAP_SPOT_LEVEL"
+msgstr ""
+
+msgid "MAP_SPOT_CASTLE"
+msgstr ""
+
+msgid "MAP_SPOT_PALACE"
+msgstr ""
+
+msgid "MAP_SPOT_STAR"
+msgstr ""
+
+msgid "MAP_SPOT_PIPE"
+msgstr ""
+
+msgid "MAP_SPOT_START"
+msgstr ""
