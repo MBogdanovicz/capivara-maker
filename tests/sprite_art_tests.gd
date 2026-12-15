@@ -24,6 +24,7 @@ func run_all() -> void:
 	await test_props_window_stores_changes_only()
 	await test_rules_bounce_off_without_model_contact()
 	await test_rules_on_own_moments()
+	await test_rules_on_switch()
 
 
 func _sample() -> Dictionary:
@@ -257,3 +258,20 @@ func test_rules_on_own_moments() -> void:
 	t._check(hopped, "a hits-a-wall rule runs when it reaches the wall")
 	var data := SpriteArt.to_data(SpriteArt.from_data(SpriteArt.to_data(_sample())))
 	t._check((data.rules as Array).size() == 1 and data.rules[0].trigger == "hits_wall", "sprite rules are saved and read back")
+
+
+func test_rules_on_switch() -> void:
+	await t._setup(t._flat_map(40))
+	var rules := t._level.rules
+	rules.reset_state({"switches": [{"name": "A", "on": false}]})
+	var rule := _rule(&"switch_changed", &"sprite_coin")
+	rule.value = 0
+	var bug := _spiky(Vector2(200, 64), {}, [rule])
+	await t._frames(2)
+	var action := BlockRules.new_action(&"switch")
+	action.mode = 2
+	rules._run_state(action, t._player)
+	rules._run_events()
+	await t._frames(1)
+	t._check(not is_instance_valid(bug) or bug.mode == PillBug.Mode.DEAD or bug.is_queued_for_deletion(),
+		"a switch-changed rule runs on the drawn sprite")
