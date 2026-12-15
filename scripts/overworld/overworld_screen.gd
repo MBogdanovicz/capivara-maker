@@ -60,6 +60,9 @@ func _ready() -> void:
 		PackPlay.game_over = false
 		_game_over_frames = GAME_OVER_FRAMES
 	_update()
+	# In place now: the screen transition pauses the game while it brightens.
+	_camera.reset_physics_interpolation()
+	_camera.force_update_scroll()
 
 
 func _unhandled_input(event: InputEvent) -> void:
