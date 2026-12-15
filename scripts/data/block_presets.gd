@@ -9,8 +9,17 @@ extends RefCounted
 ## Template menu gives that block the same rules to edit).
 
 const NAMES: Array[StringName] = [&"wall_jump", &"note_block"]
+## Pieces of the palace switch object (2x2, RoomData.object_cells): built-in
+## too, but placed only by their object (not in any list or Model menu).
+## The top pieces are pressed from above (ROM: Map16 $EC-$FB, only the top
+## two tiles react, $00:EE85); the top row then goes away and the bottom one
+## turns into the flat switch (sprite $60, 32x16, solid).
+const PARTS: Array[StringName] = [&"palace_tl", &"palace_tr", &"palace_bl", &"palace_br", &"palace_fl", &"palace_fr"]
 ## The level palette each look uses.
-const PALETTE := {&"wall_jump": 3, &"note_block": 3}
+const PALETTE := {
+	&"wall_jump": 3, &"note_block": 3, &"palace_tl": 4, &"palace_tr": 4, &"palace_bl": 4, &"palace_br": 4,
+	&"palace_fl": 4, &"palace_fr": 4,
+}
 ## Looks, 16 rows of 16: "." transparent, 1-9 and a-f a color of PALETTE.
 const LOOKS := {
 	# Light blue with a white star.
@@ -26,6 +35,48 @@ const LOOKS := {
 		"d77777777877877c", "d77777777877777c", "d77777777877777c", "d77777777877777c",
 		"d77777777877777c", "d77777888877777c", "d77778888877777c", "d77778888777777c",
 		"d77777887777777c", "d77777777777777c", "dccccccccccccccc", "cccccccccccccccc",
+	],
+	# The palace switch (placeholder art, a yellow button): top-left.
+	&"palace_tl": [
+		"................", "................", "................", "................",
+		"................", "...........bbbbb", ".........bbbb111", "........bb777111",
+		".......bb7777111", "......bb77777111", ".....bb177777111", ".....b1177777111",
+		"....bb1111111111", "....b11111111111", "....b11111111111", "...bb11111111111",
+	],
+	# Top-right.
+	&"palace_tr": [
+		"................", "................", "................", "................",
+		"................", "bbbbb...........", "111bbbb.........", "111111bb........",
+		"1111222bb.......", "11112222bb......", "111112222bb.....", "1111112222b.....",
+		"1111111222bb....", "11111112222b....", "11111111222b....", "11111111222bb...",
+	],
+	# Bottom-left.
+	&"palace_bl": [
+		"...bb11111111111", "...b111111111111", "bbbb111111111111", "b212222222222222",
+		"b212222222222222", "b212222222222222", "b212222222222222", "b212222222222222",
+		"b212222222222222", "b212222222222222", "b212222222222222", "b212222222222222",
+		"b212222222222222", "b212222222222222", "b222222222222222", "bbbbbbbbbbbbbbbb",
+	],
+	# Bottom-right.
+	&"palace_br": [
+		"11111111122bb...", "111111111221b...", "111111111111bbbb", "222222222222222b",
+		"222222222222222b", "222222222222222b", "222222222222222b", "222222222222222b",
+		"222222222222222b", "222222222222222b", "222222222222222b", "222222222222222b",
+		"222222222222222b", "222222222222222b", "222222222222222b", "bbbbbbbbbbbbbbbb",
+	],
+	# Pressed flat (the bottom row once pressed): left.
+	&"palace_fl": [
+		"...bbbbbbbbbbbbb", "...b117777771111", "...b111111111111", "...b111111111111",
+		"...b111111111111", "bbbbbbbbbbbbbbbb", "b212222222222222", "b212222222222222",
+		"b212222222222222", "b212222222222222", "b212222222222222", "b212222222222222",
+		"b212222222222222", "b212222222222222", "b212222222222222", "bbbbbbbbbbbbbbbb",
+	],
+	# Pressed flat: right.
+	&"palace_fr": [
+		"bbbbbbbbbbbbb...", "111111111111b...", "111111111111b...", "111111111111b...",
+		"111111111111b...", "bbbbbbbbbbbbbbbb", "222222222222222b", "222222222222222b",
+		"222222222222222b", "222222222222222b", "222222222222222b", "222222222222222b",
+		"222222222222222b", "222222222222222b", "222222222222222b", "bbbbbbbbbbbbbbbb",
 	],
 }
 
@@ -49,7 +100,7 @@ static func is_builtin(id: StringName) -> bool:
 ## own, its rules (the original block's behavior with another look).
 static func with_builtin(blocks: Dictionary) -> Dictionary:
 	var all := {}
-	for preset in NAMES:
+	for preset in NAMES + PARTS:
 		all[id_of(preset)] = art(preset)
 	for id: StringName in blocks:
 		var block: Dictionary = blocks[id]
@@ -76,5 +127,17 @@ static func art(preset: StringName) -> Dictionary:
 			frame[y * BlockArt.SIZE + x] = 0 if row[x] == "." else row[x].hex_to_int()
 	block.frames = [frame]
 	level.blocks[&"level:1"] = block
+	if preset in PARTS:
+		block.acts_like = &"base:block"
+		var left := preset == &"palace_tl"
+		if left or preset == &"palace_tr":
+			# Pressed: the top row goes, the bottom row lies flat.
+			var x := 0 if left else -1
+			var turns := {
+				Vector2i(x, 0): BlockIds.EMPTY, Vector2i(x + 1, 0): BlockIds.EMPTY,
+				Vector2i(x, 1): id_of(&"palace_fl"), Vector2i(x + 1, 1): id_of(&"palace_fr"),
+			}
+			block.rules = [BlockTemplates.palace_press(-1, turns)]
+		return block
 	BlockTemplates.apply(level, &"level:1", preset)
 	return level.blocks[&"level:1"]

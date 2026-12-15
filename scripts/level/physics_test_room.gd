@@ -39,6 +39,8 @@ var _time_frames := 0
 var _midway_reached := false
 var _midway_position := Vector2.ZERO
 var _goal_timer := 0
+## Frames until a level ended by a switch stops the buttons (0 = not waiting).
+var _cut_input_in := 0
 ## The exit the level is ending through (PackPlay.EXIT_*).
 var _exit := PackPlay.EXIT_NORMAL
 var _message_box: MessageBox
@@ -103,6 +105,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func _physics_process(_delta: float) -> void:
 	if level_cleared:
 		_goal_timer -= 1
+		if _cut_input_in > 0:
+			_cut_input_in -= 1
+			if _cut_input_in == 0:
+				_player.scripted_input = PlayerInput.new()
 		if _goal_timer <= 0 and PackPlay.playing():
 			PackPlay.take_from(_player)
 			PackPlay.flags.merge(_level.rules.state.pack_flags(_level_data.state), true)
@@ -212,12 +218,17 @@ func _on_goal_reached(exit: int) -> void:
 ## The key went into the keyhole (or a rule ended the level): everything
 ## stops and the level ends through `exit` (simplified: no spotlight;
 ## outside a pack the level restarts).
-func _end_level(exit: int) -> void:
+func _end_level(exit: int, keep_moving := false) -> void:
 	if level_cleared:
 		return
 	level_cleared = true
 	_exit = exit
 	_goal_timer = GOAL_FRAMES
+	if keep_moving:
+		# The switch palace switch: the buttons stop from the next frame on
+		# ($00:C915 NoButtons), everything else keeps moving.
+		_cut_input_in = 1
+		return
 	WorldClock.freeze_frames = GOAL_FRAMES
 	_player.set_physics_process(false)
 	CharacterLook.celebrate(_player)

@@ -105,17 +105,42 @@ static func apply(level: LevelData, id: StringName, template: StringName) -> boo
 		&"palace_block":
 			return _on_off_pair(level, id, art, false, _state(level, "switches", PALACE_NAME, true))
 		&"palace_switch":
-			# Stepped on, it turns the pack flag on and ends the level (the
-			# original's switch palace switch).
+			# Stepped on, it turns into its pressed copy, turns the pack flag
+			# on and ends the level (the original's switch palace switch).
 			art.acts_like = &"base:block"
-			var press := _action(&"switch", _state(level, "switches", PALACE_NAME, true))
-			press.mode = BlockRules.SWITCH_MODES.find(&"on")
-			art.rules = [_rule(&"top", &"start", [], [press, BlockRules.new_action(&"end_level")])]
+			var pressed := _partner(level, art, "(pressed)")
+			if pressed == &"":
+				return false
+			art.rules = [palace_press(_state(level, "switches", PALACE_NAME, true), {Vector2i.ZERO: pressed})]
 		&"key_gate":
 			var gone := BlockRules.new_action(&"turn_into")
 			gone.target = BlockIds.EMPTY
 			art.rules = [_rule(&"touch", &"every", [BlockRules.new_condition(&"carrying")], [gone])]
 	return true
+
+
+## Pressing a palace switch from above: cells at offsets turn into blocks
+## ({offset: id}), pack switch `flag` turns on (-1: the switch named
+## PALACE_NAME, a pack flag even when the level defines none), the ground
+## shakes ($20 frames, FlatPalaceSwitch in bank $00) and the level ends with the buttons cut
+## but everything moving (yump).
+static func palace_press(flag: int, turns: Dictionary) -> Dictionary:
+	var actions := []
+	for offset: Vector2i in turns:
+		var turn := BlockRules.new_action(&"turn_into")
+		turn.target = turns[offset]
+		turn.offset = offset
+		actions.append(turn)
+	var press := _action(&"switch", maxi(flag, 0))
+	press.mode = BlockRules.SWITCH_MODES.find(&"on")
+	if flag < 0:
+		press.text = PALACE_NAME
+	actions.append(press)
+	actions.append(_action(&"shake", 32))
+	var end := BlockRules.new_action(&"end_level")
+	end.mode = BlockRules.END_KEEP_MOVING
+	actions.append(end)
+	return _rule(&"top", &"start", [], actions)
 
 
 static func _rule(trigger: StringName, timing: StringName, conditions: Array, actions: Array) -> Dictionary:

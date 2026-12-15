@@ -130,6 +130,11 @@ const ACTION_RANGES := {
 	&"timer_stop": Vector2i(0, LevelState.MAX_TIMERS - 1), &"sprite_bounce": Vector2i(1, 127),
 	&"sprite_walk_speed": Vector2i(0, 64), &"spawn_sprite": Vector2i(-127, 127),
 }
+## How end_level ends the level (`mode`): everything stops (the keyhole), or
+## the buttons stop and the rest keeps moving (the switch palace switch,
+## $00:C915: so a jump the frame after pressing it, a "yump", still works).
+const END_MODES: Array[StringName] = [&"freeze", &"keep_moving"]
+const END_KEEP_MOVING := 1
 ## What a switch action does (`mode`): on, off, the other way.
 const SWITCH_MODES: Array[StringName] = [&"on", &"off", &"toggle"]
 ## Events (switch/counter changes, timers) handled in one frame; the rest
@@ -843,8 +848,11 @@ func _touch_points(c: Capybara, now: Dictionary) -> void:
 		# Standing on it: on the floor, or feet on its top (put there by a
 		# push out of a block, as when a held capybara steps onto the next
 		# note block).
-		var resting := c.is_on_floor() or absf(feet.y - under.y * AsciiLevel.TILE_SIZE) < 1.0
-		if resting and c.y_speed >= 0.0 and AsciiLevel.has_collision(_level.solid_tile(under)):
+		# A jump this frame still counts: it leaves from the block (the
+		# original's block code: rising but on the ground, $00:EE85), which
+		# is how a jump presses a palace switch and leaves it (yump).
+		var resting := c.y_speed >= 0.0 and absf(feet.y - under.y * AsciiLevel.TILE_SIZE) < 1.0
+		if (c.is_on_floor() or resting) and AsciiLevel.has_collision(_level.solid_tile(under)):
 			_note(now, under, &"top")
 		if _passable_from(inside, true):
 			_note(now, inside, &"top")
@@ -1100,10 +1108,15 @@ func _run_state(action: Dictionary, c: Capybara) -> void:
 		&"shake":
 			c.ground_pounded.emit(value)
 		&"end_level":
-			_level.end_requested.emit(value)
+			_level.end_requested.emit(value, action.mode == END_KEEP_MOVING)
 		&"switch":
-			if state.set_switch(value, action.mode):
-				_events.append([&"switch_changed", value])
+			# A switch named in `text` (built-in blocks): a pack flag even
+			# when the level defines no switch by that name.
+			var index: int = value if action.text == "" else state.index_of(action.text)
+			if index < 0 and action.text != "":
+				state.extra_flags[action.text] = action.mode != 1
+			elif state.set_switch(index, action.mode):
+				_events.append([&"switch_changed", index])
 		&"counter_set", &"counter_add":
 			if state.set_counter(value, action.amount, action.action == &"counter_add"):
 				_events.append([&"counter_changed", value])

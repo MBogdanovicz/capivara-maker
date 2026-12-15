@@ -2572,3 +2572,12 @@ msgstr "none"
 
 msgid "MAP_FLAG_TIP"
 msgstr "The pack flag this palace turns on (a pack switch of the levels, see the level state window): it shows pressed once on."
+
+msgid "BLOCK_PALACE_SWITCH"
+msgstr "Palace switch"
+
+msgid "RULES_END_FREEZE"
+msgstr "everything stops"
+
+msgid "RULES_END_KEEP_MOVING"
+msgstr "buttons stop (switch)"

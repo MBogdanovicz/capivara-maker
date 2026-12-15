@@ -22,6 +22,10 @@ const MAX_TIMER_FRAMES := 36000
 const KINDS: Array[String] = ["switches", "counters", "timers"]
 
 var switches: Array[bool] = []
+## Switch names (index order), and pack flags set by name that no switch of
+## the level defines (the built-in palace switch): name -> on.
+var names: Array[String] = []
+var extra_flags: Dictionary = {}
 var counters: Array[int] = []
 ## Frames left; 0 = not running.
 var timers: Array[int] = []
@@ -83,18 +87,25 @@ static func from_data(data: Variant) -> Variant:
 ## `flags` (name -> on) gives the pack switches their start.
 func reset(defs: Dictionary, flags := {}) -> void:
 	switches.assign(defs.get("switches", []).map(func(e: Dictionary) -> bool: return flags.get(e.name, e.on) if e.get("pack", false) else e.on))
+	names.assign(defs.get("switches", []).map(func(e: Dictionary) -> String: return e.name))
+	extra_flags.clear()
 	counters.assign(defs.get("counters", []).map(func(e: Dictionary) -> int: return e.value))
 	timers.assign(defs.get("timers", []).map(func(_e: Dictionary) -> int: return 0))
 
 
 ## The pack switches of `defs` as they are now: name -> on.
 func pack_flags(defs: Dictionary) -> Dictionary:
-	var out := {}
+	var out := extra_flags.duplicate()
 	var entries: Array = defs.get("switches", [])
 	for i in mini(entries.size(), switches.size()):
 		if entries[i].get("pack", false):
 			out[entries[i].name] = switches[i]
 	return out
+
+
+## The switch named `switch_name` (-1 when the level has none).
+func index_of(switch_name: String) -> int:
+	return names.find(switch_name)
 
 
 func switch_on(index: int) -> bool:

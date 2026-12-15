@@ -2566,3 +2566,12 @@ msgstr ""
 
 msgid "MAP_FLAG_TIP"
 msgstr ""
+
+msgid "BLOCK_PALACE_SWITCH"
+msgstr ""
+
+msgid "RULES_END_FREEZE"
+msgstr ""
+
+msgid "RULES_END_KEEP_MOVING"
+msgstr ""

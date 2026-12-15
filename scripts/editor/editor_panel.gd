@@ -384,7 +384,7 @@ func _fill_palette() -> void:
 			key = EditorOverlay.sprite_name_key(id)
 			icon = _sprite_icon(id)
 		else:
-			icon = _block_icon(editor.block_tile(id))
+			icon = _block_icon(editor.block_tile(&"base:palace_tl" if id == &"base:palace_switch" else id))
 		var index := _palette.add_item(tr(key), icon)
 		_palette.set_item_tooltip(index, tr(key))
 		_palette_ids.append(id)
@@ -435,7 +435,7 @@ static func _palette_blocks() -> Array:
 	for block: StringName in BlockIds.BLOCKS:
 		if not block in BlockIds.OBJECT_PARTS:
 			blocks.append(block)
-	return [&"base:terrain", &"base:hill", &"base:platform"] + blocks + [&"base:goal", &"base:checkpoint"]
+	return [&"base:terrain", &"base:hill", &"base:platform"] + blocks + [&"base:goal", &"base:checkpoint", &"base:palace_switch"]
 
 
 ## Sprite types placed by hand (the goal tape comes with the goal object).

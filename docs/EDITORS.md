@@ -507,6 +507,22 @@ while the flag is off, solid while on, like the on/off block). A palace spot
 on the map picks the flag it shows (`spot.flag`, from `PackData.flag_names`)
 and is drawn pressed once that flag is on.
 
+The template also makes a "(pressed)" copy; stepping on the switch turns it
+into that copy (`BlockTemplates.palace_press`). The level editor list has a
+built-in 2x2 object `base:palace_switch` (ROM Map16 $EC-$FB: four 16x16
+tiles; only the top two react, $00:EE85). Pressing empties the top row and
+flattens the bottom row (the ROM's flat switch sprite $60 does the same),
+sets the switch, shakes 32 frames and ends the level with the end_level mode
+"keep moving": only the buttons stop (NoButtons, $00:C915), physics runs on.
+A switch action naming no level switch sets a pack flag directly
+(`LevelState.extra_flags`).
+
+Top-contact rules count the capybara as standing when it is on the floor
+even if it jumps that frame (the ROM runs block code with the frame's
+position, before the jump lifts it). This makes the Kaizo "yump" possible:
+jump on exactly the first frame after landing on the switch, pressing it and
+leaving it at once (tests/palace_tests.gd).
+
 ## Level editor controls
 | Action | Mouse / keyboard | Touch |
 |---|---|---|

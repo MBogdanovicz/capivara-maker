@@ -368,7 +368,7 @@ func test_palace() -> void:
 	t._check(t._level.rules.state.pack_flags(level.state) == {"Palace": true}, "in a pack the flag starts as the pack has it")
 	t._level.rules.reset_state(level.state)
 	var ended: Array[int] = []
-	t._level.end_requested.connect(func(exit: int) -> void: ended.append(exit))
+	t._level.end_requested.connect(func(exit: int, _keep_moving: bool) -> void: ended.append(exit))
 	t._level.refresh_cell(Vector2i(5, 5), &"level:9")
 	await _land_on(Vector2i(5, 5))
 	await t._frames(2)

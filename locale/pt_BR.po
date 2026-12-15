@@ -2567,3 +2567,12 @@ msgstr "nenhuma"
 
 msgid "MAP_FLAG_TIP"
 msgstr "A flag do pack que este palácio liga (um interruptor \"do pack\" das fases, na janela de estado da fase): ele aparece apertado quando ela está ligada."
+
+msgid "BLOCK_PALACE_SWITCH"
+msgstr "Interruptor de palácio"
+
+msgid "RULES_END_FREEZE"
+msgstr "tudo para"
+
+msgid "RULES_END_KEEP_MOVING"
+msgstr "só os botões param (interruptor)"
