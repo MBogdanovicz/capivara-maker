@@ -32,6 +32,7 @@ func run_all() -> void:
 	await test_through_blocks()
 	await test_capybara_near_condition()
 	await test_cannon_block_shoots_both_ways()
+	await test_placed_bullet_flies()
 
 
 func _sample() -> Dictionary:
@@ -206,8 +207,9 @@ func _spiky(feet: Vector2, props := {&"stompable": false}, rules := [], model :=
 	var bug := factory.make({"type": &"sprite:1", "cell": Vector2i(12, 3), "extra": 0, "position": feet}) as PillBug
 	t._level.add_child(bug)
 	bug.global_position = feet
-	bug.walk_speed = 0
-	bug.x_speed = 0
+	if model != &"base:none":
+		bug.walk_speed = 0
+		bug.x_speed = 0
 	return bug
 
 
@@ -398,3 +400,12 @@ func test_cannon_block_shoots_both_ways() -> void:
 		var ok := shot != null and is_instance_valid(shot) and is_equal_approx(start.y, 48.0) \
 			and signf(shot.global_position.x - start.x) == side
 		t._check(ok, "a cannon block in the air shoots from its own cell toward the capybara (side %d, at %s)" % [side, start])
+
+
+func test_placed_bullet_flies() -> void:
+	await t._setup(t._flat_map(30))
+	t._player.global_position = Vector2(60, 80)
+	var bug := _spiky(Vector2(300, 32), {&"through_blocks": true, &"gravity": 0, &"walk_speed": 32}, [], &"base:none")
+	await t._frames(10)
+	t._check(bug.global_position.x < 290.0 and is_equal_approx(bug.global_position.y, 32.0),
+		"a placed Model-less sprite flies toward the capybara at its walk speed (x %.0f)" % bug.global_position.x)

@@ -21,6 +21,12 @@ static func attach(node: Node2D, sprite: Dictionary) -> void:
 	if bug != null:
 		bug.contact_box = SpriteArt.contact_rect(sprite)
 	SpriteTweaks.apply(node, sprite.get("props", {}))
+	if bug != null and sprite.model == &"base:none":
+		# With no Model it starts moving at once, at its walk speed toward
+		# the capybara (it faces it when made), also in the air: a bullet
+		# placed in the level flies (in the original, the way it goes is
+		# picked from the player's side when it is loaded).
+		bug.x_speed = bug.walk_speed * bug.direction
 
 
 ## The Model state `host` shows now (one of `states`).
