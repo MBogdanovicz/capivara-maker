@@ -360,7 +360,7 @@ func test_pipe_exit_leads_to_the_linked_pipe() -> void:
 	var on_top := absf(player.global_position.x - 21 * 16) < 1.0 and absf(player.global_position.y - 22 * 16) < 1.0
 	t._check(on_top and player.is_on_floor() and not player.pipe.is_active(), "the capybara comes out of the linked pipe onto its top")
 	var can_go_back: bool = game.call("_pipe_leads_somewhere", Vector2i(20, 22), 21 * 16.0)
-	player.pipe.try_enter(player, _press_down(), game.get_node("Level"))
+	player.pipe.try_enter(player, _press_down(), game.get_node("Level"), true)
 	t._check(not can_go_back and not player.pipe.is_active(), "the way out of a one-way link cannot be entered")
 	game.queue_free()
 	EditorSession.level = null

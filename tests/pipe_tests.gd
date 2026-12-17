@@ -4,6 +4,9 @@ extends RefCounted
 ## Run from physics_tests.gd, whose helpers they use.
 
 const TILE := AsciiLevel.TILE_SIZE
+## A sideways pipe mouth one tile above the ground.
+const RAISED_PIPE := ["#...........#", "#...........#", "#.......pp..#",
+	"#.......hp..#", "#S..........#", "#############"]
 
 var t: PhysicsTests
 var _entered := -1
@@ -19,6 +22,8 @@ func run_all() -> void:
 	await test_up_into_hanging_pipe()
 	await test_sideways_into_pipe()
 	await test_coming_out()
+	await test_key_step_into_raised_pipe()
+	await test_thrown_key_in_air_does_not_enter()
 
 
 func _on_entered(action: int) -> void:
@@ -117,4 +122,50 @@ func test_coming_out() -> void:
 	p.set_power(Capybara.Power.BIG)
 	p.pipe.start_exit(p, 4)
 	t._check(p.pipe.timer == 28, "and 28 big (%d)" % p.pipe.timer)
+	p.pipe.cancel(p)
+
+
+
+## A sideways mouth one tile above the ground: standing on a key in front of
+## it, the capybara walks in (ROM $00:F3C4 only needs $72 = 0, which a solid
+## sprite sets).
+func test_key_step_into_raised_pipe() -> void:
+	var p := await _setup(RAISED_PIPE)
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(120, 80)
+	p.global_position = Vector2(118, 64)
+	await t._frames(4)
+	t._input.direction = 1
+	await t._wait_for(func() -> bool: return p.pipe.is_active(), 30)
+	t._input.direction = 0
+	t._check(p.pipe.action == PipeTravel.RIGHT, "standing on a key, the capybara walks into a raised pipe")
+	p.pipe.cancel(p)
+
+
+## In the air (jumping, throwing the key forward) it never goes in.
+func test_thrown_key_in_air_does_not_enter() -> void:
+	for sx in [60.0, 80.0]:
+		for rel in [2, 6, 10, 14, 18, 24, 30, 40]:
+			await _try_throw(sx, rel)
+
+
+func _try_throw(sx: float, rel: int) -> void:
+	var p := await _setup(RAISED_PIPE)
+	var key := GoldKey.new()
+	t._level.add_child(key)
+	key.global_position = Vector2(sx + 10.0, 80)
+	p.global_position = Vector2(sx, 80)
+	t._input.run_held = true
+	t._input.direction = 1
+	await t._wait_for(func() -> bool: return p.carried == key, 30)
+	var entered := false
+	await t._press_jump()
+	for i in 60:
+		if i == rel:
+			t._input.run_held = false
+		await t._frames(1)
+		entered = entered or p.pipe.is_active()
+	t._input.direction = 0
+	t._check(not entered, "jumping and throwing the key at a raised pipe does not go in (from x %d, thrown on frame %d)" % [sx, rel])
 	p.pipe.cancel(p)

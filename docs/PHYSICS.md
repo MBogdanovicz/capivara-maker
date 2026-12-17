@@ -422,7 +422,7 @@ coming-out actions 4-7.
 | What | Value | Source |
 |---|---|---|
 | Vertical pipe end | enterable tiles $137/$138: down held standing on it, or up held with the head against it; the capybara's center must be 5 px left to 4 px right of the pipe's middle | ROM `$00:F3E9-F43E` ((x + 8) & 15 in 11-15 / 0-4) |
-| Sideways pipe mouth | tile $13F: standing, facing and holding toward it, at the side point (7 px out, 6 px above the feet) | ROM `$00:F3C4`, `$00:EC4E` |
+| Sideways pipe mouth | tile $13F: standing (the ground state at the start of the frame, `$72` copied to TempPlayerAir at `$00:E938`, so standing on a key counts and a mouth one tile up can be entered from on top of a key), facing and holding toward it, at the side point (7 px out, 6 px above the feet) | ROM `$00:F3C4`, `$00:EC4E`, `$00:E938` |
 | Going in | vertical 32 frames; sideways (distance to the tile edge) * 2 + 32 frames; sprites frozen; then the screen's exit decides the destination | ROM `$00:F406`, `$00:F3D3`, `$00:D273` |
 | Speed in a pipe | sideways 8 (0.5 px/frame), up/down 16 (1 px/frame); no input, behind the level | ROM `$00:D17B` PipeSpeed |
 | Coming out | sideways 28 frames, up 30, down 15 small / 28 big; vertical exits centered on the pipe (x \| 8) | ROM `$00:A740-A770` |
