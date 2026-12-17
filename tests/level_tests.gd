@@ -25,6 +25,7 @@ func run_all() -> void:
 	await test_fifth_hit_stops_first_spinner()
 	await test_turn_block_zip_pushes_down()
 	await test_inside_block_is_pushed_out_slowly()
+	await test_bumped_coin_leaves_invisible_block()
 
 
 func _map(ground_row: String) -> PackedStringArray:
@@ -271,3 +272,26 @@ func test_inside_block_is_pushed_out_slowly() -> void:
 		biggest = maxf(biggest, absf(p.global_position.x - x))
 		x = p.global_position.x
 	t._check(biggest <= 1.0 and absf(p.global_position.y - 5 * TILE) < 0.5, "pushed 1 px at a time (largest step %.1f)" % biggest)
+
+
+## A coin on top of a bumped block is collected but leaves an invisible solid
+## block in its place (ROM $02:931A); the level rule leaves the cell empty.
+func test_bumped_coin_leaves_invisible_block() -> void:
+	for fixed: bool in [false, true]:
+		var rows := _map("#S........#")
+		rows[1] = "#.o.......#"
+		rows[2] = "#.T.......#"
+		await t._setup(rows)
+		t._player.physics.bump_coin_leaves_no_block = fixed
+		var coins := t._player.coins
+		t._player.global_position.x = 2.5 * TILE
+		await t._press_jump()
+		await t._wait_for(func() -> bool: return t._player.is_on_floor(), 90)
+		var cell := Vector2i(2, 1)
+		var center := (Vector2(cell) + Vector2(0.5, 0.5)) * TILE
+		t._check(t._player.coins == coins + 1, "a coin on a bumped block is collected (rule %s)" % fixed)
+		if fixed:
+			t._check(t._level.tile_at(cell) == Vector2i(-1, -1), "with the rule on the coin leaves nothing")
+		else:
+			var solid := t._level.is_solid(t._level.to_global(center), true)
+			t._check(t._level.tile_at(cell) == AsciiLevel.HIDDEN_SOLID and solid, "the collected coin leaves an invisible solid block")

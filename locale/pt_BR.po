@@ -462,6 +462,12 @@ msgstr "Planar da pipa constante"
 msgid "RULE_KITE_FLOAT_INFO"
 msgstr "Soltar o botão de pulo sempre começa a queda rápida depois do mesmo tempo (patch de planar de 8 quadros). No original varia de 0 a 16 quadros."
 
+msgid "RULE_BUMP_COIN"
+msgstr "Moeda batida não deixa bloco invisível"
+
+msgid "RULE_BUMP_COIN_INFO"
+msgstr "Uma moeda em cima de um bloco batido não deixa nada no lugar. No original fica um bloco sólido invisível onde estava a moeda."
+
 msgid "EDITOR_EXIT_LINKED"
 msgstr "Canos ligados"
 

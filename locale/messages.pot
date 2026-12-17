@@ -461,6 +461,12 @@ msgstr ""
 msgid "RULE_KITE_FLOAT_INFO"
 msgstr ""
 
+msgid "RULE_BUMP_COIN"
+msgstr ""
+
+msgid "RULE_BUMP_COIN_INFO"
+msgstr ""
+
 msgid "EDITOR_EXIT_LINKED"
 msgstr ""
 

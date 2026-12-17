@@ -467,6 +467,12 @@ msgstr "Steady kite float"
 msgid "RULE_KITE_FLOAT_INFO"
 msgstr "Releasing the jump button always starts the fast fall after the same delay (the 8-frame float patch). In the original it varies from 0 to 16 frames."
 
+msgid "RULE_BUMP_COIN"
+msgstr "No invisible block from a bumped coin"
+
+msgid "RULE_BUMP_COIN_INFO"
+msgstr "A coin on top of a hit block leaves nothing behind. In the original an invisible solid block stays where the coin was."
+
 msgid "EDITOR_EXIT_LINKED"
 msgstr "Pipes linked"
 

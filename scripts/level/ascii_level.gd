@@ -969,10 +969,19 @@ func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
 
 
 ## A bumped block knocks out enemies on it and collects a coin right above it.
+## The original leaves an invisible solid block where the coin was: on the
+## bounce block's first frame (BounceBlockSpr) `$02:9265` reads the tile above,
+## and `$02:931A` turns coin tile $2B into InvisSldFromBncSpr (`$02:91B8`,
+## tile 09) and spawns a coin sprite (`$02:9356`), so one can walk on air
+## there. A level rule can turn that off.
 func _bump_things_on_top(cell: Vector2i, hitter: Capybara) -> void:
 	var above := cell + Vector2i.UP
 	if tile_at(above) == COIN:
 		erase_cell(above)
+		_drawn_cells.erase(above)
+		if not hitter.physics.bump_coin_leaves_no_block:
+			set_cell(above, SOURCE_ID, HIDDEN_SOLID)
+		update_internals()
 		_give_coin(hitter, above)
 	_bump_enemies_on_top(cell, hitter.global_position.x)
 
