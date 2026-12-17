@@ -79,6 +79,20 @@ const FRAMES_PER_SECOND := 60.0
 ## the delay is anywhere from 0 to 16 frames.
 @export var kite_consistent_float: bool = true
 
+@export_group("Blocks")
+## Fix for a quirk of the original, off by default: a coin right above a
+## bumped block is collected, but the original puts an invisible solid block
+## in its place (ROM $02:931A: the bounce block's first frame finds coin tile
+## $2B above and generates tile 09 there, InvisSldFromBncSpr $02:91B8).
+## On, the coin's cell is left empty.
+@export var bump_coin_leaves_no_block: bool = false
+## The original's block duplication, on by default: an object thrown up while
+## held against a block's side, with its top 1-2 px above the block's top,
+## hits the block one tile higher, so a copy of it appears there (ROM
+## `$01:95A6` takes the row from the sprite's Y, not from its top point; see
+## PillBug._ceiling_hit_inside_block). Off, the touched block is hit.
+@export var block_dupe: bool = true
+
 @export_group("Enemy interaction (subpixels/frame)")
 ## Upward speed after stomping an enemy. ROM $01:AA33 (0xD0).
 @export var stomp_bounce: int = 48

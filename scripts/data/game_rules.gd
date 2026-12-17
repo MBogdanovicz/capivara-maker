@@ -10,6 +10,8 @@ const OPTIONS := {
 	"consistent_p_speed_jump": [&"RULE_P_SPEED_JUMP", &"RULE_P_SPEED_JUMP_INFO"],
 	"kite_turn_always_reverses": [&"RULE_KITE_TURN", &"RULE_KITE_TURN_INFO"],
 	"kite_consistent_float": [&"RULE_KITE_FLOAT", &"RULE_KITE_FLOAT_INFO"],
+	"bump_coin_leaves_no_block": [&"RULE_BUMP_COIN", &"RULE_BUMP_COIN_INFO"],
+	"block_dupe": [&"RULE_BLOCK_DUPE", &"RULE_BLOCK_DUPE_INFO"],
 }
 
 

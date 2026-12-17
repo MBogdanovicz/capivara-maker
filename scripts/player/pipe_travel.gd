@@ -61,12 +61,15 @@ func is_entering() -> bool:
 
 ## Checks the pipe ends the capybara touches (ROM $00:F3C4, $00:F3E9): down
 ## on top of a vertical pipe end, up under one (head against it), or toward a
-## sideways mouth while standing next to it.
-func try_enter(capybara: Capybara, input: PlayerInput, level: AsciiLevel) -> bool:
+## sideways mouth while standing next to it. `on_floor` is the frame's
+## starting ground state, like the original's copy of $72 taken before the
+## block pass (TempPlayerAir, `$00:E938`): standing on a solid sprite (a key)
+## counts, so a mouth one tile up can be entered from on top of a key.
+func try_enter(capybara: Capybara, input: PlayerInput, level: AsciiLevel, on_floor: bool) -> bool:
 	if level == null:
 		return false
 	var feet := capybara.global_position
-	if input.down_held and capybara.is_on_floor():
+	if input.down_held and on_floor:
 		var cell := level.cell_at(feet + Vector2(0, 1))
 		if level.is_pipe_door(cell, true) and _centered(level, cell, feet.x) and _leads(cell, feet.x):
 			door_cell = cell
@@ -79,7 +82,7 @@ func try_enter(capybara: Capybara, input: PlayerInput, level: AsciiLevel) -> boo
 			door_cell = cell
 			_start(capybara, UP, ENTER_VERTICAL)
 			return true
-	if input.direction != 0 and capybara.is_on_floor():
+	if input.direction != 0 and on_floor:
 		var dir := input.direction
 		var cell := level.cell_at(feet + Vector2(SIDE_POINT.x * dir, SIDE_POINT.y))
 		if level.is_pipe_door(cell, false) and _leads(cell, feet.x):

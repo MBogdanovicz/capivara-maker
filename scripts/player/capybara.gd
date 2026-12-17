@@ -323,7 +323,7 @@ func step(input: PlayerInput) -> void:
 		view_facing = input.direction
 	Carry.update(self, input)
 	Shooting.try_shoot(self, input)
-	pipe.try_enter(self, input, get_tree().get_first_node_in_group(&"level") as AsciiLevel)
+	pipe.try_enter(self, input, level, on_floor)
 	if _invulnerable > 0:
 		_invulnerable -= 1
 	if _shoot_pose > 0:

@@ -47,7 +47,7 @@ Coin pops: `$17D0`, Y speed `$17D8`.
 | Pointer dispatcher (`JSL $0086DF`, word table follows) | everywhere |
 | Sprite init / main pointer tables | `$01:817D` / `$01:85CC` (index = sprite number) |
 | Extended sprite main table | `$02:9B2B`; fireball = type 5 at `$02:9FAF` |
-| Bounce block table | `$02:9062`; spawn `$02:8840` |
+| Bounce block table | `$02:9062`; spawn `$02:8840`; coin above -> invisible solid `$02:9265`-`$02:9350` |
 | Hurt / kill player | `$00:F5B7` / `$00:F606` |
 | Power-up collected | `$01:C540` (jump table at `$01:C554`) |
 | Reserve box: store table / drop / falling item | `$01:C540` ItemBoxSprite / `$02:8008` (select `$00:C569`, hurt `$00:F5F3`) / `$01:C383` |
