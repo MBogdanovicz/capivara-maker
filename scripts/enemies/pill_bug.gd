@@ -30,6 +30,9 @@ const SIZE := Vector2(12, 12)
 ## The original's top block point: 2 px into a 16 px tall box, so 14 px above
 ## the feet (ROM $01:90BA/$01:90F7, clipping set 0).
 const TOP_POINT_DEPTH := 14.0
+## Its side points: 6 px out from the center, 8 px above the feet.
+const SIDE_POINT_X := 6.0
+const SIDE_POINT_Y := 8.0
 ## Box used for contact with the capybara: 12x10, bottom 3 px above the feet.
 ## Same as the original walker's sprite clipping 0 (ROM $03:B56C-B620).
 const CONTACT_RECT := Rect2(-6, -13, 12, 10)
@@ -172,6 +175,7 @@ func _process_stunned() -> void:
 	# The top point is only checked while rising (ROM $01:92CB).
 	var rising := y_speed < 0.0
 	var moving_x := x_speed != 0.0
+	var x_dir := signf(x_speed)
 	var start := global_position
 	var rise := y_speed
 	_move()
@@ -187,7 +191,10 @@ func _process_stunned() -> void:
 		y_speed = table[mini(landing_speed >> 2, table.size() - 1)]
 	elif is_on_ceiling():
 		y_speed = 16.0
-		if rising and not is_on_wall():
+		# A side point in a wall cancels the hit (ROM $01:95A1). The body
+		# counts as touching a wall a frame before the point is inside it,
+		# which would cancel the hit for one hopping out of a 1-tile gap.
+		if rising and not (moving_x and _side_point_in_wall(x_dir)):
 			# Well inside the block: the body stops a hair below it.
 			_hit_block_at(global_position + Vector2(0, -SIZE.y - 4.0))
 	# The side points are only checked while it moves sideways (ROM
@@ -209,6 +216,14 @@ func _passes_block_corner(feet_y: float) -> bool:
 		return false
 	return not level.is_solid(Vector2(global_position.x, feet_y - TOP_POINT_DEPTH)) \
 			and not level.is_solid(Vector2(global_position.x, global_position.y - TOP_POINT_DEPTH))
+
+
+## The original's side point on `side` (2 px in from its 16 px box's edge,
+## 8 px above the feet: ROM SpriteObjClippingX/Y, clipping set 0) is inside
+## a block.
+func _side_point_in_wall(side: float) -> bool:
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	return level != null and level.is_solid(global_position + Vector2(side * SIDE_POINT_X, -SIDE_POINT_Y))
 
 
 ## Landing bounce table of a stunned enemy, by falling speed / 4.

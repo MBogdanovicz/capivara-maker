@@ -24,6 +24,7 @@ func run_all() -> void:
 	await test_dive_landing_quake()
 	await test_hit_in_flight_keeps_kite()
 	await test_dive_quake_hop_hits_block_above()
+	await test_hop_in_gap_hits_block_by_wall()
 
 
 ## A tall, wide room: the capybara starts at the bottom left.
@@ -316,3 +317,25 @@ func test_dive_quake_hop_hits_block_above() -> void:
 		t._input.direction = 0
 		t._input.run_held = false
 		t._input.jump_held = false
+
+
+
+## A bug standing in a 1-tile gap under a spinner, knocked up toward a wall
+## it reaches in the same frame as the block: the original's side point is
+## not in the wall yet, so the block is hit (ROM $01:95A1, clipping set 0).
+func test_hop_in_gap_hits_block_by_wall() -> void:
+	var rows := PackedStringArray()
+	for i in 6:
+		rows.append("#" + ".".repeat(18) + "#")
+	rows.append("#S........BTB......#")
+	rows.append("#.........B.B......#")
+	rows.append("#.........B.B......#")
+	rows.append("#".repeat(20))
+	await t._setup(rows)
+	var bug := t._spawn_bug(Vector2(11.5 * AsciiLevel.TILE_SIZE, 9 * AsciiLevel.TILE_SIZE), 0)
+	await t._frames(3)
+	bug.bump_from_below(bug.global_position.x + 30.0, KiteCape.HIT_HOP_SPEED)
+	await t._frames(8)
+	t._check(t._level.tile_at(Vector2i(11, 6)) != AsciiLevel.SPINNER,
+			"hopping left in a 1-tile gap, it hits the spinner above")
+
