@@ -55,9 +55,9 @@ const LEDGE_TURN_FRAMES := 8
 
 ## Blue kind (the reference game's sprite $02): walks faster, turns back at
 ## ledges and is stomped or hurts like any walker. It is what a stomped
-## kite-carrying lapwing becomes (ROM $01:A971-A9BD).
-## TODO(reference level, batch 3): the blue one kicks shells lying still and
-## stops sliding ones instead of jumping into them ($01:8952-89B2, $01:8A15).
+## kite-carrying lapwing becomes (ROM $01:A971-A9BD). Instead of jumping
+## into shells it kicks whatever lies still in front and stops sliding shells
+## ($01:8952-89B4, $01:8A15).
 var blue: bool = false
 ## Sliding out of its shell (ROM $1528).
 var sliding: bool = false
@@ -76,9 +76,11 @@ var _target_shell: Jabuti = null
 var _squashed: bool = false
 ## Frames left of FRESH_NO_TOUCH.
 var _fresh: int = 0
-## Blue kind: frames until it kicks the shell in front (ROM $163E), that
-## shell ($160E), and whether it holds a sliding shell it caught ($1534).
+## Blue kind: frames until it kicks what lies in front (ROM $163E), that
+## sprite ($160E), and the sliding shell it caught and whether it holds it
+## ($1534).
 var _kick_timer: int = 0
+var _kick_target: PillBug = null
 var _shell: Jabuti = null
 var _holding: bool = false
 
@@ -148,13 +150,15 @@ func _blue_busy() -> bool:
 
 
 ## Blue kind waiting to kick (ROM $01:8952-89B2, $01:8908): it stands still;
-## at the end the shell is kicked if it still lies within reach.
+## at the end the sprite is kicked if it still lies still ($14C8 = 09) within
+## reach.
 func _process_kick_wait() -> void:
-	if _kick_timer == 1 and _shell_is_valid() and _shell.mode == Mode.STUNNED \
-			and absf(global_position.x - _shell.global_position.x) < BLUE_KICK_REACH:
-		_shell.kick_by_walker(direction)
+	var target := _kick_target
+	if _kick_timer == 1 and target != null and is_instance_valid(target) and not target.is_queued_for_deletion() \
+			and target.mode == Mode.STUNNED and absf(global_position.x - target.global_position.x) < BLUE_KICK_REACH:
+		target.kick_by_walker(direction)
 	if _kick_timer <= 1:
-		_shell = null
+		_kick_target = null
 	_process_dazed()
 
 
@@ -272,10 +276,10 @@ func _land_in_shell() -> void:
 ## Starts the jump into an empty shell it walks toward (ROM $01:A6D9-A777):
 ## both on the ground, at least 8 px apart and facing it.
 func _try_enter_shell(other: PillBug) -> void:
-	var shell := other as Jabuti
 	if blue:
-		_try_kick_shell(shell)
+		_try_kick(other)
 		return
+	var shell := other as Jabuti
 	if shell == null or mode != Mode.WALK or not shell.is_enterable_shell():
 		return
 	if not is_on_floor() or is_entering() or shell.is_entering():
@@ -298,18 +302,21 @@ func _try_enter_shell(other: PillBug) -> void:
 
 
 ## Blue kind (ROM $01:A6D9-A71D): both on the ground, at least 8 px apart
-## and facing a shell lying still, it stops and kicks it 32 frames later.
-func _try_kick_shell(shell: Jabuti) -> void:
-	if shell == null or mode != Mode.WALK or shell.mode != Mode.STUNNED or _holding:
+## and facing a sprite lying still, it stops and kicks it 32 frames later.
+## Unlike the green one, which only jumps into shells (sprite numbers below
+## $0F), the blue one takes any sprite lying still ($14C8 = 09) that touches
+## sprites: a shell, a stunned pill bug, anything made from them.
+func _try_kick(target: PillBug) -> void:
+	if target == null or mode != Mode.WALK or target.mode != Mode.STUNNED or _holding:
 		return
-	if not is_on_floor() or not shell.is_on_floor() or is_entering() or shell.is_entering():
+	if not is_on_floor() or not target.is_on_floor() or is_entering() or target.is_entering():
 		return
-	var dx := global_position.x - shell.global_position.x
+	var dx := global_position.x - target.global_position.x
 	if (dx > -ENTER_MIN_DISTANCE and dx < ENTER_MIN_DISTANCE) or direction != (-1 if dx >= 0.0 else 1):
 		return
 	_kick_timer = BLUE_KICK_WAIT
 	_enter_jump = BLUE_KICK_WAIT
-	_shell = shell
+	_kick_target = target
 	block_sprite_contact(0x23)
 
 

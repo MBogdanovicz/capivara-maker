@@ -20,6 +20,7 @@ func run_all() -> void:
 	await test_bromeliad_cannot_be_stomped()
 	await test_fire_lily_spits_four_sparks()
 	await test_blue_jabuti_kicks_shell_lying_still()
+	await test_blue_jabuti_kicks_stunned_pill_bug()
 	await test_blue_jabuti_catches_sliding_shell()
 	await test_fire_lily_rests_on_ledge()
 	await test_flier_keeps_direction_when_it_hurts()
@@ -191,6 +192,27 @@ func test_blue_jabuti_kicks_shell_lying_still() -> void:
 	t._check(shell.mode == PillBug.Mode.KICKED and shell.x_speed == 48.0, "then kicks it away at 48 (x %.0f)" % shell.x_speed)
 	t._check(absf(blue.global_position.x - x) < 0.5, "it stood still while waiting")
 
+
+
+## ROM $01:A6D9 + $01:8977-89B4: the blue one kicks any sprite lying still,
+## not only shells. A stunned pill bug ($167A bit 4) flies off at 48 with a
+## -32 hop and stays stunned with a fresh timer.
+func test_blue_jabuti_kicks_stunned_pill_bug() -> void:
+	await t._setup(t._flat_map(40))
+	var bug := t._spawn_bug(Vector2(260, 80), 0)
+	await t._frames(2)
+	bug.mode = PillBug.Mode.STUNNED
+	bug.stun_timer = 100
+	var blue := _blue(Vector2(200, 80), 1)
+	await t._wait_for(func() -> bool: return blue._kick_timer > 0, 120)
+	t._check(blue._kick_timer > 0, "it stops in front of the stunned pill bug")
+	await t._wait_for(func() -> bool: return bug.x_speed > 0.0, 40)
+	t._check(bug.x_speed == 48.0 and bug.y_speed == -32.0, "then kicks it at 48 with a -32 hop (x %.0f, y %.0f)" % [bug.x_speed, bug.y_speed])
+	await t._frames(2)
+	t._check(bug.mode == PillBug.Mode.STUNNED and bug.stun_timer > 240 and blue.mode == PillBug.Mode.WALK,
+			"the bug stays stunned with a fresh timer (%d) and nobody dies" % bug.stun_timer)
+	await t._wait_for(func() -> bool: return bug.is_on_floor(), 60)
+	t._check(bug.global_position.x > 290.0, "it slid away (x %.0f)" % bug.global_position.x)
 
 ## ROM $01:A77C + $01:8A15-8A87: a sliding shell coming at it is caught 16 px
 ## ahead; both slow by 2 a frame to a stop; then it kicks the shell back.

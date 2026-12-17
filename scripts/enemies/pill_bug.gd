@@ -27,6 +27,9 @@ signal replaced(by: PillBug)
 enum Mode { WALK, STUNNED, CARRIED, DEAD, KICKED }
 
 const SIZE := Vector2(12, 12)
+## The original's top block point: 2 px into a 16 px tall box, so 14 px above
+## the feet (ROM $01:90BA/$01:90F7, clipping set 0).
+const TOP_POINT_DEPTH := 14.0
 ## Box used for contact with the capybara: 12x10, bottom 3 px above the feet.
 ## Same as the original walker's sprite clipping 0 (ROM $03:B56C-B620).
 const CONTACT_RECT := Rect2(-6, -13, 12, 10)
@@ -44,6 +47,10 @@ const SPRITE_CONTACT_Y := 12.0
 ## Speed of an enemy knocked out by another (ROM $01:A5EF-A5FD, $01:A685).
 ## Smushed by a stomp (status 3): shown flat for $20 frames (ROM $01:A9D3).
 const SMUSH_FRAMES := 32
+## Kicked by a blue shell-less jabuti: X speed (ROM $01:A6D7) and, for one
+## that can't slide like a shell, the hop (ROM, just before $01:89B4).
+const BLUE_KICK_SPEED := 48.0
+const BLUE_KICK_HOP := 32.0
 ## A sprite falling off the screen (status 2) falls like any sprite.
 const DEAD_GRAVITY := 3.0
 const DEAD_MAX_FALL := 64.0
@@ -165,8 +172,15 @@ func _process_stunned() -> void:
 	# The top point is only checked while rising (ROM $01:92CB).
 	var rising := y_speed < 0.0
 	var moving_x := x_speed != 0.0
+	var start := global_position
+	var rise := y_speed
 	_move()
-	if is_on_floor():
+	if rising and is_on_ceiling() and _passes_block_corner(start.y + rise / PlayerPhysics.SUBPIXELS_PER_PIXEL):
+		# Only its edge touched the block: the original's top point (its
+		# center) found nothing, so it rises on past the corner.
+		global_position.y = start.y + rise / PlayerPhysics.SUBPIXELS_PER_PIXEL
+		y_speed = minf(rise + gravity, max_fall_speed)
+	elif is_on_floor():
 		var landing_speed := maxi(int(y_speed), 0)
 		var table := _landing_bounce()
 		x_speed = signf(x_speed) * floorf(absf(x_speed) / 2.0)
@@ -180,6 +194,21 @@ func _process_stunned() -> void:
 	# $01:9288): pushed out of a block standing still, it hits nothing.
 	if is_on_wall() and moving_x:
 		_stunned_hits_wall()
+
+
+## True when a rising body that touched a ceiling did so only with its edge:
+## the original checks blocks above with one point at the sprite's center,
+## 2 px into its 16 px box (ROM $01:92C9, clipping set 0), so a block that is
+## not over the center is not touched and the sprite rises past its corner.
+## feet_y is where the full rise would have put the feet.
+func _passes_block_corner(feet_y: float) -> bool:
+	if tweaks.get(&"through_blocks", false):
+		return false
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	if level == null:
+		return false
+	return not level.is_solid(Vector2(global_position.x, feet_y - TOP_POINT_DEPTH)) \
+			and not level.is_solid(Vector2(global_position.x, global_position.y - TOP_POINT_DEPTH))
 
 
 ## Landing bounce table of a stunned enemy, by falling speed / 4.
@@ -490,6 +519,25 @@ func kick(toward: int) -> void:
 	x_speed = kick_speed * toward
 	y_speed = -16.0
 	_kick_hold = true
+
+
+## Kicked by a blue shell-less jabuti (ROM $01:8977-89B2): X speed 48 its
+## way, the sliding status (a shell slides on keeping whatever is inside; the
+## pill bug, $167A bit 4, lies still again the next frame with a fresh stun
+## timer, $01:9913 -> $01:AA0B) and no enemy contact for 8 frames ($1564).
+## One that can't be kicked like a shell also hops at -32 (just before $01:89B4).
+func kick_by_walker(toward: int) -> void:
+	x_speed = BLUE_KICK_SPEED * toward
+	if _kick_hops():
+		y_speed = -BLUE_KICK_HOP
+	_start_kick()
+	block_sprite_contact(8)
+
+
+## The original's $167A bit 4 ("can't be kicked like a shell"): kicked, it
+## lies still again at once instead of sliding.
+func _kick_hops() -> bool:
+	return true
 
 
 ## Like the original, each enemy checks the lower sprite slots on every
