@@ -212,36 +212,38 @@ func _hit_block_at(point: Vector2) -> void:
 	level.hit_from_below(level.cell_at(point), player)
 
 
-## Rising with its top point already inside a block it overlaps (thrown up
-## while held against the block's side): the original's point rules instead
-## of the body, which would push it out. ROM $01:9032 moves it first, then
-## $01:92C9 checks the top point (8, 2 px into its 16 px box, clipping set 0
-## `$01:90BA`/`$01:90F7`) and stores the tile ($1868); `$01:959D` sets the Y
-## speed to 16 and, unless a side point blocks it (only checked while it moves
-## sideways, `$01:9288`), hits the block at (X + 8, Y & $F0) (`$01:95A6`
+## Rising with its body inside a block (thrown up while held against the
+## block's side): the original's point rules instead of the body, which would
+## push it out (onto the block's top, say). ROM $01:9032 moves it first, then
+## while rising $01:92C9 checks only the top point (8, 2 px into its 16 px
+## box, clipping set 0 `$01:90BA`/`$01:90F7`), storing the tile ($1868): with
+## nothing there it just keeps rising. With a block there `$01:959D` sets the
+## Y speed to 16 and, unless a side point blocks it (only checked while it
+## moves sideways, `$01:9288`), hits the block at (X + 8, Y & $F0) (`$01:95A6`
 ## -> `$00:F160`). That row is the sprite's top, not the point's: with its top
 ## 1-2 px above the block's the block is hit one tile higher, so a copy of
 ## the hit block appears above it (the "block duplication" glitch; the level
-## rule `block_dupe` off hits the touched block instead). Returns true when it
-## ran this frame's move.
+## rule `block_dupe` off hits the touched block instead). So, by height: top
+## point above the block, it flies up; in the block's top 2 px, a copy; lower,
+## the block is hit. Returns true when it ran this frame's move.
 func _ceiling_hit_inside_block() -> bool:
 	if y_speed >= 0.0 or tweaks.get(&"through_blocks", false):
 		return false
 	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
 	var player := get_tree().get_first_node_in_group(&"player") as Capybara
-	if level == null or player == null:
+	if level == null or player == null or not _body_in_block(level):
 		return false
 	var moved := global_position + Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
-	var top := moved.y - 16.0
-	var cell := level.cell_at(Vector2(moved.x, top + 2.0))
-	if not level.is_hittable(cell):
-		return false
-	var box := Rect2(global_position.x - 8.0, global_position.y - 16.0, 16.0, 16.0)
-	var block := Rect2(Vector2(cell) * AsciiLevel.TILE_SIZE, Vector2.ONE * AsciiLevel.TILE_SIZE)
-	if not box.grow(-0.01).intersects(block):
-		return false  # Coming from below: the body meets the block as usual.
 	global_position = moved
+	y_speed = minf(y_speed + gravity, max_fall_speed)
+	var top := moved.y - 16.0
+	var point := Vector2(moved.x, top + 2.0)
+	if not level.is_solid(point):
+		return true
 	y_speed = 16.0
+	var cell := level.cell_at(point)
+	if not level.is_hittable(cell):
+		return true
 	if x_speed != 0.0 and level.is_solid(Vector2(moved.x + signf(x_speed) * 6.0, top + 8.0)):
 		return true
 	var row := floori(top / AsciiLevel.TILE_SIZE)
@@ -250,6 +252,19 @@ func _ceiling_hit_inside_block() -> bool:
 	else:
 		level.hit_from_below(cell, player)
 	return true
+
+
+## True when the body overlaps a block solid for sprites.
+func _body_in_block(level: AsciiLevel) -> bool:
+	var body := Rect2(global_position - Vector2(SIZE.x / 2.0, SIZE.y), SIZE).grow(-0.01)
+	var first := level.cell_at(body.position)
+	var last := level.cell_at(body.end)
+	for y in range(first.y, last.y + 1):
+		for x in range(first.x, last.x + 1):
+			var tile := level.solid_tile(Vector2i(x, y), false)
+			if AsciiLevel.has_collision(tile) and tile not in AsciiLevel.ONE_WAY_TILES:
+				return true
+	return false
 
 
 ## Moves one frame, then applies gravity (ROM $01:9032).
