@@ -33,8 +33,6 @@ const NEW_BARE_NO_CONTACT := 16
 ## odd tile row ($160E = Y & $10 in InitGrnBounceKoopa), else $B0.
 const WING_HOP_LOW := 48.0
 const WING_HOP_HIGH := 80.0
-## Kick speed of a blue shell-less jabuti (ROM $01:A6D7).
-const BLUE_KICK_SPEED := 48.0
 
 ## Winged kind (the reference game's green bouncing flier, sprite $09): it
 ## hops along; a stomp takes its wings and it walks on ($01:A998, number $04).
@@ -139,6 +137,11 @@ func kick(toward: int) -> void:
 	_start_kick()
 
 
+## A shell slides off flat ($167A bit 4 clear).
+func _kick_hops() -> bool:
+	return false
+
+
 func _start_kick() -> void:
 	mode = Mode.KICKED
 	_inside = stun_timer
@@ -190,13 +193,6 @@ func make_winged(tile_y: int) -> void:
 	winged = true
 	low_hop = tile_y & 1 == 1
 
-
-## Kicked by a blue shell-less jabuti (ROM $01:8977-89B2): slides at 48 its
-## way, keeping whatever is inside; no enemy contact for 8 frames.
-func kick_by_walker(toward: int) -> void:
-	x_speed = BLUE_KICK_SPEED * toward
-	_start_kick()
-	block_sprite_contact(8)
 
 
 ## Walking, or hopping for the winged kind (ROM GreenParaKoopa, up to $01:8CB7): X speed 8 its

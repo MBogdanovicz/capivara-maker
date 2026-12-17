@@ -23,6 +23,8 @@ func run_all() -> void:
 	await test_spin_keeps_camera_facing()
 	await test_dive_landing_quake()
 	await test_hit_in_flight_keeps_kite()
+	await test_dive_quake_hop_hits_block_above()
+	await test_hop_in_gap_hits_block_by_wall()
 
 
 ## A tall, wide room: the capybara starts at the bottom left.
@@ -284,3 +286,56 @@ func test_spin_keeps_camera_facing() -> void:
 	t._check(views.count(views[0]) == views.size(), "spinning does not flip the camera's facing (%s)" % [views])
 	t._input.spin_held = false
 	await t._wait_for(func() -> bool: return p.is_on_floor(), 120)
+
+
+
+## A walker knocked up by the dive quake hits a block two tiles above it when
+## the block is over its center; under only its edge it rises past the corner
+## (the original's single top point, ROM $01:92C9).
+func test_dive_quake_hop_hits_block_above() -> void:
+	for case: Array in [[260.5, true], [261.2, false]]:
+		var rows := _sky_map(300, 40)
+		rows[36] = rows[36].substr(0, 260) + "?" + rows[36].substr(261)
+		await t._setup(rows)
+		var p := t._player
+		p.set_power(Capybara.Power.KITE)
+		var bug := t._spawn_bug(Vector2(case[0] * AsciiLevel.TILE_SIZE, p.global_position.y), 0)
+		await _take_off(p)
+		await t._wait_for(func() -> bool: return p.kite.is_flying(), 200)
+		t._input.direction = 1
+		await t._wait_for(func() -> bool: return p.is_on_floor(), 400)
+		var top := bug.global_position.y
+		for i in 30:
+			await t._frames(1)
+			top = minf(top, bug.global_position.y)
+		var hit := t._level.tile_at(Vector2i(260, 36)) == AsciiLevel.USED
+		if case[1]:
+			t._check(hit, "a bug hopping from the dive quake hits the block over its center")
+		else:
+			t._check(not hit and top < 36 * AsciiLevel.TILE_SIZE,
+					"a block over only its edge is not hit and it rises past the corner (top %.1f)" % top)
+		t._input.direction = 0
+		t._input.run_held = false
+		t._input.jump_held = false
+
+
+
+## A bug standing in a 1-tile gap under a spinner, knocked up toward a wall
+## it reaches in the same frame as the block: the original's side point is
+## not in the wall yet, so the block is hit (ROM $01:95A1, clipping set 0).
+func test_hop_in_gap_hits_block_by_wall() -> void:
+	var rows := PackedStringArray()
+	for i in 6:
+		rows.append("#" + ".".repeat(18) + "#")
+	rows.append("#S........BTB......#")
+	rows.append("#.........B.B......#")
+	rows.append("#.........B.B......#")
+	rows.append("#".repeat(20))
+	await t._setup(rows)
+	var bug := t._spawn_bug(Vector2(11.5 * AsciiLevel.TILE_SIZE, 9 * AsciiLevel.TILE_SIZE), 0)
+	await t._frames(3)
+	bug.bump_from_below(bug.global_position.x + 30.0, KiteCape.HIT_HOP_SPEED)
+	await t._frames(8)
+	t._check(t._level.tile_at(Vector2i(11, 6)) != AsciiLevel.SPINNER,
+			"hopping left in a 1-tile gap, it hits the spinner above")
+
