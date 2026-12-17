@@ -467,6 +467,12 @@ msgstr ""
 msgid "RULE_BUMP_COIN_INFO"
 msgstr ""
 
+msgid "RULE_BLOCK_DUPE"
+msgstr ""
+
+msgid "RULE_BLOCK_DUPE_INFO"
+msgstr ""
+
 msgid "EDITOR_EXIT_LINKED"
 msgstr ""
 

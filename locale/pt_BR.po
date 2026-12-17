@@ -468,6 +468,12 @@ msgstr "Moeda batida não deixa bloco invisível"
 msgid "RULE_BUMP_COIN_INFO"
 msgstr "Uma moeda em cima de um bloco batido não deixa nada no lugar. No original fica um bloco sólido invisível onde estava a moeda."
 
+msgid "RULE_BLOCK_DUPE"
+msgstr "Duplicação de bloco"
+
+msgid "RULE_BLOCK_DUPE_INFO"
+msgstr "Um objeto jogado para cima encostado na lateral de um bloco surpresa ou giratório, na altura certa, bate no bloco um tile acima: aparece uma cópia do bloco em cima dele, como no original. Desligada, o bloco tocado é que é batido."
+
 msgid "EDITOR_EXIT_LINKED"
 msgstr "Canos ligados"
 

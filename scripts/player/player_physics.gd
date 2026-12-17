@@ -86,6 +86,12 @@ const FRAMES_PER_SECOND := 60.0
 ## $2B above and generates tile 09 there, InvisSldFromBncSpr $02:91B8).
 ## On, the coin's cell is left empty.
 @export var bump_coin_leaves_no_block: bool = false
+## The original's block duplication, on by default: an object thrown up while
+## held against a block's side, with its top 1-2 px above the block's top,
+## hits the block one tile higher, so a copy of it appears there (ROM
+## `$01:95A6` takes the row from the sprite's Y, not from its top point; see
+## PillBug._ceiling_hit_inside_block). Off, the touched block is hit.
+@export var block_dupe: bool = true
 
 @export_group("Enemy interaction (subpixels/frame)")
 ## Upward speed after stomping an enemy. ROM $01:AA33 (0xD0).

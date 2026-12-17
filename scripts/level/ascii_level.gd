@@ -612,7 +612,8 @@ func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
 	rules.bump(cell, hitter)
 	if not is_hittable(cell):
 		return false
-	match tile_at(cell):
+	var hit := tile_at(cell)
+	match hit:
 		SURPRISE, DISGUISED:
 			_start_bump(cell, USED)
 			_release_content(cell, hitter)
@@ -621,9 +622,34 @@ func hit_from_below(cell: Vector2i, hitter: Capybara) -> bool:
 			_spin_timers[cell] = SPIN_FRAMES
 		MESSAGE:
 			_start_bump(cell, MESSAGE)
-	_bump_things_on_top(cell, hitter)
+	# A spinner's bounce (TurnBlockSpr) does not look at the tile above, so
+	# it leaves a coin there alone.
+	_bump_things_on_top(cell, hitter, hit != SPINNER)
 	_quakes[cell] = QUAKE_FRAMES
 	return true
+
+
+## A sprite thrown up into the block at `from` hits it at `to` instead (the
+## block duplication glitch, PillBug._ceiling_hit_inside_block): the bounce
+## there uses the tile found at `from` ($1868) and its contents, and `from`
+## keeps its block. Whatever was at `to` is replaced, like the original's
+## generated tile.
+func hit_copy(from: Vector2i, to: Vector2i, hitter: Capybara) -> bool:
+	if not is_hittable(from) or _bumps.has(to) or not bounds.has_point((Vector2(to) + Vector2(0.5, 0.5)) * TILE_SIZE):
+		return false
+	set_cell(to, get_cell_source_id(from), get_cell_atlas_coords(from))
+	if _drawn_cells.has(from):
+		_drawn_cells[to] = _drawn_cells[from].duplicate()
+	else:
+		_drawn_cells.erase(to)
+	_contents.erase(to)
+	_drawn_contents.erase(to)
+	if _contents.has(from):
+		_contents[to] = _contents[from]
+	if _drawn_contents.has(from):
+		_drawn_contents[to] = _drawn_contents[from]
+	update_internals()
+	return hit_from_below(to, hitter)
 
 
 ## Breaks a spinner block (spin jump from a big capybara). Returns true if it
@@ -660,7 +686,7 @@ func bump_block(cell: Vector2i, hitter: Capybara, animate := true) -> void:
 		return
 	if animate:  # Else only the hit (a note block landed on, NoteBounce).
 		_start_bump(cell, tile)
-	_bump_things_on_top(cell, hitter)
+	_bump_things_on_top(cell, hitter, tile != SPINNER)
 	_quakes[cell] = QUAKE_FRAMES
 
 
@@ -974,9 +1000,9 @@ func _give_coin(hitter: Capybara, cell: Vector2i) -> void:
 ## and `$02:931A` turns coin tile $2B into InvisSldFromBncSpr (`$02:91B8`,
 ## tile 09) and spawns a coin sprite (`$02:9356`), so one can walk on air
 ## there. A level rule can turn that off.
-func _bump_things_on_top(cell: Vector2i, hitter: Capybara) -> void:
+func _bump_things_on_top(cell: Vector2i, hitter: Capybara, coins := true) -> void:
 	var above := cell + Vector2i.UP
-	if tile_at(above) == COIN:
+	if coins and tile_at(above) == COIN:
 		erase_cell(above)
 		_drawn_cells.erase(above)
 		if not hitter.physics.bump_coin_leaves_no_block:

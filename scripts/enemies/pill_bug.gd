@@ -139,7 +139,7 @@ func _process_mode() -> void:
 				return
 			if _tick_stun():
 				_process_walk()
-			else:
+			elif not _ceiling_hit_inside_block():
 				_process_stunned()
 		Mode.KICKED:
 			_process_kicked()
@@ -162,6 +162,9 @@ func _process_walk() -> void:
 ## there is hit like from below (ROM $01:959D-95D6); a wall slows it to a
 ## quarter (_stunned_hits_wall).
 func _process_stunned() -> void:
+	# The top point is only checked while rising (ROM $01:92CB).
+	var rising := y_speed < 0.0
+	var moving_x := x_speed != 0.0
 	_move()
 	if is_on_floor():
 		var landing_speed := maxi(int(y_speed), 0)
@@ -170,10 +173,12 @@ func _process_stunned() -> void:
 		y_speed = table[mini(landing_speed >> 2, table.size() - 1)]
 	elif is_on_ceiling():
 		y_speed = 16.0
-		if not is_on_wall():
+		if rising and not is_on_wall():
 			# Well inside the block: the body stops a hair below it.
 			_hit_block_at(global_position + Vector2(0, -SIZE.y - 4.0))
-	if is_on_wall():
+	# The side points are only checked while it moves sideways (ROM
+	# $01:9288): pushed out of a block standing still, it hits nothing.
+	if is_on_wall() and moving_x:
 		_stunned_hits_wall()
 
 
@@ -205,6 +210,46 @@ func _hit_block_at(point: Vector2) -> void:
 	if level == null or player == null:
 		return
 	level.hit_from_below(level.cell_at(point), player)
+
+
+## Rising with its top point already inside a block it overlaps (thrown up
+## while held against the block's side): the original's point rules instead
+## of the body, which would push it out. ROM $01:9032 moves it first, then
+## $01:92C9 checks the top point (8, 2 px into its 16 px box, clipping set 0
+## `$01:90BA`/`$01:90F7`) and stores the tile ($1868); `$01:959D` sets the Y
+## speed to 16 and, unless a side point blocks it (only checked while it moves
+## sideways, `$01:9288`), hits the block at (X + 8, Y & $F0) (`$01:95A6`
+## -> `$00:F160`). That row is the sprite's top, not the point's: with its top
+## 1-2 px above the block's the block is hit one tile higher, so a copy of
+## the hit block appears above it (the "block duplication" glitch; the level
+## rule `block_dupe` off hits the touched block instead). Returns true when it
+## ran this frame's move.
+func _ceiling_hit_inside_block() -> bool:
+	if y_speed >= 0.0 or tweaks.get(&"through_blocks", false):
+		return false
+	var level := get_tree().get_first_node_in_group(&"level") as AsciiLevel
+	var player := get_tree().get_first_node_in_group(&"player") as Capybara
+	if level == null or player == null:
+		return false
+	var moved := global_position + Vector2(x_speed, y_speed) / PlayerPhysics.SUBPIXELS_PER_PIXEL
+	var top := moved.y - 16.0
+	var cell := level.cell_at(Vector2(moved.x, top + 2.0))
+	if not level.is_hittable(cell):
+		return false
+	var box := Rect2(global_position.x - 8.0, global_position.y - 16.0, 16.0, 16.0)
+	var block := Rect2(Vector2(cell) * AsciiLevel.TILE_SIZE, Vector2.ONE * AsciiLevel.TILE_SIZE)
+	if not box.grow(-0.01).intersects(block):
+		return false  # Coming from below: the body meets the block as usual.
+	global_position = moved
+	y_speed = 16.0
+	if x_speed != 0.0 and level.is_solid(Vector2(moved.x + signf(x_speed) * 6.0, top + 8.0)):
+		return true
+	var row := floori(top / AsciiLevel.TILE_SIZE)
+	if row != cell.y and player.physics.block_dupe:
+		level.hit_copy(cell, Vector2i(cell.x, row), player)
+	else:
+		level.hit_from_below(cell, player)
+	return true
 
 
 ## Moves one frame, then applies gravity (ROM $01:9032).
